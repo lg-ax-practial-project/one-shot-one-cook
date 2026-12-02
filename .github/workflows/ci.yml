@@ -66,8 +66,15 @@ jobs:
         run: docker build -t oneshotcook-api:ci backend
 
       # Run contract tests inside the built image (no Redis required, uses temporary DB)
+      # config.py requires a dev APP_ENV and two distinct demo tokens; CI-only dummy values
       - name: Run contract tests
-        run: docker run --rm oneshotcook-api:ci python -m pytest -q -p no:cacheprovider tests/test_contract.py
+        run: >-
+          docker run --rm
+          -e APP_ENV=test
+          -e DEMO_TOKEN_01=ci-token-01
+          -e DEMO_TOKEN_02=ci-token-02
+          oneshotcook-api:ci
+          python -m pytest -q -p no:cacheprovider tests/test_contract.py
 
       # Start API, Celery worker and Redis together; wait until health checks pass
       - name: Start stack
