@@ -49,20 +49,64 @@ jobs:
             exit 1
           fi
 
+  # Backend: Build image → Contract tests (pytest) → 3-container integration smoke
+  backend-test:
+    name: backend-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false # Do not persist GitHub token (unused in subsequent steps)
+
+      # Verify Dockerfile is not broken (same image as EC2 deployment)
+      - name: Build backend image
+        run: docker build -t oneshotcook-api:ci backend
+
+      # Run contract tests inside the built image (no Redis required, uses temporary DB)
+      - name: Run contract tests
+        run: docker run --rm oneshotcook-api:ci python -m pytest -q -p no:cacheprovider tests/test_contract.py
+
+      # Start API, Celery worker and Redis together; wait until health checks pass
+      - name: Start stack
+        working-directory: backend
+        run: docker compose -f compose.yaml up --build -d --wait
+
+      # End-to-end flow check: plan → cook → photo → finish
+      - name: Run smoke test
+        working-directory: backend
+        run: docker compose -f compose.yaml exec -T api python -m tests.smoke
+
+      # Print container logs only on failure (for debugging)
+      - name: Show logs on failure
+        if: failure()
+        working-directory: backend
+        run: docker compose -f compose.yaml logs --tail 100
+
+      # Always remove containers and volumes, whether the job passed or failed
+      - name: Stop stack
+        if: always()
+        working-directory: backend
+        run: docker compose -f compose.yaml down -v
+
   ci-pass:
     name: ci-pass
     runs-on: ubuntu-latest
-    needs: [repository-check]
-    if: ${{ always() }}
+    needs: [repository-check, backend-test] # Run after both jobs finish
+    if: ${{ always() }} # Run even if a previous job failed, so the failure is reported
 
     steps:
       - name: Verify CI results
         env:
           REPOSITORY_RESULT: ${{ needs.repository-check.result }}
+          BACKEND_RESULT: ${{ needs.backend-test.result }}
         run: |
-          if [ "$REPOSITORY_RESULT" != "success" ]; then
-            echo "CI failed."
+          if [ "$REPOSITORY_RESULT" != "success" ] || [ "$BACKEND_RESULT" != "success" ]; then
+            echo "CI failed. repository=$REPOSITORY_RESULT backend=$BACKEND_RESULT"
             exit 1
           fi
 
           echo "All required checks passed."
+          
