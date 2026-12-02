@@ -1,0 +1,49 @@
+# 원샷원쿡 백엔드 연결 규약
+
+팀 README의 디렉터리와 노션 D3 v1.1 제안안을 기준으로 만든 **로컬 통합용 부분 구현**이야. 팀 승인 전이며 노션에서 참조한 원본 `schemas.py`와 `agent_contract.py`는 확인한 팀 main에 없었어. 앱과 Agent가 이 모델을 팀 최종 타입으로 채택하기 전에 필드와 이벤트 범위를 함께 대조해. [D3 API](https://app.notion.com/p/9ae666688b2f83c49ca6816406c7b94a) · [Agent 계약](https://app.notion.com/p/c0b666688b2f8388848e8179456e81d5)
+
+### 앱이 호출하는 순서
+
+현재 실행 형식은 [OpenAPI](openapi.json)에 있어. 아래는 접수와 결과가 어떤 요청으로 이어지는지 보는 표야.
+
+| 순서 | 경로 | 동작 |
+| --- | --- | --- |
+| 시작 | GET /v1/me | 테스트 사용자와 진행 중인 세션, 보유 가전 ID 조회 |
+| 메뉴 | POST /v1/menu-recognitions | multipart의 kind=ingredients_photo 또는 dish_photo와 photo 파일, 링크는 JSON kind=link와 url. 세션 없이 작업 번호 반환 |
+| 선택 | POST /v1/recipe-recommendations · GET /v1/recipes?q= | 확정 재료와 시드 레시피 비교 또는 메뉴명 검색 |
+| 계획 | POST /v1/sessions → GET /v1/jobs/{job_id} → GET /v1/sessions/{session_id} | 두 메뉴까지 접수. 작업이 completed가 되면 세션에서 단계 확인 |
+| 재계획·시작 | POST /v1/sessions/{id}/replan · /start | 최신 버전을 보내 계획 다시 만들기 또는 조리 시작 |
+| 상태 사진 | POST /v1/sessions/{id}/photos → GET /v1/jobs/{job_id} | 현재 단계 ID, 버전, 파일. 재촬영 시 앞선 작업 번호와 새 요청 키 |
+| 사용자 행동 | POST /v1/sessions/{id}/events | task_completed, answer_submitted, photo_result_acknowledged 지원. 이벤트 처리 후 최신 세션 반환 |
+| 마무리 | POST /v1/sessions/{id}/finish → /save → GET /v1/sessions?state=saved | 테스트 단계 완료 후 저장. 같은 세션은 한 번만 목록에 표시 |
+| 중단 | POST /v1/sessions/{id}/cancel | 취소 뒤 도착한 일반 작업 결과 무시 |
+
+**실행 예시**. 테스트 사용자 1이 보낼 첫 요청 본문이야.
+
+```json
+{"recipe_ids":["rcp_curry_v1","rcp_karaage_v1"],"servings":2,"preferences":{},"appliance_ids":["app_ind_01","app_oven_01"]}
+```
+
+인증은 `Authorization: Bearer demo`이고, 모든 POST에는 UUID v4인 `Idempotency-Key`를 보내. `demo-other`는 소유권 테스트용이야. 팀 로컬 환경에서는 `DEMO_TOKEN_01`, `DEMO_TOKEN_02` 환경변수로 교체할 수 있어. 같은 키와 같은 요청이면 최초 응답을 돌려주고, 내용이 바뀌면 409야. 세션 변경에는 마지막 조회의 `plan_version`이 필요해. 같은 이벤트는 다른 요청 키로 다시 와도 한 번만 반영해.
+
+### 안지성의 코드를 꽂는 곳
+
+1. 워커에서 import할 수 있는 Python 모듈을 팀 구조의 `backend/app/agents/`에 둬. 아래 함수는 사전(dict) 하나를 받고 사전 하나를 반환해.
+2. PowerShell에서 `$env:AGENT_MODULE="app.agents.adapter"`로 설정한 뒤 `.\run.cmd`를 실행해. 사용할 팀 모듈과 의존성을 이미지에 포함해야 해.
+3. 작업 ID를 그래프의 thread_id로 사용해. 사진은 원본 바이트 대신 서버가 발급한 `image_ref`로 받아. 현재 공용 볼륨에서 `DATA_DIR / image_ref`로 열 수 있어. DB에 결과를 쓰는 주체는 서버야.
+
+| 함수 | 입력 | 출력 |
+| --- | --- | --- |
+| run_plan | job_id, session_id, 메뉴, 가전, 인원, 취향 | PlanOutput. 로컬 예제는 메뉴마다 확인용 초안 단계 하나 |
+| run_photo_check | job_id, session_id, task_id, task_revision, image_ref | PhotoOutput. 완료 결과 또는 waiting_input과 질문 |
+| resume_photo_check | 같은 job_id, question_id, answer 및 사진 입력 | PhotoOutput. 멈췄던 작업을 이어서 처리 |
+| run_menu_recognition | kind, URL 또는 image_ref, 세션 없는 job_id | MenuResult. 재료 확인 또는 메뉴 선택으로 연결. 이 함수는 메뉴 입력용 임시 연결 규약이야. |
+
+예제는 `backend/app/services/fixture_agent.py`, 실제 타입은 `backend/app/schemas/contracts.py`에 있어. 개발용 사진은 파일명 `ask_`면 추가 질문, `normal_`이면 정상, 기본값이면 재촬영으로 동작해. 재촬영을 두 번 이어가면 추가 확인으로 넘어가. 이미지 내용으로 판단하는 기능은 안지성의 Agent를 연결한 뒤 검증해야 해.
+
+### 장애 처리와 검증 경계
+
+- SQLite 트랜잭션이 세션·작업·발행 대기·최초 응답을 함께 기록해. 발행 실패 시 같은 번호로 재발행해. 결과 적용은 작업 번호와 답변 회차를 확인해 한 번만 커밋해. 워커의 외부 호출 자체가 반드시 한 번만 실행된다는 보장은 없어.
+- 워커는 일시적인 연결 오류와 시간 초과에 최대 두 번 재시도해. 이 로컬 구현의 작업 만료는 접수부터 계획 300초·사진 90초이며, 질문 대기는 제외하고 답변 접수 시 새 기한을 둬. D3의 실행 시간 기준 및 운영 정책은 팀 통합 때 조정할 부분이야.
+- 실제 통합 테스트는 Redis 메시지, 별도 Celery 프로세스, 파일 공유, 사용자별 DB 저장, 응답 복원까지 다뤄. 실행 서버의 /openapi.json으로 이 폴더의 생성본을 검증할 수 있어.
+- 이 브랜치에서 합칠 수 있는 단위는 서버와 워커의 연결이야. 최종 D3 전체 29개 API, 전체 이벤트·안전 조건, 검증된 병행 일정과 시간 보정, 실가전, 운영 인증·DB·배포는 이번 통합 결과에 포함되지 않아. 합성 단계의 완료는 실제 요리의 완료나 안전 판정을 뜻하지 않아.

@@ -1,0 +1,44 @@
+# 김민의 API 서버
+
+Docker Desktop을 켜고 저장소의 backend 폴더에서 실행해. 별도 Python 설치나 AI 키 없이 사용할 수 있어.
+
+```powershell
+.\run.cmd
+.\check.cmd inputs
+.\check.cmd
+.\test.cmd
+```
+
+| 명령 | 확인할 것 |
+| --- | --- |
+| `.\run.cmd` | FastAPI, Redis, Celery 워커가 모두 준비되면 터미널이 돌아와. 코드를 고친 뒤 다시 실행하면 새 코드로 재시작해. |
+| `.\check.cmd inputs` | 재료 사진 → 재료 확인·메뉴 추천, 완성 음식 사진 → 후보, 공유 링크 → 후보, 메뉴명 → 검색. 마지막 줄은 PASS야. |
+| `.\check.cmd` | 테스트 사진 생성 → 계획 접수 → 조리 시작 → 사진 접수 → 재촬영 → 추가 질문·답변 → 완료·이력까지 실행해. 마지막 줄은 PASS야. |
+| `.\check.cmd "C:\사진\감자.jpg"` | 같은 흐름에 내 사진을 사용해. 결과는 연결 확인용 고정 응답이야. |
+| `.\test.cmd` | 임시 DB로 응답 형식, 인증, 소유권, 중복 접수, 오래된 결과, 실패 복구를 검사해. |
+
+서버 주소는 [로컬 API](http://127.0.0.1:8000/docs)야. Windows의 8080은 다른 프로세스가 사용해서 컴퓨터 쪽은 8000, 컨테이너 안은 팀 예시대로 8080을 써. Mac·Linux에서는 `docker compose -f compose.yaml up -d --build --wait` 후 `docker compose -f compose.yaml exec -T api python -m tests.smoke`를 실행해.
+
+### 무엇이 실제로 실행돼?
+
+FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발행기가 Redis로 번호를 보내면 **별도 컨테이너의 Celery 워커**가 처리하고, 서버는 Agent의 답을 검사해 세션과 작업 결과를 함께 기록해. 앱은 작업 번호로 진행 상태를 조회해.
+
+사진 파일은 서버와 워커만 접근하는 Docker 볼륨에 보관해. 메타데이터를 제거하고 축소한 JPEG를 저장하며, 작업 종료 뒤 정리 작업이 파일을 지워. 질문 대기 중인 사진은 답변 또는 세션 취소까지 유지해. SQLite는 단일 호스트 로컬 통합용이야. 팀 운영 DB 및 객체 저장소는 한부용과 연결할 부분이야.
+
+**AI 응답·레시피·가전은 개발용 샘플**이야. 실제 사진 판독, 영상 분석, 일정 계산과 가전 제어는 팀 통합 단계에서 연결해.
+
+### 팀에 넘길 때
+
+- 김아현은 실행 서버의 `/openapi.json` 또는 [생성한 계약 파일](openapi.json)로 필드와 응답을 확인해.
+- 안지성은 워커가 호출하는 함수와 입출력 예시를 [연결 규약](backend-integration.md)에서 확인해.
+- 한부용은 [로컬 Compose](compose.yaml)의 API·워커 프로세스, 공유 볼륨, Redis를 배포 환경에 대응시키면 돼. 로컬 고정 토큰과 검증 전 조리 규칙은 개발 전용이야.
+
+### 상태 확인과 종료
+
+```powershell
+docker compose -f compose.yaml ps
+docker compose -f compose.yaml logs --tail 20 worker
+docker compose -f compose.yaml down
+```
+
+종료 후에도 볼륨에 이력이 남아. 이전 테스트를 중단해서 진행 중인 세션이 있으면 `GET /v1/me`의 `active_session_id`로 세션을 조회해. 최신 `plan_version`과 `reason=user_stop`으로 취소하면 새 테스트를 시작할 수 있어.

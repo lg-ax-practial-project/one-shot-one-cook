@@ -1,0 +1,261 @@
+from typing import Annotated, Literal
+
+from pydantic import UUID4, BaseModel, ConfigDict, Field, model_validator
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Error(Model):
+    code: str
+    message: str
+    details: dict = Field(default_factory=dict)
+
+
+class ErrorResponse(Model):
+    error: Error
+
+
+class Version(Model):
+    plan_version: int = Field(ge=0)
+
+
+Taste = Literal["low", "normal", "high"]
+
+
+class Preference(Model):
+    spicy: Taste = "normal"
+    salt: Taste = "normal"
+
+
+class CreateSession(Model):
+    recipe_ids: list[str] = Field(min_length=1, max_length=2)
+    servings: int = Field(ge=1, le=4)
+    preferences: dict[str, Preference] = Field(default_factory=dict)
+    appliance_ids: list[str] = Field(max_length=8)
+
+    @model_validator(mode="after")
+    def valid_ids(self):
+        if len(set(self.recipe_ids)) != len(self.recipe_ids) or len(
+            set(self.appliance_ids)
+        ) != len(self.appliance_ids):
+            raise ValueError("duplicate id")
+        if set(self.preferences) - set(self.recipe_ids):
+            raise ValueError("unexpected recipe")
+        return self
+
+
+class Task(Model):
+    task_id: str
+    recipe_id: str
+    label: str
+    state: Literal["pending", "active", "done"] = "pending"
+    extra_s: int = Field(default=0, ge=0)
+    task_revision: int = 0
+
+
+class Session(Version):
+    session_id: str
+    state: Literal[
+        "planning", "plan_failed", "ready", "cooking", "finished", "saved", "cancelled"
+    ]
+    hold: Literal["none", "waiting_answer", "safety"] = "none"
+    recipe_ids: list[str]
+    tasks: list[Task] = Field(default_factory=list)
+    active_jobs: list[str] = Field(default_factory=list)
+    saved_at: str | None = None
+
+
+class Accepted(Version):
+    job_id: str
+    session_id: str
+
+
+class MenuAccepted(Model):
+    job_id: str
+    session_id: None = None
+    plan_version: None = None
+
+
+class MenuLink(Model):
+    kind: Literal["link"]
+    url: str = Field(min_length=6, max_length=2048)
+
+
+class MenuResult(Model):
+    source: str
+    detected_ingredients: list[str]
+    recipe_ids: list[str]
+    next_action: Literal[
+        "confirm_ingredients", "confirm_menu", "search_by_name", "retake"
+    ]
+
+
+class Recipe(Model):
+    recipe_id: str
+    label: str
+    verified: bool
+
+
+class RecipeSearch(Model):
+    items: list[Recipe]
+    suggestions: list[Recipe]
+
+
+class Ingredients(Model):
+    ingredients: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(
+        max_length=60
+    )
+
+
+class Match(Recipe):
+    match_ratio: float
+    used: list[str]
+    missing: list[str]
+
+
+class Matches(Model):
+    items: list[Match]
+
+
+class Created(Accepted):
+    state: Literal["planning"] = "planning"
+
+
+class Replan(Version):
+    servings: int | None = Field(default=None, ge=1, le=4)
+    preferences: dict[str, Preference] | None = None
+
+
+class Me(Model):
+    user_id: str
+    active_session_id: str | None
+    appliance_ids: list[str]
+
+
+class AgentContext(Model):
+    job_id: str
+    session_id: str
+    task_id: str | None
+
+
+class AgentPlanInput(CreateSession, AgentContext):
+    pass
+
+
+class AgentPhotoInput(AgentContext):
+    task_id: str
+    task_revision: int
+    image_ref: str
+    scenario: Literal["retake", "ask", "normal"]
+    retakes: int
+    resume: bool = False
+    answer: str | None = None
+    question_id: str | None = None
+
+
+class EventBase(Version):
+    event_id: UUID4
+    task_id: str
+
+
+class Complete(EventBase):
+    type: Literal["task_completed"]
+    confirm_unmet: bool = False
+
+
+class Acknowledge(EventBase):
+    type: Literal["photo_result_acknowledged"]
+    job_id: str
+
+
+class Answer(EventBase):
+    type: Literal["answer_submitted"]
+    job_id: str
+    question_id: str
+    answer: str = Field(min_length=1, max_length=120)
+
+
+Event = Annotated[Complete | Acknowledge | Answer, Field(discriminator="type")]
+
+
+class Cancel(Version):
+    reason: Literal["user_stop", "safety"]
+
+
+class Cancelled(Version):
+    session_id: str
+    state: Literal["cancelled"]
+    notice: str
+
+
+class Saved(Version):
+    session_id: str
+    state: Literal["saved"]
+    saved_at: str
+
+
+class History(Model):
+    items: list[Saved]
+    limit: int
+    offset: int
+    total: int
+
+
+class Draft(Model):
+    recipe_id: str
+    label: str = Field(min_length=1, max_length=200)
+
+
+class PlanOutput(Model):
+    task_drafts: list[Draft] = Field(min_length=1, max_length=64)
+
+
+class Question(Model):
+    question_id: str
+    message: str
+
+
+class PhotoOutput(Model):
+    status: Literal["completed", "waiting_input"]
+    judgement: Literal["UNKNOWN", "NORMAL"] | None = None
+    next_action: (
+        Literal["RETAKE", "MEASURE", "GO_NEXT", "KEEP_COOKING", "ANSWER_QUESTION"]
+        | None
+    ) = None
+    message: str
+    unknown_reason: Literal["BLUR", "NOT_VISIBLE_IN_PHOTO"] | None = None
+    question: Question | None = None
+
+    @model_validator(mode="after")
+    def shape(self):
+        if self.status == "waiting_input":
+            if self.question is None or self.next_action != "ANSWER_QUESTION":
+                raise ValueError("missing question")
+        elif (
+            self.question
+            or not self.judgement
+            or not self.next_action
+            or self.next_action == "ANSWER_QUESTION"
+        ):
+            raise ValueError("invalid completed result")
+        if (
+            self.status == "completed"
+            and self.judgement == "UNKNOWN"
+            and not self.unknown_reason
+        ):
+            raise ValueError("missing reason")
+        return self
+
+
+class Job(Model):
+    updated_at: str | None = None
+    job_id: str
+    session_id: str | None
+    task_id: str | None
+    type: Literal["plan", "photo_check", "menu_recognition"]
+    status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
+    stage: str | None = None
+    result: PlanOutput | PhotoOutput | MenuResult | None = None
+    error: Error | None = None
