@@ -1,0 +1,72 @@
+# =========================
+# Secrets & Environment
+# =========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+
+# =========================
+# Flutter / Dart
+# =========================
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+android/local.properties
+key.properties
+*.jks
+*.keystore
+
+# =========================
+# Database & Logs
+# =========================
+*.sqlite
+*.sqlite3
+*.log
+logs/
+dump.sql
+
+# =========================
+# Private Data & Evaluation
+# =========================
+/uploads/
+/eval/images/
+/eval/private/
+/eval/raw/
+*.exif
+
+# =========================
+# IDE & OS
+# =========================
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# =========================
+# Temporary Files
+# =========================
+tmp/
+temp/
+*.tmp
