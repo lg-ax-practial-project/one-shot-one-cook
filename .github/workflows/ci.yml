@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-check:
+    name: repository-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check required files
+        run: |
+          for file in README.md .gitignore .env.example .github/pull_request_template.md; do
+            if [ ! -s "$file" ]; then
+              echo "Missing or empty file: $file"
+              exit 1
+            fi
+          done
+
+      - name: Check required directories
+        run: |
+          for dir in backend frontend recipes scripts eval docs/api infra; do
+            if [ ! -d "$dir" ]; then
+              echo "Missing directory: $dir"
+              exit 1
+            fi
+          done
+
+      - name: Check tracked environment files
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$'; then
+            echo "Environment file must not be tracked."
+            exit 1
+          fi
+
+  ci-pass:
+    name: ci-pass
+    runs-on: ubuntu-latest
+    needs: [repository-check]
+    if: ${{ always() }}
+
+    steps:
+      - name: Verify CI results
+        env:
+          REPOSITORY_RESULT: ${{ needs.repository-check.result }}
+        run: |
+          if [ "$REPOSITORY_RESULT" != "success" ]; then
+            echo "CI failed."
+            exit 1
+          fi
+
+          echo "All required checks passed."
