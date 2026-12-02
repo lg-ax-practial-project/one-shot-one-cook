@@ -1,0 +1,228 @@
+import time
+
+from app.core import config
+from app.repositories.db import demand, now, put, read, task_for, uid, write_session
+from app.schemas.contracts import Session
+from app.services.jobs import abandon, enqueue, schedule
+from app.services.photos import save_photo
+
+RECIPES = {"rcp_curry_v1": "카레", "rcp_karaage_v1": "치킨 가라아게"}
+APPLIANCES = {"app_ind_01", "app_oven_01"}
+
+
+def create(db, owner, body):
+    demand(
+        set(body.recipe_ids) <= RECIPES.keys(),
+        "PLAN_RULE_MISSING",
+        "지원할 테스트 메뉴를 선택해 주세요.",
+        422,
+    )
+    allowed = APPLIANCES if owner == "user_demo_01" else set()
+    demand(
+        set(body.appliance_ids) <= allowed,
+        "NOT_FOUND",
+        "등록한 가전을 확인해 주세요.",
+        404,
+    )
+    existing = db.execute(
+        """SELECT 1 FROM records WHERE kind='session' AND owner=?
+        AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
+        (owner,),
+    ).fetchone()
+    demand(not existing, "ACTIVE_SESSION_EXISTS", "진행 중인 조리가 있어요.")
+    s = Session(
+        session_id=uid("ses"),
+        state="planning",
+        plan_version=0,
+        recipe_ids=body.recipe_ids,
+    ).model_dump()
+    s["_plan_input"] = body.model_dump()
+    job = enqueue(db, owner, s, "plan", s["_plan_input"])
+    write_session(db, owner, s, False)
+    return {
+        "session_id": s["session_id"],
+        "job_id": job["job_id"],
+        "state": "planning",
+        "plan_version": 0,
+    }
+
+
+def version(s, value):
+    demand(
+        s["plan_version"] == value,
+        "VERSION_CONFLICT",
+        "최신 조리 상태를 다시 불러와 주세요.",
+    )
+
+
+def start(db, owner, s, body):
+    version(s, body.plan_version)
+    demand(s["state"] == "ready" and s["tasks"])
+    s["state"] = "cooking"
+    s["tasks"][0]["state"] = "active"
+    write_session(db, owner, s)
+    return s
+
+
+def replan(db, owner, s, body):
+    version(s, body.plan_version)
+    demand(s["state"] in ("ready", "plan_failed"))
+    data = s["_plan_input"]
+    if body.servings is not None:
+        data["servings"] = body.servings
+    if body.preferences is not None:
+        demand(
+            set(body.preferences) <= set(data["recipe_ids"]),
+            "INVALID_INPUT",
+            "선택한 메뉴를 확인해 주세요.",
+            422,
+        )
+        data["preferences"].update(
+            {k: v.model_dump() for k, v in body.preferences.items()}
+        )
+    s.update(state="planning", tasks=[])
+    job = enqueue(db, owner, s, "plan", data)
+    write_session(db, owner, s)
+    return {
+        "session_id": s["session_id"],
+        "state": "planning",
+        "job_id": job["job_id"],
+        "plan_version": s["plan_version"],
+    }
+
+
+def photo(db, owner, s, version_value, task_id, parent, data, scenario):
+    version(s, version_value)
+    task = task_for(s, task_id)
+    demand(
+        s["state"] == "cooking" and task["state"] == "active" and s["hold"] == "none"
+    )
+    previous = None
+    for key in list(s["active_jobs"]):
+        old = read(db, "job", owner, key)
+        if old["task_id"] == task_id:
+            previous = old
+            abandon(db, owner, s, old)
+    count = 0
+    if parent:
+        old = read(db, "job", owner, parent)
+        demand(
+            old["session_id"] == s["session_id"]
+            and old["task_id"] == task_id
+            and old["status"] == "completed"
+            and (old["result"] or {}).get("next_action") == "RETAKE"
+            and (not previous or previous["job_id"] == parent)
+            and s.get("_last_photo", {}).get(task_id) == parent,
+            "INVALID_RETAKE",
+        )
+        count = old["input"]["retakes"] + 1
+    demand(count <= 2, "RETAKE_LIMIT", "추가 확인이 필요해요.")
+    ref = save_photo(data)
+    try:
+        job = enqueue(
+            db,
+            owner,
+            s,
+            "photo_check",
+            {
+                "image_ref": ref,
+                "scenario": scenario,
+                "task_revision": task["task_revision"],
+                "retakes": count,
+            },
+            task_id,
+        )
+        s.setdefault("_last_photo", {})[task_id] = job["job_id"]
+        write_session(db, owner, s, False)
+    except Exception:
+        (config.DATA / ref).unlink(missing_ok=True)
+        raise
+    return {
+        "session_id": s["session_id"],
+        "job_id": job["job_id"],
+        "plan_version": s["plan_version"],
+    }
+
+
+def event(db, owner, s, body):
+    version(s, body.plan_version)
+    demand(s["state"] == "cooking")
+    task = task_for(s, body.task_id)
+    demand(task["state"] == "active")
+    if body.type == "task_completed":
+        demand(s["hold"] == "none")
+        for key in list(s["active_jobs"]):
+            job = read(db, "job", owner, key)
+            if job["task_id"] == body.task_id:
+                abandon(db, owner, s, job)
+        task["state"] = "done"
+        task["task_revision"] += 1
+        following = next((t for t in s["tasks"] if t["state"] == "pending"), None)
+        if following:
+            following["state"] = "active"
+    else:
+        job = read(db, "job", owner, body.job_id)
+        demand(
+            job["session_id"] == s["session_id"]
+            and job["task_id"] == body.task_id
+            and body.job_id in s["active_jobs"]
+        )
+        if body.type == "answer_submitted":
+            demand(
+                job["status"] == "waiting_input"
+                and job["result"]["question"]["question_id"] == body.question_id
+            )
+            job["input"].update(
+                resume=True, answer=body.answer, question_id=body.question_id
+            )
+            job.update(
+                status="queued",
+                stage=None,
+                result=None,
+                attempt=job["attempt"] + 1,
+                deadline=time.time() + 90,
+            )
+            put(db, "job", owner, body.job_id, job)
+            schedule(db, owner, job)
+        else:
+            abandon(db, owner, s, job)
+    write_session(db, owner, s)
+    return s
+
+
+def finish(db, owner, s, body):
+    version(s, body.plan_version)
+    demand(
+        s["state"] == "cooking"
+        and s["hold"] == "none"
+        and all(t["state"] == "done" for t in s["tasks"]),
+        "CONDITION_UNMET",
+        "모든 테스트 단계를 먼저 완료해 주세요.",
+    )
+    s["state"] = "finished"
+    write_session(db, owner, s)
+    return s
+
+
+def cancel(db, owner, s, body):
+    version(s, body.plan_version)
+    demand(s["state"] in {"planning", "plan_failed", "ready", "cooking"})
+    for key in list(s["active_jobs"]):
+        abandon(db, owner, s, read(db, "job", owner, key))
+    s.update(state="cancelled", hold="none")
+    write_session(db, owner, s)
+    return {
+        "session_id": s["session_id"],
+        "state": s["state"],
+        "plan_version": s["plan_version"],
+        "notice": "가전은 직접 꺼 주세요.",
+    }
+
+
+def save(db, owner, s, body):
+    demand(s["state"] in {"finished", "saved"})
+    if s["state"] == "finished":
+        version(s, body.plan_version)
+        s.update(state="saved", saved_at=now())
+        write_session(db, owner, s)
+    return {k: s[k] for k in ("session_id", "state", "plan_version", "saved_at")}

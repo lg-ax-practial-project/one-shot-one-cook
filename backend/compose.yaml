@@ -1,0 +1,48 @@
+name: oneshotcook-api
+x-runtime: &runtime
+  image: oneshotcook-api-local
+  environment:
+    APP_ENV: local
+    CELERY_BROKER_URL: redis://redis:6379/0
+    DATA_DIR: /data
+    AGENT_MODULE: ${AGENT_MODULE:-app.services.fixture_agent}
+    DEMO_TOKEN_01: ${DEMO_TOKEN_01:-demo}
+    DEMO_TOKEN_02: ${DEMO_TOKEN_02:-demo-other}
+  volumes:
+    - records:/data
+  depends_on:
+    redis:
+      condition: service_healthy
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - broker:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+  api:
+    <<: *runtime
+    build: .
+    ports:
+      - "127.0.0.1:${ONESHOT_LOCAL_PORT:-8000}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  worker:
+    <<: *runtime
+    pull_policy: never
+    command: ["celery", "-A", "app.workers.jobs:queue", "worker", "-l", "INFO", "--concurrency=2", "--hostname=worker@%h"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.jobs:queue inspect ping -d worker@$$HOSTNAME -t 2 | grep -q pong"]
+      interval: 10s
+      timeout: 6s
+      retries: 8
+volumes:
+  records:
+  broker:

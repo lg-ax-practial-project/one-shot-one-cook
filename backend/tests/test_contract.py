@@ -1,0 +1,186 @@
+import io
+from uuid import uuid4
+
+import pytest
+from app.api import main
+from app.core import config
+from app.repositories.db import initialize, transaction
+from app.services import maintenance
+from app.workers.jobs import process
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from tests.smoke import PLAN
+
+
+@pytest.fixture()
+def api(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    initialize()
+    main.app.dependency_overrides[main.owner] = lambda: "user_demo_01"
+    # Synchronous admission only. Tests choose when deliveries arrive.
+    client = TestClient(main.app)
+    yield client
+    main.app.dependency_overrides.clear()
+    client.close()
+
+
+def post(api, url, body, key=None):
+    return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
+
+
+def plan(api):
+    j = post(api, "/v1/sessions", PLAN).json()
+    process.run("user_demo_01", j["job_id"], 0)
+    path = "/v1/sessions/" + j["session_id"]
+    return j, path
+
+
+def start(api):
+    _, path = plan(api)
+    s = post(api, path + "/start", {"plan_version": 1}).json()
+    return path, s
+
+
+def send(api, path, s, body=b"", filename="normal_image", key=None):
+    if not body:
+        f = io.BytesIO()
+        Image.new("RGB", (32, 32), "blue").save(f, "JPEG")
+        body = f.getvalue()
+    return api.post(
+        path + "/photos",
+        data={"task_id": s["tasks"][0]["task_id"], "plan_version": s["plan_version"]},
+        files={"photo": (filename, body, "image/jpeg")},
+        headers={"Idempotency-Key": key or str(uuid4())},
+    )
+
+
+def test_queue_receipt_replay_and_conflict(api):
+    key = str(uuid4())
+    a = post(api, "/v1/sessions", PLAN, key)
+    assert a.status_code == 202
+    assert post(api, "/v1/sessions", PLAN, key).json() == a.json()
+    assert (
+        post(api, "/v1/sessions", {**PLAN, "servings": 3}, key).json()["error"]["code"]
+        == "KEY_CONFLICT"
+    )
+    with transaction(False) as db:
+        assert db.execute("SELECT count(*) FROM outbox").fetchone()[0] == 1
+
+
+def test_schema_and_owner(api):
+    assert post(api, "/v1/sessions", {**PLAN, "typo": True}).status_code == 422
+    j, path = plan(api)
+    main.app.dependency_overrides[main.owner] = lambda: "user_demo_02"
+    for url in (path, "/v1/jobs/" + j["job_id"]):
+        assert api.get(url).status_code == 404
+
+
+def test_version_and_idempotent_event(api):
+    path, s = start(api)
+    payload = {
+        "plan_version": 2,
+        "event_id": str(uuid4()),
+        "type": "task_completed",
+        "task_id": s["tasks"][0]["task_id"],
+    }
+    first = post(api, path + "/events", payload)
+    assert first.status_code == 200
+    assert post(api, path + "/events", payload).json() == first.json()
+    assert (
+        post(api, path + "/finish", {"plan_version": 2}).json()["error"]["code"]
+        == "VERSION_CONFLICT"
+    )
+    assert post(api, path + "/finish", {"plan_version": 3}).status_code == 409
+
+
+def test_old_job_and_duplicate_delivery(api):
+    path, s = start(api)
+    old = send(api, path, s).json()["job_id"]
+    latest = send(api, path, s).json()["job_id"]
+    process.run("user_demo_01", old, 0)
+    assert api.get("/v1/jobs/" + old).json()["error"]["code"] == "STALE_JOB"
+    process.run("user_demo_01", latest, 0)
+    before = api.get(path).json()
+    process.run("user_demo_01", latest, 0)
+    assert api.get(path).json() == before
+    assert before["plan_version"] == 3
+    assert api.get("/v1/jobs/" + latest).json()["result"]["next_action"] == "GO_NEXT"
+    maintenance.sweep()
+    assert not list((config.DATA / "photos").glob("*"))
+
+
+def test_cancel_discards_late_result(api):
+    path, s = start(api)
+    job = send(api, path, s).json()["job_id"]
+    c = post(api, path + "/cancel", {"plan_version": 2, "reason": "user_stop"})
+    assert c.status_code == 200
+    process.run("user_demo_01", job, 0)
+    assert api.get(path).json()["state"] == "cancelled"
+    assert api.get("/v1/jobs/" + job).json()["status"] == "failed"
+
+
+def test_image_and_multipart_idempotency(api):
+    path, s = start(api)
+    assert send(api, path, s, b"not an image").status_code == 415
+    assert send(api, path, s, b"x" * (5 * 1024 * 1024 + 1)).status_code == 413
+    key = str(uuid4())
+    assert send(api, path, s, key=key).json() == send(api, path, s, key=key).json()
+
+
+def test_outbox_replay_and_replan(api, monkeypatch):
+    j, path = plan(api)
+    calls = []
+
+    def offline(*args):
+        raise OSError("broker offline")
+
+    monkeypatch.setattr(maintenance, "publish", offline)
+    with pytest.raises(OSError):
+        maintenance.dispatch()
+    monkeypatch.setattr(maintenance, "publish", lambda *args: calls.append(args))
+    maintenance.dispatch()
+    maintenance.dispatch()
+    assert len(calls) == 1 and calls[0][1] == j["job_id"]
+    again = post(api, path + "/replan", {"plan_version": 1, "servings": 3})
+    assert again.status_code == 202
+    process.run("user_demo_01", again.json()["job_id"], 0)
+    assert api.get(path).json()["state"] == "ready"
+
+
+def test_independent_menu_job_and_link_validation(api):
+    assert (
+        post(
+            api, "/v1/menu-recognitions", {"kind": "link", "url": "file:///etc/passwd"}
+        ).status_code
+        == 422
+    )
+    res = post(
+        api,
+        "/v1/menu-recognitions",
+        {"kind": "link", "url": "https://youtu.be/DEMOCOOK001"},
+    )
+    assert res.status_code == 202 and res.json()["plan_version"] is None
+    job = res.json()["job_id"]
+    process.run("user_demo_01", job, 0)
+    assert api.get("/v1/jobs/" + job).json()["result"]["source"] == "fixture"
+    assert api.get("/v1/recipes", params={"q": "없는 메뉴"}).json()["items"] == []
+
+
+def test_failed_agent_result_is_not_applied(api, monkeypatch):
+    from app.services import fixture_agent
+
+    monkeypatch.setattr(fixture_agent, "run_plan", lambda data: {"broken": True})
+    j = post(api, "/v1/sessions", PLAN).json()
+    process.run("user_demo_01", j["job_id"], 0)
+    assert (
+        api.get("/v1/jobs/" + j["job_id"]).json()["error"]["code"]
+        == "AGENT_CONTRACT_ERROR"
+    )
+    s = api.get("/v1/sessions/" + j["session_id"]).json()
+    assert s["state"] == "plan_failed" and not s["tasks"]
+
+
+def test_auth_required(api):
+    main.app.dependency_overrides.clear()
+    assert api.get("/v1/me").json()["error"]["code"] == "AUTH_REQUIRED"

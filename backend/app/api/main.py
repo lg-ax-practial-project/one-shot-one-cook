@@ -1,0 +1,420 @@
+import asyncio
+import hashlib
+import json
+import logging
+import time
+from contextlib import asynccontextmanager, suppress
+from typing import Annotated
+
+from app.core import config
+from app.repositories.db import Failure, demand, initialize, read, transaction
+from app.schemas.contracts import (
+    Accepted,
+    Cancel,
+    Cancelled,
+    Created,
+    CreateSession,
+    ErrorResponse,
+    Event,
+    History,
+    Ingredients,
+    Job,
+    Matches,
+    Me,
+    MenuAccepted,
+    MenuLink,
+    RecipeSearch,
+    Replan,
+    Saved,
+    Session,
+    Version,
+)
+from app.services import menu, sessions
+from app.services.maintenance import dispatch, sweep
+from app.services.photos import clean_image
+from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import UUID4
+from redis import Redis
+from redis.exceptions import RedisError
+from starlette.exceptions import HTTPException
+
+
+async def maintain():
+    next_cleanup = 0
+    while True:
+        try:
+            if time.monotonic() >= next_cleanup:
+                await asyncio.to_thread(sweep)
+                next_cleanup = time.monotonic() + 15
+            await asyncio.to_thread(dispatch)
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Background delivery/cleanup delayed: %s", type(exc).__name__
+            )
+        await asyncio.sleep(0.5)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    initialize()
+    task = asyncio.create_task(maintain())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
+errors = {n: {"model": ErrorResponse} for n in (401, 404, 409, 413, 415, 422, 429, 503)}
+app = FastAPI(
+    title="원샷원쿡 API 서버", version="0.1.0", lifespan=lifespan, responses=errors
+)
+auth = HTTPBearer(auto_error=False)
+redis = Redis.from_url(config.BROKER, socket_connect_timeout=2, socket_timeout=3)
+
+
+def error(status, code, message):
+    return JSONResponse(
+        {"error": {"code": code, "message": message, "details": {}}}, status_code=status
+    )
+
+
+@app.exception_handler(Failure)
+async def failure(request, exc):
+    return error(exc.status, exc.code, exc.message)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return error(422, "INVALID_INPUT", "입력값을 확인해 주세요.")
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request, exc):
+    return error(
+        exc.status_code,
+        "NOT_FOUND" if exc.status_code == 404 else "HTTP_ERROR",
+        "요청을 확인해 주세요.",
+    )
+
+
+def owner(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(auth)],
+):
+    user = config.TOKENS.get(credentials.credentials) if credentials else None
+    demand(user, "AUTH_REQUIRED", "인증 토큰을 확인해 주세요.", 401)
+    photo = request.method == "POST" and (
+        request.url.path.endswith("/photos")
+        or (
+            request.url.path.endswith("/menu-recognitions")
+            and request.headers.get("content-type", "").startswith("multipart/")
+        )
+    )
+    limits = [("all", 120)] + ([("photos", 10)] if photo else [])
+    try:
+        bucket = int(time.time()) // 60
+        with redis.pipeline() as pipe:
+            for kind, _ in limits:
+                key = f"rate:{user}:{kind}:{bucket}"
+                pipe.incr(key).expire(key, 65)
+            counts = pipe.execute()[::2]
+    except RedisError:
+        raise Failure(503, "QUEUE_UNAVAILABLE", "Redis에 연결할 수 없어요.") from None
+    demand(
+        all(c <= limit for c, (_, limit) in zip(counts, limits)),
+        "RATE_LIMITED",
+        "잠시 후 다시 시도해 주세요.",
+        429,
+    )
+    return user
+
+
+Owner = Annotated[str, Depends(owner)]
+Key = Annotated[UUID4, Header(alias="Idempotency-Key")]
+
+
+def public(model, data):
+    return model.model_validate(
+        {k: data[k] for k in model.model_fields if k in data}
+    ).model_dump(mode="json")
+
+
+def mutate(request, user, key, payload, model, action, status=200, event_id=None):
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+    path = request.url.path
+    scopes = [(request.method + " " + path, str(key))]
+    if event_id:
+        scopes.append(("event:" + path, str(event_id)))
+    with transaction() as db:
+        response = None
+        missing = []
+        for scope, identifier in scopes:
+            row = db.execute(
+                "SELECT * FROM receipts WHERE owner=? AND scope=? AND key=?",
+                (user, scope, identifier),
+            ).fetchone()
+            if row and (
+                scope.startswith("event:") or row["created"] > time.time() - 86400
+            ):
+                demand(
+                    row["digest"] == digest,
+                    "KEY_CONFLICT",
+                    "같은 키로 다른 요청을 보냈어요.",
+                )
+                response = json.loads(row["body"])
+                status = row["code"]
+            else:
+                missing.append((scope, identifier))
+        if response is None:
+            value = action(db)
+            if isinstance(value, tuple):
+                status, value = value
+            response = public(model, value)
+        for scope, identifier in missing:
+            db.execute(
+                "INSERT OR REPLACE INTO receipts VALUES (?,?,?,?,?,?,?)",
+                (
+                    user,
+                    scope,
+                    identifier,
+                    digest,
+                    status,
+                    json.dumps(response),
+                    time.time(),
+                ),
+            )
+    return JSONResponse(response, status_code=status)
+
+
+@app.get("/health")
+def health():
+    try:
+        redis.ping()
+    except RedisError:
+        raise Failure(503, "QUEUE_UNAVAILABLE", "Redis 연결을 확인해 주세요.") from None
+    return {"status": "ok", "broker": "redis", "agent_module": config.AGENT}
+
+
+@app.post("/v1/sessions", response_model=Created, status_code=202)
+def create(request: Request, user: Owner, key: Key, body: CreateSession):
+    return mutate(
+        request,
+        user,
+        key,
+        body.model_dump(),
+        Created,
+        lambda db: sessions.create(db, user, body),
+        202,
+    )
+
+
+@app.get("/v1/jobs/{job_id}", response_model=Job)
+def job(user: Owner, job_id: str):
+    with transaction(False) as db:
+        return public(Job, read(db, "job", user, job_id))
+
+
+@app.get("/v1/sessions/{session_id}", response_model=Session)
+def session(user: Owner, session_id: str):
+    with transaction(False) as db:
+        return public(Session, read(db, "session", user, session_id))
+
+
+def change(request, user, key, session_id, body, model, fn, event_id=None):
+    def action(db):
+        s = read(db, "session", user, session_id)
+        return fn(db, user, s, body)
+
+    return mutate(
+        request,
+        user,
+        key,
+        body.model_dump(mode="json"),
+        model,
+        action,
+        event_id=event_id,
+    )
+
+
+@app.post("/v1/sessions/{session_id}/start", response_model=Session)
+def start(request: Request, user: Owner, key: Key, session_id: str, body: Version):
+    return change(request, user, key, session_id, body, Session, sessions.start)
+
+
+@app.post("/v1/sessions/{session_id}/events", response_model=Session)
+def events(request: Request, user: Owner, key: Key, session_id: str, body: Event):
+    return change(
+        request, user, key, session_id, body, Session, sessions.event, body.event_id
+    )
+
+
+@app.post("/v1/sessions/{session_id}/photos", response_model=Accepted, status_code=202)
+def photo(
+    request: Request,
+    user: Owner,
+    key: Key,
+    session_id: str,
+    photo: Annotated[UploadFile, File()],
+    task_id: Annotated[str, Form()],
+    plan_version: Annotated[int, Form(ge=0)],
+    retake_of_job_id: Annotated[str | None, Form()] = None,
+):
+    data, digest = clean_image(photo)
+    scenario = "retake"
+    if config.AGENT == "app.services.fixture_agent":
+        for prefix in ("ask", "normal"):
+            if (photo.filename or "").startswith(prefix + "_"):
+                scenario = prefix
+    payload = dict(
+        task_id=task_id,
+        plan_version=plan_version,
+        retake_of_job_id=retake_of_job_id,
+        sha256=digest,
+        scenario=scenario,
+    )
+
+    def action(db):
+        s = read(db, "session", user, session_id)
+        return sessions.photo(
+            db, user, s, plan_version, task_id, retake_of_job_id, data, scenario
+        )
+
+    return mutate(request, user, key, payload, Accepted, action, 202)
+
+
+@app.post("/v1/sessions/{session_id}/finish", response_model=Session)
+def finish(request: Request, user: Owner, key: Key, session_id: str, body: Version):
+    return change(request, user, key, session_id, body, Session, sessions.finish)
+
+
+@app.post("/v1/sessions/{session_id}/cancel", response_model=Cancelled)
+def cancel(request: Request, user: Owner, key: Key, session_id: str, body: Cancel):
+    return change(request, user, key, session_id, body, Cancelled, sessions.cancel)
+
+
+@app.post(
+    "/v1/sessions/{session_id}/save",
+    response_model=Saved,
+    responses={201: {"model": Saved}},
+)
+def save(request: Request, user: Owner, key: Key, session_id: str, body: Version):
+    def save_once(db, user, s, body):
+        status = 200 if s["state"] == "saved" else 201
+        return status, sessions.save(db, user, s, body)
+
+    return change(request, user, key, session_id, body, Saved, save_once)
+
+
+@app.get("/v1/sessions", response_model=History)
+def history(
+    user: Owner,
+    state: Annotated[str, Query(pattern="^saved$")] = "saved",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    with transaction(False) as db:
+        predicate = "FROM records WHERE kind='session' AND owner=? AND json_extract(data,'$.state')=?"
+        total = db.execute("SELECT COUNT(*) " + predicate, (user, state)).fetchone()[0]
+        rows = db.execute(
+            "SELECT data "
+            + predicate
+            + " ORDER BY json_extract(data,'$.saved_at') DESC,id LIMIT ? OFFSET ?",
+            (user, state, limit, offset),
+        )
+        return {
+            "items": [public(Saved, json.loads(r[0])) for r in rows],
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+        }
+
+
+@app.post("/v1/sessions/{session_id}/replan", response_model=Created, status_code=202)
+def replan(request: Request, user: Owner, key: Key, session_id: str, body: Replan):
+    return mutate(
+        request,
+        user,
+        key,
+        body.model_dump(),
+        Created,
+        lambda db: sessions.replan(
+            db, user, read(db, "session", user, session_id), body
+        ),
+        202,
+    )
+
+
+@app.get("/v1/me", response_model=Me)
+def me(user: Owner):
+    with transaction(False) as db:
+        row = db.execute(
+            """SELECT id FROM records WHERE kind='session' AND owner=?
+            AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
+            (user,),
+        ).fetchone()
+    return {
+        "user_id": user,
+        "active_session_id": row["id"] if row else None,
+        "appliance_ids": sorted(sessions.APPLIANCES) if user == "user_demo_01" else [],
+    }
+
+
+@app.get("/v1/recipes", response_model=RecipeSearch)
+def recipes(user: Owner, q: Annotated[str, Query(max_length=100)] = ""):
+    return menu.recipes(q)
+
+
+@app.post("/v1/recipe-recommendations", response_model=Matches)
+def recommendations(request: Request, user: Owner, key: Key, body: Ingredients):
+    return mutate(
+        request,
+        user,
+        key,
+        body.model_dump(),
+        Matches,
+        lambda db: menu.recommendations(body),
+    )
+
+
+@app.post(
+    "/v1/menu-recognitions",
+    response_model=MenuAccepted,
+    status_code=202,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": MenuLink.model_json_schema()},
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["kind", "photo"],
+                        "properties": {
+                            "kind": {"enum": ["ingredients_photo", "dish_photo"]},
+                            "photo": {"type": "string", "format": "binary"},
+                        },
+                    }
+                },
+            },
+        }
+    },
+)
+async def recognize(request: Request, user: Owner, key: Key):
+    payload, data = await menu.unpack(request)
+    return await asyncio.to_thread(
+        mutate,
+        request,
+        user,
+        key,
+        payload,
+        MenuAccepted,
+        lambda db: menu.submit(db, user, payload, data),
+        202,
+    )

@@ -1,0 +1,47 @@
+import json
+import time
+
+from app.core import config
+from app.repositories.db import read, transaction, write_session
+from app.services.jobs import fail_job
+from app.workers.broker import publish
+
+
+def dispatch():
+    # A crash after publish can redeliver. Both attempts carry the same job and generation.
+    with transaction(False) as db:
+        rows = db.execute("SELECT * FROM outbox ORDER BY rowid LIMIT 32").fetchall()
+    for row in rows:
+        publish(row["owner"], row["job"], row["kind"], row["attempt"])
+        with transaction() as db:
+            db.execute(
+                "DELETE FROM outbox WHERE job=? AND attempt=?",
+                (row["job"], row["attempt"]),
+            )
+
+
+def sweep():
+    with transaction() as db:
+        active = db.execute("""SELECT owner,data FROM records WHERE kind='job'
+            AND json_extract(data,'$.status') IN ('queued','processing','waiting_input')""")
+        keep = set()
+        for row in active.fetchall():
+            job = json.loads(row["data"])
+            if job["status"] != "waiting_input" and job["deadline"] <= time.time():
+                session = (
+                    read(db, "session", row["owner"], job["session_id"])
+                    if job["session_id"]
+                    else None
+                )
+                code = "PLAN_TIMEOUT" if job["type"] == "plan" else "ANALYSIS_TIMEOUT"
+                fail_job(db, row["owner"], session, job, code)
+                write_session(db, row["owner"], session)
+            elif job["input"].get("image_ref"):
+                keep.add(job["input"]["image_ref"])
+        for file in (config.DATA / "photos").glob("img_*.jpg"):
+            if file.relative_to(config.DATA).as_posix() not in keep:
+                file.unlink(missing_ok=True)
+        db.execute(
+            "DELETE FROM receipts WHERE scope NOT LIKE 'event:%' AND created<=?",
+            (time.time() - 86400,),
+        )
