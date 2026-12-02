@@ -123,4 +123,41 @@ jobs:
           fi
 
           echo "All required checks passed."
-          
+
+  # Push the tested backend image to ECR (main pushes only, after all checks pass)
+  ecr-push:
+    name: ecr-push
+    runs-on: ubuntu-latest
+    needs: [ci-pass]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+
+    # Only this job may request a GitHub OIDC token (least privilege)
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Assume the AWS role via OIDC (no stored access keys; role ARN kept in Secrets)
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ECR_PUSH_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tag with the commit SHA (repository uses immutable tags)
+      - name: Build and push backend image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/cooking-ai-backend:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" backend
+          docker push "$IMAGE"
