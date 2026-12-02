@@ -2,12 +2,12 @@ name: oneshotcook-api
 x-runtime: &runtime
   image: oneshotcook-api-local
   environment:
-    APP_ENV: local
+    APP_ENV: ${APP_ENV:-local}
     CELERY_BROKER_URL: redis://redis:6379/0
     DATA_DIR: /data
     AGENT_MODULE: ${AGENT_MODULE:-app.services.fixture_agent}
-    DEMO_TOKEN_01: ${DEMO_TOKEN_01:-demo}
-    DEMO_TOKEN_02: ${DEMO_TOKEN_02:-demo-other}
+    DEMO_TOKEN_01: ${DEMO_TOKEN_01:?Set DEMO_TOKEN_01 in the environment or backend/.env}
+    DEMO_TOKEN_02: ${DEMO_TOKEN_02:?Set DEMO_TOKEN_02 in the environment or backend/.env}
   volumes:
     - records:/data
   depends_on:

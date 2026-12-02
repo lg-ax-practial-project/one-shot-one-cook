@@ -19,6 +19,8 @@ Docker Desktop을 켜고 저장소의 backend 폴더에서 실행해. 별도 Pyt
 
 서버 주소는 [로컬 API](http://127.0.0.1:8000/docs)야. Windows의 8080은 다른 프로세스가 사용해서 컴퓨터 쪽은 8000, 컨테이너 안은 팀 예시대로 8080을 써. Mac·Linux에서는 `docker compose -f compose.yaml up -d --build --wait` 후 `docker compose -f compose.yaml exec -T api python -m tests.smoke`를 실행해.
 
+Windows의 `run.cmd`는 첫 실행 시 `.env`와 외부 토큰 설정이 없으면 서로 다른 임의 토큰 두 개를 생성해. Mac·Linux에서는 Compose를 실행하기 전에 `.env.example`을 `.env`로 복사하고 두 토큰을 각각 임의의 값으로 채워. 기존 `.env`가 있으면 두 토큰이 모두 들어 있는지 확인해.
+
 ### 무엇이 실제로 실행돼?
 
 FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발행기가 Redis로 번호를 보내면 **별도 컨테이너의 Celery 워커**가 처리하고, 서버는 Agent의 답을 검사해 세션과 작업 결과를 함께 기록해. 앱은 작업 번호로 진행 상태를 조회해.
@@ -31,7 +33,7 @@ FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발�
 
 - 김아현은 실행 서버의 `/openapi.json` 또는 [생성한 계약 파일](openapi.json)로 필드와 응답을 확인해.
 - 안지성은 워커가 호출하는 함수와 입출력 예시를 [연결 규약](backend-integration.md)에서 확인해.
-- 한부용은 [로컬 Compose](compose.yaml)의 API·워커 프로세스, 공유 볼륨, Redis를 배포 환경에 대응시키면 돼. 로컬 고정 토큰과 검증 전 조리 규칙은 개발 전용이야.
+- 첫 EC2 내부 연동 환경에서 `APP_ENV=dev`와 SSM의 `DEMO_TOKEN_01`, `DEMO_TOKEN_02`를 Compose 실행 환경에 주입해. [Compose](compose.yaml)는 그 값을 API와 워커에 함께 전달해. `APP_ENV`가 비어 있으면 `local`을 사용해.
 
 ### 상태 확인과 종료
 
