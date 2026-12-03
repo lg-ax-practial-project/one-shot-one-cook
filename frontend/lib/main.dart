@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'voice/stt_service.dart';
 import 'voice/tts_service.dart';
 
+import 'cooking/cooking_photo_page.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -31,11 +33,7 @@ class _CookingPageState extends State<CookingPage> {
   late final tts = widget.tts ?? TtsService();
   final stt = SttService();
 
-  final steps = [
-    '양파를 씻어줘.',
-    '양파를 썰어줘.',
-    '양파를 그릇에 담아줘.',
-  ];
+  final steps = ['양파를 씻어줘.', '양파를 썰어줘.', '양파를 그릇에 담아줘.'];
 
   int step = 0;
   int viewStep = 0;
@@ -108,6 +106,16 @@ class _CookingPageState extends State<CookingPage> {
     await handleCommand(words);
   }
 
+  Future<void> openPhotoPage() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const CookingPhotoPage(
+          guideText: '확인할 재료나 음식이 화면 가운데에 오도록 맞춰 주세요.',
+        ),
+      ),
+    );
+  }
+
   Future<void> handleCommand(String words) async {
     final command = words.replaceAll(RegExp(r'[\s.,!?]'), '');
 
@@ -120,10 +128,14 @@ class _CookingPageState extends State<CookingPage> {
         await previousStep();
         return;
       case '다시듣기':
+      case '다시말해줘':
         await readStep();
         return;
+      case '이정도면됐어':
+        await openPhotoPage();
+        return;
       default:
-        showStatus('“다음”, “이전”, “다시 듣기” 중 하나를 말해줘.');
+        showStatus('“다음”, “이전”, “다시 듣기”, “이 정도면 됐어?” 중 하나를 말해줘.');
     }
   }
 
@@ -152,8 +164,7 @@ class _CookingPageState extends State<CookingPage> {
           padding: const EdgeInsets.all(24),
           children: [
             Text('${viewStep + 1} / ${steps.length} 단계'),
-            if (viewStep < step)
-              Text('이전 설명 보는 중 · 실제 조리는 ${step + 1}단계 진행 중'),
+            if (viewStep < step) Text('이전 설명 보는 중 · 실제 조리는 ${step + 1}단계 진행 중'),
             Text(steps[viewStep], style: const TextStyle(fontSize: 26)),
             const SizedBox(height: 20),
             Text(status),
@@ -174,6 +185,10 @@ class _CookingPageState extends State<CookingPage> {
             OutlinedButton(
               onPressed: busy ? null : () => runAction(nextStep),
               child: const Text('다음'),
+            ),
+            OutlinedButton(
+              onPressed: busy ? null : () => runAction(openPhotoPage),
+              child: const Text('상태 확인'),
             ),
             TextButton(
               onPressed: busy ? null : resetSteps,

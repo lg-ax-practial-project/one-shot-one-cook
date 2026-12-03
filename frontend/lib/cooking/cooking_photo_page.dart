@@ -1,0 +1,223 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
+
+class CookingPhotoPage extends StatefulWidget {
+  const CookingPhotoPage({super.key, required this.guideText});
+
+  final String guideText;
+
+  @override
+  State<CookingPhotoPage> createState() => _CookingPhotoPageState();
+}
+
+class _CookingPhotoPageState extends State<CookingPhotoPage>
+    with WidgetsBindingObserver {
+  CameraController? _camera;
+  Uint8List? _photo;
+  String? _message;
+  bool _loading = false;
+  bool _takingPhoto = false;
+  bool _inForeground = true;
+
+  Future<void> _cameraWork = Future<void>.value();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _openCamera();
+  }
+
+  void _queueCameraWork(Future<void> Function() work) {
+    _cameraWork = _cameraWork.then((_) => work());
+  }
+
+  void _openCamera() {
+    if (_loading || _takingPhoto || !_inForeground) return;
+
+    setState(() {
+      _loading = true;
+      _photo = null;
+      _message = null;
+    });
+
+    _queueCameraWork(() async {
+      try {
+        if (!mounted || !_inForeground) return;
+
+        final cameras = await availableCameras();
+        if (!mounted || !_inForeground) return;
+
+        if (cameras.isEmpty) {
+          setState(() => _message = '사용할 수 있는 카메라가 없어요.');
+          return;
+        }
+
+        final selectedCamera = cameras.firstWhere(
+          (camera) => camera.lensDirection == CameraLensDirection.back,
+          orElse: () => cameras.first,
+        );
+
+        final controller = CameraController(
+          selectedCamera,
+          ResolutionPreset.medium,
+          enableAudio: false,
+        );
+        _camera = controller;
+        await controller.initialize();
+
+        if (!mounted || !_inForeground) {
+          await _closeCamera();
+        }
+      } on CameraException catch (error) {
+        await _closeCamera();
+        if (!mounted) return;
+
+        setState(() {
+          _message = switch (error.code) {
+            'CameraAccessDenied' ||
+            'CameraAccessDeniedWithoutPrompt' ||
+            'CameraAccessRestricted' ||
+            'permissionDenied' => '기기 또는 브라우저 설정에서 카메라 권한을 확인해 주세요.',
+            _ => '카메라를 열지 못했어요. 다시 시도해 주세요.',
+          };
+        });
+      } catch (error) {
+        await _closeCamera();
+        debugPrint('카메라 초기화 오류: $error');
+        if (mounted) {
+          setState(() => _message = '카메라를 열지 못했어요.');
+        }
+      } finally {
+        if (mounted) setState(() => _loading = false);
+      }
+    });
+  }
+
+  void _takePhoto() {
+    final controller = _camera;
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        _takingPhoto ||
+        !_inForeground) {
+      return;
+    }
+
+    setState(() {
+      _takingPhoto = true;
+      _message = null;
+    });
+
+    _queueCameraWork(() async {
+      try {
+        if (!mounted || !_inForeground || _camera != controller) return;
+
+        final file = await controller.takePicture();
+        final bytes = await file.readAsBytes();
+        if (!mounted || !_inForeground) return;
+
+        setState(() => _photo = bytes);
+        await _closeCamera();
+      } catch (error) {
+        debugPrint('사진 촬영 오류: $error');
+        if (mounted) {
+          setState(() => _message = '사진을 찍지 못했어요. 다시 눌러 주세요.');
+        }
+      } finally {
+        if (mounted) setState(() => _takingPhoto = false);
+      }
+    });
+  }
+
+  Future<void> _closeCamera() async {
+    final controller = _camera;
+    _camera = null;
+
+    try {
+      await controller?.dispose();
+    } catch (error) {
+      debugPrint('카메라 해제 오류: $error');
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _inForeground = false;
+      _queueCameraWork(_closeCamera);
+    } else if (state == AppLifecycleState.resumed && !_inForeground) {
+      _inForeground = true;
+      _queueCameraWork(() async {
+        if (mounted && _photo == null && _message == null) {
+          _openCamera();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _queueCameraWork(_closeCamera);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _camera;
+    final photo = _photo;
+    final cameraReady = controller != null && controller.value.isInitialized;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('상태 확인 촬영')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(widget.guideText),
+            const SizedBox(height: 16),
+            if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else if (photo != null)
+              Image.memory(
+                photo,
+                height: 360,
+                fit: BoxFit.contain,
+                semanticLabel: '촬영한 조리 상태 사진',
+              )
+            else if (cameraReady)
+              SizedBox(
+                height: 360,
+                child: Center(child: CameraPreview(controller)),
+              ),
+            if (_message case final message?) ...[
+              const SizedBox(height: 12),
+              Text(message),
+            ],
+            const SizedBox(height: 16),
+            if (photo != null)
+              OutlinedButton(
+                onPressed: _takingPhoto ? null : _openCamera,
+                child: const Text('다시 찍기'),
+              )
+            else if (!_loading && cameraReady)
+              FilledButton(
+                onPressed: _takingPhoto ? null : _takePhoto,
+                child: Text(_takingPhoto ? '촬영 중…' : '촬영'),
+              )
+            else if (!_loading && _message != null)
+              OutlinedButton(
+                onPressed: _openCamera,
+                child: const Text('카메라 다시 열기'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
