@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# One run at a time per PR or branch, so main images reach ECR in merge order
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # PRs: cancel stale runs. main: queue instead, so an image push is never cut off midway
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   repository-check:
     name: repository-check
