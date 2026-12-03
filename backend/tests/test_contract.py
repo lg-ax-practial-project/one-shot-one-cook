@@ -2,6 +2,7 @@ import io
 from uuid import uuid4
 
 import pytest
+from redis.exceptions import ConnectionError
 from app.api import main
 from app.core import config
 from app.repositories.db import initialize, transaction
@@ -27,6 +28,39 @@ def api(tmp_path, monkeypatch):
 
 def post(api, url, body, key=None):
     return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
+
+
+def test_liveness_and_readiness_with_redis_outage(api, monkeypatch):
+    monkeypatch.setattr(main.redis, "ping", lambda: True)
+    assert api.get("/ready").json() == {"status": "ready"}
+
+    def unavailable():
+        raise ConnectionError("simulated Redis outage")
+
+    monkeypatch.setattr(main.redis, "ping", unavailable)
+    assert api.get("/health").status_code == 200
+    response = api.get("/ready")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "QUEUE_UNAVAILABLE"
+
+
+def test_health_schema_documents_only_applicable_responses(api):
+    paths = api.get("/openapi.json").json()["paths"]
+    assert set(paths["/health"]["get"]["responses"]) == {"200"}
+    assert set(paths["/ready"]["get"]["responses"]) == {"200", "503"}
+    assert "401" in paths["/v1/sessions"]["post"]["responses"]
+
+
+def test_liveness_and_readiness_with_storage_outage(tmp_path, monkeypatch):
+    unavailable_path = tmp_path / "unavailable"
+    unavailable_path.touch()
+    monkeypatch.setattr(config, "DATA", unavailable_path)
+    monkeypatch.setattr(main.redis, "ping", lambda: True)
+    with TestClient(main.app) as client:
+        assert client.get("/health").status_code == 200
+        response = client.get("/ready")
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "STORAGE_UNAVAILABLE"
 
 
 def plan(api):

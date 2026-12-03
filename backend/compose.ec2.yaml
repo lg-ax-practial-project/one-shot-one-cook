@@ -1,0 +1,18 @@
+# Use after compose.yaml. Requires Compose support for !reset and !override.
+x-ec2-runtime: &ec2-runtime
+  image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE to the ECR image digest reference}
+  pull_policy: always
+  environment:
+    APP_ENV: dev
+
+services:
+  api:
+    <<: *ec2-runtime
+    build: !reset null
+    ports: !override
+      - "0.0.0.0:8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/ready', timeout=3).close()"]
+      timeout: 4s
+  worker:
+    <<: *ec2-runtime

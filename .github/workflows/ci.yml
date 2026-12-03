@@ -88,6 +88,9 @@ jobs:
         working-directory: backend
         run: docker compose -f compose.yaml up --build -d --wait
 
+      - name: Check API readiness
+        run: curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/ready
+
       # End-to-end flow check: plan → cook → photo → finish
       - name: Run smoke test
         working-directory: backend
