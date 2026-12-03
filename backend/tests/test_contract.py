@@ -1,12 +1,15 @@
 import io
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from uuid import uuid4
 
 import pytest
 from redis.exceptions import ConnectionError
 from app.api import main
 from app.core import config
-from app.repositories.db import initialize, transaction
-from app.services import maintenance
+from app.repositories.db import initialize, put, read, transaction
+from app.schemas.contracts import PhotoOutput
+from app.services import fixture_agent, maintenance
 from app.workers.jobs import process
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -28,6 +31,78 @@ def api(tmp_path, monkeypatch):
 
 def post(api, url, body, key=None):
     return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
+
+
+def test_browser_preflight_allows_app_request(api):
+    response = api.options(
+        "/v1/sessions",
+        headers={
+            "Origin": "https://frontend.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Authorization, Idempotency-Key",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == "*"
+    assert "idempotency-key" in response.headers["Access-Control-Allow-Headers"].lower()
+
+
+def test_parallel_deliveries_only_call_agent_once(api, monkeypatch):
+    owner = "user_demo_01"
+    job_id = post(api, "/v1/sessions", PLAN).json()["job_id"]
+    started = Event()
+    release = Event()
+    calls = []
+    run_plan = fixture_agent.run_plan
+
+    def run_once(data):
+        calls.append(data["job_id"])
+        started.set()
+        assert release.wait(timeout=5)
+        return run_plan(data)
+
+    monkeypatch.setattr(fixture_agent, "run_plan", run_once)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(process.run, owner, job_id, 0)
+        try:
+            assert started.wait(timeout=5)
+            process.run(owner, job_id, 0)
+        finally:
+            release.set()
+        first.result(timeout=5)
+    assert calls == [job_id]
+    assert api.get(f"/v1/jobs/{job_id}").json()["status"] == "completed"
+
+
+def test_expired_execution_requeues_and_fences_old_delivery(api):
+    owner = "user_demo_01"
+    job_id = post(api, "/v1/sessions", PLAN).json()["job_id"]
+    with transaction() as db:
+        job = read(db, "job", owner, job_id)
+        job.update(status="processing", execution_id="lost", execution_expires_at=1)
+        put(db, "job", owner, job_id, job)
+    maintenance.sweep()
+    with transaction(write=False) as db:
+        assert db.execute("SELECT attempt FROM outbox WHERE job=?", (job_id,)).fetchone()[0] == 1
+    process.run(owner, job_id, 0)
+    assert api.get(f"/v1/jobs/{job_id}").json()["status"] == "queued"
+    process.run(owner, job_id, 1)
+    assert api.get(f"/v1/jobs/{job_id}").json()["status"] == "completed"
+
+
+def test_unknown_photo_cannot_advance():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="cannot advance"):
+        PhotoOutput.model_validate(
+            {
+                "status": "completed",
+                "judgement": "UNKNOWN",
+                "unknown_reason": "BLUR",
+                "next_action": "GO_NEXT",
+                "message": "test",
+            }
+        )
 
 
 def test_liveness_and_readiness_with_redis_outage(api, monkeypatch):

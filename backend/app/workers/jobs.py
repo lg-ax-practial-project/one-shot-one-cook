@@ -3,7 +3,7 @@ import time
 from importlib import import_module
 
 from app.core import config
-from app.repositories.db import Failure, put, read, transaction, write_session
+from app.repositories.db import Failure, put, read, transaction, uid, write_session
 from app.schemas.contracts import (
     AgentPhotoInput,
     AgentPlanInput,
@@ -16,9 +16,11 @@ from app.workers.broker import queue
 from billiard.exceptions import SoftTimeLimitExceeded
 
 
-def current(db, owner, job_id, attempt):
+def current(db, owner, job_id, attempt, execution_id=None):
     job = read(db, "job", owner, job_id)
     if job["attempt"] != attempt or job["status"] not in ("queued", "processing"):
+        return None, None
+    if execution_id is not None and job.get("execution_id") != execution_id:
         return None, None
     s = read(db, "session", owner, job["session_id"]) if job["session_id"] else None
     if time.time() >= job["deadline"]:
@@ -36,6 +38,7 @@ def current(db, owner, job_id, attempt):
 
 @queue.task(name="oneshotcook.process", bind=True, max_retries=2)
 def process(self, owner, job_id, attempt):
+    execution_id = uid("exec")
     with transaction() as db:
         try:
             s, job = current(db, owner, job_id, attempt)
@@ -43,11 +46,14 @@ def process(self, owner, job_id, attempt):
             if exc.code == "NOT_FOUND":  # Producer rolled back after broker delivery.
                 return
             raise
-        if not job:
+        if not job or job.get("execution_expires_at", 0) > time.time():
             return
         plan = job["type"] == "plan"
         job.update(
-            status="processing", stage="loading_recipe" if plan else "photo_check"
+            status="processing",
+            stage="loading_recipe" if plan else "photo_check",
+            execution_id=execution_id,
+            execution_expires_at=time.time() + (305 if plan else 60),
         )
         put(db, "job", owner, job_id, job)
     try:
@@ -73,8 +79,10 @@ def process(self, owner, job_id, attempt):
             )
             result = PhotoOutput.model_validate(call(data))
         with transaction() as db:
-            s, job = current(db, owner, job_id, attempt)
+            s, job = current(db, owner, job_id, attempt, execution_id)
             if job:
+                job.pop("execution_id", None)
+                job.pop("execution_expires_at", None)
                 if job["type"] == "menu_recognition":
                     job.update(
                         status="completed", stage=None, result=result.model_dump()
@@ -85,6 +93,14 @@ def process(self, owner, job_id, attempt):
         return
     except (TimeoutError, ConnectionError, SoftTimeLimitExceeded) as exc:
         if self.request.retries < 2 and time.time() + 2 < job["deadline"]:
+            with transaction() as db:
+                _, pending = current(db, owner, job_id, attempt, execution_id)
+                if pending is None:
+                    return
+                pending.pop("execution_id", None)
+                pending.pop("execution_expires_at", None)
+                pending.update(status="queued", stage=None)
+                put(db, "job", owner, job_id, pending)
             raise self.retry(exc=exc, countdown=1 + self.request.retries)
         code = "PLAN_TIMEOUT" if plan else "ANALYSIS_TIMEOUT"
     except Failure as exc:
@@ -95,7 +111,7 @@ def process(self, owner, job_id, attempt):
         )
         code = "AGENT_CONTRACT_ERROR"
     with transaction() as db:
-        s, job = current(db, owner, job_id, attempt)
+        s, job = current(db, owner, job_id, attempt, execution_id)
         if job:
             fail_job(db, owner, s, job, code)
             write_session(db, owner, s)

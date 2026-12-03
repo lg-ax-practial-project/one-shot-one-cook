@@ -35,6 +35,7 @@ from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
@@ -80,6 +81,12 @@ async def lifespan(app):
 
 errors = {n: {"model": ErrorResponse} for n in (401, 404, 409, 413, 415, 422, 429, 503)}
 app = FastAPI(title="원샷원쿡 API 서버", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 api = APIRouter(responses=errors)
 auth = HTTPBearer(auto_error=False)
 redis = Redis.from_url(config.BROKER, socket_connect_timeout=2, socket_timeout=3)

@@ -2,8 +2,8 @@ import json
 import time
 
 from app.core import config
-from app.repositories.db import read, transaction, write_session
-from app.services.jobs import fail_job
+from app.repositories.db import put, read, transaction, write_session
+from app.services.jobs import fail_job, schedule
 from app.workers.broker import publish
 
 
@@ -36,7 +36,15 @@ def sweep():
                 code = "PLAN_TIMEOUT" if job["type"] == "plan" else "ANALYSIS_TIMEOUT"
                 fail_job(db, row["owner"], session, job, code)
                 write_session(db, row["owner"], session)
-            elif job["input"].get("image_ref"):
+                continue
+            expires_at = job.get("execution_expires_at")
+            if job["status"] == "processing" and expires_at and expires_at <= time.time():
+                job.pop("execution_id", None)
+                job.pop("execution_expires_at", None)
+                job.update(status="queued", stage=None, attempt=job["attempt"] + 1)
+                put(db, "job", row["owner"], job["job_id"], job)
+                schedule(db, row["owner"], job)
+            if job["input"].get("image_ref"):
                 keep.add(job["input"]["image_ref"])
         for file in (config.DATA / "photos").glob("img_*.jpg"):
             if file.relative_to(config.DATA).as_posix() not in keep:

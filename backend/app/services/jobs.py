@@ -39,6 +39,8 @@ def forget(s, job_id):
 
 
 def fail_job(db, owner, s, job, code):
+    job.pop("execution_id", None)
+    job.pop("execution_expires_at", None)
     job.update(
         status="failed",
         stage=None,

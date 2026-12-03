@@ -246,6 +246,8 @@ class PhotoOutput(Model):
             and not self.unknown_reason
         ):
             raise ValueError("missing reason")
+        if self.judgement == "UNKNOWN" and self.next_action == "GO_NEXT":
+            raise ValueError("unknown judgement cannot advance cooking")
         return self
 
 
