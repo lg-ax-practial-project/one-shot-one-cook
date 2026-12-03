@@ -14,7 +14,7 @@ from app.workers.jobs import process
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from tests.smoke import PLAN
+from tests.smoke import CONSENT, PLAN
 
 
 @pytest.fixture()
@@ -24,6 +24,7 @@ def api(tmp_path, monkeypatch):
     main.app.dependency_overrides[main.owner] = lambda: "user_demo_01"
     # Synchronous admission only. Tests choose when deliveries arrive.
     client = TestClient(main.app)
+    assert post(client, "/v1/me/consents", CONSENT).status_code == 201
     yield client
     main.app.dependency_overrides.clear()
     client.close()
@@ -31,6 +32,36 @@ def api(tmp_path, monkeypatch):
 
 def post(api, url, body, key=None):
     return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
+
+
+def test_consent_is_required_and_separate_by_user(api):
+    main.app.dependency_overrides[main.owner] = lambda: "user_demo_02"
+    link = {"kind": "link", "url": "https://youtu.be/example"}
+    assert api.get("/v1/me").json()["consent"] is None
+    assert post(api, "/v1/menu-recognitions", link).status_code == 403
+    key = str(uuid4())
+    first = post(api, "/v1/me/consents", CONSENT, key)
+    assert first.status_code == 201
+    assert post(api, "/v1/me/consents", CONSENT, key).json() == first.json()
+    assert api.get("/v1/me").json()["consent"]["items"]["test_photo_storage"] is False
+    assert post(api, "/v1/menu-recognitions", link).status_code == 202
+
+
+def test_history_requires_its_own_consent(api):
+    path, state = start(api)
+    for current in state["tasks"]:
+        state = post(
+            api, path + "/events",
+            {"type": "task_completed", "event_id": str(uuid4()),
+             "task_id": current["task_id"], "plan_version": state["plan_version"]},
+        ).json()
+    finished = post(api, path + "/finish", {"plan_version": state["plan_version"]}).json()
+    payload = {"plan_version": finished["plan_version"]}
+    consent = {**CONSENT, "items": {**CONSENT["items"], "history_storage": False}}
+    assert post(api, "/v1/me/consents", consent).status_code == 201
+    assert post(api, path + "/save", payload).status_code == 403
+    assert post(api, "/v1/me/consents", CONSENT).status_code == 201
+    assert post(api, path + "/save", payload).status_code == 201
 
 
 def test_browser_preflight_allows_app_request(api):
@@ -71,7 +102,9 @@ def test_parallel_deliveries_only_call_agent_once(api, monkeypatch):
             release.set()
         first.result(timeout=5)
     assert calls == [job_id]
-    assert api.get(f"/v1/jobs/{job_id}").json()["status"] == "completed"
+    result = api.get(f"/v1/jobs/{job_id}").json()
+    assert result["status"] == "completed"
+    assert result["plan_version"] == 1
 
 
 def test_expired_execution_requeues_and_fences_old_delivery(api):

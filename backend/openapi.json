@@ -954,6 +954,16 @@
               }
             },
             "description": "Service Unavailable"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         }
       }
@@ -1366,6 +1376,16 @@
               }
             },
             "description": "Created"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         }
       }
@@ -1605,6 +1625,131 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/v1/me/consents": {
+      "post": {
+        "summary": "Save Consent",
+        "operationId": "save_consent_v1_me_consents_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
       }
     },
     "/v1/recipes": {
@@ -1959,6 +2104,16 @@
               }
             },
             "description": "Service Unavailable"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -2255,6 +2410,92 @@
         ],
         "title": "Complete"
       },
+      "ConsentAccepted": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "agreed_at": {
+            "type": "string",
+            "title": "Agreed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "agreed_at"
+        ],
+        "title": "ConsentAccepted"
+      },
+      "ConsentInput": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "items": {
+            "$ref": "#/components/schemas/ConsentItems"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "items"
+        ],
+        "title": "ConsentInput"
+      },
+      "ConsentItems": {
+        "properties": {
+          "privacy": {
+            "type": "boolean",
+            "title": "Privacy"
+          },
+          "history_storage": {
+            "type": "boolean",
+            "title": "History Storage"
+          },
+          "test_photo_storage": {
+            "type": "boolean",
+            "title": "Test Photo Storage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "privacy",
+          "history_storage",
+          "test_photo_storage"
+        ],
+        "title": "ConsentItems"
+      },
+      "ConsentStatus": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "agreed_at": {
+            "type": "string",
+            "title": "Agreed At"
+          },
+          "items": {
+            "$ref": "#/components/schemas/ConsentItems"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "agreed_at",
+          "items"
+        ],
+        "title": "ConsentStatus"
+      },
       "CreateSession": {
         "properties": {
           "recipe_ids": {
@@ -2451,6 +2692,18 @@
             ],
             "title": "Updated At"
           },
+          "plan_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
+          },
           "job_id": {
             "type": "string",
             "title": "Job Id"
@@ -2632,6 +2885,16 @@
             },
             "type": "array",
             "title": "Appliance Ids"
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

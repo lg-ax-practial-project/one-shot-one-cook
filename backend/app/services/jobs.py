@@ -15,6 +15,7 @@ def enqueue(db, owner, s, kind, data, task_id=None):
     job_id = uid("job")
     public = Job(
         job_id=job_id,
+        plan_version=s["plan_version"] if s else None,
         session_id=s["session_id"] if s else None,
         task_id=task_id,
         type=kind,
@@ -100,5 +101,6 @@ def apply(db, owner, s, job, result):
         elif job["input"].get("resume"):
             s["hold"] = "none"
     job.update(status=status, stage=None, result=result)
+    job["plan_version"] = s["plan_version"] + 1
     put(db, "job", owner, job["job_id"], job)
     write_session(db, owner, s)

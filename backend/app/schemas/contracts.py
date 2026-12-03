@@ -128,10 +128,31 @@ class Replan(Version):
     preferences: dict[str, Preference] | None = None
 
 
+class ConsentItems(Model):
+    privacy: bool
+    history_storage: bool
+    test_photo_storage: bool
+
+
+class ConsentInput(Model):
+    version: str = Field(min_length=1, max_length=64)
+    items: ConsentItems
+
+
+class ConsentAccepted(Model):
+    version: str
+    agreed_at: str
+
+
+class ConsentStatus(ConsentAccepted):
+    items: ConsentItems
+
+
 class Me(Model):
     user_id: str
     active_session_id: str | None
     appliance_ids: list[str]
+    consent: ConsentStatus | None = None
 
 
 class AgentContext(Model):
@@ -253,6 +274,7 @@ class PhotoOutput(Model):
 
 class Job(Model):
     updated_at: str | None = None
+    plan_version: int | None = Field(default=None, ge=0)
     job_id: str
     session_id: str | None
     task_id: str | None

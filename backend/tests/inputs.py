@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import httpx
 from PIL import Image
+from tests.smoke import CONSENT
 
 
 def main():
@@ -12,6 +13,7 @@ def main():
         base_url="http://localhost:8080",
         headers={"Authorization": "Bearer " + os.environ["DEMO_TOKEN_01"]},
     ) as c:
+        c.post("/v1/me/consents", json=CONSENT, headers={"Idempotency-Key": str(uuid4())}).raise_for_status()
         photo = io.BytesIO()
         Image.new("RGB", (64, 64), "gray").save(photo, "PNG")
         for kind in ("ingredients_photo", "dish_photo", "link"):
