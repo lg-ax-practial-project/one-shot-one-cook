@@ -26,6 +26,8 @@
 
 인증에는 `Authorization: Bearer <토큰>`을 보내. `DEMO_TOKEN_01`은 기본 테스트 사용자, `DEMO_TOKEN_02`는 소유권 테스트용 사용자야. 모든 POST에는 UUID v4인 `Idempotency-Key`가 필요해. 같은 키와 같은 요청이면 최초 응답을 돌려주고, 내용이 바뀌면 409야. 세션 변경에는 마지막 조회의 `plan_version`이 필요해. 같은 이벤트는 다른 요청 키로 다시 와도 한 번만 반영해.
 
+메뉴 인식 및 조리 사진 처리 전에 `POST /v1/me/consents`에 동의 버전과 `items.privacy`를 제출해. 조리 이력을 새로 저장하려면 `items.history_storage` 동의도 필요해. 두 동의는 `GET /v1/me` 응답에서 확인할 수 있어. `items.test_photo_storage`는 별도로 기록해.
+
 ### 안지성의 코드를 꽂는 곳
 
 1. 워커에서 import할 수 있는 Python 모듈을 팀 구조의 `backend/app/agents/`에 둬. 아래 함수는 사전(dict) 하나를 받고 사전 하나를 반환해.
