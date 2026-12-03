@@ -33,7 +33,7 @@ from app.schemas.contracts import (
 from app.services import menu, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
-from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -79,9 +79,8 @@ async def lifespan(app):
 
 
 errors = {n: {"model": ErrorResponse} for n in (401, 404, 409, 413, 415, 422, 429, 503)}
-app = FastAPI(
-    title="원샷원쿡 API 서버", version="0.1.0", lifespan=lifespan, responses=errors
-)
+app = FastAPI(title="원샷원쿡 API 서버", version="0.1.0", lifespan=lifespan)
+api = APIRouter(responses=errors)
 auth = HTTPBearer(auto_error=False)
 redis = Redis.from_url(config.BROKER, socket_connect_timeout=2, socket_timeout=3)
 
@@ -221,7 +220,7 @@ def ready():
     return {"status": "ready"}
 
 
-@app.post("/v1/sessions", response_model=Created, status_code=202)
+@api.post("/v1/sessions", response_model=Created, status_code=202)
 def create(request: Request, user: Owner, key: Key, body: CreateSession):
     return mutate(
         request,
@@ -234,13 +233,13 @@ def create(request: Request, user: Owner, key: Key, body: CreateSession):
     )
 
 
-@app.get("/v1/jobs/{job_id}", response_model=Job)
+@api.get("/v1/jobs/{job_id}", response_model=Job)
 def job(user: Owner, job_id: str):
     with transaction(False) as db:
         return public(Job, read(db, "job", user, job_id))
 
 
-@app.get("/v1/sessions/{session_id}", response_model=Session)
+@api.get("/v1/sessions/{session_id}", response_model=Session)
 def session(user: Owner, session_id: str):
     with transaction(False) as db:
         return public(Session, read(db, "session", user, session_id))
@@ -262,19 +261,19 @@ def change(request, user, key, session_id, body, model, fn, event_id=None):
     )
 
 
-@app.post("/v1/sessions/{session_id}/start", response_model=Session)
+@api.post("/v1/sessions/{session_id}/start", response_model=Session)
 def start(request: Request, user: Owner, key: Key, session_id: str, body: Version):
     return change(request, user, key, session_id, body, Session, sessions.start)
 
 
-@app.post("/v1/sessions/{session_id}/events", response_model=Session)
+@api.post("/v1/sessions/{session_id}/events", response_model=Session)
 def events(request: Request, user: Owner, key: Key, session_id: str, body: Event):
     return change(
         request, user, key, session_id, body, Session, sessions.event, body.event_id
     )
 
 
-@app.post("/v1/sessions/{session_id}/photos", response_model=Accepted, status_code=202)
+@api.post("/v1/sessions/{session_id}/photos", response_model=Accepted, status_code=202)
 def photo(
     request: Request,
     user: Owner,
@@ -308,17 +307,17 @@ def photo(
     return mutate(request, user, key, payload, Accepted, action, 202)
 
 
-@app.post("/v1/sessions/{session_id}/finish", response_model=Session)
+@api.post("/v1/sessions/{session_id}/finish", response_model=Session)
 def finish(request: Request, user: Owner, key: Key, session_id: str, body: Version):
     return change(request, user, key, session_id, body, Session, sessions.finish)
 
 
-@app.post("/v1/sessions/{session_id}/cancel", response_model=Cancelled)
+@api.post("/v1/sessions/{session_id}/cancel", response_model=Cancelled)
 def cancel(request: Request, user: Owner, key: Key, session_id: str, body: Cancel):
     return change(request, user, key, session_id, body, Cancelled, sessions.cancel)
 
 
-@app.post(
+@api.post(
     "/v1/sessions/{session_id}/save",
     response_model=Saved,
     responses={201: {"model": Saved}},
@@ -331,7 +330,7 @@ def save(request: Request, user: Owner, key: Key, session_id: str, body: Version
     return change(request, user, key, session_id, body, Saved, save_once)
 
 
-@app.get("/v1/sessions", response_model=History)
+@api.get("/v1/sessions", response_model=History)
 def history(
     user: Owner,
     state: Annotated[str, Query(pattern="^saved$")] = "saved",
@@ -355,7 +354,7 @@ def history(
         }
 
 
-@app.post("/v1/sessions/{session_id}/replan", response_model=Created, status_code=202)
+@api.post("/v1/sessions/{session_id}/replan", response_model=Created, status_code=202)
 def replan(request: Request, user: Owner, key: Key, session_id: str, body: Replan):
     return mutate(
         request,
@@ -370,7 +369,7 @@ def replan(request: Request, user: Owner, key: Key, session_id: str, body: Repla
     )
 
 
-@app.get("/v1/me", response_model=Me)
+@api.get("/v1/me", response_model=Me)
 def me(user: Owner):
     with transaction(False) as db:
         row = db.execute(
@@ -385,12 +384,12 @@ def me(user: Owner):
     }
 
 
-@app.get("/v1/recipes", response_model=RecipeSearch)
+@api.get("/v1/recipes", response_model=RecipeSearch)
 def recipes(user: Owner, q: Annotated[str, Query(max_length=100)] = ""):
     return menu.recipes(q)
 
 
-@app.post("/v1/recipe-recommendations", response_model=Matches)
+@api.post("/v1/recipe-recommendations", response_model=Matches)
 def recommendations(request: Request, user: Owner, key: Key, body: Ingredients):
     return mutate(
         request,
@@ -402,7 +401,7 @@ def recommendations(request: Request, user: Owner, key: Key, body: Ingredients):
     )
 
 
-@app.post(
+@api.post(
     "/v1/menu-recognitions",
     response_model=MenuAccepted,
     status_code=202,
@@ -437,3 +436,6 @@ async def recognize(request: Request, user: Owner, key: Key):
         lambda db: menu.submit(db, user, payload, data),
         202,
     )
+
+
+app.include_router(api)

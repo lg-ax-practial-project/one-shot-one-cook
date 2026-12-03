@@ -44,6 +44,13 @@ def test_liveness_and_readiness_with_redis_outage(api, monkeypatch):
     assert response.json()["error"]["code"] == "QUEUE_UNAVAILABLE"
 
 
+def test_health_schema_documents_only_applicable_responses(api):
+    paths = api.get("/openapi.json").json()["paths"]
+    assert set(paths["/health"]["get"]["responses"]) == {"200"}
+    assert set(paths["/ready"]["get"]["responses"]) == {"200", "503"}
+    assert "401" in paths["/v1/sessions"]["post"]["responses"]
+
+
 def test_liveness_and_readiness_with_storage_outage(tmp_path, monkeypatch):
     unavailable_path = tmp_path / "unavailable"
     unavailable_path.touch()
