@@ -48,6 +48,10 @@ EC2의 Docker Compose에는 `!reset`과 `!override` 지원이 필요해. API와 
 - `GET /health`는 API 프로세스 생존 확인이야. Redis나 저장소 오류와 관계없이 API가 요청을 처리할 수 있으면 200을 반환해.
 - `GET /ready`는 Redis 연결과 SQLite 읽기가 가능할 때 200을 반환해. Redis 오류는 `503 QUEUE_UNAVAILABLE`, 저장소 오류는 `503 STORAGE_UNAVAILABLE`야. Jenkins는 배포 후 이 경로로 판정해. 워커와 사진 처리까지는 통합 테스트에서 확인해.
 
+### D4 로컬 PostgreSQL 마이그레이션
+
+개발용 PostgreSQL에서 `migrations/requirements.txt`의 패키지를 설치하고, `DATABASE_URL`을 `postgresql+psycopg://...` 형식으로 설정한 뒤 이 폴더에서 `python -m alembic upgrade head`를 실행해. 현재 마이그레이션은 `oneshot` 스키마에 사용자, 가전 사양, 사용자 가전, 요청 키, 메뉴, 레시피 버전, 메뉴 입력 테이블을 만든다. FastAPI 런타임은 현재 SQLite를 사용하고, PostgreSQL 마이그레이션은 별도 명령으로 실행한다.
+
 ### 상태 확인과 종료
 
 ```powershell
