@@ -61,3 +61,15 @@ docker compose -f compose.yaml down
 ```
 
 종료 후에도 볼륨에 이력이 남아. 이전 테스트를 중단해서 진행 중인 세션이 있으면 `GET /v1/me`의 `active_session_id`로 세션을 조회해. 최신 `plan_version`과 `reason=user_stop`으로 취소하면 새 테스트를 시작할 수 있어.
+
+### PostgreSQL 카탈로그 및 벡터 검색 시험
+
+로컬 Compose의 API에만 `DATABASE_URL`과 `OPENAI_API_KEY`를 선택적으로 전달한다. 값은 Git에 넣지 않는다. D4 마이그레이션과 pgvector가 적용된 개발 DB에서 `migrations/catalog_embedding_pilot.sql`을 명시적으로 실행하면 시험용 벡터 테이블이 생성된다. FastAPI는 테이블 생성이나 일괄 임베딩을 자동으로 실행하지 않는다.
+
+- 가전 모델명 조회는 `GET /v1/catalog/appliances/MW23FDI`를 사용한다.
+- 레시피 이름 조회는 `GET /v1/catalog/recipes?q=카레감자전`을 사용한다.
+- 문장 검색은 `GET /v1/catalog/vector-search?kind=dish&q=감자랑 카레가루로 만드는 부침 요리`를 사용한다. 가전은 `kind=appliance`를 사용한다.
+- 벡터 적재와 검색어 변환은 `text-embedding-3-large`의 1,536차원 설정을 공유한다. 검색 요청마다 OpenAI를 호출하며, 임계값을 통과하는 후보가 없으면 빈 목록을 반환한다. 팀 개발 DB의 데이터는 이미 적재되어 있다. 새 DB에서 빈 테이블을 만들면 벡터를 채우기 전까지 결과가 비어 있다.
+- 벡터 테이블과 유사도 기준은 시험용이다. D4의 최종 벡터 저장 위치와 EC2 환경 연결은 후속 범위다.
+
+새 개발 DB에 카탈로그 데이터와 시험용 테이블을 준비한 뒤, Python 환경에 `migrations/requirements.txt`를 설치한다. 현재 셸의 환경변수로 `DATABASE_URL`, `OPENAI_API_KEY`, `CATALOG_TARGET_DB`(대상 DB 이름)를 설정하고 `python scripts/backfill_catalog_embeddings.py`를 실행한다. 완료한 대상은 검색용 문장이 바뀐 경우에만 다시 변환한다. 신규 변환에는 API 사용료가 발생한다.

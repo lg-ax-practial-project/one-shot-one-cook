@@ -5,9 +5,10 @@ import logging
 import sqlite3
 import time
 from contextlib import asynccontextmanager, suppress
-from typing import Annotated
+from typing import Annotated, Literal
 
 from app.core import config
+from app.repositories import catalog
 from app.repositories.db import Failure, demand, initialize, read, transaction
 from app.schemas.contracts import (
     Accepted,
@@ -32,7 +33,7 @@ from app.schemas.contracts import (
     Session,
     Version,
 )
-from app.services import consents, menu, sessions
+from app.services import catalog_embedding, consents, menu, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
@@ -407,6 +408,37 @@ def save_consent(request: Request, user: Owner, key: Key, body: ConsentInput):
         request, user, key, body.model_dump(), ConsentAccepted,
         lambda db: consents.record(db, user, body), 201,
     )
+
+
+@api.get("/v1/catalog/vector-search", tags=["카탈로그 샘플"])
+def catalog_vector_search(
+    user: Owner,
+    q: Annotated[str, Query(min_length=1, max_length=100)],
+    kind: Literal["dish", "appliance"] = "dish",
+):
+    """저장된 임베딩 샘플에서 유사한 후보를 최대 3개 조회해요."""
+    query = q.strip()
+    if not query:
+        raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
+    vector = catalog_embedding.query_vector(query)
+    model = catalog_embedding.MODEL
+    return {"model": model, "kind": kind, "items": catalog.similar(kind, model, vector)}
+
+
+@api.get("/v1/catalog/appliances/{model_code}")
+def catalog_appliance(user: Owner, model_code: str):
+    item = catalog.appliance(model_code)
+    if item is None:
+        raise Failure(404, "NOT_FOUND", "해당 가전 모델을 찾을 수 없어요.")
+    return item
+
+
+@api.get("/v1/catalog/recipes")
+def catalog_recipes(user: Owner, q: Annotated[str, Query(min_length=1, max_length=100)]):
+    query = q.strip()
+    if not query:
+        raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
+    return {"items": catalog.recipes(query)}
 
 
 @api.get("/v1/recipes", response_model=RecipeSearch)

@@ -1,7 +1,7 @@
 name: oneshotcook-api
 x-runtime: &runtime
   image: oneshotcook-api-local
-  environment:
+  environment: &runtime-env
     APP_ENV: ${APP_ENV:-local}
     CELERY_BROKER_URL: redis://redis:6379/0
     DATA_DIR: /data
@@ -27,6 +27,10 @@ services:
   api:
     <<: *runtime
     build: .
+    environment:
+      <<: *runtime-env
+      DATABASE_URL: ${DATABASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     ports:
       - "127.0.0.1:${ONESHOT_LOCAL_PORT:-8000}:8080"
     healthcheck:
