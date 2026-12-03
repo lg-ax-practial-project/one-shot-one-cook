@@ -50,12 +50,17 @@ def demand(ok, code="INVALID_STATE", message="현재 상태를 확인해 주세�
         raise Failure(status, code, message)
 
 
-def read(db, kind, owner, key):
+def find(db, kind, owner, key):
     row = db.execute(
         "SELECT data FROM records WHERE kind=? AND owner=? AND id=?", (kind, owner, key)
     ).fetchone()
-    demand(row is not None, "NOT_FOUND", "요청한 기록을 찾을 수 없어요.", 404)
-    return json.loads(row[0])
+    return json.loads(row[0]) if row is not None else None
+
+
+def read(db, kind, owner, key):
+    value = find(db, kind, owner, key)
+    demand(value is not None, "NOT_FOUND", "요청한 기록을 찾을 수 없어요.", 404)
+    return value
 
 
 def put(db, kind, owner, key, value):

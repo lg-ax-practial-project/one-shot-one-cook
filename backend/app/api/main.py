@@ -5,14 +5,17 @@ import logging
 import sqlite3
 import time
 from contextlib import asynccontextmanager, suppress
-from typing import Annotated
+from typing import Annotated, Literal
 
 from app.core import config
+from app.repositories import catalog
 from app.repositories.db import Failure, demand, initialize, read, transaction
 from app.schemas.contracts import (
     Accepted,
     Cancel,
     Cancelled,
+    ConsentAccepted,
+    ConsentInput,
     Created,
     CreateSession,
     ErrorResponse,
@@ -30,11 +33,12 @@ from app.schemas.contracts import (
     Session,
     Version,
 )
-from app.services import menu, sessions
+from app.services import catalog_embedding, consents, menu, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
@@ -80,6 +84,12 @@ async def lifespan(app):
 
 errors = {n: {"model": ErrorResponse} for n in (401, 404, 409, 413, 415, 422, 429, 503)}
 app = FastAPI(title="원샷원쿡 API 서버", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 api = APIRouter(responses=errors)
 auth = HTTPBearer(auto_error=False)
 redis = Redis.from_url(config.BROKER, socket_connect_timeout=2, socket_timeout=3)
@@ -273,7 +283,10 @@ def events(request: Request, user: Owner, key: Key, session_id: str, body: Event
     )
 
 
-@api.post("/v1/sessions/{session_id}/photos", response_model=Accepted, status_code=202)
+@api.post(
+    "/v1/sessions/{session_id}/photos", response_model=Accepted, status_code=202,
+    responses={403: {"model": ErrorResponse}},
+)
 def photo(
     request: Request,
     user: Owner,
@@ -300,6 +313,7 @@ def photo(
 
     def action(db):
         s = read(db, "session", user, session_id)
+        consents.require(db, user)
         return sessions.photo(
             db, user, s, plan_version, task_id, retake_of_job_id, data, scenario
         )
@@ -320,10 +334,12 @@ def cancel(request: Request, user: Owner, key: Key, session_id: str, body: Cance
 @api.post(
     "/v1/sessions/{session_id}/save",
     response_model=Saved,
-    responses={201: {"model": Saved}},
+    responses={201: {"model": Saved}, 403: {"model": ErrorResponse}},
 )
 def save(request: Request, user: Owner, key: Key, session_id: str, body: Version):
     def save_once(db, user, s, body):
+        if s["state"] != "saved":
+            consents.require(db, user, "history_storage")
         status = 200 if s["state"] == "saved" else 201
         return status, sessions.save(db, user, s, body)
 
@@ -372,6 +388,7 @@ def replan(request: Request, user: Owner, key: Key, session_id: str, body: Repla
 @api.get("/v1/me", response_model=Me)
 def me(user: Owner):
     with transaction(False) as db:
+        consent = consents.get(db, user)
         row = db.execute(
             """SELECT id FROM records WHERE kind='session' AND owner=?
             AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
@@ -381,7 +398,47 @@ def me(user: Owner):
         "user_id": user,
         "active_session_id": row["id"] if row else None,
         "appliance_ids": sorted(sessions.APPLIANCES) if user == "user_demo_01" else [],
+        "consent": consent,
     }
+
+
+@api.post("/v1/me/consents", response_model=ConsentAccepted, status_code=201)
+def save_consent(request: Request, user: Owner, key: Key, body: ConsentInput):
+    return mutate(
+        request, user, key, body.model_dump(), ConsentAccepted,
+        lambda db: consents.record(db, user, body), 201,
+    )
+
+
+@api.get("/v1/catalog/vector-search", tags=["카탈로그 샘플"])
+def catalog_vector_search(
+    user: Owner,
+    q: Annotated[str, Query(min_length=1, max_length=100)],
+    kind: Literal["dish", "appliance"] = "dish",
+):
+    """저장된 임베딩 샘플에서 유사한 후보를 최대 3개 조회해요."""
+    query = q.strip()
+    if not query:
+        raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
+    vector = catalog_embedding.query_vector(query)
+    model = catalog_embedding.MODEL
+    return {"model": model, "kind": kind, "items": catalog.similar(kind, model, vector)}
+
+
+@api.get("/v1/catalog/appliances/{model_code}")
+def catalog_appliance(user: Owner, model_code: str):
+    item = catalog.appliance(model_code)
+    if item is None:
+        raise Failure(404, "NOT_FOUND", "해당 가전 모델을 찾을 수 없어요.")
+    return item
+
+
+@api.get("/v1/catalog/recipes")
+def catalog_recipes(user: Owner, q: Annotated[str, Query(min_length=1, max_length=100)]):
+    query = q.strip()
+    if not query:
+        raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
+    return {"items": catalog.recipes(query)}
 
 
 @api.get("/v1/recipes", response_model=RecipeSearch)
@@ -405,6 +462,7 @@ def recommendations(request: Request, user: Owner, key: Key, body: Ingredients):
     "/v1/menu-recognitions",
     response_model=MenuAccepted,
     status_code=202,
+    responses={403: {"model": ErrorResponse}},
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -426,6 +484,11 @@ def recommendations(request: Request, user: Owner, key: Key, body: Ingredients):
 )
 async def recognize(request: Request, user: Owner, key: Key):
     payload, data = await menu.unpack(request)
+
+    def action(db):
+        consents.require(db, user)
+        return menu.submit(db, user, payload, data)
+
     return await asyncio.to_thread(
         mutate,
         request,
@@ -433,7 +496,7 @@ async def recognize(request: Request, user: Owner, key: Key):
         key,
         payload,
         MenuAccepted,
-        lambda db: menu.submit(db, user, payload, data),
+        action,
         202,
     )
 

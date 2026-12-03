@@ -81,8 +81,9 @@ def replan(db, owner, s, body):
             {k: v.model_dump() for k, v in body.preferences.items()}
         )
     s.update(state="planning", tasks=[])
+    s["plan_version"] += 1
     job = enqueue(db, owner, s, "plan", data)
-    write_session(db, owner, s)
+    write_session(db, owner, s, False)
     return {
         "session_id": s["session_id"],
         "state": "planning",
@@ -181,6 +182,7 @@ def event(db, owner, s, body):
                 result=None,
                 attempt=job["attempt"] + 1,
                 deadline=time.time() + 90,
+                plan_version=s["plan_version"] + 1,
             )
             put(db, "job", owner, body.job_id, job)
             schedule(db, owner, job)

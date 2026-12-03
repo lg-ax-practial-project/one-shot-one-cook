@@ -17,6 +17,11 @@ PLAN = {
     "appliance_ids": ["app_ind_01", "app_oven_01"],
 }
 
+CONSENT = {
+    "version": "v1",
+    "items": {"privacy": True, "history_storage": True, "test_photo_storage": False},
+}
+
 
 def main(path=None):
     token = os.environ["DEMO_TOKEN_01"]
@@ -62,6 +67,7 @@ def main(path=None):
         with Image.open(io.BytesIO(data)) as image:
             mime = Image.MIME[image.format]
         print("실제 Redis·Celery / AI 고정 응답", flush=True)
+        post("/v1/me/consents", json=CONSENT)
         current = get("/v1/me")["active_session_id"]
         if current:
             raise SystemExit(
