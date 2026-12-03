@@ -88,6 +88,9 @@ jobs:
         working-directory: backend
         run: docker compose -f compose.yaml up --build -d --wait
 
+      - name: Check API readiness
+        run: curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/ready
+
       # End-to-end flow check: plan → cook → photo → finish
       - name: Run smoke test
         working-directory: backend
@@ -129,7 +132,7 @@ jobs:
     name: ecr-push
     runs-on: ubuntu-latest
     needs: [ci-pass]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     timeout-minutes: 15
 
     # Only this job may request a GitHub OIDC token (least privilege)

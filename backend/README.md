@@ -35,6 +35,19 @@ FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발�
 - 안지성은 워커가 호출하는 함수와 입출력 예시를 [연결 규약](backend-integration.md)에서 확인해.
 - 첫 EC2 내부 연동 환경에서 `APP_ENV=dev`와 SSM의 `DEMO_TOKEN_01`, `DEMO_TOKEN_02`를 Compose 실행 환경에 주입해. [Compose](compose.yaml)는 그 값을 API와 워커에 함께 전달해. `APP_ENV`가 비어 있으면 `local`을 사용해.
 
+### EC2 연동 배포
+
+Jenkins의 Compose 실행 환경에 `BACKEND_IMAGE`를 ECR 이미지의 전체 digest 참조로 설정해. 예시는 `<registry>/<repo>@sha256:<digest>`야. `DEMO_TOKEN_01`과 `DEMO_TOKEN_02`는 SSM SecureString에서 읽은 서로 다른 값으로 주입해. ECR 인증을 마친 뒤 저장소 루트에서 실행해.
+
+```bash
+docker compose -f backend/compose.yaml -f backend/compose.ec2.yaml up -d --no-build --wait
+```
+
+EC2의 Docker Compose에는 `!reset`과 `!override` 지원이 필요해. API와 워커는 같은 ECR 이미지를 사용하고 `APP_ENV=dev`로 실행돼. API 포트는 `0.0.0.0:8080`이야. Redis와 작업 데이터 볼륨은 기본 Compose 구성을 이어서 사용해.
+
+- `GET /health`는 API 프로세스 생존 확인이야. Redis나 저장소 오류와 관계없이 API가 요청을 처리할 수 있으면 200을 반환해.
+- `GET /ready`는 Redis 연결과 SQLite 읽기가 가능할 때 200을 반환해. Redis 오류는 `503 QUEUE_UNAVAILABLE`, 저장소 오류는 `503 STORAGE_UNAVAILABLE`야. Jenkins는 배포 후 이 경로로 판정해. 워커와 사진 처리까지는 통합 테스트에서 확인해.
+
 ### 상태 확인과 종료
 
 ```powershell
