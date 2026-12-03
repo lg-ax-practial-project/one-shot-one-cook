@@ -1,0 +1,134 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+
+class SttService {
+  final SpeechToText _speech = SpeechToText();
+
+  Completer<String>? _pending;
+  ValueChanged<String>? _onStatus;
+  String? _localeId;
+  bool _disposed = false;
+
+  void _finish(String words) {
+    final pending = _pending;
+
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(words);
+    }
+  }
+
+  void _handleStatus(String status) {
+    if (_pending == null || _disposed) return;
+
+    switch (status) {
+      case 'listening':
+        _onStatus?.call('듣는 중…');
+        return;
+      case 'notListening':
+        _onStatus?.call('처리 중…');
+        return;
+      case 'done':
+        _finish('');
+        return;
+    }
+  }
+
+  Future<String?> listen({
+    required ValueChanged<String> onStatus,
+    required ValueChanged<String> onWords,
+  }) async {
+    if (_disposed) return null;
+
+    onStatus('마이크 준비 중…');
+
+    final ready = await _speech.initialize(
+      options: [SpeechToText.androidNoBluetooth],
+      onStatus: _handleStatus,
+      onError: (error) {
+        debugPrint('STT 오류: ${error.errorMsg}');
+        _finish('');
+      },
+    );
+
+    if (_disposed) return null;
+
+    if (!ready) {
+      onStatus('마이크 권한과 기기의 음성 인식 서비스를 확인해.');
+      return null;
+    }
+
+    if (_localeId == null) {
+      final locales = await _speech.locales();
+      if (_disposed) return null;
+
+      for (final locale in locales) {
+        final id = locale.localeId.toLowerCase().replaceAll('_', '-');
+
+        if (id == 'ko-kr' || id == 'ko') {
+          _localeId = locale.localeId;
+          break;
+        }
+      }
+
+      if (_localeId == null) {
+        onStatus('기기의 음성 인식 언어에 한국어를 추가해줘.');
+        return null;
+      }
+    }
+
+    final result = Completer<String>();
+    _pending = result;
+    _onStatus = onStatus;
+
+    String words;
+
+    try {
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          localeId: _localeId,
+          listenFor: const Duration(seconds: 8),
+          partialResults: true,
+          cancelOnError: true,
+        ),
+        onResult: (event) {
+          if (_disposed || _pending != result || result.isCompleted) {
+            return;
+          }
+
+          onWords(event.recognizedWords);
+
+          if (event.finalResult) {
+            _finish(event.recognizedWords);
+          }
+        },
+      );
+
+      words = await result.future.timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => '',
+      );
+    } finally {
+      _pending = null;
+      _onStatus = null;
+      await _speech.cancel();
+    }
+
+    if (_disposed) return null;
+
+    if (words.trim().isEmpty) {
+      onStatus('인식하지 못했어. 다시 말하거나 버튼을 눌러줘.');
+      return null;
+    }
+
+    return words;
+  }
+
+  Future<void> dispose() async {
+    _disposed = true;
+    _finish('');
+    _onStatus = null;
+    await _speech.cancel();
+  }
+}
