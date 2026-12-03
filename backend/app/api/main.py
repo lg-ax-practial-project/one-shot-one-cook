@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import sqlite3
 import time
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated
@@ -42,10 +43,13 @@ from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
 
 
-async def maintain():
+async def maintain(storage_ready: bool):
     next_cleanup = 0
     while True:
         try:
+            if not storage_ready:
+                await asyncio.to_thread(initialize)
+                storage_ready = True
             if time.monotonic() >= next_cleanup:
                 await asyncio.to_thread(sweep)
                 next_cleanup = time.monotonic() + 15
@@ -59,8 +63,13 @@ async def maintain():
 
 @asynccontextmanager
 async def lifespan(app):
-    initialize()
-    task = asyncio.create_task(maintain())
+    try:
+        initialize()
+        storage_ready = True
+    except (sqlite3.Error, OSError):
+        logging.getLogger(__name__).warning("Storage unavailable at startup. Initialization will retry.")
+        storage_ready = False
+    task = asyncio.create_task(maintain(storage_ready))
     try:
         yield
     finally:
@@ -195,11 +204,21 @@ def mutate(request, user, key, payload, model, action, status=200, event_id=None
 
 @app.get("/health")
 def health():
+    return {"status": "ok", "broker": "redis", "agent_module": config.AGENT}
+
+
+@app.get("/ready", responses={503: {"model": ErrorResponse}})
+def ready():
     try:
         redis.ping()
     except RedisError:
         raise Failure(503, "QUEUE_UNAVAILABLE", "Redis 연결을 확인해 주세요.") from None
-    return {"status": "ok", "broker": "redis", "agent_module": config.AGENT}
+    try:
+        with transaction(write=False) as db:
+            db.execute("SELECT 1 FROM records LIMIT 1").fetchone()
+    except (sqlite3.Error, OSError):
+        raise Failure(503, "STORAGE_UNAVAILABLE", "데이터 저장소 연결을 확인해 주세요.") from None
+    return {"status": "ready"}
 
 
 @app.post("/v1/sessions", response_model=Created, status_code=202)
