@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "Preference": {
+      "additionalProperties": false,
+      "properties": {
+        "spicy": {
+          "default": "normal",
+          "enum": [
+            "low",
+            "normal",
+            "high"
+          ],
+          "title": "Spicy",
+          "type": "string"
+        },
+        "salt": {
+          "default": "normal",
+          "enum": [
+            "low",
+            "normal",
+            "high"
+          ],
+          "title": "Salt",
+          "type": "string"
+        }
+      },
+      "title": "Preference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "recipe_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "title": "Recipe Ids",
+      "type": "array"
+    },
+    "servings": {
+      "maximum": 4,
+      "minimum": 1,
+      "title": "Servings",
+      "type": "integer"
+    },
+    "preferences": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Preference"
+      },
+      "title": "Preferences",
+      "type": "object"
+    },
+    "appliance_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Appliance Ids",
+      "type": "array"
+    },
+    "job_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Job Id"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Id"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    }
+  },
+  "required": [
+    "recipe_ids",
+    "servings",
+    "appliance_ids"
+  ],
+  "title": "PlanningRequest",
+  "type": "object"
+}

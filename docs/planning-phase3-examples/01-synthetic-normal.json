@@ -1,0 +1,589 @@
+{
+  "case_kind": "fixture_not_operational",
+  "output": {
+    "contract_version": "planning-3.0",
+    "task_drafts": [],
+    "plan": {
+      "plan_schema_version": "1.0",
+      "recipes": [
+        {
+          "recipe_id": "fixture-prep-a",
+          "recipe_version": 1,
+          "schema_version": "1.0",
+          "source": {
+            "kind": "fixture",
+            "reference": "synthetic-algorithm-test-a",
+            "checked_on": "2026-12-04",
+            "checked_by": "automated-fixture"
+          },
+          "verification": {
+            "verified": true,
+            "scope": "synthetic algorithm test only; not a cooking recipe"
+          },
+          "planning": {
+            "base_servings": 2,
+            "ingredients": [
+              {
+                "key": "item",
+                "name": "테스트 재료",
+                "amount_text": "100g",
+                "quantity": "100",
+                "unit": "g",
+                "scale": "linear"
+              },
+              {
+                "key": "water",
+                "name": "테스트 고정 물",
+                "amount_text": "200mL",
+                "quantity": "200",
+                "unit": "mL",
+                "scale": "fixed"
+              },
+              {
+                "key": "season",
+                "name": "테스트 정성 재료",
+                "amount_text": "적당량",
+                "scale": "qualitative"
+              }
+            ],
+            "required_tools": [
+              {
+                "tool_id": "board",
+                "name": "테스트 도마",
+                "resource_id": "tool:board",
+                "quantity": 1,
+                "used_by": [
+                  "prep"
+                ],
+                "container_conditions": "합성 테스트용"
+              }
+            ],
+            "tasks": [
+              {
+                "task_id": "prep",
+                "seq": 1,
+                "label": "테스트 재료 준비",
+                "instruction": "테스트 재료 {item}, 물 {water}, 정성 재료 {season}을 준비합니다.",
+                "task_type": "ACTIVE",
+                "tool_ids": [
+                  "board"
+                ],
+                "quantity_template_complete": true
+              },
+              {
+                "task_id": "wait",
+                "seq": 2,
+                "label": "안전 대기 가정 검증",
+                "instruction": "합성 테스트의 독립 대기 단계입니다.",
+                "task_type": "PASSIVE",
+                "depends_on": [
+                  "prep"
+                ],
+                "parallel_safe": true,
+                "quantity_safe_without_templates": true
+              }
+            ],
+            "preference_rules": {
+              "salt": {
+                "low": "검수된 정성 안내를 표시하는 합성 테스트입니다."
+              }
+            }
+          },
+          "vision_check": {
+            "fixture_marker": "preserve unchanged"
+          }
+        },
+        {
+          "recipe_id": "fixture-prep-b",
+          "recipe_version": 1,
+          "schema_version": "1.0",
+          "source": {
+            "kind": "fixture",
+            "reference": "synthetic-algorithm-test-b",
+            "checked_on": "2026-12-04",
+            "checked_by": "automated-fixture"
+          },
+          "verification": {
+            "verified": true,
+            "scope": "synthetic algorithm test only; not a cooking recipe"
+          },
+          "planning": {
+            "base_servings": 1,
+            "ingredients": [
+              {
+                "key": "item",
+                "name": "테스트 분수 재료",
+                "amount_text": "1/2큰술",
+                "quantity": "0.5",
+                "unit": "큰술",
+                "scale": "linear"
+              }
+            ],
+            "required_tools": [
+              {
+                "tool_id": "board",
+                "name": "테스트 도마",
+                "resource_id": "tool:board",
+                "used_by": [
+                  "prep"
+                ]
+              }
+            ],
+            "tasks": [
+              {
+                "task_id": "prep",
+                "seq": 1,
+                "label": "두 번째 재료 준비",
+                "instruction": "테스트 재료 {item}을 준비합니다.",
+                "task_type": "ACTIVE",
+                "tool_ids": [
+                  "board"
+                ],
+                "quantity_template_complete": true
+              },
+              {
+                "task_id": "check",
+                "seq": 2,
+                "label": "결과 확인",
+                "instruction": "합성 테스트 결과를 확인합니다.",
+                "task_type": "CHECK",
+                "depends_on": [
+                  "prep"
+                ],
+                "quantity_safe_without_templates": true
+              }
+            ]
+          }
+        }
+      ],
+      "target_servings": 4,
+      "ingredients": [
+        {
+          "key": "item",
+          "name": "테스트 재료",
+          "amount_text": "100g",
+          "quantity": "100",
+          "unit": "g",
+          "scale": "linear",
+          "original_quantity": "100",
+          "adjusted_quantity": "200",
+          "display": "200g",
+          "calculable": true,
+          "recipe_id": "fixture-prep-a"
+        },
+        {
+          "key": "water",
+          "name": "테스트 고정 물",
+          "amount_text": "200mL",
+          "quantity": "200",
+          "unit": "mL",
+          "scale": "fixed",
+          "original_quantity": "200",
+          "adjusted_quantity": "200",
+          "display": "200mL",
+          "calculable": true,
+          "recipe_id": "fixture-prep-a"
+        },
+        {
+          "key": "season",
+          "name": "테스트 정성 재료",
+          "amount_text": "적당량",
+          "quantity": null,
+          "unit": null,
+          "scale": "qualitative",
+          "original_quantity": null,
+          "adjusted_quantity": null,
+          "display": "적당량",
+          "calculable": true,
+          "recipe_id": "fixture-prep-a"
+        },
+        {
+          "key": "item",
+          "name": "테스트 분수 재료",
+          "amount_text": "1/2큰술",
+          "quantity": "0.5",
+          "unit": "큰술",
+          "scale": "linear",
+          "original_quantity": "0.5",
+          "adjusted_quantity": "2.0",
+          "display": "2큰술",
+          "calculable": true,
+          "recipe_id": "fixture-prep-b"
+        }
+      ],
+      "required_tools": [
+        {
+          "tool_id": "fixture-prep-a:board",
+          "name": "테스트 도마",
+          "resource_id": "tool:board",
+          "quantity": 1,
+          "used_by": [
+            "fixture-prep-a:prep"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": "합성 테스트용"
+        },
+        {
+          "tool_id": "fixture-prep-b:board",
+          "name": "테스트 도마",
+          "resource_id": "tool:board",
+          "quantity": 1,
+          "used_by": [
+            "fixture-prep-b:prep"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": null
+        }
+      ],
+      "appliance_settings": [],
+      "appliance_specs": [],
+      "cooking_tasks": [
+        {
+          "task_id": "fixture-prep-a:prep",
+          "recipe_id": "fixture-prep-a",
+          "seq": 1,
+          "label": "테스트 재료 준비",
+          "instruction": "테스트 재료 200g, 물 200mL, 정성 재료 적당량을 준비합니다.",
+          "depends_on": [],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:board": 1
+          },
+          "resource_assignments": {
+            "tool:board": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "fixture-prep-a:board"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": true
+        },
+        {
+          "task_id": "fixture-prep-a:wait",
+          "recipe_id": "fixture-prep-a",
+          "seq": 2,
+          "label": "안전 대기 가정 검증",
+          "instruction": "합성 테스트의 독립 대기 단계입니다.",
+          "depends_on": [
+            "fixture-prep-a:prep"
+          ],
+          "task_type": "PASSIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": true,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": true,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "fixture-prep-b:prep",
+          "recipe_id": "fixture-prep-b",
+          "seq": 1,
+          "label": "두 번째 재료 준비",
+          "instruction": "테스트 재료 2큰술을 준비합니다.",
+          "depends_on": [
+            "fixture-prep-a:prep"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:board": 1
+          },
+          "resource_assignments": {
+            "tool:board": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "fixture-prep-b:board"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": true
+        },
+        {
+          "task_id": "fixture-prep-b:check",
+          "recipe_id": "fixture-prep-b",
+          "seq": 2,
+          "label": "결과 확인",
+          "instruction": "합성 테스트 결과를 확인합니다.",
+          "depends_on": [
+            "fixture-prep-a:prep",
+            "fixture-prep-b:prep"
+          ],
+          "task_type": "CHECK",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": true,
+          "quantity_template_complete": false
+        }
+      ],
+      "dependencies": [
+        [
+          "fixture-prep-a:prep",
+          "fixture-prep-a:wait"
+        ],
+        [
+          "fixture-prep-a:prep",
+          "fixture-prep-b:prep"
+        ],
+        [
+          "fixture-prep-a:prep",
+          "fixture-prep-b:check"
+        ],
+        [
+          "fixture-prep-b:prep",
+          "fixture-prep-b:check"
+        ]
+      ],
+      "stages": [
+        {
+          "stage_id": "stage-1",
+          "task_ids": [
+            "fixture-prep-a:prep"
+          ]
+        },
+        {
+          "stage_id": "stage-2",
+          "task_ids": [
+            "fixture-prep-a:wait",
+            "fixture-prep-b:prep"
+          ]
+        },
+        {
+          "stage_id": "stage-3",
+          "task_ids": [
+            "fixture-prep-b:check"
+          ]
+        }
+      ],
+      "calculation_trace": [
+        {
+          "ingredient_key": "item",
+          "base_servings": "2",
+          "target_servings": 4,
+          "scale": "linear",
+          "scale_factor": "2",
+          "original_quantity": "100",
+          "adjusted_quantity": "200",
+          "amount_text": "100g",
+          "recipe_id": "fixture-prep-a"
+        },
+        {
+          "ingredient_key": "water",
+          "base_servings": "2",
+          "target_servings": 4,
+          "scale": "fixed",
+          "scale_factor": "2",
+          "original_quantity": "200",
+          "adjusted_quantity": "200",
+          "amount_text": "200mL",
+          "recipe_id": "fixture-prep-a"
+        },
+        {
+          "ingredient_key": "season",
+          "base_servings": "2",
+          "target_servings": 4,
+          "scale": "qualitative",
+          "scale_factor": "2",
+          "original_quantity": null,
+          "adjusted_quantity": null,
+          "amount_text": "적당량",
+          "recipe_id": "fixture-prep-a"
+        },
+        {
+          "ingredient_key": "item",
+          "base_servings": "1",
+          "target_servings": 4,
+          "scale": "linear",
+          "scale_factor": "4",
+          "original_quantity": "0.5",
+          "adjusted_quantity": "2.0",
+          "amount_text": "1/2큰술",
+          "recipe_id": "fixture-prep-b"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "fixture",
+          "reference": "synthetic-algorithm-test-a",
+          "checked_on": "2026-12-04",
+          "checked_by": "automated-fixture",
+          "recipe_id": null,
+          "version": null
+        },
+        {
+          "kind": "fixture",
+          "reference": "synthetic-algorithm-test-b",
+          "checked_on": "2026-12-04",
+          "checked_by": "automated-fixture",
+          "recipe_id": null,
+          "version": null
+        }
+      ],
+      "validation_issues": [
+        {
+          "code": "FIXTURE_ONLY",
+          "location": "data_mode",
+          "reason": "알고리즘 테스트용 데이터이며 운영 실행 검증이 아닙니다.",
+          "severity": "limitation"
+        }
+      ],
+      "recipe_analysis": [],
+      "evidence": [],
+      "evidence_events": [],
+      "spec_supplements": [],
+      "web_calculation_previews": [],
+      "missing_fields": [],
+      "api_usage": {
+        "llm_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0
+      },
+      "execution_ready": false,
+      "plan_status": "LIMITED",
+      "data_mode": "fixture"
+    },
+    "plan_status": "LIMITED",
+    "execution_trace": [
+      {
+        "node": "load_context",
+        "elapsed_ms": 0.081,
+        "changed_fields": [
+          "input_valid",
+          "request",
+          "user_context",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 0
+        },
+        "branch": "resolve_recipes"
+      },
+      {
+        "node": "resolve_recipes",
+        "elapsed_ms": 0.297,
+        "changed_fields": [
+          "curated_complete",
+          "normalized_recipes",
+          "original_recipes",
+          "validation_issues"
+        ],
+        "counts": {
+          "original_recipes": 2,
+          "normalized_recipes": 2,
+          "validation_issues": 0
+        },
+        "branch": "customize_recipes"
+      },
+      {
+        "node": "customize_recipes",
+        "elapsed_ms": 0.334,
+        "changed_fields": [
+          "calculation_trace",
+          "cooking_tasks",
+          "customized_recipes",
+          "ingredients",
+          "validation_issues"
+        ],
+        "counts": {
+          "customized_recipes": 2,
+          "ingredients": 4,
+          "calculation_trace": 4,
+          "cooking_tasks": 4,
+          "validation_issues": 0
+        }
+      },
+      {
+        "node": "prepare_tools",
+        "elapsed_ms": 0.111,
+        "changed_fields": [
+          "cooking_tasks",
+          "required_tools",
+          "validation_issues"
+        ],
+        "counts": {
+          "required_tools": 2,
+          "cooking_tasks": 4,
+          "validation_issues": 0
+        }
+      },
+      {
+        "node": "adapt_appliances",
+        "elapsed_ms": 0.01,
+        "changed_fields": [
+          "appliance_settings",
+          "appliance_specs",
+          "capacities",
+          "cooking_tasks",
+          "validation_issues"
+        ],
+        "counts": {
+          "appliance_specs": 0,
+          "appliance_settings": 0,
+          "cooking_tasks": 4,
+          "validation_issues": 0
+        }
+      },
+      {
+        "node": "build_cooking_plan",
+        "elapsed_ms": 0.212,
+        "changed_fields": [
+          "cooking_tasks",
+          "stages",
+          "validation_issues"
+        ],
+        "counts": {
+          "cooking_tasks": 4,
+          "stages": 3,
+          "validation_issues": 0
+        }
+      },
+      {
+        "node": "validate_plan",
+        "elapsed_ms": 0.419,
+        "changed_fields": [
+          "result",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 1
+        }
+      }
+    ]
+  }
+}

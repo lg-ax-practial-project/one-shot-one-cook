@@ -1,0 +1,1218 @@
+{
+  "case_kind": "real_api_unverified",
+  "input": {
+    "recipe_ids": [
+      "FS-1065-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+      "catalog:BEF3ABWLE"
+    ]
+  },
+  "output": {
+    "contract_version": "planning-3.0",
+    "task_drafts": [],
+    "plan": {
+      "plan_schema_version": "1.0",
+      "recipes": [
+        {
+          "recipe_id": "FS-1065-v1",
+          "dish_id": "dish-fs-1065",
+          "version": 1,
+          "title": "먹골배 카레주먹밥",
+          "base_servings": null,
+          "ingredients": [
+            {
+              "key": "ing-1",
+              "name": "쌀",
+              "group": "재료",
+              "amount_text": "150g"
+            },
+            {
+              "key": "ing-2",
+              "name": "카레가루",
+              "group": "재료",
+              "amount_text": "70g"
+            },
+            {
+              "key": "ing-3",
+              "name": "묵은지",
+              "group": "재료",
+              "amount_text": "15g"
+            },
+            {
+              "key": "ing-4",
+              "name": "양파",
+              "group": "재료",
+              "amount_text": "15g"
+            },
+            {
+              "key": "ing-5",
+              "name": "애호박",
+              "group": "재료",
+              "amount_text": "5g"
+            },
+            {
+              "key": "ing-6",
+              "name": "가지",
+              "group": "재료",
+              "amount_text": "5g"
+            },
+            {
+              "key": "ing-7",
+              "name": "참치",
+              "group": "재료",
+              "amount_text": "50g"
+            },
+            {
+              "key": "ing-8",
+              "name": "마요네즈",
+              "group": "재료",
+              "amount_text": "20g"
+            }
+          ],
+          "steps": [
+            {
+              "seq": 1,
+              "label": "단계 1",
+              "step_key": "step-1",
+              "depends_on": [],
+              "instruction": "카레가루를 미지근한 물에 개어 쌀을 넣고 밥을 한다."
+            },
+            {
+              "seq": 2,
+              "label": "단계 2",
+              "step_key": "step-2",
+              "depends_on": [
+                "step-1"
+              ],
+              "instruction": "묵은지는 헹궈서 다지고 양파도 다진다."
+            },
+            {
+              "seq": 3,
+              "label": "단계 3",
+              "step_key": "step-3",
+              "depends_on": [
+                "step-2"
+              ],
+              "instruction": "참치의 기름을 빼고 묵은지, 양파를 넣고 마요네즈에 버무린다."
+            },
+            {
+              "seq": 4,
+              "label": "단계 4",
+              "step_key": "step-4",
+              "depends_on": [
+                "step-3"
+              ],
+              "instruction": "3번을 넣고 카레밥으로 주먹밥을 만든다."
+            },
+            {
+              "seq": 5,
+              "label": "단계 5",
+              "step_key": "step-5",
+              "depends_on": [
+                "step-4"
+              ],
+              "instruction": "주먹밥을 배 모양으로 만든다."
+            },
+            {
+              "seq": 6,
+              "label": "단계 6",
+              "step_key": "step-6",
+              "depends_on": [
+                "step-5"
+              ],
+              "instruction": "애호박과 가지 껍질로 배 꼭지와 잎을 만들어 장식한다."
+            }
+          ],
+          "adjust_rules": {},
+          "source": {
+            "api": "COOKRCP01",
+            "name": "식품안전나라",
+            "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+            "source_recipe_id": "1065"
+          },
+          "verification": "imported"
+        }
+      ],
+      "target_servings": 2,
+      "ingredients": [
+        {
+          "key": "ing-1",
+          "name": "쌀",
+          "amount_text": "150g",
+          "quantity": "150",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "150",
+          "adjusted_quantity": "150",
+          "display": "150g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-2",
+          "name": "카레가루",
+          "amount_text": "70g",
+          "quantity": "70",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "70",
+          "adjusted_quantity": "70",
+          "display": "70g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-3",
+          "name": "묵은지",
+          "amount_text": "15g",
+          "quantity": "15",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "15",
+          "adjusted_quantity": "15",
+          "display": "15g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-4",
+          "name": "양파",
+          "amount_text": "15g",
+          "quantity": "15",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "15",
+          "adjusted_quantity": "15",
+          "display": "15g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-5",
+          "name": "애호박",
+          "amount_text": "5g",
+          "quantity": "5",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "5",
+          "adjusted_quantity": "5",
+          "display": "5g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-6",
+          "name": "가지",
+          "amount_text": "5g",
+          "quantity": "5",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "5",
+          "adjusted_quantity": "5",
+          "display": "5g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-7",
+          "name": "참치",
+          "amount_text": "50g",
+          "quantity": "50",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "50",
+          "adjusted_quantity": "50",
+          "display": "50g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "key": "ing-8",
+          "name": "마요네즈",
+          "amount_text": "20g",
+          "quantity": "20",
+          "unit": "g",
+          "scale": null,
+          "original_quantity": "20",
+          "adjusted_quantity": "20",
+          "display": "20g",
+          "calculable": false,
+          "recipe_id": "FS-1065-v1"
+        }
+      ],
+      "required_tools": [],
+      "appliance_settings": [],
+      "appliance_specs": [],
+      "cooking_tasks": [
+        {
+          "task_id": "FS-1065-v1:step-1",
+          "recipe_id": "FS-1065-v1",
+          "seq": 1,
+          "label": "단계 1",
+          "instruction": "카레가루를 미지근한 물에 개어 쌀을 넣고 밥을 한다.",
+          "depends_on": [],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "FS-1065-v1:step-2",
+          "recipe_id": "FS-1065-v1",
+          "seq": 2,
+          "label": "단계 2",
+          "instruction": "묵은지는 헹궈서 다지고 양파도 다진다.",
+          "depends_on": [
+            "FS-1065-v1:step-1"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "FS-1065-v1:step-3",
+          "recipe_id": "FS-1065-v1",
+          "seq": 3,
+          "label": "단계 3",
+          "instruction": "참치의 기름을 빼고 묵은지, 양파를 넣고 마요네즈에 버무린다.",
+          "depends_on": [
+            "FS-1065-v1:step-1",
+            "FS-1065-v1:step-2"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "FS-1065-v1:step-4",
+          "recipe_id": "FS-1065-v1",
+          "seq": 4,
+          "label": "단계 4",
+          "instruction": "3번을 넣고 카레밥으로 주먹밥을 만든다.",
+          "depends_on": [
+            "FS-1065-v1:step-1",
+            "FS-1065-v1:step-2",
+            "FS-1065-v1:step-3"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "FS-1065-v1:step-5",
+          "recipe_id": "FS-1065-v1",
+          "seq": 5,
+          "label": "단계 5",
+          "instruction": "주먹밥을 배 모양으로 만든다.",
+          "depends_on": [
+            "FS-1065-v1:step-1",
+            "FS-1065-v1:step-2",
+            "FS-1065-v1:step-3",
+            "FS-1065-v1:step-4"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "FS-1065-v1:step-6",
+          "recipe_id": "FS-1065-v1",
+          "seq": 6,
+          "label": "단계 6",
+          "instruction": "애호박과 가지 껍질로 배 꼭지와 잎을 만들어 장식한다.",
+          "depends_on": [
+            "FS-1065-v1:step-1",
+            "FS-1065-v1:step-2",
+            "FS-1065-v1:step-3",
+            "FS-1065-v1:step-4",
+            "FS-1065-v1:step-5"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        }
+      ],
+      "dependencies": [
+        [
+          "FS-1065-v1:step-1",
+          "FS-1065-v1:step-2"
+        ],
+        [
+          "FS-1065-v1:step-1",
+          "FS-1065-v1:step-3"
+        ],
+        [
+          "FS-1065-v1:step-2",
+          "FS-1065-v1:step-3"
+        ],
+        [
+          "FS-1065-v1:step-1",
+          "FS-1065-v1:step-4"
+        ],
+        [
+          "FS-1065-v1:step-2",
+          "FS-1065-v1:step-4"
+        ],
+        [
+          "FS-1065-v1:step-3",
+          "FS-1065-v1:step-4"
+        ],
+        [
+          "FS-1065-v1:step-1",
+          "FS-1065-v1:step-5"
+        ],
+        [
+          "FS-1065-v1:step-2",
+          "FS-1065-v1:step-5"
+        ],
+        [
+          "FS-1065-v1:step-3",
+          "FS-1065-v1:step-5"
+        ],
+        [
+          "FS-1065-v1:step-4",
+          "FS-1065-v1:step-5"
+        ],
+        [
+          "FS-1065-v1:step-1",
+          "FS-1065-v1:step-6"
+        ],
+        [
+          "FS-1065-v1:step-2",
+          "FS-1065-v1:step-6"
+        ],
+        [
+          "FS-1065-v1:step-3",
+          "FS-1065-v1:step-6"
+        ],
+        [
+          "FS-1065-v1:step-4",
+          "FS-1065-v1:step-6"
+        ],
+        [
+          "FS-1065-v1:step-5",
+          "FS-1065-v1:step-6"
+        ]
+      ],
+      "stages": [
+        {
+          "stage_id": "stage-1",
+          "task_ids": [
+            "FS-1065-v1:step-1"
+          ]
+        },
+        {
+          "stage_id": "stage-2",
+          "task_ids": [
+            "FS-1065-v1:step-2"
+          ]
+        },
+        {
+          "stage_id": "stage-3",
+          "task_ids": [
+            "FS-1065-v1:step-3"
+          ]
+        },
+        {
+          "stage_id": "stage-4",
+          "task_ids": [
+            "FS-1065-v1:step-4"
+          ]
+        },
+        {
+          "stage_id": "stage-5",
+          "task_ids": [
+            "FS-1065-v1:step-5"
+          ]
+        },
+        {
+          "stage_id": "stage-6",
+          "task_ids": [
+            "FS-1065-v1:step-6"
+          ]
+        }
+      ],
+      "calculation_trace": [
+        {
+          "ingredient_key": "ing-1",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "150",
+          "adjusted_quantity": "150",
+          "amount_text": "150g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-2",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "70",
+          "adjusted_quantity": "70",
+          "amount_text": "70g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-3",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "15",
+          "adjusted_quantity": "15",
+          "amount_text": "15g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-4",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "15",
+          "adjusted_quantity": "15",
+          "amount_text": "15g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-5",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "5",
+          "adjusted_quantity": "5",
+          "amount_text": "5g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-6",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "5",
+          "adjusted_quantity": "5",
+          "amount_text": "5g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-7",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "50",
+          "adjusted_quantity": "50",
+          "amount_text": "50g",
+          "recipe_id": "FS-1065-v1"
+        },
+        {
+          "ingredient_key": "ing-8",
+          "base_servings": null,
+          "target_servings": 2,
+          "scale": null,
+          "scale_factor": null,
+          "original_quantity": "20",
+          "adjusted_quantity": "20",
+          "amount_text": "20g",
+          "recipe_id": "FS-1065-v1"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "llm_extracted",
+          "reference": null,
+          "checked_on": null,
+          "checked_by": null,
+          "recipe_id": "FS-1065-v1",
+          "version": 1
+        }
+      ],
+      "validation_issues": [
+        {
+          "code": "CURATED_MISSING",
+          "location": "FS-1065-v1",
+          "reason": "검수 데이터 없음: 원본 참고 계획만 제공합니다.",
+          "severity": "limitation"
+        },
+        {
+          "code": "LLM_EXTRACTED_UNVERIFIED",
+          "location": "recipes",
+          "reason": "LLM 추출 및 추론은 사람이 검수한 실행 근거가 아닙니다.",
+          "severity": "limitation"
+        },
+        {
+          "code": "BASE_SERVINGS_UNKNOWN",
+          "location": "FS-1065-v1",
+          "reason": "기준 인분이 없어 정확한 인분 조정 불가",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-1",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-1",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-2",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-2",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-3",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-3",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-4",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-4",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-5",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-5",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-6",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-6",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-7",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-7",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        },
+        {
+          "code": "SCALE_RULE_UNVERIFIED",
+          "location": "FS-1065-v1:ing-8",
+          "reason": "검수된 분량 조정 규칙 없음",
+          "severity": "limitation"
+        },
+        {
+          "code": "QUANTITY_UNKNOWN",
+          "location": "FS-1065-v1:ing-8",
+          "reason": "수량 계산 근거 부족",
+          "severity": "limitation"
+        }
+      ],
+      "recipe_analysis": [
+        {
+          "recipe_id": "FS-1065-v1",
+          "verification": "extracted_unverified",
+          "extraction": {
+            "recipe_id": "FS-1065-v1",
+            "recipe_version": 1,
+            "planning": {
+              "base_servings": null,
+              "ingredients": [
+                {
+                  "key": "ing-1",
+                  "name": "쌀",
+                  "amount_text": "150g",
+                  "quantity": "150",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-2",
+                  "name": "카레가루",
+                  "amount_text": "70g",
+                  "quantity": "70",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-3",
+                  "name": "묵은지",
+                  "amount_text": "15g",
+                  "quantity": "15",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-4",
+                  "name": "양파",
+                  "amount_text": "15g",
+                  "quantity": "15",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-5",
+                  "name": "애호박",
+                  "amount_text": "5g",
+                  "quantity": "5",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-6",
+                  "name": "가지",
+                  "amount_text": "5g",
+                  "quantity": "5",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-7",
+                  "name": "참치",
+                  "amount_text": "50g",
+                  "quantity": "50",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-8",
+                  "name": "마요네즈",
+                  "amount_text": "20g",
+                  "quantity": "20",
+                  "unit": "g",
+                  "scale": null
+                }
+              ],
+              "required_tools": [],
+              "tasks": [
+                {
+                  "task_id": "step-1",
+                  "recipe_id": "FS-1065-v1",
+                  "seq": 1,
+                  "label": "단계 1",
+                  "instruction": "카레가루를 미지근한 물에 개어 쌀을 넣고 밥을 한다.",
+                  "depends_on": [],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-2",
+                  "recipe_id": "FS-1065-v1",
+                  "seq": 2,
+                  "label": "단계 2",
+                  "instruction": "묵은지는 헹궈서 다지고 양파도 다진다.",
+                  "depends_on": [
+                    "step-1"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-3",
+                  "recipe_id": "FS-1065-v1",
+                  "seq": 3,
+                  "label": "단계 3",
+                  "instruction": "참치의 기름을 빼고 묵은지, 양파를 넣고 마요네즈에 버무린다.",
+                  "depends_on": [
+                    "step-2"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-4",
+                  "recipe_id": "FS-1065-v1",
+                  "seq": 4,
+                  "label": "단계 4",
+                  "instruction": "3번을 넣고 카레밥으로 주먹밥을 만든다.",
+                  "depends_on": [
+                    "step-3"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-5",
+                  "recipe_id": "FS-1065-v1",
+                  "seq": 5,
+                  "label": "단계 5",
+                  "instruction": "주먹밥을 배 모양으로 만든다.",
+                  "depends_on": [
+                    "step-4"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-6",
+                  "recipe_id": "FS-1065-v1",
+                  "seq": 6,
+                  "label": "단계 6",
+                  "instruction": "애호박과 가지 껍질로 배 꼭지와 잎을 만들어 장식한다.",
+                  "depends_on": [
+                    "step-5"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                }
+              ],
+              "appliance_requirements": [],
+              "preference_rules": {},
+              "required_safety_tasks": {}
+            },
+            "source_refs": [
+              {
+                "location": "/planning/base_servings",
+                "source_path": "",
+                "quote": "null",
+                "value": null,
+                "unit": null,
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/0/quantity",
+                "source_path": "/recipes/0/ingredients/0/amount_text",
+                "quote": "150g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/1/quantity",
+                "source_path": "/recipes/0/ingredients/1/amount_text",
+                "quote": "70g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/2/quantity",
+                "source_path": "/recipes/0/ingredients/2/amount_text",
+                "quote": "15g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/3/quantity",
+                "source_path": "/recipes/0/ingredients/3/amount_text",
+                "quote": "15g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/4/quantity",
+                "source_path": "/recipes/0/ingredients/4/amount_text",
+                "quote": "5g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/5/quantity",
+                "source_path": "/recipes/0/ingredients/5/amount_text",
+                "quote": "5g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/6/quantity",
+                "source_path": "/recipes/0/ingredients/6/amount_text",
+                "quote": "50g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/7/quantity",
+                "source_path": "/recipes/0/ingredients/7/amount_text",
+                "quote": "20g",
+                "value": "",
+                "unit": "g",
+                "origin": "llm_inferred"
+              }
+            ],
+            "missing_fields": [
+              "quantity for ingredients"
+            ],
+            "cooking_settings": []
+          },
+          "validation_codes": [],
+          "calculation_previews": [],
+          "missing_fields": [
+            "quantity for ingredients"
+          ]
+        }
+      ],
+      "evidence": [],
+      "evidence_events": [],
+      "spec_supplements": [],
+      "web_calculation_previews": [],
+      "missing_fields": [
+        {
+          "code": "BASE_SERVINGS_MISSING",
+          "location": "FS-1065-v1",
+          "required_from": "recipe_source_or_review"
+        }
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2945,
+        "output_tokens": 1439,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 23.312,
+        "remaining_sec": 36.688,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 23156.0
+          }
+        ]
+      },
+      "execution_ready": false,
+      "plan_status": "LIMITED",
+      "data_mode": "live"
+    },
+    "plan_status": "LIMITED",
+    "execution_trace": [
+      {
+        "node": "load_context",
+        "elapsed_ms": 0.034,
+        "changed_fields": [
+          "input_valid",
+          "request",
+          "user_context",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 0
+        },
+        "branch": "resolve_recipes",
+        "api_calls": {
+          "llm_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "resolve_recipes",
+        "elapsed_ms": 139.703,
+        "changed_fields": [
+          "curated_complete",
+          "normalized_recipes",
+          "original_recipes",
+          "validation_issues"
+        ],
+        "counts": {
+          "original_recipes": 1,
+          "normalized_recipes": 0,
+          "validation_issues": 1
+        },
+        "branch": "structure_recipe",
+        "api_calls": {
+          "llm_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "structure_recipe",
+        "elapsed_ms": 23162.338,
+        "changed_fields": [
+          "extraction_usable",
+          "normalized_recipes",
+          "recipe_analysis",
+          "validation_issues"
+        ],
+        "counts": {
+          "normalized_recipes": 1,
+          "recipe_analysis": 1,
+          "validation_issues": 2
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "customize_recipes",
+        "elapsed_ms": 0.375,
+        "changed_fields": [
+          "calculation_trace",
+          "cooking_tasks",
+          "customized_recipes",
+          "ingredients",
+          "validation_issues"
+        ],
+        "counts": {
+          "customized_recipes": 1,
+          "ingredients": 8,
+          "calculation_trace": 8,
+          "cooking_tasks": 6,
+          "validation_issues": 19
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "prepare_tools",
+        "elapsed_ms": 0.018,
+        "changed_fields": [
+          "cooking_tasks",
+          "required_tools",
+          "validation_issues"
+        ],
+        "counts": {
+          "required_tools": 0,
+          "cooking_tasks": 6,
+          "validation_issues": 19
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "adapt_appliances",
+        "elapsed_ms": 0.009,
+        "changed_fields": [
+          "appliance_settings",
+          "appliance_specs",
+          "capacities",
+          "cooking_tasks",
+          "validation_issues"
+        ],
+        "counts": {
+          "appliance_specs": 0,
+          "appliance_settings": 0,
+          "cooking_tasks": 6,
+          "validation_issues": 19
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "build_cooking_plan",
+        "elapsed_ms": 0.253,
+        "changed_fields": [
+          "cooking_tasks",
+          "stages",
+          "validation_issues"
+        ],
+        "counts": {
+          "cooking_tasks": 6,
+          "stages": 6,
+          "validation_issues": 19
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "validate_plan",
+        "elapsed_ms": 0.332,
+        "changed_fields": [
+          "result",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 19
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      }
+    ]
+  }
+}

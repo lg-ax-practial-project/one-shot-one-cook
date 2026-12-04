@@ -77,6 +77,11 @@ class LiveRecipeRepository:
     def get_curated(self, recipe_id):
         return deepcopy(self.curated.get(recipe_id))
 
+    def list_recipes(self, query=""):
+        with self.connection_factory() as conn:
+            return conn.execute("""SELECT recipe_id, title, version, base_servings FROM oneshot.recipes
+                                   WHERE title ILIKE %s ORDER BY recipe_id LIMIT 20""", (f"%{query}%",)).fetchall()
+
     def get_original(self, recipe_id):
         independent = self.curated.get(recipe_id)
         if independent and independent.get("source", {}).get("kind") in {"team_curated", "manufacturer"}:
@@ -125,6 +130,7 @@ class ApplianceRepository:
                    ORDER BY model_code LIMIT 500""", (f"%{query}%", f"%{query}%")
             ).fetchall()
 
+
     def get_model(self, model_code):
         with self.connection_factory() as conn:
             return conn.execute(
@@ -144,3 +150,17 @@ class ApplianceRepository:
                    WHERE u.user_id = %s AND u.appliance_id = ANY(%s) AND u.removed_at IS NULL
                    ORDER BY u.appliance_id""", (owner_id, appliance_ids)
             ).fetchall()
+
+
+class InlineRecipeRepository:
+    """Developer text only, not a DB registration or Menu Recognition result."""
+    data_mode = "live"
+
+    def __init__(self, original):
+        self.original = deepcopy(original)
+
+    def get_original(self, recipe_id):
+        return deepcopy(self.original) if recipe_id == self.original["recipe_id"] else None
+
+    def get_curated(self, recipe_id):
+        return None

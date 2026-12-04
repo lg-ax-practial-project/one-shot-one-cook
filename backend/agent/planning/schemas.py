@@ -26,7 +26,7 @@ class Issue(Model):
 
 
 class Source(Model):
-    kind: Literal["db", "team_curated", "manufacturer", "fixture"]
+    kind: Literal["db", "team_curated", "manufacturer", "fixture", "llm_extracted"]
     reference: str | None = None
     checked_on: date | None = None
     checked_by: str | None = None
@@ -169,6 +169,13 @@ class CookingPlan(Model):
     calculation_trace: list[dict] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)
     validation_issues: list[Issue] = Field(default_factory=list)
+    recipe_analysis: list[dict] = Field(default_factory=list)
+    evidence: list[dict] = Field(default_factory=list)
+    evidence_events: list[dict] = Field(default_factory=list)
+    spec_supplements: list[dict] = Field(default_factory=list)
+    web_calculation_previews: list[dict] = Field(default_factory=list)
+    missing_fields: list[dict] = Field(default_factory=list)
+    api_usage: dict = Field(default_factory=dict)
     execution_ready: bool = False
     plan_status: Literal["READY", "LIMITED", "BLOCKED"] = "BLOCKED"
     data_mode: Literal["live", "fixture"]
@@ -180,4 +187,18 @@ class CookingPlan(Model):
             raise ValueError("readiness and status disagree")
         if ready and (self.data_mode != "live" or self.validation_issues or not self.cooking_tasks):
             raise ValueError("READY requires live, validated, nonempty plan")
+        return self
+
+
+class DetailedPlanningOutput(Model):
+    contract_version: Literal["planning-3.0"] = "planning-3.0"
+    task_drafts: list[dict] = Field(default_factory=list)
+    plan: CookingPlan
+    plan_status: Literal["READY", "LIMITED", "BLOCKED"]
+    execution_trace: list[dict] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def consistent_status(self):
+        if self.plan_status != self.plan.plan_status or (self.plan_status != "READY" and self.task_drafts):
+            raise ValueError("detailed status and executable drafts must match plan readiness")
         return self

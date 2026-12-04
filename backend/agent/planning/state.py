@@ -22,3 +22,10 @@ class PlanningState(TypedDict, total=False):
     curated_complete: bool
     capacities: dict[str, int]
     result: Any
+    recipe_analysis: list[dict]
+    extraction_usable: bool
+    evidence: list[dict]
+    evidence_events: list[dict]
+    spec_supplements: list[dict]
+    web_calculation_previews: list[dict]
+    missing_fields: list[dict]
