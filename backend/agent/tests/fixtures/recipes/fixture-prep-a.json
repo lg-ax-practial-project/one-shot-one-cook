@@ -1,0 +1,22 @@
+{
+  "recipe_id": "fixture-prep-a",
+  "recipe_version": 1,
+  "schema_version": "1.0",
+  "source": {"kind": "fixture", "reference": "synthetic-algorithm-test-a", "checked_on": "2026-12-04", "checked_by": "automated-fixture"},
+  "verification": {"verified": true, "scope": "synthetic algorithm test only; not a cooking recipe"},
+  "planning": {
+    "base_servings": 2,
+    "ingredients": [
+      {"key": "item", "name": "테스트 재료", "amount_text": "100g", "quantity": "100", "unit": "g", "scale": "linear"},
+      {"key": "water", "name": "테스트 고정 물", "amount_text": "200mL", "quantity": "200", "unit": "mL", "scale": "fixed"},
+      {"key": "season", "name": "테스트 정성 재료", "amount_text": "적당량", "scale": "qualitative"}
+    ],
+    "required_tools": [{"tool_id": "board", "name": "테스트 도마", "resource_id": "tool:board", "quantity": 1, "used_by": ["prep"], "container_conditions": "합성 테스트용"}],
+    "tasks": [
+      {"task_id": "prep", "seq": 1, "label": "테스트 재료 준비", "instruction": "테스트 재료 {item}, 물 {water}, 정성 재료 {season}을 준비합니다.", "task_type": "ACTIVE", "tool_ids": ["board"], "quantity_template_complete": true},
+      {"task_id": "wait", "seq": 2, "label": "안전 대기 가정 검증", "instruction": "합성 테스트의 독립 대기 단계입니다.", "task_type": "PASSIVE", "depends_on": ["prep"], "parallel_safe": true, "quantity_safe_without_templates": true}
+    ],
+    "preference_rules": {"salt": {"low": "검수된 정성 안내를 표시하는 합성 테스트입니다."}}
+  },
+  "vision_check": {"fixture_marker": "preserve unchanged"}
+}
