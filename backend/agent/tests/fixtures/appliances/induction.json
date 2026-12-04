@@ -1,0 +1,53 @@
+{
+  "model_code": "FIXTURE-HOB",
+  "display_name": "합성 인덕션 테스트",
+  "appliance_type": "induction",
+  "_appliance_id": "fixture:hob",
+  "_selection_origin": "fixture",
+  "source": {
+    "kind": "fixture",
+    "reference": "synthetic-appliance-algorithm-test",
+    "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+    "checked_on": "2026-12-04",
+    "checked_by": "automated-fixture"
+  },
+  "verification": {
+    "verified": true
+  },
+  "capabilities": {
+    "burner_count": 2,
+    "max_concurrent_burners": 2,
+    "heat_level_max": 9,
+    "mode_specs": {
+      "BOIL": {
+        "support": "SUPPORTED",
+        "preheat": "SUPPORTED",
+        "cookware": [
+          "induction-safe"
+        ],
+        "weight_range_g": [
+          100,
+          1000
+        ],
+        "heat_level": {
+          "values": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "duration_sec": {
+          "minimum": 60,
+          "maximum": 3600,
+          "step": 60
+        }
+      }
+    }
+  }
+}

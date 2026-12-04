@@ -9,7 +9,7 @@ from .repository import CatalogUnavailable, curated_projection
 from .scheduler import merge_tasks, schedule
 from .schemas import CookingPlan, Issue, PlanningRequest
 from .utensils import prepare_tools as make_tools
-from .validator import classify, validate_calculations, validate_structure
+from .validator import classify, validate_appliance_plan, validate_calculations, validate_structure
 
 
 def issue(code, location, reason, severity="limitation"):
@@ -145,6 +145,32 @@ def customize_recipes(state):
                 task.instruction = render_instruction(task.instruction, local)
             except ValueError:
                 issues.append(issue("INGREDIENT_TEMPLATE_REFERENCE", rid + ":" + task.task_id, "재료 수량 템플릿 참조 또는 수량 누락", "error"))
+        for requirement in facts.appliance_requirements:
+            condition = requirement.cooking_condition
+            if condition is None:
+                continue
+            if condition.weight_ingredient_keys:
+                from .quantity import convert_unit
+                try:
+                    if len(condition.weight_ingredient_keys) != len(set(condition.weight_ingredient_keys)):
+                        raise ValueError("duplicate weight ingredient")
+                    weight = Decimal(0)
+                    for key in condition.weight_ingredient_keys:
+                        row = local[key]
+                        if not row["calculable"] or row["adjusted_quantity"] is None:
+                            raise ValueError("unknown mass")
+                        weight += convert_unit(row["adjusted_quantity"], row["unit"], "g")
+                    if weight <= 0:
+                        raise ValueError("nonpositive mass")
+                    condition.weight_g = weight
+                except (KeyError, ValueError):
+                    condition.verification.verified = False
+                    issues.append(issue("APPLIANCE_WEIGHT_REFERENCE", rid + ":" + requirement.requirement_id,
+                                        "가전 분량의 검수된 재료 참조 또는 질량 단위가 필요합니다.", "error"))
+            elif facts.base_servings is None or Decimal(target) != facts.base_servings:
+                condition.verification.verified = False
+                issues.append(issue("APPLIANCE_WEIGHT_UNREVIEWED", rid + ":" + requirement.requirement_id,
+                                    "인분 변경 후 가전 조리 분량을 확인할 검수 재료 참조가 없습니다."))
     return {"customized_recipes": recipes, "ingredients": rows, "calculation_trace": trace,
             "cooking_tasks": merge_tasks(recipes), "validation_issues": issues}
 
@@ -156,10 +182,15 @@ def prepare_tools(state):
 
 
 def adapt_appliances(state, provider=None):
-    specs, settings, issues = adapt_requirements(state["customized_recipes"], state["request"]["appliance_ids"], provider)
+    specs, settings, issues = adapt_requirements(state["customized_recipes"], state["request"]["appliance_ids"], provider,
+                                                data_mode=state["data_mode"])
     tasks = state["cooking_tasks"]
     by_id = {t.task_id: t for t in tasks}
     setting_ids = {s.setting_id for s in settings}
+    by_setting = {s.setting_id: s for s in settings}
+    capacities = dict(state.get("capacities", {}))
+    if len(setting_ids) != len(settings):
+        issues.append(issue("DUPLICATE_APPLIANCE_SETTING", "appliance_settings", "가전 요구 ID 중복", "error"))
     for recipe in state["customized_recipes"]:
         for req in recipe.planning.appliance_requirements:
             for key in req.task_ids:
@@ -171,14 +202,27 @@ def adapt_appliances(state, provider=None):
                     if task.appliance_setting_ref not in {None, setting_id}:
                         issues.append(issue("APPLIANCE_REQUIREMENT_CONFLICT", task.task_id, "복수 가전 요구 참조 충돌", "error"))
                     task.appliance_setting_ref = setting_id
-                    # Unmapped physical devices cannot be assumed independent.
-                    task.required_resources["appliance:unresolved"] = 1
+                    setting = by_setting[setting_id]
+                    if setting.appliance_id:
+                        resource = f"appliance:{setting.appliance_id}:device"
+                        task.required_resources.update(setting.required_resources or {resource: 1})
+                        for key, count in (setting.resource_capacities or {resource: 1}).items():
+                            capacities[key] = min(capacities.get(key, count), count)
+                    else:
+                        task.required_resources["appliance:unresolved"] = 1
+                    if setting.validation_status == "VERIFIED" and setting.final_setting:
+                        duration = setting.final_setting.get("duration_sec")
+                        if duration is not None:
+                            if Decimal(str(duration)) == Decimal(str(duration)).to_integral_value():
+                                task.duration_sec = int(duration)
+                            else:
+                                issues.append(issue("TASK_DURATION_PRECISION", task.task_id, "작업 시간은 정수 초 단위여야 합니다."))
     for task in tasks:
         if task.appliance_setting_ref and task.appliance_setting_ref not in setting_ids:
             issues.append(issue("APPLIANCE_SETTING_REFERENCE", task.task_id, "가전 설정 참조 없음", "error"))
         if any(key.startswith("appliance:") for key in task.required_resources) and not task.appliance_setting_ref:
             issues.append(issue("APPLIANCE_REQUIREMENT_MISSING", task.task_id, "가전 자원에 대응하는 검수 설정 요구 없음"))
-    return {"appliance_specs": specs, "appliance_settings": settings, "cooking_tasks": tasks,
+    return {"appliance_specs": specs, "appliance_settings": settings, "cooking_tasks": tasks, "capacities": capacities,
             "validation_issues": state["validation_issues"] + issues}
 
 
@@ -204,6 +248,7 @@ def validate_plan(state):
     tasks, stages = state.get("cooking_tasks", []), state.get("stages", [])
     recipes = state.get("normalized_recipes", [])
     request = state.get("request", {})
+    issues.extend(validate_appliance_plan(state.get("appliance_settings", []), tasks, state["data_mode"]))
     if tasks:
         order = {rid: i for i, rid in enumerate(request["recipe_ids"])}
         issues.extend(validate_structure(tasks, stages, state.get("capacities", {}), order))
@@ -214,6 +259,7 @@ def validate_plan(state):
     result = CookingPlan(recipes=deepcopy(state.get("original_recipes", [])),
                          target_servings=request.get("servings"), ingredients=state.get("ingredients", []),
                          required_tools=state.get("required_tools", []), appliance_settings=state.get("appliance_settings", []),
+                         appliance_specs=state.get("appliance_specs", []),
                          cooking_tasks=tasks, dependencies=[(p, t.task_id) for t in tasks for p in t.depends_on],
                          stages=stages, calculation_trace=state.get("calculation_trace", []), sources=[r.source for r in recipes],
                          validation_issues=issues, execution_ready=status == "READY", plan_status=status, data_mode=state["data_mode"])

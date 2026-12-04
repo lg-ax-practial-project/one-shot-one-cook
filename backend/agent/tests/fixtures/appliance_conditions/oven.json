@@ -1,0 +1,25 @@
+{
+  "food_type": "synthetic-food",
+  "food_state": "frozen",
+  "weight_g": 300,
+  "source_mode": "OVEN_BAKE",
+  "source_model": "SOURCE-OVEN",
+  "source_setting": {
+    "temperature_c": 200,
+    "duration_sec": 600
+  },
+  "preheat": false,
+  "cookware": [
+    "oven-safe"
+  ],
+  "source": {
+    "kind": "fixture",
+    "reference": "synthetic-appliance-algorithm-test",
+    "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+    "checked_on": "2026-12-04",
+    "checked_by": "automated-fixture"
+  },
+  "verification": {
+    "verified": true
+  }
+}

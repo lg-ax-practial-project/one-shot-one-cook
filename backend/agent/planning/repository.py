@@ -109,3 +109,38 @@ class FixtureRecipeRepository:
 
     def get_original(self, recipe_id):
         return self.get_curated(recipe_id)
+
+
+class ApplianceRepository:
+    """Catalog choices and account-owned registrations have distinct interfaces."""
+    def __init__(self, connection_factory=read_planning_catalog):
+        self.connection_factory = connection_factory
+
+    def list_models(self, query=""):
+        with self.connection_factory() as conn:
+            return conn.execute(
+                """SELECT model_code, display_name, appliance_type, capabilities, source,
+                          verified_on, thinq_api_status FROM oneshot.appliance_specs
+                   WHERE model_code ILIKE %s OR display_name ILIKE %s
+                   ORDER BY model_code LIMIT 500""", (f"%{query}%", f"%{query}%")
+            ).fetchall()
+
+    def get_model(self, model_code):
+        with self.connection_factory() as conn:
+            return conn.execute(
+                """SELECT model_code, display_name, appliance_type, capabilities, source,
+                          verified_on, thinq_api_status FROM oneshot.appliance_specs WHERE model_code = %s""",
+                (model_code.strip().upper(),)
+            ).fetchone()
+
+    def get_registered(self, owner_id, appliance_ids):
+        if not owner_id:
+            raise ValueError("verified owner context is required")
+        with self.connection_factory() as conn:
+            return conn.execute(
+                """SELECT s.model_code, s.display_name, s.appliance_type, s.capabilities, s.source,
+                          s.verified_on, s.thinq_api_status, u.appliance_id
+                   FROM oneshot.user_appliances u JOIN oneshot.appliance_specs s USING (model_code)
+                   WHERE u.user_id = %s AND u.appliance_id = ANY(%s) AND u.removed_at IS NULL
+                   ORDER BY u.appliance_id""", (owner_id, appliance_ids)
+            ).fetchall()

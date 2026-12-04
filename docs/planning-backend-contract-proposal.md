@@ -37,3 +37,13 @@ class PlanOutputV1(Model):
 `agent.entrypoints.run_plan()`은 기존 `AgentPlanInput` 검증 후 내부 Planning을 실행한다. `to_backend_output()`은 상태와 DAG를 표현할 수 없는 C0에 대해 항상 `PlanningContractNotSupported`를 발생시킨다. 내부 READY도 C0 작업으로 평탄화하지 않는다. 현재 Worker에서 해당 모듈을 선택하면 `AGENT_CONTRACT_ERROR`로 처리되므로 운영 모듈 설정을 바꾸지 않아야 한다.
 
 운영의 기존 `app.services.fixture_agent`는 그대로 유지했다. Menu Recognition 및 Photo/Cooking 진입점은 기존 Fixture 함수만 재사용한다. Playground는 공통 `run_planning()`을 직접 호출해 내부 결과를 확인한다. 이는 Backend 실행 통합 완료를 의미하지 않는다.
+
+## Planning 2차 추가 제안 (공통 계약 미변경)
+
+Agent 내부에는 구조화된 `CookingCondition`, 원본/정규화 가전 사양, 규칙 ID·버전, 호환성, 계산/후보/최종 설정, 설정별 검증 이슈, 선택 출처(`catalog/registered/fixture`)와 물리 기기·화구 자원을 추가했다. 수량 변경 시 가전 조리 분량은 검수된 `weight_ingredient_keys`의 g/kg 수량으로 계산한다. 확인되지 않은 분량에 원본 시간을 임의 비례 적용하지 않는다.
+
+`candidate_setting`은 디버깅용이며 실행할 수 없다. `final_setting`은 live에서 조리 근거·모델별 사양·규칙·설정 단위 검증을 모두 통과한 경우에만 생성한다. Fixture는 계산이 맞아도 `FIXTURE_VALIDATED`, final_setting=null이다. final_setting이 있더라도 ThinQ 제어 검증을 의미하지 않으며 실행 유형은 manual, requires_user_approval=true이다.
+
+운영 연계에는 신뢰할 수 있는 owner_id를 받는 `RegisteredApplianceProvider`와 사용자 소유/미삭제 가전 조회가 필요하다. C0에는 해당 소유자 컨텍스트가 없어 기본 실행 경로는 계정 가전 조회를 연결하지 않는다. Playground의 `catalog:MODEL` 선택은 개발용이며 사용자 등록으로 간주하지 않는다. 기기 전체 동시 사용 수와 화구 슬롯, 검증된 최종 duration_sec도 DAG와 함께 전달해야 한다.
+
+공통 계약 확정은 Planning 3차 이후에 진행한다. 이번에는 Backend 스키마·Job 적용·세션·Worker·인증·토큰·기존 Fixture·운영 모듈·Docker/Compose·CI/CD를 변경하지 않았고 `PlanningContractNotSupported`를 유지했다.

@@ -80,3 +80,27 @@ def classify(issues, data_mode, has_tasks):
     if data_mode == "fixture" or issues:
         return "LIMITED"
     return "READY"
+
+
+def validate_appliance_plan(settings, tasks, data_mode):
+    issues = []
+    by_setting = {setting.setting_id: setting for setting in settings}
+    by_task = {task.task_id: task for task in tasks}
+    for setting in settings:
+        if setting.validation_status != "VERIFIED" or setting.final_setting is None:
+            if not setting.validation_issues:
+                issues.append(Issue(code="APPLIANCE_UNVERIFIED", location=setting.setting_id,
+                                    reason="필수 가전 설정의 전체 검증이 필요합니다."))
+        if setting.final_setting is not None and (setting.data_mode != "live" or data_mode != "live"):
+            issues.append(Issue(code="APPLIANCE_FINAL_MODE", location=setting.setting_id,
+                                reason="Fixture 최종 설정을 운영 적용할 수 없습니다.", severity="error"))
+        for key in setting.task_ids:
+            task = by_task.get(key)
+            if task is None or task.appliance_setting_ref != setting.setting_id:
+                issues.append(Issue(code="APPLIANCE_TASK_LINK", location=key, reason="가전과 작업 역참조 불일치", severity="error"))
+            elif any(task.required_resources.get(resource, 0) < count for resource, count in setting.required_resources.items()):
+                issues.append(Issue(code="APPLIANCE_RESOURCE_LINK", location=key, reason="물리 가전 점유 자원 누락", severity="error"))
+    for task in tasks:
+        if task.appliance_setting_ref and task.appliance_setting_ref not in by_setting:
+            issues.append(Issue(code="APPLIANCE_SETTING_REFERENCE", location=task.task_id, reason="가전 설정 참조 없음", severity="error"))
+    return issues

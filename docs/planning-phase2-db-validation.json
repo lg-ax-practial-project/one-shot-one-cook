@@ -1,0 +1,570 @@
+{
+  "checked_on": "2026-12-04",
+  "metrics": {
+    "query_success": 76,
+    "normalization_status": {
+      "PARTIAL": 76
+    },
+    "appliance_types": {
+      "induction": 33,
+      "hybrid": 7,
+      "oven": 13,
+      "microwave": 23
+    },
+    "mode_confirmed": 22,
+    "raw_mode_field_present": 35,
+    "temperature_range_observed": 4,
+    "output_list_observed": 30,
+    "mode_setting_interval_known": 0,
+    "exact_model_confirmed": 59,
+    "verified_spec_evidence": 0,
+    "registered_appliance_count": 0,
+    "verified_live_rule_count": 0,
+    "transaction_read_only": "on"
+  },
+  "examples": [
+    {
+      "model_code": "MLJ28ERN",
+      "source_refs": [
+        "MFL69641708 > 간편조리 (http://gscs-manual.lge.com/CVZ/MFL69641708/ko-kr/main.html#topic_24)",
+        "https://www.lge.co.kr/microwaves-and-ovens/mlj28ern",
+        "https://www.lge.co.kr/product/microwaves-and-ovens/mlj28ern"
+      ],
+      "normalization_status": "PARTIAL",
+      "input_origin": "synthetic probe condition with real catalog model; not a real cooking validation",
+      "compatibility": "UNKNOWN",
+      "final_setting": null,
+      "validation_codes": [
+        "RULE_NOT_FOUND",
+        "APPLIANCE_SPEC_UNVERIFIED"
+      ]
+    },
+    {
+      "model_code": "MW22CAI",
+      "source_refs": [
+        "MFL68822533 > 간편조리 (http://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html#topic_21)",
+        "MFL68822533 > 출력조절 (http://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html#topic_28)",
+        "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+        "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai"
+      ],
+      "normalization_status": "PARTIAL",
+      "input_origin": "synthetic probe condition with real catalog model; not a real cooking validation",
+      "compatibility": "UNKNOWN",
+      "final_setting": null,
+      "validation_codes": [
+        "RULE_NOT_FOUND",
+        "APPLIANCE_SPEC_UNVERIFIED"
+      ]
+    },
+    {
+      "model_code": "BEF3ABWLE",
+      "source_refs": [
+        "MFL71922910 > 터치식 조작부 사용하기 (http://gscs-manual.lge.com/CVZ/MFL71922910/ko-kr/main.html#topic_23)",
+        "https://www.lge.co.kr/electric-ranges/bef3abwle",
+        "https://www.lge.co.kr/product/electric-ranges/bef3abwle"
+      ],
+      "normalization_status": "PARTIAL",
+      "input_origin": "synthetic probe condition with real catalog model; not a real cooking validation",
+      "compatibility": "MANUAL_GUIDANCE",
+      "final_setting": null,
+      "validation_codes": [
+        "RULE_NOT_FOUND",
+        "MANUAL_HEAT_GUIDANCE",
+        "APPLIANCE_SPEC_UNVERIFIED"
+      ]
+    }
+  ],
+  "env_file_unchanged": true,
+  "models": [
+    {
+      "model_code": "BEF3ABWLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3AMB4",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3AMB4E",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3ANHLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3ANHLOE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3ANPL",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3ASMLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3ASMLOE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3MQ1",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEF3WBQT",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ABWLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3AMB4",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3AMB4E",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3AMBLOE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ANBL",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ANBLOE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ANHLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ANHLO",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ASB2OE",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEI3ASB4E",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEI3ASML",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEI3ASMLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3ASMLOE",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEI3ASS4E",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEI3CSQE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3HKHLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3HRBLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3HSBLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3QEBLOE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3QKBLOE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEI3QMBLOE",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEI3QRBLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEY3GS2",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEY3GS2E",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEY3GSU1E",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "BEY3MS",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEY3MSE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEY3SRBL",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "BEY3SRBLE",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "HEI1V9E",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "ML32WW1",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "ML39BW",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ28ERN",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ32ERS",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ32EWSO",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ32HWS",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MLJ39ER",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ39EW",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ39EWO",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MLJ39HW",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MLJ39KR",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MLJ39PR",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MLJ39WW",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW20CDN",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW20GDN",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW22CA",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW22CAI",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23BD",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23BDI",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MW23BP",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23BPI",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23FD",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23FDI",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23GD",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MW23GDI",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23WD",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW23WDI",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MW25B",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW25S",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MW30EDN",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MWE25HD",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MWJ20EDN",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MWJ23E",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MWJ23EI",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    },
+    {
+      "model_code": "MWJ23P",
+      "status": "PARTIAL",
+      "exact_model": false,
+      "issues": [
+        "MODEL_CODE_MISMATCH"
+      ]
+    },
+    {
+      "model_code": "MWJ25E",
+      "status": "PARTIAL",
+      "exact_model": true,
+      "issues": []
+    }
+  ]
+}

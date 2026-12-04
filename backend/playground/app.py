@@ -13,6 +13,8 @@ import streamlit as st
 from agent.planning import run_planning
 from agent.planning.repository import FixtureRecipeRepository
 from playground.trace import dag_dot, render_trace
+from playground.appliance_panel import render_appliance_panel
+from agent.planning.appliances import CatalogSelectionProvider, FixtureApplianceProvider
 
 load_dotenv(BACKEND / ".env", override=False)
 st.set_page_config(page_title="Agent Playground", layout="wide")
@@ -44,7 +46,10 @@ with planning:
             inventory = json.loads(capacities)
             if not isinstance(request, dict) or not isinstance(inventory, dict):
                 raise ValueError("expected object")
-            plan, events = run_planning(request, data_mode=mode, capacities=inventory)
+            chosen = st.session_state.get("planning_fixture_devices" if mode == "fixture" else "planning_catalog_choices", [])
+            request["appliance_ids"] = list(dict.fromkeys(request.get("appliance_ids", []) + list(chosen)))
+            provider = FixtureApplianceProvider() if mode == "fixture" else CatalogSelectionProvider()
+            plan, events = run_planning(request, data_mode=mode, capacities=inventory, appliance_provider=provider)
             st.session_state["planning_result"] = (plan, events)
         except (ValueError, TypeError):
             st.error("입력 JSON 형식과 데이터 모드를 확인하세요.")
@@ -59,7 +64,7 @@ with planning:
         render_trace(st, events)
         for title, key in [("원본 레시피", "recipes"), ("변경 재료 및 계량", "ingredients"),
                            ("인분 계산 및 취향 안내", "calculation_trace"), ("조리 준비물 및 사용 단계", "required_tools"),
-                           ("가전 요구 및 설정 미구현 상태", "appliance_settings"), ("작업 및 손질 안내", "cooking_tasks"),
+                           ("가전 원본·정규화 사양", "appliance_specs"), ("가전 요구 및 설정 결과", "appliance_settings"), ("작업 및 손질 안내", "cooking_tasks"),
                            ("병행 Stage", "stages"), ("검증 오류 및 제한 사유", "validation_issues")]:
             with st.expander(title, expanded=key == "validation_issues"):
                 st.json(payload[key])
@@ -68,3 +73,4 @@ with planning:
         st.subheader("최종 JSON")
         st.json(payload)
         st.download_button("JSON 다운로드", plan.model_dump_json(indent=2), "cooking-plan.json", "application/json")
+    render_appliance_panel(st, mode)
