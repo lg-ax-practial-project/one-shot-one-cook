@@ -7,6 +7,10 @@ DATA = Path(os.getenv("DATA_DIR", ".local"))
 BROKER = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 AGENT = os.getenv("AGENT_MODULE", "app.services.fixture_agent")
 ENV = os.getenv("APP_ENV", "local")
+GUEST_DAILY_LIMIT = int(os.getenv("GUEST_DAILY_LIMIT", "0"))
+GUEST_TTL_SECONDS = int(os.getenv("GUEST_TTL_SECONDS", "3600"))
+if GUEST_DAILY_LIMIT < 0 or not 1 <= GUEST_TTL_SECONDS <= 86400:
+    raise ValueError("Invalid guest token limit or lifetime")
 TOKENS = {
     os.getenv("DEMO_TOKEN_01", ""): "user_demo_01",
     os.getenv("DEMO_TOKEN_02", ""): "user_demo_02",
