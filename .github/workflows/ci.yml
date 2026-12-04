@@ -133,6 +133,34 @@ jobs:
         working-directory: backend
         run: docker compose -f compose.yaml down -v
 
+  # Check that the Flutter app analyzes, tests and builds (no deploy here)
+  frontend-test:
+    name: frontend-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Same Flutter version as web-deploy.yml (team decision)
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Analyze, test and build web
+        working-directory: frontend
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build web --release
+
   # Tell ecr-push whether this main commit touched the backend image
   changes:
     name: changes
@@ -163,7 +191,7 @@ jobs:
   ci-pass:
     name: ci-pass
     runs-on: ubuntu-latest
-    needs: [repository-check, backend-test] # Run after both jobs finish
+    needs: [repository-check, backend-test, frontend-test] # Run after all checks finish
     if: ${{ always() }} # Run even if a previous job failed, so the failure is reported
 
     steps:
@@ -171,9 +199,10 @@ jobs:
         env:
           REPOSITORY_RESULT: ${{ needs.repository-check.result }}
           BACKEND_RESULT: ${{ needs.backend-test.result }}
+          FRONTEND_RESULT: ${{ needs.frontend-test.result }}
         run: |
-          if [ "$REPOSITORY_RESULT" != "success" ] || [ "$BACKEND_RESULT" != "success" ]; then
-            echo "CI failed. repository=$REPOSITORY_RESULT backend=$BACKEND_RESULT"
+          if [ "$REPOSITORY_RESULT" != "success" ] || [ "$BACKEND_RESULT" != "success" ] || [ "$FRONTEND_RESULT" != "success" ]; then
+            echo "CI failed. repository=$REPOSITORY_RESULT backend=$BACKEND_RESULT frontend=$FRONTEND_RESULT"
             exit 1
           fi
 
