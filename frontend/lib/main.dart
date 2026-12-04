@@ -7,6 +7,9 @@ import 'voice/tts_service.dart';
 
 import 'cooking/cooking_photo_page.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'share/share_page.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -16,7 +19,13 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: CookingPage());
+    final isSharePage = kIsWeb && Uri.base.path == '/share';
+
+return MaterialApp(
+  home: isSharePage
+      ? SharePage(pageUri: Uri.base)
+      : const CookingPage(),
+);
   }
 }
 
