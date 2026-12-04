@@ -1,11 +1,21 @@
 # Use after compose.yaml. Requires Compose support for !reset and !override.
+# Rotate container logs so they cannot fill the 20GB disk (max 30MB per container)
+x-ec2-logging: &ec2-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-ec2-runtime: &ec2-runtime
   image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE to the ECR image digest reference}
   pull_policy: always
+  logging: *ec2-logging
   environment:
     APP_ENV: dev
 
 services:
+  redis:
+      logging: *ec2-logging
   api:
     <<: *ec2-runtime
     build: !reset null
