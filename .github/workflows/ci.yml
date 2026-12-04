@@ -69,6 +69,7 @@ jobs:
       APP_ENV: test
       DEMO_TOKEN_01: ci-token-01
       DEMO_TOKEN_02: ci-token-02
+      BACKEND_IMAGE: oneshotcook-api-local # compose.ec2.yaml requires it; use the image built here
 
     steps:
       - name: Checkout repository
@@ -91,18 +92,21 @@ jobs:
           oneshotcook-api-local
           python -m pytest -q -p no:cacheprovider tests/test_contract.py
 
-      # Start API, Celery worker and Redis together; wait until health checks pass
+      # Start the stack with the same Compose files as EC2
+      # Pull only Redis; --pull never then keeps the app on the image built above
       - name: Start stack
         working-directory: backend
-        run: docker compose -f compose.yaml up --no-build -d --wait
+        run: |
+          docker compose -f compose.yaml -f compose.ec2.yaml pull redis
+          docker compose -f compose.yaml -f compose.ec2.yaml up --no-build --pull never -d --wait
 
       - name: Check API readiness
-        run: curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/ready
+        run: curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8080/ready
 
       # End-to-end flow check: plan → cook → photo → finish
       - name: Run smoke test
         working-directory: backend
-        run: docker compose -f compose.yaml exec -T api python -m tests.smoke
+        run: docker compose -f compose.yaml -f compose.ec2.yaml exec -T api python -m tests.smoke
 
       # Save the tested image for ecr-push (main only, so PRs upload nothing)
       - name: Save tested image
@@ -125,13 +129,13 @@ jobs:
       - name: Show logs on failure
         if: failure()
         working-directory: backend
-        run: docker compose -f compose.yaml logs --tail 100
+        run: docker compose -f compose.yaml -f compose.ec2.yaml logs --tail 100
 
       # Always remove containers and volumes, whether the job passed or failed
       - name: Stop stack
         if: always()
         working-directory: backend
-        run: docker compose -f compose.yaml down -v
+        run: docker compose -f compose.yaml -f compose.ec2.yaml down -v
 
   # Check that the Flutter app analyzes, tests and builds (no deploy here)
   frontend-test:
