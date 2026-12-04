@@ -1,0 +1,645 @@
+{
+  "checked_on": "2026-12-05",
+  "provider": "OpenAI",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "account_model_list_checked": true,
+  "sdk_retries": 0,
+  "env_file_modified": false,
+  "recipes": [
+    {
+      "recipe_id": "MF-8-v1",
+      "schema_valid": true,
+      "usable_unverified": true,
+      "validation_codes": [
+        []
+      ],
+      "validation_replayed_after_pointer_normalization": true,
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2981,
+        "output_tokens": 1373,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 23.156,
+        "remaining_sec": 36.844,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 23156.0
+          }
+        ]
+      }
+    },
+    {
+      "recipe_id": "FS-1002-v1",
+      "schema_valid": true,
+      "usable_unverified": true,
+      "validation_codes": [
+        []
+      ],
+      "validation_replayed_after_pointer_normalization": true,
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2872,
+        "output_tokens": 1252,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 17.891,
+        "remaining_sec": 42.109,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 17891.0
+          }
+        ]
+      }
+    },
+    {
+      "recipe_id": "FS-1013-v1",
+      "schema_valid": true,
+      "usable_unverified": false,
+      "validation_codes": [
+        [
+          "EXTRACTION_NUMBER_UNGROUNDED"
+        ]
+      ],
+      "validation_replayed_after_pointer_normalization": true,
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 3135,
+        "output_tokens": 1837,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 25.828,
+        "remaining_sec": 34.172,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 25828.0
+          }
+        ]
+      }
+    },
+    {
+      "recipe_id": "FS-1001-v1",
+      "schema_valid": true,
+      "usable_unverified": true,
+      "validation_codes": [
+        []
+      ],
+      "validation_replayed_after_pointer_normalization": true,
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2963,
+        "output_tokens": 1326,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 23.813,
+        "remaining_sec": 36.187,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 23813.0
+          }
+        ]
+      }
+    },
+    {
+      "recipe_id": "FS-1065-v1",
+      "schema_valid": true,
+      "usable_unverified": true,
+      "validation_codes": [
+        []
+      ],
+      "validation_replayed_after_pointer_normalization": true,
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2945,
+        "output_tokens": 1409,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 21.062,
+        "remaining_sec": 38.938,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 21046.0
+          }
+        ]
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "model_code": "MLJ28ERN",
+      "body_count": 2,
+      "document_urls": [
+        "https://www.lge.co.kr/microwaves-and-ovens/mlj28ern",
+        "https://www.lge.co.kr/product/microwaves-and-ovens/mlj28ern"
+      ],
+      "finding_count": 1,
+      "source_matched": 0,
+      "events": [
+        {
+          "action": "stored_urls_first",
+          "urls": [
+            {
+              "url": "https://gscs-manual.lge.com/CVZ/MFL69641708/ko-kr/main.html",
+              "original_url": "http://gscs-manual.lge.com/CVZ/MFL69641708/ko-kr/main.html#topic_24",
+              "source_field": "src_manual_quick",
+              "model_code": "MLJ28ERN",
+              "representative_model": "MLJ28ERN"
+            },
+            {
+              "url": "https://www.lge.co.kr/microwaves-and-ovens/mlj28ern",
+              "original_url": "https://www.lge.co.kr/microwaves-and-ovens/mlj28ern",
+              "source_field": "model_url",
+              "model_code": "MLJ28ERN",
+              "representative_model": "MLJ28ERN"
+            }
+          ]
+        },
+        {
+          "action": "extract",
+          "requested_urls": [
+            "https://gscs-manual.lge.com/CVZ/MFL69641708/ko-kr/main.html",
+            "https://www.lge.co.kr/microwaves-and-ovens/mlj28ern"
+          ],
+          "body_count": 1,
+          "failed_count": 1
+        },
+        {
+          "action": "search",
+          "reason": "stored_document_missing_or_insufficient",
+          "query": "LG \"MLJ28ERN\" 공식 사용설명서 온도 시간 출력 설정 간격 SETTING_INTERVAL_MISSING",
+          "urls": [
+            "https://www.lge.co.kr/product/microwaves-and-ovens/mlj28ern",
+            "https://www.lge.co.kr/product/microwaves-and-ovens/ml39bw"
+          ]
+        },
+        {
+          "action": "url_rejected",
+          "reason": "URL_REJECTED"
+        },
+        {
+          "action": "extract",
+          "requested_urls": [
+            "https://www.lge.co.kr/product/microwaves-and-ovens/mlj28ern"
+          ],
+          "body_count": 1,
+          "failed_count": 0
+        }
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 0,
+        "evidence_calls": 1,
+        "search_calls": 1,
+        "extract_calls": 2,
+        "documents": 3,
+        "retries": 0,
+        "input_tokens": 10032,
+        "output_tokens": 136,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 13.422,
+        "remaining_sec": 46.578,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "extract",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 4609.0
+          },
+          {
+            "operation": "search",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 2094.0
+          },
+          {
+            "operation": "extract",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 1829.0
+          },
+          {
+            "operation": "llm",
+            "purpose": "evidence",
+            "status": "completed",
+            "elapsed_ms": 4531.0
+          }
+        ]
+      },
+      "final_setting": null
+    },
+    {
+      "model_code": "MW22CAI",
+      "body_count": 2,
+      "document_urls": [
+        "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+        "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai"
+      ],
+      "finding_count": 5,
+      "source_matched": 0,
+      "events": [
+        {
+          "action": "stored_urls_first",
+          "urls": [
+            {
+              "url": "https://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html",
+              "original_url": "http://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html#topic_28",
+              "source_field": "src_manual_power",
+              "model_code": "MW22CAI",
+              "representative_model": "MW22CAI"
+            },
+            {
+              "url": "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+              "original_url": "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+              "source_field": "model_url",
+              "model_code": "MW22CAI",
+              "representative_model": "MW22CAI"
+            }
+          ]
+        },
+        {
+          "action": "extract",
+          "requested_urls": [
+            "https://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html",
+            "https://www.lge.co.kr/microwaves-and-ovens/mw22cai"
+          ],
+          "body_count": 1,
+          "failed_count": 1
+        },
+        {
+          "action": "search",
+          "reason": "stored_document_missing_or_insufficient",
+          "query": "LG \"MW22CAI\" 공식 사용설명서 온도 시간 출력 설정 간격 SETTING_INTERVAL_MISSING",
+          "urls": [
+            "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+            "https://www.lge.co.kr/business/microwaves-and-ovens/mw22cai"
+          ]
+        },
+        {
+          "action": "extract",
+          "requested_urls": [
+            "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai"
+          ],
+          "body_count": 1,
+          "failed_count": 0
+        }
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 0,
+        "evidence_calls": 1,
+        "search_calls": 1,
+        "extract_calls": 2,
+        "documents": 3,
+        "retries": 0,
+        "input_tokens": 12752,
+        "output_tokens": 585,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 18.156,
+        "remaining_sec": 41.844,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "extract",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 5640.0
+          },
+          {
+            "operation": "search",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 3063.0
+          },
+          {
+            "operation": "extract",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 438.0
+          },
+          {
+            "operation": "llm",
+            "purpose": "evidence",
+            "status": "completed",
+            "elapsed_ms": 8906.0
+          }
+        ]
+      },
+      "final_setting": null
+    },
+    {
+      "model_code": "BEF3ABWLE",
+      "body_count": 1,
+      "document_urls": [
+        "https://www.lge.co.kr/electric-ranges/bef3abwle"
+      ],
+      "finding_count": 2,
+      "source_matched": 0,
+      "events": [
+        {
+          "action": "stored_urls_first",
+          "urls": [
+            {
+              "url": "https://gscs-manual.lge.com/CVZ/MFL71922910/ko-kr/main.html",
+              "original_url": "http://gscs-manual.lge.com/CVZ/MFL71922910/ko-kr/main.html#topic_23",
+              "source_field": "src_manual_cooktop",
+              "model_code": "BEF3ABWLE",
+              "representative_model": "BEF3ABWLE"
+            },
+            {
+              "url": "https://www.lge.co.kr/electric-ranges/bef3abwle",
+              "original_url": "https://www.lge.co.kr/electric-ranges/bef3abwle",
+              "source_field": "model_url",
+              "model_code": "BEF3ABWLE",
+              "representative_model": "BEF3ABWLE"
+            }
+          ]
+        },
+        {
+          "action": "extract",
+          "requested_urls": [
+            "https://gscs-manual.lge.com/CVZ/MFL71922910/ko-kr/main.html",
+            "https://www.lge.co.kr/electric-ranges/bef3abwle"
+          ],
+          "body_count": 1,
+          "failed_count": 1
+        },
+        {
+          "action": "search",
+          "reason": "stored_document_missing_or_insufficient",
+          "query": "LG \"BEF3ABWLE\" 공식 사용설명서 온도 시간 출력 설정 간격 SETTING_INTERVAL_MISSING",
+          "urls": [
+            "https://www.lge.co.kr/electric-ranges/bef3abwle"
+          ]
+        }
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 0,
+        "evidence_calls": 1,
+        "search_calls": 1,
+        "extract_calls": 1,
+        "documents": 2,
+        "retries": 0,
+        "input_tokens": 5830,
+        "output_tokens": 246,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 11.094,
+        "remaining_sec": 48.906,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "extract",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 5687.0
+          },
+          {
+            "operation": "search",
+            "purpose": null,
+            "status": "completed",
+            "elapsed_ms": 1375.0
+          },
+          {
+            "operation": "llm",
+            "purpose": "evidence",
+            "status": "completed",
+            "elapsed_ms": 3969.0
+          }
+        ]
+      },
+      "final_setting": null
+    }
+  ],
+  "graphs": [
+    {
+      "input": {
+        "recipe_ids": [
+          "MF-8-v1"
+        ],
+        "servings": 2,
+        "preferences": {},
+        "appliance_ids": [
+          "catalog:MW22CAI"
+        ]
+      },
+      "status": "LIMITED",
+      "execution_ready": false,
+      "nodes": [
+        "load_context",
+        "resolve_recipes",
+        "structure_recipe",
+        "limited",
+        "validate_plan"
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2981,
+        "output_tokens": 1429,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 30.282,
+        "remaining_sec": 29.718,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 28563.0
+          }
+        ]
+      },
+      "validation_codes": [
+        "CURATED_MISSING",
+        "LLM_EXTRACTED_UNVERIFIED",
+        "EXTRACTION_NUMBER_UNGROUNDED",
+        "REFERENCE_ONLY"
+      ]
+    },
+    {
+      "input": {
+        "recipe_ids": [
+          "FS-3270-v1"
+        ],
+        "servings": 2,
+        "preferences": {},
+        "appliance_ids": [
+          "catalog:MLJ28ERN"
+        ]
+      },
+      "status": "LIMITED",
+      "execution_ready": false,
+      "nodes": [
+        "load_context",
+        "resolve_recipes",
+        "structure_recipe",
+        "limited",
+        "validate_plan"
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 3514,
+        "output_tokens": 2364,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 31.407,
+        "remaining_sec": 28.593,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 31313.0
+          }
+        ]
+      },
+      "validation_codes": [
+        "CURATED_MISSING",
+        "LLM_EXTRACTED_UNVERIFIED",
+        "EXTRACTION_NUMBER_UNGROUNDED",
+        "EXTRACTION_QUOTE_MISMATCH",
+        "REFERENCE_ONLY"
+      ]
+    },
+    {
+      "input": {
+        "recipe_ids": [
+          "FS-1065-v1"
+        ],
+        "servings": 2,
+        "preferences": {},
+        "appliance_ids": [
+          "catalog:BEF3ABWLE"
+        ]
+      },
+      "status": "LIMITED",
+      "execution_ready": false,
+      "nodes": [
+        "load_context",
+        "resolve_recipes",
+        "structure_recipe",
+        "customize_recipes",
+        "prepare_tools",
+        "adapt_appliances",
+        "build_cooking_plan",
+        "validate_plan"
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2945,
+        "output_tokens": 1439,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 23.312,
+        "remaining_sec": 36.688,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 23156.0
+          }
+        ]
+      },
+      "validation_codes": [
+        "CURATED_MISSING",
+        "LLM_EXTRACTED_UNVERIFIED",
+        "BASE_SERVINGS_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN",
+        "SCALE_RULE_UNVERIFIED",
+        "QUANTITY_UNKNOWN"
+      ]
+    }
+  ],
+  "status_distribution": {
+    "LIMITED": 3
+  },
+  "selected_sample_calls": {
+    "llm_calls": 11,
+    "search_calls": 3,
+    "extract_calls": 5,
+    "input_tokens": 52950,
+    "output_tokens": 13396
+  },
+  "additional_development_probes": {
+    "llm_schema_diagnostics": 2,
+    "earlier_evidence_scenarios": 3,
+    "note": "Selected sample totals exclude these development probes. No full-DB analysis was performed."
+  }
+}

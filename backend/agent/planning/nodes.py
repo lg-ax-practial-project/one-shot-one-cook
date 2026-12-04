@@ -69,6 +69,8 @@ def resolve_recipes(state, repository):
             issues.append(issue("RECIPE_ID_MISMATCH", rid, "검수 레시피 ID 불일치", "error"))
             continue
         source = recipe.source
+        if source.kind == "llm_extracted":
+            issues.append(issue("LLM_EXTRACTED_UNVERIFIED", rid, "LLM 데이터는 자동으로 검수 완료가 되지 않습니다."))
         if state["data_mode"] == "live" and source.kind == "fixture":
             complete = False
             issues.append(issue("FIXTURE_IN_LIVE", rid, "실제 모드에서 Fixture를 사용할 수 없습니다.", "error"))
@@ -234,7 +236,15 @@ def build_cooking_plan(state):
 
 def limited(state):
     # Raw records remain reference material, never converted to executable tasks.
-    return {"cooking_tasks": [], "stages": [], "calculation_trace": [], "ingredients": [],
+    ingredients = []
+    for recipe in state.get("original_recipes", []):
+        for original in recipe.get("ingredients", []):
+            parsed = parse_quantity(original.get("amount_text", ""))
+            ingredients.append({"recipe_id": recipe["recipe_id"], "key": original.get("key"), "name": original.get("name"),
+                                "amount_text": parsed["amount_text"], "original_quantity": parsed["quantity"],
+                                "adjusted_quantity": None, "unit": parsed["unit"], "display": parsed["amount_text"],
+                                "scale": None, "calculable": False, "reference_only": True})
+    return {"cooking_tasks": [], "stages": [], "calculation_trace": [], "ingredients": ingredients,
             "validation_issues": state["validation_issues"] + [
                 issue("REFERENCE_ONLY", "recipes", "전체 검수 데이터가 없어 원본 참고 결과만 제공합니다.")]}
 
@@ -257,6 +267,9 @@ def validate_plan(state):
         issues.append(issue("FIXTURE_ONLY", "data_mode", "알고리즘 테스트용 데이터이며 운영 실행 검증이 아닙니다."))
     status = classify(issues, state["data_mode"], bool(tasks))
     result = CookingPlan(recipes=deepcopy(state.get("original_recipes", [])),
+                         recipe_analysis=state.get("recipe_analysis", []), evidence=state.get("evidence", []),
+                         evidence_events=state.get("evidence_events", []), spec_supplements=state.get("spec_supplements", []),
+                         web_calculation_previews=state.get("web_calculation_previews", []), missing_fields=state.get("missing_fields", []),
                          target_servings=request.get("servings"), ingredients=state.get("ingredients", []),
                          required_tools=state.get("required_tools", []), appliance_settings=state.get("appliance_settings", []),
                          appliance_specs=state.get("appliance_specs", []),

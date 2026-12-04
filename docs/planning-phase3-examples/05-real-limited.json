@@ -1,0 +1,604 @@
+{
+  "case_kind": "real_api_limited",
+  "input": {
+    "recipe_ids": [
+      "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+      "catalog:MW22CAI"
+    ]
+  },
+  "output": {
+    "contract_version": "planning-3.0",
+    "task_drafts": [],
+    "plan": {
+      "plan_schema_version": "1.0",
+      "recipes": [
+        {
+          "recipe_id": "MF-8-v1",
+          "dish_id": "dish-mf-8",
+          "version": 1,
+          "title": "카레라이스",
+          "base_servings": null,
+          "ingredients": [
+            {
+              "key": "ing-1",
+              "name": "쇠고기",
+              "group": "부재료",
+              "amount_text": "200g"
+            },
+            {
+              "key": "ing-2",
+              "name": "감자",
+              "group": "부재료",
+              "amount_text": "2개"
+            },
+            {
+              "key": "ing-3",
+              "name": "양파",
+              "group": "부재료",
+              "amount_text": "1개"
+            },
+            {
+              "key": "ing-4",
+              "name": "당근",
+              "group": "부재료",
+              "amount_text": "1/2개"
+            },
+            {
+              "key": "ing-5",
+              "name": "완두콩",
+              "group": "부재료",
+              "amount_text": "4큰술"
+            },
+            {
+              "key": "ing-6",
+              "name": "카레",
+              "group": "주재료",
+              "amount_text": "70g"
+            },
+            {
+              "key": "ing-7",
+              "name": "우유",
+              "group": "양념",
+              "amount_text": "1/2컵"
+            },
+            {
+              "key": "ing-8",
+              "name": "밥",
+              "group": "주재료",
+              "amount_text": "4공기"
+            },
+            {
+              "key": "ing-9",
+              "name": "소금",
+              "group": "양념",
+              "amount_text": "약간"
+            },
+            {
+              "key": "ing-10",
+              "name": "통후추",
+              "group": "양념",
+              "amount_text": "약간"
+            }
+          ],
+          "steps": [
+            {
+              "seq": 1,
+              "label": "단계 1",
+              "step_key": "step-1",
+              "depends_on": [],
+              "instruction": "쇠고기와 채소는 도톰하게 깍뚝썰기하여 버터에 볶는다."
+            },
+            {
+              "seq": 2,
+              "label": "단계 2",
+              "step_key": "step-2",
+              "depends_on": [
+                "step-1"
+              ],
+              "instruction": "카레는 찬물 2컵에 물을 조금씩 넣어가며 풀어놓는다."
+            },
+            {
+              "seq": 3,
+              "label": "단계 3",
+              "step_key": "step-3",
+              "depends_on": [
+                "step-2"
+              ],
+              "instruction": "①의 냄비에 완두를 넣고 물을 자작하게 붓고 끓이다가 ②를 붓고 더 끓인다."
+            },
+            {
+              "seq": 4,
+              "label": "단계 4",
+              "step_key": "step-4",
+              "depends_on": [
+                "step-3"
+              ],
+              "instruction": "국물이 되직하게 졸면 우유를 붓고 소금과 후춧가루로 간을 맞춘다."
+            },
+            {
+              "seq": 5,
+              "label": "단계 5",
+              "step_key": "step-5",
+              "depends_on": [
+                "step-4"
+              ],
+              "instruction": "따뜻한 밥위에 완성된 카레를 넉넉히 얹어낸다."
+            }
+          ],
+          "adjust_rules": {},
+          "source": {
+            "api": "농정원 레시피 API",
+            "name": "농정원",
+            "license_note": "공공데이터포털 이용조건",
+            "source_recipe_id": "8"
+          },
+          "verification": "imported"
+        }
+      ],
+      "target_servings": 2,
+      "ingredients": [],
+      "required_tools": [],
+      "appliance_settings": [],
+      "appliance_specs": [],
+      "cooking_tasks": [],
+      "dependencies": [],
+      "stages": [],
+      "calculation_trace": [],
+      "sources": [],
+      "validation_issues": [
+        {
+          "code": "CURATED_MISSING",
+          "location": "MF-8-v1",
+          "reason": "검수 데이터 없음: 원본 참고 계획만 제공합니다.",
+          "severity": "limitation"
+        },
+        {
+          "code": "LLM_EXTRACTED_UNVERIFIED",
+          "location": "recipes",
+          "reason": "LLM 추출 및 추론은 사람이 검수한 실행 근거가 아닙니다.",
+          "severity": "limitation"
+        },
+        {
+          "code": "EXTRACTION_NUMBER_UNGROUNDED",
+          "location": "MF-8-v1",
+          "reason": "추출 결과와 원본의 일치 검증이 부족합니다.",
+          "severity": "limitation"
+        },
+        {
+          "code": "REFERENCE_ONLY",
+          "location": "recipes",
+          "reason": "전체 검수 데이터가 없어 원본 참고 결과만 제공합니다.",
+          "severity": "limitation"
+        }
+      ],
+      "recipe_analysis": [
+        {
+          "recipe_id": "MF-8-v1",
+          "verification": "extracted_unverified",
+          "extraction": {
+            "recipe_id": "MF-8-v1",
+            "recipe_version": 1,
+            "planning": {
+              "base_servings": null,
+              "ingredients": [
+                {
+                  "key": "ing-1",
+                  "name": "쇠고기",
+                  "amount_text": "200g",
+                  "quantity": "200",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-2",
+                  "name": "감자",
+                  "amount_text": "2개",
+                  "quantity": "2",
+                  "unit": "개",
+                  "scale": null
+                },
+                {
+                  "key": "ing-3",
+                  "name": "양파",
+                  "amount_text": "1개",
+                  "quantity": "1",
+                  "unit": "개",
+                  "scale": null
+                },
+                {
+                  "key": "ing-4",
+                  "name": "당근",
+                  "amount_text": "1/2개",
+                  "quantity": "1.0",
+                  "unit": "개",
+                  "scale": null
+                },
+                {
+                  "key": "ing-5",
+                  "name": "완두콩",
+                  "amount_text": "4큰술",
+                  "quantity": "4",
+                  "unit": "큰술",
+                  "scale": null
+                },
+                {
+                  "key": "ing-6",
+                  "name": "카레",
+                  "amount_text": "70g",
+                  "quantity": "70",
+                  "unit": "g",
+                  "scale": null
+                },
+                {
+                  "key": "ing-7",
+                  "name": "우유",
+                  "amount_text": "1/2컵",
+                  "quantity": "0.5",
+                  "unit": "컵",
+                  "scale": null
+                },
+                {
+                  "key": "ing-8",
+                  "name": "밥",
+                  "amount_text": "4공기",
+                  "quantity": "4",
+                  "unit": "공기",
+                  "scale": null
+                },
+                {
+                  "key": "ing-9",
+                  "name": "소금",
+                  "amount_text": "약간",
+                  "quantity": null,
+                  "unit": null,
+                  "scale": null
+                },
+                {
+                  "key": "ing-10",
+                  "name": "통후추",
+                  "amount_text": "약간",
+                  "quantity": null,
+                  "unit": null,
+                  "scale": null
+                }
+              ],
+              "required_tools": [],
+              "tasks": [
+                {
+                  "task_id": "step-1",
+                  "recipe_id": "MF-8-v1",
+                  "seq": 1,
+                  "label": "단계 1",
+                  "instruction": "쇠고기와 채소는 도톰하게 깍뚝썰기하여 버터에 볶는다.",
+                  "depends_on": [],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-2",
+                  "recipe_id": "MF-8-v1",
+                  "seq": 2,
+                  "label": "단계 2",
+                  "instruction": "카레는 찬물 2컵에 물을 조금씩 넣어가며 풀어놓는다.",
+                  "depends_on": [
+                    "step-1"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-3",
+                  "recipe_id": "MF-8-v1",
+                  "seq": 3,
+                  "label": "단계 3",
+                  "instruction": "①의 냄비에 완두를 넣고 물을 자작하게 붓고 끓이다가 ②를 붓고 더 끓인다.",
+                  "depends_on": [
+                    "step-2"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-4",
+                  "recipe_id": "MF-8-v1",
+                  "seq": 4,
+                  "label": "단계 4",
+                  "instruction": "국물이 되직하게 졸면 우유를 붓고 소금과 후춧가루로 간을 맞춘다.",
+                  "depends_on": [
+                    "step-3"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                },
+                {
+                  "task_id": "step-5",
+                  "recipe_id": "MF-8-v1",
+                  "seq": 5,
+                  "label": "단계 5",
+                  "instruction": "따뜻한 밥위에 완성된 카레를 넉넉히 얹어낸다.",
+                  "depends_on": [
+                    "step-4"
+                  ],
+                  "task_type": "ACTIVE",
+                  "duration_sec": null,
+                  "required_resources": {},
+                  "resource_assignments": {},
+                  "tool_ids": [],
+                  "appliance_setting_ref": null,
+                  "allow_parallel_active": false,
+                  "parallel_safe": false,
+                  "allow_with_monitored": false,
+                  "quantity_safe_without_templates": false,
+                  "quantity_template_complete": false
+                }
+              ],
+              "appliance_requirements": [],
+              "preference_rules": {},
+              "required_safety_tasks": {}
+            },
+            "source_refs": [
+              {
+                "location": "/planning/base_servings",
+                "source_path": "/recipes/0/base_servings",
+                "quote": "null",
+                "value": null,
+                "unit": null,
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/0/quantity",
+                "source_path": "/recipes/0/ingredients/0/amount_text",
+                "quote": "200g",
+                "value": null,
+                "unit": "g",
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/1/quantity",
+                "source_path": "/recipes/0/ingredients/1/amount_text",
+                "quote": "2개",
+                "value": null,
+                "unit": "개",
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/2/quantity",
+                "source_path": "/recipes/0/ingredients/2/amount_text",
+                "quote": "1개",
+                "value": null,
+                "unit": "개",
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/3/quantity",
+                "source_path": "/recipes/0/ingredients/3/amount_text",
+                "quote": "1/2개",
+                "value": "1.0",
+                "unit": "개",
+                "origin": "llm_inferred"
+              },
+              {
+                "location": "/planning/ingredients/4/quantity",
+                "source_path": "/recipes/0/ingredients/4/amount_text",
+                "quote": "4큰술",
+                "value": null,
+                "unit": "큰술",
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/5/quantity",
+                "source_path": "/recipes/0/ingredients/5/amount_text",
+                "quote": "70g",
+                "value": null,
+                "unit": "g",
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/6/quantity",
+                "source_path": "/recipes/0/ingredients/6/amount_text",
+                "quote": "1/2컵",
+                "value": null,
+                "unit": "컵",
+                "origin": "llm_extracted"
+              },
+              {
+                "location": "/planning/ingredients/7/quantity",
+                "source_path": "/recipes/0/ingredients/7/amount_text",
+                "quote": "4공기",
+                "value": null,
+                "unit": "공기",
+                "origin": "llm_extracted"
+              }
+            ],
+            "missing_fields": [],
+            "cooking_settings": []
+          },
+          "validation_codes": [
+            "EXTRACTION_NUMBER_UNGROUNDED"
+          ],
+          "calculation_previews": [],
+          "missing_fields": []
+        }
+      ],
+      "evidence": [],
+      "evidence_events": [],
+      "spec_supplements": [],
+      "web_calculation_previews": [],
+      "missing_fields": [
+        {
+          "code": "BASE_SERVINGS_MISSING",
+          "location": "MF-8-v1",
+          "required_from": "recipe_source_or_review"
+        }
+      ],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 2981,
+        "output_tokens": 1429,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "elapsed_sec": 30.282,
+        "remaining_sec": 29.718,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 28563.0
+          }
+        ]
+      },
+      "execution_ready": false,
+      "plan_status": "LIMITED",
+      "data_mode": "live"
+    },
+    "plan_status": "LIMITED",
+    "execution_trace": [
+      {
+        "node": "load_context",
+        "elapsed_ms": 0.073,
+        "changed_fields": [
+          "input_valid",
+          "request",
+          "user_context",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 0
+        },
+        "branch": "resolve_recipes",
+        "api_calls": {
+          "llm_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "resolve_recipes",
+        "elapsed_ms": 296.856,
+        "changed_fields": [
+          "curated_complete",
+          "normalized_recipes",
+          "original_recipes",
+          "validation_issues"
+        ],
+        "counts": {
+          "original_recipes": 1,
+          "normalized_recipes": 0,
+          "validation_issues": 1
+        },
+        "branch": "structure_recipe",
+        "api_calls": {
+          "llm_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "structure_recipe",
+        "elapsed_ms": 28577.724,
+        "changed_fields": [
+          "extraction_usable",
+          "normalized_recipes",
+          "recipe_analysis",
+          "validation_issues"
+        ],
+        "counts": {
+          "normalized_recipes": 0,
+          "recipe_analysis": 1,
+          "validation_issues": 3
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "limited",
+        "elapsed_ms": 0.011,
+        "changed_fields": [
+          "calculation_trace",
+          "cooking_tasks",
+          "ingredients",
+          "stages",
+          "validation_issues"
+        ],
+        "counts": {
+          "cooking_tasks": 0,
+          "stages": 0,
+          "calculation_trace": 0,
+          "ingredients": 0,
+          "validation_issues": 4
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "validate_plan",
+        "elapsed_ms": 0.146,
+        "changed_fields": [
+          "result",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 4
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      }
+    ]
+  }
+}

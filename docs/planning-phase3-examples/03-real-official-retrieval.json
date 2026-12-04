@@ -1,0 +1,229 @@
+{
+  "case_kind": "real_api_source_retrieval_not_accepted_cooking_evidence",
+  "result": {
+    "model_code": "MW22CAI",
+    "events": [
+      {
+        "action": "stored_urls_first",
+        "urls": [
+          {
+            "url": "https://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html",
+            "original_url": "http://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html#topic_28",
+            "source_field": "src_manual_power",
+            "model_code": "MW22CAI",
+            "representative_model": "MW22CAI"
+          },
+          {
+            "url": "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+            "original_url": "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+            "source_field": "model_url",
+            "model_code": "MW22CAI",
+            "representative_model": "MW22CAI"
+          }
+        ]
+      },
+      {
+        "action": "extract",
+        "requested_urls": [
+          "https://gscs-manual.lge.com/CVZ/MFL68822533/ko-kr/main.html",
+          "https://www.lge.co.kr/microwaves-and-ovens/mw22cai"
+        ],
+        "body_count": 1,
+        "failed_count": 1
+      },
+      {
+        "action": "search",
+        "reason": "stored_document_missing_or_insufficient",
+        "query": "LG \"MW22CAI\" 공식 사용설명서 온도 시간 출력 설정 간격 SETTING_INTERVAL_MISSING",
+        "urls": [
+          "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+          "https://www.lge.co.kr/business/microwaves-and-ovens/mw22cai"
+        ]
+      },
+      {
+        "action": "extract",
+        "requested_urls": [
+          "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai"
+        ],
+        "body_count": 1,
+        "failed_count": 0
+      }
+    ],
+    "document_urls": [
+      "https://www.lge.co.kr/microwaves-and-ovens/mw22cai",
+      "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai"
+    ],
+    "body_count": 2,
+    "evidence": [
+      {
+        "document_url": "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+        "scope": "spec",
+        "field_path": "/modes/MICROWAVE/power_w/values",
+        "value": "1000",
+        "unit": "W",
+        "quote": "정격 고주파 출력(W) 1000",
+        "model_codes": [
+          "MW22CAI"
+        ],
+        "mode": "MICROWAVE",
+        "food_type": null,
+        "food_state": null,
+        "weight_g": null,
+        "preheat": null,
+        "cookware": [],
+        "evidence_id": "evidence-1",
+        "verification": "retrieved_unverified",
+        "validation_codes": [
+          "DOCUMENT_QUOTE_MISMATCH",
+          "DOCUMENT_VALUE_MISMATCH"
+        ],
+        "model_code": "MW22CAI",
+        "status": "REJECTED"
+      },
+      {
+        "document_url": "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+        "scope": "spec",
+        "field_path": "/modes/MICROWAVE/power_w/values",
+        "value": "200",
+        "unit": "W",
+        "quote": "출력조절(W) 200 / 400 / 600 / 800 / 1000",
+        "model_codes": [
+          "MW22CAI"
+        ],
+        "mode": "MICROWAVE",
+        "food_type": null,
+        "food_state": null,
+        "weight_g": null,
+        "preheat": null,
+        "cookware": [],
+        "evidence_id": "evidence-2",
+        "verification": "retrieved_unverified",
+        "validation_codes": [
+          "DOCUMENT_QUOTE_MISMATCH",
+          "DOCUMENT_VALUE_MISMATCH"
+        ],
+        "model_code": "MW22CAI",
+        "status": "REJECTED"
+      },
+      {
+        "document_url": "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+        "scope": "spec",
+        "field_path": "/modes/MICROWAVE/power_w/values",
+        "value": "400",
+        "unit": "W",
+        "quote": "출력조절(W) 200 / 400 / 600 / 800 / 1000",
+        "model_codes": [
+          "MW22CAI"
+        ],
+        "mode": "MICROWAVE",
+        "food_type": null,
+        "food_state": null,
+        "weight_g": null,
+        "preheat": null,
+        "cookware": [],
+        "evidence_id": "evidence-3",
+        "verification": "retrieved_unverified",
+        "validation_codes": [
+          "DOCUMENT_QUOTE_MISMATCH",
+          "DOCUMENT_VALUE_MISMATCH"
+        ],
+        "model_code": "MW22CAI",
+        "status": "REJECTED"
+      },
+      {
+        "document_url": "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+        "scope": "spec",
+        "field_path": "/modes/MICROWAVE/power_w/values",
+        "value": "600",
+        "unit": "W",
+        "quote": "출력조절(W) 200 / 400 / 600 / 800 / 1000",
+        "model_codes": [
+          "MW22CAI"
+        ],
+        "mode": "MICROWAVE",
+        "food_type": null,
+        "food_state": null,
+        "weight_g": null,
+        "preheat": null,
+        "cookware": [],
+        "evidence_id": "evidence-4",
+        "verification": "retrieved_unverified",
+        "validation_codes": [
+          "DOCUMENT_QUOTE_MISMATCH",
+          "DOCUMENT_VALUE_MISMATCH"
+        ],
+        "model_code": "MW22CAI",
+        "status": "REJECTED"
+      },
+      {
+        "document_url": "https://www.lge.co.kr/product/microwaves-and-ovens/mw22cai",
+        "scope": "spec",
+        "field_path": "/modes/MICROWAVE/power_w/values",
+        "value": "800",
+        "unit": "W",
+        "quote": "출력조절(W) 200 / 400 / 600 / 800 / 1000",
+        "model_codes": [
+          "MW22CAI"
+        ],
+        "mode": "MICROWAVE",
+        "food_type": null,
+        "food_state": null,
+        "weight_g": null,
+        "preheat": null,
+        "cookware": [],
+        "evidence_id": "evidence-5",
+        "verification": "retrieved_unverified",
+        "validation_codes": [
+          "DOCUMENT_QUOTE_MISMATCH",
+          "DOCUMENT_VALUE_MISMATCH"
+        ],
+        "model_code": "MW22CAI",
+        "status": "REJECTED"
+      }
+    ],
+    "spec_supplements": [],
+    "final_setting": null,
+    "status": "LIMITED",
+    "api_usage": {
+      "llm_calls": 1,
+      "recipe_calls": 0,
+      "evidence_calls": 1,
+      "search_calls": 1,
+      "extract_calls": 2,
+      "documents": 3,
+      "retries": 0,
+      "input_tokens": 12752,
+      "output_tokens": 585,
+      "model": "gpt-4.1-mini-2025-04-14",
+      "elapsed_sec": 18.156,
+      "remaining_sec": 41.844,
+      "scope": "single_agent_invocation",
+      "events": [
+        {
+          "operation": "extract",
+          "purpose": null,
+          "status": "completed",
+          "elapsed_ms": 5640.0
+        },
+        {
+          "operation": "search",
+          "purpose": null,
+          "status": "completed",
+          "elapsed_ms": 3063.0
+        },
+        {
+          "operation": "extract",
+          "purpose": null,
+          "status": "completed",
+          "elapsed_ms": 438.0
+        },
+        {
+          "operation": "llm",
+          "purpose": "evidence",
+          "status": "completed",
+          "elapsed_ms": 8906.0
+        }
+      ]
+    }
+  }
+}

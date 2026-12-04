@@ -23,3 +23,16 @@ def run_plan(data: dict) -> dict:
     request = AgentPlanInput.model_validate(data)
     plan, _ = run_planning(request.model_dump(), data_mode="live")
     return to_backend_output(plan).model_dump()
+
+
+def run_plan_detailed(data: dict, *, data_mode="live", runtime=None, repository=None, appliance_provider=None, capacities=None) -> dict:
+    """Internal detailed contract, not wired into the existing C0 Worker.
+
+    Live callers explicitly choose this entrypoint. C0 run_plan remains fail-closed.
+    """
+    from .planning.enrichment import live_runtime
+    from .planning.schemas import DetailedPlanningOutput
+    runtime = runtime if runtime is not None else live_runtime() if data_mode == "live" else None
+    plan, trace = run_planning(data, data_mode=data_mode, runtime=runtime, repository=repository,
+                               appliance_provider=appliance_provider, capacities=capacities)
+    return DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[], execution_trace=trace).model_dump(mode="json")

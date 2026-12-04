@@ -1,0 +1,88 @@
+{
+  "case_kind": "fixture_invalid_input",
+  "output": {
+    "contract_version": "planning-3.0",
+    "task_drafts": [],
+    "plan": {
+      "plan_schema_version": "1.0",
+      "recipes": [],
+      "target_servings": null,
+      "ingredients": [],
+      "required_tools": [],
+      "appliance_settings": [],
+      "appliance_specs": [],
+      "cooking_tasks": [],
+      "dependencies": [],
+      "stages": [],
+      "calculation_trace": [],
+      "sources": [],
+      "validation_issues": [
+        {
+          "code": "INVALID_INPUT",
+          "location": "request",
+          "reason": "레시피 ID, 인분, 취향 또는 자원 수량을 확인하세요.",
+          "severity": "error"
+        },
+        {
+          "code": "FIXTURE_ONLY",
+          "location": "data_mode",
+          "reason": "알고리즘 테스트용 데이터이며 운영 실행 검증이 아닙니다.",
+          "severity": "limitation"
+        }
+      ],
+      "recipe_analysis": [],
+      "evidence": [],
+      "evidence_events": [],
+      "spec_supplements": [],
+      "web_calculation_previews": [],
+      "missing_fields": [],
+      "api_usage": {
+        "llm_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0
+      },
+      "execution_ready": false,
+      "plan_status": "BLOCKED",
+      "data_mode": "fixture"
+    },
+    "plan_status": "BLOCKED",
+    "execution_trace": [
+      {
+        "node": "load_context",
+        "elapsed_ms": 0.045,
+        "changed_fields": [
+          "input_valid",
+          "request",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 1
+        },
+        "branch": "blocked"
+      },
+      {
+        "node": "blocked",
+        "elapsed_ms": 0.001,
+        "changed_fields": [
+          "cooking_tasks",
+          "stages"
+        ],
+        "counts": {
+          "cooking_tasks": 0,
+          "stages": 0
+        }
+      },
+      {
+        "node": "validate_plan",
+        "elapsed_ms": 0.05,
+        "changed_fields": [
+          "result",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 2
+        }
+      }
+    ]
+  }
+}

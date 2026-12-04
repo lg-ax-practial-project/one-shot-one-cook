@@ -15,6 +15,8 @@ from agent.planning.repository import FixtureRecipeRepository
 from playground.trace import dag_dot, render_trace
 from playground.appliance_panel import render_appliance_panel
 from agent.planning.appliances import CatalogSelectionProvider, FixtureApplianceProvider
+from agent.planning.enrichment import live_runtime
+from playground.phase3_panel import render_phase3_panel
 
 load_dotenv(BACKEND / ".env", override=False)
 st.set_page_config(page_title="Agent Playground", layout="wide")
@@ -37,6 +39,7 @@ with planning:
     appliances = st.text_input("보유 가전 ID (쉼표로 구분)")
     capacities = st.text_area("확인된 자원 수량 JSON (예: tool:board)", "{}")
     operational = st.text_area("운영 AgentPlanInput JSON (비어 있으면 위 입력 사용)", "")
+    external = st.checkbox("LLM·공식 근거 수집 사용 (실제 API)", value=False, disabled=mode == "fixture", key="planning_external")
     if st.button("Planning 실행", type="primary"):
         st.session_state.pop("planning_result", None)
         try:
@@ -47,9 +50,12 @@ with planning:
             if not isinstance(request, dict) or not isinstance(inventory, dict):
                 raise ValueError("expected object")
             chosen = st.session_state.get("planning_fixture_devices" if mode == "fixture" else "planning_catalog_choices", [])
+            if mode == "live" and not operational.strip():
+                request["recipe_ids"] = list(dict.fromkeys(request["recipe_ids"] + list(st.session_state.get("planning_recipe_choices", []))))
             request["appliance_ids"] = list(dict.fromkeys(request.get("appliance_ids", []) + list(chosen)))
             provider = FixtureApplianceProvider() if mode == "fixture" else CatalogSelectionProvider()
-            plan, events = run_planning(request, data_mode=mode, capacities=inventory, appliance_provider=provider)
+            plan, events = run_planning(request, data_mode=mode, capacities=inventory, appliance_provider=provider,
+                                        runtime=live_runtime() if external and mode == "live" else None)
             st.session_state["planning_result"] = (plan, events)
         except (ValueError, TypeError):
             st.error("입력 JSON 형식과 데이터 모드를 확인하세요.")
@@ -68,9 +74,15 @@ with planning:
                            ("병행 Stage", "stages"), ("검증 오류 및 제한 사유", "validation_issues")]:
             with st.expander(title, expanded=key == "validation_issues"):
                 st.json(payload[key])
+        for title, key in [("LLM 추출·추론 및 원문 근거", "recipe_analysis"), ("공식 URL·검색·본문 추출", "evidence_events"),
+                           ("원문 근거 검증", "evidence"), ("가전 사양 보완 후보", "spec_supplements"),
+                           ("웹 규칙 계산 후보", "web_calculation_previews"), ("누락 정보", "missing_fields"), ("API 호출 통계", "api_usage")]:
+            with st.expander(title):
+                st.json(payload[key])
         if plan.cooking_tasks:
             st.graphviz_chart(dag_dot(plan.cooking_tasks))
         st.subheader("최종 JSON")
         st.json(payload)
         st.download_button("JSON 다운로드", plan.model_dump_json(indent=2), "cooking-plan.json", "application/json")
     render_appliance_panel(st, mode)
+    render_phase3_panel(st, mode)
