@@ -60,6 +60,8 @@ jobs:
     name: backend-test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      image-id: ${{ steps.save.outputs.image-id }}
 
     # CI-only dummy values shared by contract and smoke tests
     # (config.py needs a dev APP_ENV and two distinct tokens; compose reads them from this environment)
@@ -76,7 +78,7 @@ jobs:
 
       # Verify Dockerfile is not broken (same image as EC2 deployment)
       - name: Build backend image
-        run: docker build -t oneshotcook-api:ci backend
+        run: docker build -t oneshotcook-api-local backend
 
       # Run contract tests inside the built image (no Redis required, uses temporary DB)
       # Pass the job-level env values into the container (-e NAME copies the value from the runner)
@@ -86,13 +88,13 @@ jobs:
           -e APP_ENV
           -e DEMO_TOKEN_01
           -e DEMO_TOKEN_02
-          oneshotcook-api:ci
+          oneshotcook-api-local
           python -m pytest -q -p no:cacheprovider tests/test_contract.py
 
       # Start API, Celery worker and Redis together; wait until health checks pass
       - name: Start stack
         working-directory: backend
-        run: docker compose -f compose.yaml up --build -d --wait
+        run: docker compose -f compose.yaml up --no-build -d --wait
 
       - name: Check API readiness
         run: curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/ready
@@ -101,6 +103,23 @@ jobs:
       - name: Run smoke test
         working-directory: backend
         run: docker compose -f compose.yaml exec -T api python -m tests.smoke
+
+      # Save the tested image for ecr-push (main only, so PRs upload nothing)
+      - name: Save tested image
+        id: save
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          echo "image-id=$(docker image inspect --format '{{.Id}}' oneshotcook-api-local)" >> "$GITHUB_OUTPUT"
+          docker save -o backend-image.tar oneshotcook-api-local
+
+      - name: Upload tested image
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-image
+          path: backend-image.tar
+          retention-days: 1
+          overwrite: true
 
       # Print container logs only on failure (for debugging)
       - name: Show logs on failure
@@ -137,7 +156,7 @@ jobs:
   ecr-push:
     name: ecr-push
     runs-on: ubuntu-latest
-    needs: [ci-pass]
+    needs: [backend-test, ci-pass]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     timeout-minutes: 15
 
@@ -147,10 +166,22 @@ jobs:
       id-token: write
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Download tested image
+        uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
+          name: backend-image
+
+      # Load the exact image backend-test tested; stop before push if it differs
+      - name: Load and verify tested image
+        env:
+          EXPECTED_ID: ${{ needs.backend-test.outputs.image-id }}
+        run: |
+          docker load -i backend-image.tar
+          ACTUAL_ID=$(docker image inspect --format '{{.Id}}' oneshotcook-api-local)
+          if [ -z "$EXPECTED_ID" ] || [ "$ACTUAL_ID"  != "$EXPECTED_ID" ]; then
+            echo "Image mismatch: expected=$EXPECTED_ID actual=$ACTUAL_ID"
+            exit 1
+          fi
 
       # Assume the AWS role via OIDC (no stored access keys; role ARN kept in Secrets)
       - name: Configure AWS credentials
@@ -163,10 +194,10 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      # Tag with the commit SHA (repository uses immutable tags)
-      - name: Build and push backend image
+      # Tag the tested image with the commit SHA (repository uses immutable tags)
+      - name: Push tested image
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/cooking-ai-backend:${{ github.sha }}
         run: |
-          docker build -t "$IMAGE" backend
+          docker tag oneshotcook-api-local "$IMAGE"
           docker push "$IMAGE"
