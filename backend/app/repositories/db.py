@@ -30,6 +30,9 @@ def transaction(write=True):
 
 def initialize():
     with transaction() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS guest_tokens(
+            digest TEXT PRIMARY KEY, owner TEXT NOT NULL, issued INTEGER NOT NULL,
+            expires INTEGER NOT NULL)""")
         db.execute("""CREATE TABLE IF NOT EXISTS outbox(
             job TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, attempt INTEGER NOT NULL)""")
         db.execute("""CREATE TABLE IF NOT EXISTS records(

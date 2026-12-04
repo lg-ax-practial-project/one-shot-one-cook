@@ -73,3 +73,9 @@ docker compose -f compose.yaml down
 - 벡터 테이블과 유사도 기준은 시험용이다. D4의 최종 벡터 저장 위치와 EC2 환경 연결은 후속 범위다.
 
 새 개발 DB에 카탈로그 데이터와 시험용 테이블을 준비한 뒤, Python 환경에 `migrations/requirements.txt`를 설치한다. 현재 셸의 환경변수로 `DATABASE_URL`, `OPENAI_API_KEY`, `CATALOG_TARGET_DB`(대상 DB 이름)를 설정하고 `python scripts/backfill_catalog_embeddings.py`를 실행한다. 완료한 대상은 검색용 문장이 바뀐 경우에만 다시 변환한다. 신규 변환에는 API 사용료가 발생한다.
+
+## 공개 시연용 체험 토큰
+
+API 컨테이너의 `GUEST_DAILY_LIMIT`는 최근 24시간 전체 발급 상한이며 기본값 0이면 발급이 닫힌다. `GUEST_TTL_SECONDS`는 토큰 수명(기본 3600초, 최대 86400초)이다. 웹은 첫 접속 때 `POST /v1/guest-tokens`를 본문 없이 호출하고, 응답의 `access_token`을 해당 브라우저에서 재사용한다. 이후 요청에는 `Authorization: Bearer <access_token>`을 보낸다. 발급 상한에 도달하면 429, 만료된 토큰으로 조회하면 401이다. 새 토큰은 새 사용자로 시작한다.
+
+dev에서는 `compose.ec2.yaml`의 `x-ec2-runtime.environment`에서 두 값을 설정한다. `GUEST_DAILY_LIMIT=0`이면 발급 API는 403을 반환한다.
