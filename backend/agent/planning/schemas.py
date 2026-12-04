@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.contracts import CreateSession
+from .appliance.models import CookingCondition, SettingValues
 
 
 class Model(BaseModel):
@@ -59,10 +60,13 @@ class ApplianceRequirement(Model):
     appliance_type: str
     task_ids: list[str] = Field(min_length=1)
     source_setting: dict = Field(default_factory=dict)
+    cooking_condition: CookingCondition | None = None
 
 
 class ApplianceSetting(Model):
     setting_id: str
+    task_ids: list[str] = Field(default_factory=list)
+    recipe_id: str | None = None
     appliance_id: str | None = None
     model_code: str | None = None
     cooking_mode: str | None = None
@@ -70,12 +74,32 @@ class ApplianceSetting(Model):
     calculated_setting: dict | None = None
     final_setting: dict | None = None
     conversion_rule_id: str | None = None
+    conversion_rule_version: int | None = None
+    compatibility: Literal["DIRECT_MATCH", "OFFICIAL_MAPPING", "VERIFIED_CONVERSION", "MANUAL_GUIDANCE", "UNSUPPORTED", "UNKNOWN"] = "UNKNOWN"
+    candidate_setting: dict | None = None
     calculation_trace: list[dict] = Field(default_factory=list)
     source_refs: list[str] = Field(default_factory=list)
-    validation_status: Literal["NOT_IMPLEMENTED", "UNVERIFIED", "VERIFIED"] = "NOT_IMPLEMENTED"
+    validation_status: Literal["NOT_IMPLEMENTED", "UNVERIFIED", "VERIFIED", "FIXTURE_VALIDATED", "FAILED"] = "NOT_IMPLEMENTED"
     execution_type: Literal["manual", "automatic", "unsupported"] = "unsupported"
     requires_user_approval: bool = True
     limitation: str | None = None
+    validation_issues: list[Issue] = Field(default_factory=list)
+    data_mode: Literal["live", "fixture"] = "live"
+    selection_origin: Literal["catalog", "registered", "fixture"] | None = None
+    required_resources: dict[str, int] = Field(default_factory=dict)
+    resource_capacities: dict[str, int] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def final_requires_proof(self):
+        if self.final_setting is not None and (self.validation_status != "VERIFIED" or self.data_mode != "live" or self.validation_issues):
+            raise ValueError("final settings require live verified evidence and no issues")
+        if self.final_setting is not None:
+            SettingValues.model_validate(self.final_setting)
+        if self.validation_status == "VERIFIED" and self.final_setting is None:
+            raise ValueError("verified result requires a final setting")
+        if self.execution_type == "automatic":
+            raise ValueError("phase two does not establish device control capability")
+        return self
 
 
 class CookingTask(Model):
@@ -138,6 +162,7 @@ class CookingPlan(Model):
     ingredients: list[dict] = Field(default_factory=list)
     required_tools: list[Tool] = Field(default_factory=list)
     appliance_settings: list[ApplianceSetting] = Field(default_factory=list)
+    appliance_specs: list[dict] = Field(default_factory=list)
     cooking_tasks: list[CookingTask] = Field(default_factory=list)
     dependencies: list[tuple[str, str]] = Field(default_factory=list)
     stages: list[Stage] = Field(default_factory=list)

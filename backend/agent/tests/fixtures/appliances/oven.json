@@ -1,0 +1,63 @@
+{
+  "model_code": "FIXTURE-OVEN",
+  "display_name": "합성 광파오븐 테스트",
+  "appliance_type": "oven",
+  "_appliance_id": "fixture:oven",
+  "_selection_origin": "fixture",
+  "source": {
+    "kind": "fixture",
+    "reference": "synthetic-appliance-algorithm-test",
+    "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+    "checked_on": "2026-12-04",
+    "checked_by": "automated-fixture"
+  },
+  "verification": {
+    "verified": true
+  },
+  "capabilities": {
+    "mode_specs": {
+      "OVEN_BAKE": {
+        "support": "SUPPORTED",
+        "preheat": "SUPPORTED",
+        "cookware": [
+          "oven-safe"
+        ],
+        "weight_range_g": [
+          100,
+          1000
+        ],
+        "temperature_c": {
+          "minimum": 80,
+          "maximum": 230,
+          "step": 5
+        },
+        "duration_sec": {
+          "minimum": 30,
+          "maximum": 3600,
+          "step": 30
+        }
+      },
+      "AIR_FRY": {
+        "support": "SUPPORTED",
+        "preheat": "SUPPORTED",
+        "cookware": [
+          "oven-safe"
+        ],
+        "weight_range_g": [
+          100,
+          1000
+        ],
+        "temperature_c": {
+          "minimum": 80,
+          "maximum": 230,
+          "step": 5
+        },
+        "duration_sec": {
+          "minimum": 30,
+          "maximum": 3600,
+          "step": 30
+        }
+      }
+    }
+  }
+}

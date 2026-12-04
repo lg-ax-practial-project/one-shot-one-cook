@@ -1,0 +1,305 @@
+[
+  {
+    "rule_id": "fixture-oven-conversion",
+    "rule_version": 1,
+    "rule_type": "TEMPERATURE_TIME",
+    "source_mode": "OVEN_BAKE",
+    "target_mode": "AIR_FRY",
+    "source_models": [
+      "SOURCE-OVEN"
+    ],
+    "target_models": [
+      "FIXTURE-OVEN"
+    ],
+    "food_types": [
+      "synthetic-food"
+    ],
+    "food_states": [
+      "frozen"
+    ],
+    "weight_range_g": [
+      100,
+      1000
+    ],
+    "required_source_setting": {
+      "temperature_c": 200,
+      "duration_sec": 600
+    },
+    "preheat": false,
+    "cookware": [
+      "oven-safe"
+    ],
+    "parameters": {
+      "temperature_offset_c": -20,
+      "time_multiplier": "0.9"
+    },
+    "source": {
+      "kind": "fixture",
+      "reference": "synthetic-appliance-algorithm-test",
+      "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+      "checked_on": "2026-12-04",
+      "checked_by": "automated-fixture"
+    },
+    "verification": {
+      "verified": true
+    }
+  },
+  {
+    "rule_id": "fixture-power-conversion",
+    "rule_version": 1,
+    "rule_type": "POWER_TIME",
+    "source_mode": "MICROWAVE",
+    "target_mode": "MICROWAVE",
+    "source_models": [
+      "SOURCE-MW"
+    ],
+    "target_models": [
+      "FIXTURE-MW"
+    ],
+    "food_types": [
+      "synthetic-food"
+    ],
+    "food_states": [
+      "frozen"
+    ],
+    "weight_range_g": [
+      100,
+      1000
+    ],
+    "required_source_setting": {
+      "power_w": 700,
+      "duration_sec": 180
+    },
+    "preheat": false,
+    "cookware": [
+      "microwave-safe"
+    ],
+    "parameters": {
+      "target_power_w": 1000
+    },
+    "source": {
+      "kind": "fixture",
+      "reference": "synthetic-appliance-algorithm-test",
+      "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+      "checked_on": "2026-12-04",
+      "checked_by": "automated-fixture"
+    },
+    "verification": {
+      "verified": true
+    },
+    "rounding_policy": {
+      "duration_sec": {
+        "policy": "ceil",
+        "max_deviation": 4
+      }
+    }
+  },
+  {
+    "rule_id": "fixture-heat-table",
+    "rule_version": 1,
+    "rule_type": "HEAT_MAPPING",
+    "source_mode": "BOIL",
+    "target_mode": "BOIL",
+    "source_models": [
+      "SOURCE-HOB"
+    ],
+    "target_models": [
+      "FIXTURE-HOB"
+    ],
+    "food_types": [
+      "synthetic-food"
+    ],
+    "food_states": [
+      "frozen"
+    ],
+    "weight_range_g": [
+      100,
+      1000
+    ],
+    "required_source_setting": {
+      "heat_level": 3,
+      "duration_sec": 300
+    },
+    "preheat": false,
+    "cookware": [
+      "induction-safe"
+    ],
+    "parameters": {
+      "heat_map": {
+        "BOIL": 5
+      }
+    },
+    "source": {
+      "kind": "fixture",
+      "reference": "synthetic-appliance-algorithm-test",
+      "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+      "checked_on": "2026-12-04",
+      "checked_by": "automated-fixture"
+    },
+    "verification": {
+      "verified": true
+    }
+  },
+  {
+    "rule_id": "fixture-official-table",
+    "rule_version": 1,
+    "rule_type": "OFFICIAL_MAPPING",
+    "source_mode": "MICROWAVE",
+    "target_mode": "MICROWAVE",
+    "source_models": [
+      "SOURCE-MW"
+    ],
+    "target_models": [
+      "FIXTURE-MW"
+    ],
+    "food_types": [
+      "synthetic-official"
+    ],
+    "food_states": [
+      "frozen"
+    ],
+    "weight_range_g": [
+      100,
+      1000
+    ],
+    "required_source_setting": {
+      "power_w": 700,
+      "duration_sec": 180
+    },
+    "preheat": false,
+    "cookware": [
+      "microwave-safe"
+    ],
+    "parameters": {
+      "table": [
+        {
+          "weight_g": 300,
+          "source_power_w": 700,
+          "setting": {
+            "power_w": 1000,
+            "duration_sec": 120
+          }
+        },
+        {
+          "weight_g": 600,
+          "source_power_w": 700,
+          "setting": {
+            "power_w": 1000,
+            "duration_sec": 240
+          }
+        }
+      ]
+    },
+    "source": {
+      "kind": "fixture",
+      "reference": "synthetic-appliance-algorithm-test",
+      "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+      "checked_on": "2026-12-04",
+      "checked_by": "automated-fixture"
+    },
+    "verification": {
+      "verified": true
+    }
+  },
+  {
+    "rule_id": "fixture-quantity-table",
+    "rule_version": 1,
+    "rule_type": "QUANTITY_TABLE",
+    "source_mode": "OVEN_BAKE",
+    "target_mode": "OVEN_BAKE",
+    "source_models": [
+      "SOURCE-OVEN"
+    ],
+    "target_models": [
+      "FIXTURE-OVEN"
+    ],
+    "food_types": [
+      "synthetic-portions"
+    ],
+    "food_states": [
+      "frozen"
+    ],
+    "weight_range_g": [
+      100,
+      1000
+    ],
+    "required_source_setting": {
+      "temperature_c": 200,
+      "duration_sec": 600
+    },
+    "preheat": false,
+    "cookware": [
+      "oven-safe"
+    ],
+    "parameters": {
+      "table": [
+        {
+          "weight_g": 200,
+          "setting": {
+            "temperature_c": 180,
+            "duration_sec": 600
+          }
+        },
+        {
+          "weight_g": 400,
+          "setting": {
+            "temperature_c": 180,
+            "duration_sec": 900
+          }
+        }
+      ]
+    },
+    "source": {
+      "kind": "fixture",
+      "reference": "synthetic-appliance-algorithm-test",
+      "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+      "checked_on": "2026-12-04",
+      "checked_by": "automated-fixture"
+    },
+    "verification": {
+      "verified": true
+    }
+  },
+  {
+    "rule_id": "fixture-direct",
+    "rule_version": 1,
+    "rule_type": "DIRECT_MATCH",
+    "source_mode": "OVEN_BAKE",
+    "target_mode": "OVEN_BAKE",
+    "source_models": [
+      "FIXTURE-OVEN"
+    ],
+    "target_models": [
+      "FIXTURE-OVEN"
+    ],
+    "food_types": [
+      "synthetic-food"
+    ],
+    "food_states": [
+      "frozen"
+    ],
+    "weight_range_g": [
+      100,
+      1000
+    ],
+    "required_source_setting": {
+      "temperature_c": 180,
+      "duration_sec": 600
+    },
+    "preheat": false,
+    "cookware": [
+      "oven-safe"
+    ],
+    "parameters": {},
+    "source": {
+      "kind": "fixture",
+      "reference": "synthetic-appliance-algorithm-test",
+      "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+      "checked_on": "2026-12-04",
+      "checked_by": "automated-fixture"
+    },
+    "verification": {
+      "verified": true
+    }
+  }
+]

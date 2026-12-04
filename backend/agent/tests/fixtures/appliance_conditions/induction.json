@@ -1,0 +1,26 @@
+{
+  "food_type": "synthetic-food",
+  "food_state": "frozen",
+  "weight_g": 300,
+  "source_mode": "BOIL",
+  "source_model": "SOURCE-HOB",
+  "source_setting": {
+    "heat_level": 3,
+    "duration_sec": 300
+  },
+  "preheat": false,
+  "cookware": [
+    "induction-safe"
+  ],
+  "source": {
+    "kind": "fixture",
+    "reference": "synthetic-appliance-algorithm-test",
+    "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+    "checked_on": "2026-12-04",
+    "checked_by": "automated-fixture"
+  },
+  "verification": {
+    "verified": true
+  },
+  "burner_id": "1"
+}
