@@ -1,0 +1,4 @@
+-r requirements-agent.txt
+pytest>=8.4,<10
+streamlit==1.68.0
+graphviz>=0.20,<1
