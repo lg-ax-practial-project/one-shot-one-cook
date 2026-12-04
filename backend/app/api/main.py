@@ -33,7 +33,7 @@ from app.schemas.contracts import (
     Session,
     Version,
 )
-from app.services import catalog_embedding, consents, menu, sessions
+from app.services import catalog_embedding, consents, guests, menu, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
@@ -124,7 +124,10 @@ def owner(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(auth)],
 ):
-    user = config.TOKENS.get(credentials.credentials) if credentials else None
+    user = None
+    if credentials:
+        token = credentials.credentials
+        user = config.TOKENS.get(token) or guests.resolve(token)
     demand(user, "AUTH_REQUIRED", "인증 토큰을 확인해 주세요.", 401)
     photo = request.method == "POST" and (
         request.url.path.endswith("/photos")
@@ -383,6 +386,11 @@ def replan(request: Request, user: Owner, key: Key, session_id: str, body: Repla
         ),
         202,
     )
+
+
+@app.post("/v1/guest-tokens", status_code=201, responses={403: {"model": ErrorResponse}, 429: {"model": ErrorResponse}})
+def guest_token():
+    return JSONResponse(guests.issue(), status_code=201, headers={"Cache-Control": "no-store"})
 
 
 @api.get("/v1/me", response_model=Me)

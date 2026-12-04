@@ -12,6 +12,8 @@ x-ec2-runtime: &ec2-runtime
   logging: *ec2-logging
   environment:
     APP_ENV: dev
+    GUEST_DAILY_LIMIT: "0"
+    GUEST_TTL_SECONDS: "3600"
 
 services:
   redis:
