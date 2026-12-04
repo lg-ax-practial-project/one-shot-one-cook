@@ -1,0 +1,75 @@
+# Build the Flutter web app and publish it to S3 + CloudFront (demo URL)
+name: web-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/web-deploy.yml"
+  workflow_dispatch:
+
+# Deploy one at a time; a newer run waits instead of cancelling a half-finished upload
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  web-deploy:
+    name: web-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The AWS role trusts main only
+    if: github.ref == 'refs/heads/main'
+
+    # Only this job may request a GitHub OIDC token
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Same Flutter version as the team (frontend/.metadata)
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Build web app
+        working-directory: frontend
+        run: |
+          flutter pub get
+          flutter build web --release
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_WEB_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      # Upload new files and remove files that no longer exist in the build
+      # Entry files are re-uploaded with no-cache so browsers always check for a new version
+      - name: Upload to S3
+        working-directory: frontend/build/web
+        env:
+          BUCKET: ${{ vars.WEB_BUCKET_NAME }}
+        run: |
+          aws s3 sync . "s3://$BUCKET" --delete
+          for f in index.html flutter_service_worker.js manifest.json; do
+            aws s3 cp "$f" "s3://$BUCKET/$f" --cache-control "no-cache" --metadata-directive REPLACE
+          done
+
+      # Clear CloudFront copies so the new build is served right away
+      - name: Invalidate CloudFront cache
+        env:
+          DISTRIBUTION_ID: ${{ vars.WEB_DISTRIBUTION_ID }}
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" --query Invalidation.Id --output text
