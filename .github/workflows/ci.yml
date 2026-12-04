@@ -92,10 +92,13 @@ jobs:
           oneshotcook-api-local
           python -m pytest -q -p no:cacheprovider tests/test_contract.py
 
-      # Start the stack with the same Compose files as EC2; never pull, use the image built above
+      # Start the stack with the same Compose files as EC2
+      # Pull only Redis; --pull never then keeps the app on the image built above
       - name: Start stack
         working-directory: backend
-        run: docker compose -f compose.yaml -f compose.ec2.yaml up --no-build --pull never -d --wait
+        run: |
+          docker compose -f compose.yaml -f compose.ec2.yaml pull redis
+          docker compose -f compose.yaml -f compose.ec2.yaml up --no-build --pull never -d --wait
 
       - name: Check API readiness
         run: curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8080/ready
