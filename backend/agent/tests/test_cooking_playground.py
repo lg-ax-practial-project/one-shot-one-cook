@@ -85,8 +85,75 @@ def test_safety_minimum_and_restoration_keep_start_time():
 
 def test_optional_check_is_unavailable_and_new_plan_resets_state():
     app=setup('F1');click(app,'cooking_session_start');prep=key_for(app,':prep')
-    click(app,'cooking_task_start_'+prep);click(app,'cooking_check_'+prep)
-    assert app.session_state['cooking_response']['event_result']['code']=='CHECK_NOT_AVAILABLE'
+    click(app,'cooking_task_start_'+prep)
+    # A step without checkpoint data offers no photo request and never calls a provider.
+    assert not any(b.key=='cooking_check_'+prep for b in app.button)
+    assert any('사진 확인 기준이 없습니다' in c.value for c in app.caption)
     app.selectbox(key='cooking_scenario').set_value('F3').run(timeout=30)
     assert 'cooking_adapter' not in app.session_state and 'cooking_case' not in app.session_state
     assert not app.exception
+
+
+@pytest.fixture
+def photo_samples(tmp_path,monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    out=BytesIO();Image.new('RGB',(64,48),(220,220,220)).save(out,'JPEG')
+    (tmp_path/'sample.jpg').write_bytes(out.getvalue())
+    import playground.cooking_photo as photo
+    monkeypatch.setattr(photo,'SAMPLES',tmp_path)
+    monkeypatch.setattr(photo,'BACKEND',tmp_path)  # Local photo store under the test directory.
+    return tmp_path
+
+
+def to_wait(app):
+    click(app,'cooking_session_start');prep=key_for(app,':prep');wait=key_for(app,':wait')
+    click(app,'cooking_task_start_'+prep);click(app,'cooking_complete_'+prep);click(app,'cooking_task_start_'+wait)
+    return wait
+
+
+def test_photo_check_mock_extension_and_hash_reuse(photo_samples):
+    app=setup('F1');wait=to_wait(app)
+    app.selectbox(key='cooking_vision_scenario').set_value('not_yet').run(timeout=30)
+    app.selectbox(key='cooking_photo_sample_'+wait).set_value('sample.jpg').run(timeout=30)
+    click(app,'cooking_check_'+wait)
+    assert not app.exception
+    response=app.session_state['cooking_response']
+    assert response['event_result']['code']=='CHECK_NOT_YET' and response['external_api_calls']==1
+    assert any('TEST_FIXTURE 체크 지점' in c.value for c in app.caption)
+    count=app.session_state['cooking_adapter'].invocations
+    click(app,'cooking_check_'+wait)  # Same photo + same task_revision: cached, no new Agent/provider call.
+    assert app.session_state['cooking_adapter'].invocations==count
+    check=app.session_state['cooking_adapter'].progress(wait)['checks'][-1]
+    click(app,'cooking_vision_extend_'+check['check_id'])
+    ext=app.session_state['cooking_adapter'].progress(wait)['extensions'][-1]
+    assert ext['status']=='CONFIRMED' and ext['confirmed_extra_sec']==60 and not app.exception
+
+
+def test_photo_check_retake_completion_and_stale_tool(photo_samples):
+    app=setup('F1');wait=to_wait(app)
+    app.selectbox(key='cooking_vision_scenario').set_value('blur').run(timeout=30)
+    app.selectbox(key='cooking_photo_sample_'+wait).set_value('sample.jpg').run(timeout=30)
+    click(app,'cooking_check_'+wait)
+    assert app.session_state['cooking_response']['check_result']['assessment']=='RETAKE_REQUIRED'
+    assert any('재촬영 안내' in w.value for w in app.warning)
+    app.selectbox(key='cooking_vision_scenario').set_value('expected').run(timeout=30)
+    app.session_state['cooking_photo_cache'].clear()
+    click(app,'cooking_check_'+wait)
+    adapter=app.session_state['cooking_adapter'];check=adapter.progress(wait)['checks'][-1]
+    click(app,'cooking_timer_'+wait)  # task_revision changes after the photo.
+    click(app,'cooking_vision_stale_'+check['check_id'])
+    assert app.session_state['cooking_response']['event_result']['code']=='STALE_CHECK_RESULT'
+    click(app,'cooking_vision_done_'+check['check_id'])
+    assert app.session_state['cooking_response']['event_result']['code']=='STALE_CHECK_RESULT'
+    assert adapter.progress(wait)['state']=='active' and not app.exception
+
+
+def test_photo_provider_error_is_not_quality(photo_samples):
+    app=setup('F1');wait=to_wait(app)
+    app.selectbox(key='cooking_vision_scenario').set_value('temporary_error').run(timeout=30)
+    app.selectbox(key='cooking_photo_sample_'+wait).set_value('sample.jpg').run(timeout=30)
+    click(app,'cooking_check_'+wait)
+    result=app.session_state['cooking_response']['event_result']
+    assert result['code']=='PROVIDER_TEMPORARY' and result['retryable'] is True
+    assert any('일시 오류' in e.value for e in app.error) and not app.exception

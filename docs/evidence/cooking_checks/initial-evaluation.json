@@ -1,0 +1,638 @@
+{
+  "schema_version": "cooking-check-eval/v1",
+  "run_label": "initial",
+  "run_at": "2026-12-05T08:00:42+00:00",
+  "provider_modes": [
+    "gemini"
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "ground_truth": "human labels written before the API run; model output never used as ground truth",
+  "samples": [
+    {
+      "index": 0,
+      "file": "boil_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "EXPECTED_STATE",
+      "actual_action": "CONFIRM_COMPLETION",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 4.884
+    },
+    {
+      "index": 1,
+      "file": "boil_1.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "SMALL_BUBBLES",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 4.616
+    },
+    {
+      "index": 2,
+      "file": "boil_2.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 4.399
+    },
+    {
+      "index": 3,
+      "file": "pot_cold_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM",
+        "GLARE"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {
+        "bubbles": "ROLLING_BOIL"
+      },
+      "uncertain": [
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 2.973
+    },
+    {
+      "index": 4,
+      "file": "boil_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "GOOD",
+      "expected_assessment": "SAFETY_NOTICE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "SAFETY_NOTICE",
+      "actual_action": "KEEP_MINIMUM_TIME",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 3.04
+    },
+    {
+      "index": 5,
+      "file": "aug_boil_blur.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "BLUR",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "BLUR"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "BLUR",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 3.424
+    },
+    {
+      "index": 6,
+      "file": "aug_boil_dark.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "DARK",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "DARK"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "DARK",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 4.037
+    },
+    {
+      "index": 7,
+      "file": "aug_boil_crop.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "TARGET_NOT_VISIBLE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "TARGET_NOT_VISIBLE",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "NO",
+      "provider_calls": 1,
+      "elapsed_sec": 3.301
+    },
+    {
+      "index": 8,
+      "file": "aug_boil_steam.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "STEAM",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM",
+        "BLUR"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 2.275
+    },
+    {
+      "index": 9,
+      "file": "other_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "WRONG_TARGET",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "TARGET_NOT_VISIBLE",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "NO",
+      "provider_calls": 1,
+      "elapsed_sec": 4.364
+    },
+    {
+      "index": 10,
+      "file": "onion_caramel_1.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "texture": "SOFTENED",
+        "color": "TRANSLUCENT"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 2.182
+    },
+    {
+      "index": 11,
+      "file": "onion_pan_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "expected_quality": "GOOD",
+      "expected_assessment": "NOT_YET",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "texture": "SOFTENED",
+        "color": "WHITE"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 3.105
+    },
+    {
+      "index": 12,
+      "file": "onion_pan_1.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "expected_quality": "GOOD",
+      "expected_assessment": "POSSIBLE_OVERCOOKING",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "POSSIBLE_OVERCOOKING",
+      "actual_action": "REDUCE_HEAT_OR_ADJUST",
+      "actual_retake_reason": null,
+      "observed": {
+        "texture": "WILTED_TRANSLUCENT",
+        "color": "DARK_BURNT"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 4.874
+    },
+    {
+      "index": 13,
+      "file": "onion_caramel_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "WRONG_TARGET",
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "texture": "SOFTENED",
+        "color": "TRANSLUCENT"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 5.429
+    },
+    {
+      "index": 14,
+      "file": "burnt2_1.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "WRONG_TARGET",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "TARGET_NOT_VISIBLE",
+      "observed": {},
+      "uncertain": [
+        "texture",
+        "color"
+      ],
+      "target_matches_step": "NO",
+      "provider_calls": 1,
+      "elapsed_sec": 3.397
+    },
+    {
+      "index": 15,
+      "file": "burnt2_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "TARGET_NOT_VISIBLE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "TARGET_NOT_VISIBLE",
+      "observed": {},
+      "uncertain": [
+        "texture",
+        "color"
+      ],
+      "target_matches_step": "NO",
+      "provider_calls": 1,
+      "elapsed_sec": 4.34
+    },
+    {
+      "index": 16,
+      "file": "lasagna_2.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-oven-plan:heat-a",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "surface_bubbling": "NONE",
+        "surface_color": "LIGHT_BROWN"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 3.577
+    },
+    {
+      "index": 17,
+      "file": "aug_oven_glare.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-oven-plan:heat-a",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "GLARE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "surface_bubbling": "NONE",
+        "surface_color": "LIGHT_BROWN"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 5.322
+    },
+    {
+      "index": 18,
+      "file": "lasagna_1.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-oven-plan:heat-a",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "surface_bubbling": "NONE",
+        "surface_color": "LIGHT_BROWN"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 6.126
+    },
+    {
+      "index": 19,
+      "file": "lasagna_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-oven-plan:heat-a",
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "POSSIBLE_OVERCOOKING",
+      "actual_action": "REDUCE_HEAT_OR_ADJUST",
+      "actual_retake_reason": null,
+      "observed": {
+        "surface_bubbling": "NONE",
+        "surface_color": "BURNT"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "provider_calls": 1,
+      "elapsed_sec": 3.442
+    },
+    {
+      "index": 20,
+      "file": "burnt_bake_0.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-oven-plan:heat-a",
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "TARGET_NOT_VISIBLE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "OUT_OF_FRAME"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "OUT_OF_FRAME",
+      "observed": {},
+      "uncertain": [
+        "surface_bubbling",
+        "surface_color"
+      ],
+      "target_matches_step": "NO",
+      "provider_calls": 1,
+      "elapsed_sec": 2.952
+    }
+  ],
+  "executed": 21,
+  "failed": 0,
+  "not_executed": 0,
+  "provider_calls": 21,
+  "metrics": {
+    "samples": 16,
+    "quality_match": {
+      "numerator": 12,
+      "denominator": 16,
+      "value": 0.75
+    },
+    "assessment_match": {
+      "numerator": 11,
+      "denominator": 16,
+      "value": 0.6875
+    },
+    "by_source": {
+      "AUGMENTED": {
+        "samples": 5,
+        "quality_match": {
+          "numerator": 3,
+          "denominator": 5,
+          "value": 0.6
+        },
+        "assessment_match": {
+          "numerator": 4,
+          "denominator": 5,
+          "value": 0.8
+        }
+      },
+      "PUBLIC_PHOTO": {
+        "samples": 11,
+        "quality_match": {
+          "numerator": 9,
+          "denominator": 11,
+          "value": 0.8182
+        },
+        "assessment_match": {
+          "numerator": 7,
+          "denominator": 11,
+          "value": 0.6364
+        }
+      }
+    },
+    "by_expected_assessment": {
+      "EXPECTED_STATE": {
+        "samples": 5,
+        "quality_match": {
+          "numerator": 4,
+          "denominator": 5,
+          "value": 0.8
+        },
+        "assessment_match": {
+          "numerator": 1,
+          "denominator": 5,
+          "value": 0.2
+        }
+      },
+      "NOT_YET": {
+        "samples": 1,
+        "quality_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        }
+      },
+      "RETAKE_REQUIRED": {
+        "samples": 9,
+        "quality_match": {
+          "numerator": 6,
+          "denominator": 9,
+          "value": 0.6667
+        },
+        "assessment_match": {
+          "numerator": 8,
+          "denominator": 9,
+          "value": 0.8889
+        }
+      },
+      "SAFETY_NOTICE": {
+        "samples": 1,
+        "quality_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        }
+      }
+    },
+    "retake_reason_match": {
+      "numerator": 5,
+      "denominator": 9,
+      "value": 0.5556
+    },
+    "mean_sec": 3.908,
+    "median_sec": 3.577,
+    "max_sec": 6.126
+  }
+}

@@ -87,11 +87,12 @@ def prepare(request, policies, now, services):
 def validate_supplied(request, ctx):
     """Result processing step: a result computed for another task revision is never applied."""
     result = ctx['supplied']
-    if (result.session_id != request.session_id or result.task_id != ctx['task_id'] or result.check_id != ctx['check_id']
-            or result.checkpoint_id != ctx['checkpoint'].checkpoint_id):
+    if result.session_id != request.session_id or result.task_id != ctx['task_id']:
         raise CookingRejected('CHECK_RESULT_MISMATCH')
     if result.task_revision != ctx['task_revision']:
         raise CookingRejected('STALE_CHECK_RESULT')
+    if result.check_id != ctx['check_id'] or result.checkpoint_id != ctx['checkpoint'].checkpoint_id:
+        raise CookingRejected('CHECK_RESULT_MISMATCH')
     return result
 
 
@@ -106,6 +107,8 @@ def load_image(ctx, services):
 def observe(ctx, image, services):
     try:
         provider = services.get_provider()
+        if hasattr(provider, 'ready'):
+            provider.ready()  # Missing key/model is a configuration error before any external call.
     except RecognitionPermanentError as exc:
         raise rejected(exc) from None
     runtime = recognition_runtime(limits=RecognitionLimits(llm_calls=0, embedding_calls=0, recipe_calls=0))
