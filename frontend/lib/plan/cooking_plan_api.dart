@@ -60,16 +60,39 @@ class CookingPlanApi {
     return data['status'] as String;
   }
 
-  Future<({String state, List<String> taskLabels})> getSession(
-    String sessionId,
-  ) async {
+  Future<CookingSession> getSession(String sessionId) async {
     final data = await _get(['sessions', sessionId]);
-    final tasks = (data['tasks'] as List).cast<Map<String, dynamic>>();
+    return CookingSession.fromJson(data);
+  }
 
-    return (
-      state: data['state'] as String,
-      taskLabels: [for (final task in tasks) task['label'] as String],
-    );
+  Future<CookingSession> startSession({
+    required String sessionId,
+    required int planVersion,
+    required String requestKey,
+  }) async {
+    final endpoint = ApiConfig.endpoint(['sessions', sessionId, 'start']);
+    final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
+
+    final response = await client
+        .post(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+            'Idempotency-Key': requestKey,
+          },
+          body: jsonEncode({'plan_version': planVersion}),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode != 200) {
+      throw CookingPlanException(response.statusCode);
+    }
+
+    final data =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    return CookingSession.fromJson(data);
   }
 
   Future<Map<String, dynamic>> _get(List<String> segments) async {
@@ -91,6 +114,39 @@ class CookingPlanApi {
     }
 
     return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+  }
+}
+
+typedef CookingTask = ({String id, String label, String state});
+
+class CookingSession {
+  const CookingSession({
+    required this.state,
+    required this.planVersion,
+    required this.tasks,
+  });
+
+  final String state;
+  final int planVersion;
+  final List<CookingTask> tasks;
+
+  List<String> get taskLabels => [for (final task in tasks) task.label];
+
+  factory CookingSession.fromJson(Map<String, dynamic> data) {
+    final tasks = (data['tasks'] as List).cast<Map<String, dynamic>>();
+
+    return CookingSession(
+      state: data['state'] as String,
+      planVersion: data['plan_version'] as int,
+      tasks: [
+        for (final task in tasks)
+          (
+            id: task['task_id'] as String,
+            label: task['label'] as String,
+            state: task['state'] as String,
+          ),
+      ],
+    );
   }
 }
 
