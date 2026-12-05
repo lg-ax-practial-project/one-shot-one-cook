@@ -8,7 +8,10 @@ import 'voice/tts_service.dart';
 import 'cooking/cooking_photo_page.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'share/share_page.dart';
+
+import 'menu/ingredient_photo_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -21,11 +24,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSharePage = kIsWeb && Uri.base.path == '/share';
 
-return MaterialApp(
-  home: isSharePage
-      ? SharePage(pageUri: Uri.base)
-      : const CookingPage(),
-);
+    return MaterialApp(
+      home: isSharePage ? SharePage(pageUri: Uri.base) : const CookingPage(),
+    );
   }
 }
 
@@ -198,6 +199,16 @@ class _CookingPageState extends State<CookingPage> {
             OutlinedButton(
               onPressed: busy ? null : () => runAction(openPhotoPage),
               child: const Text('상태 확인'),
+            ),
+            OutlinedButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const IngredientPhotoPage(),
+                  ),
+                );
+              },
+              child: const Text('재료 사진으로 시작'),
             ),
             TextButton(
               onPressed: busy ? null : resetSteps,
