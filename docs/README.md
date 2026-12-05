@@ -1,6 +1,6 @@
 # 개발 문서 안내
 
-Cooking P0 진행 엔진(LangGraph, extension 기록 포함): [상태·이벤트·연동 계약](contracts/cooking-session-contract.md), [READY 데이터 부족·테스트 계획](agent/ready-data-gap.md), [개발·검증 기록](agent/cooking-report.md), [실제 Mock 입출력](evidence/cooking/contract-examples.json). Agent 변경안과 Backend 확정 상태를 구분한다.
+Cooking P0 진행 엔진·조리 중 사진 확인(LangGraph, extension 기록 포함): [상태·이벤트·사진 확인 연동 계약](contracts/cooking-session-contract.md), [READY 데이터 부족·테스트 계획](agent/ready-data-gap.md), [개발·검증 기록](agent/cooking-report.md), [실제 Mock 입출력](evidence/cooking/contract-examples.json). Agent 변경안과 Backend 확정 상태를 구분한다.
 
 Menu Recognition R1·R2: [개발 보고](agent/menu-recognition-report.md), [사진 분석·메뉴 추천·Planning 연동 계약 및 Backend 요청](contracts/ingredient-recognition-contract.md), [공개 이미지 실측](evidence/recognition/public-image-evaluation.json), [Mock 응답/예외 예시](evidence/recognition/mock-contract-examples.json). 기존 MenuResult와 별도 계약이며 운영 AGENT_MODULE은 전환하지 않았다. 실제 사진과 expected.json은 Git에 넣지 않는다.
 

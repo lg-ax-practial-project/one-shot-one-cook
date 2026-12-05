@@ -22,6 +22,10 @@ def proof(recipe,scenario):
     recipe['verification']['scope']='TEST_FIXTURE: not a cooking recipe or real device proof'
     policies={t['task_id']:{'min_elapsed_sec':0,'confirmation':'NONE','optional_vision':True,'appliance_finish_required':True}
               for t in recipe['planning']['tasks']}
+    checkpoints=json.loads((Path(__file__).with_name('vision_checkpoints.json')).read_text(encoding='utf-8'))
+    for local in policies:
+        checkpoint=checkpoints.get(recipe['recipe_id']+':'+local)
+        if checkpoint:policies[local]['vision_checkpoint']=deepcopy(checkpoint)  # TEST_FIXTURE checkpoint data
     recipe['cooking']={'schema_version':'cooking-policy/v1','recipe_version':recipe['recipe_version'],
         'source':deepcopy(recipe['source']),'verification':{'verified':True},'task_policies':policies}
     for req in recipe['planning'].get('appliance_requirements',[]):

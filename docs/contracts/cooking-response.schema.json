@@ -182,6 +182,229 @@
       "title": "Command",
       "type": "object"
     },
+    "CookingCheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "cooking-check/v1",
+          "default": "cooking-check/v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "plan_version": {
+          "minimum": 0,
+          "title": "Plan Version",
+          "type": "integer"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "task_revision": {
+          "minimum": 0,
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "check_id": {
+          "title": "Check Id",
+          "type": "string"
+        },
+        "checkpoint_id": {
+          "title": "Checkpoint Id",
+          "type": "string"
+        },
+        "checkpoint_source": {
+          "enum": [
+            "TEST_FIXTURE",
+            "REVIEWED_RECIPE"
+          ],
+          "title": "Checkpoint Source",
+          "type": "string"
+        },
+        "image_ref": {
+          "title": "Image Ref",
+          "type": "string"
+        },
+        "image_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Image Hash",
+          "type": "string"
+        },
+        "image_quality": {
+          "$ref": "#/$defs/ImageQuality"
+        },
+        "observed_state": {
+          "items": {
+            "$ref": "#/$defs/ObservedItem"
+          },
+          "title": "Observed State",
+          "type": "array"
+        },
+        "uncertain_observations": {
+          "items": {
+            "$ref": "#/$defs/ObservedItem"
+          },
+          "title": "Uncertain Observations",
+          "type": "array"
+        },
+        "expected_state": {
+          "items": {
+            "$ref": "#/$defs/ExpectedItem"
+          },
+          "title": "Expected State",
+          "type": "array"
+        },
+        "assessment": {
+          "enum": [
+            "RETAKE_REQUIRED",
+            "EXPECTED_STATE",
+            "NOT_YET",
+            "POSSIBLE_OVERCOOKING",
+            "UNCERTAIN",
+            "SAFETY_NOTICE"
+          ],
+          "title": "Assessment",
+          "type": "string"
+        },
+        "recommended_action": {
+          "enum": [
+            "RETAKE",
+            "CONFIRM_COMPLETION",
+            "EXTEND_AND_RECHECK",
+            "CHECK_HEAT_AND_STATE",
+            "REDUCE_HEAT_OR_ADJUST",
+            "ASK_USER",
+            "KEEP_MINIMUM_TIME"
+          ],
+          "title": "Recommended Action",
+          "type": "string"
+        },
+        "retake_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "BLUR",
+                "DARK",
+                "GLARE",
+                "STEAM",
+                "OCCLUDED",
+                "OUT_OF_FRAME",
+                "TARGET_NOT_VISIBLE",
+                "WRONG_TARGET"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retake Reason"
+        },
+        "retake_guidance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retake Guidance"
+        },
+        "consecutive_retakes": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Consecutive Retakes",
+          "type": "integer"
+        },
+        "user_confirmation_required": {
+          "title": "User Confirmation Required",
+          "type": "boolean"
+        },
+        "user_question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User Question"
+        },
+        "extension_proposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtensionProposal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "safety_notice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Safety Notice"
+        },
+        "elapsed_sec": {
+          "minimum": 0,
+          "title": "Elapsed Sec",
+          "type": "integer"
+        },
+        "min_elapsed_sec": {
+          "minimum": 0,
+          "title": "Min Elapsed Sec",
+          "type": "integer"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderStats"
+        }
+      },
+      "required": [
+        "session_id",
+        "plan_version",
+        "task_id",
+        "task_revision",
+        "check_id",
+        "checkpoint_id",
+        "checkpoint_source",
+        "image_ref",
+        "image_hash",
+        "image_quality",
+        "assessment",
+        "recommended_action",
+        "user_confirmation_required",
+        "elapsed_sec",
+        "min_elapsed_sec",
+        "provider"
+      ],
+      "title": "CookingCheckResult",
+      "type": "object"
+    },
     "CookingState": {
       "additionalProperties": false,
       "properties": {
@@ -379,6 +602,11 @@
         "message": {
           "title": "Message",
           "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
         }
       },
       "required": [
@@ -387,6 +615,86 @@
         "message"
       ],
       "title": "EventResult",
+      "type": "object"
+    },
+    "ExpectedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "expected_values": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "item_id",
+        "label",
+        "expected_values"
+      ],
+      "title": "ExpectedItem",
+      "type": "object"
+    },
+    "ExtensionProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "proposed_extra_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Proposed Extra Sec"
+        },
+        "basis": {
+          "enum": [
+            "RECIPE_ALLOWED_RANGE",
+            "NO_NUMERIC_BASIS"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "basis_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Basis Ref"
+        },
+        "reason_code": {
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "guidance": {
+          "title": "Guidance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "basis",
+        "reason_code",
+        "guidance"
+      ],
+      "title": "ExtensionProposal",
       "type": "object"
     },
     "ExtensionRecord": {
@@ -533,6 +841,75 @@
       "title": "ExtensionRecord",
       "type": "object"
     },
+    "ImageQuality": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "GOOD",
+            "POOR"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "issues": {
+          "items": {
+            "enum": [
+              "BLUR",
+              "DARK",
+              "GLARE",
+              "STEAM",
+              "OCCLUDED",
+              "OUT_OF_FRAME"
+            ],
+            "type": "string"
+          },
+          "title": "Issues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "ImageQuality",
+      "type": "object"
+    },
+    "ObservedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "label",
+        "value"
+      ],
+      "title": "ObservedItem",
+      "type": "object"
+    },
     "ProposedChange": {
       "additionalProperties": false,
       "properties": {
@@ -574,6 +951,37 @@
         "after"
       ],
       "title": "ProposedChange",
+      "type": "object"
+    },
+    "ProviderStats": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "calls": {
+          "minimum": 0,
+          "title": "Calls",
+          "type": "integer"
+        },
+        "elapsed_ms": {
+          "minimum": 0,
+          "title": "Elapsed Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "calls",
+        "elapsed_ms"
+      ],
+      "title": "ProviderStats",
       "type": "object"
     },
     "SettingValues": {
@@ -673,6 +1081,8 @@
           "enum": [
             "PENDING_CONFIRMATION",
             "NOT_AVAILABLE",
+            "ANALYZED",
+            "RETAKE_REQUIRED",
             "CONFIRMED",
             "CANCELLED"
           ],
@@ -701,9 +1111,32 @@
           "title": "Image Ref"
         },
         "observation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CookingCheckResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "user_decision": {
+          "anyOf": [
+            {
+              "enum": [
+                "ACCEPT_COMPLETION",
+                "ACCEPT_EXTENSION",
+                "DECLINE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "default": null,
-          "title": "Observation",
-          "type": "null"
+          "title": "User Decision"
         },
         "confirmed_at": {
           "anyOf": [
@@ -959,10 +1392,21 @@
       "type": "array"
     },
     "external_api_calls": {
-      "const": 0,
       "default": 0,
+      "minimum": 0,
       "title": "External Api Calls",
       "type": "integer"
+    },
+    "check_result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CookingCheckResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

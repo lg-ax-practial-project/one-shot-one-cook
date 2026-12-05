@@ -19,10 +19,17 @@ def start_cooking_session(data: dict, *, clock=None, allow_test_fixture=False) -
     return invoke(data,clock=clock,allow_test_fixture=allow_test_fixture)
 
 
-def handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, trusted_appliance_event=False) -> dict:
-    """Use a Backend-owned state snapshot; never store or send device commands."""
+def handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, trusted_appliance_event=False,
+                         image_resolver=None, vision_provider=None, trusted_check_result=False) -> dict:
+    """Use a Backend-owned state snapshot; never store or send device commands.
+
+    check_requested runs the optional photo check (image_resolver/vision_provider are server-injected;
+    defaults: StoredImageResolver and COOKING_VISION_PROVIDER). trusted_check_result=True lets the Backend
+    re-apply an earlier payload.check_result without a new provider call (STALE_CHECK_RESULT on revision change).
+    """
     from .cooking.service import invoke
-    return invoke(data,event=True,clock=clock,allow_test_fixture=allow_test_fixture,trusted_appliance_event=trusted_appliance_event)
+    return invoke(data,event=True,clock=clock,allow_test_fixture=allow_test_fixture,trusted_appliance_event=trusted_appliance_event,
+                  image_resolver=image_resolver,vision_provider=vision_provider,trusted_check_result=trusted_check_result)
 
 
 def run_ingredient_recognition(data: dict, *, resolver=None, provider=None, detailed=False, runtime=None) -> dict:
