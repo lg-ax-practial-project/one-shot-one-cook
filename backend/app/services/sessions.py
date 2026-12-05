@@ -5,6 +5,7 @@ from app.repositories.db import demand, now, put, read, task_for, uid, write_ses
 from app.schemas.contracts import Session
 from app.services.jobs import abandon, enqueue, schedule
 from app.services.photos import save_photo
+from app.services.planning_preview import SAMPLE_RECIPE_ID
 
 RECIPES = {"rcp_curry_v1": "카레", "rcp_karaage_v1": "치킨 가라아게"}
 APPLIANCES = {"app_ind_01", "app_oven_01"}
@@ -12,7 +13,8 @@ APPLIANCES = {"app_ind_01", "app_oven_01"}
 
 def create(db, owner, body):
     demand(
-        set(body.recipe_ids) <= RECIPES.keys(),
+        set(body.recipe_ids) <= RECIPES.keys()
+        or (config.PLANNING_FIXTURE and body.recipe_ids == [SAMPLE_RECIPE_ID]),
         "PLAN_RULE_MISSING",
         "지원할 테스트 메뉴를 선택해 주세요.",
         422,

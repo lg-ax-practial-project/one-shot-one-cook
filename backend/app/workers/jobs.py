@@ -10,7 +10,9 @@ from app.schemas.contracts import (
     MenuResult,
     PhotoOutput,
     PlanOutput,
+    PlanningPreview,
 )
+from app.services import planning_preview
 from app.services.jobs import apply, fail_job
 from app.workers.broker import queue
 from billiard.exceptions import SoftTimeLimitExceeded
@@ -66,6 +68,8 @@ def process(self, owner, job_id, attempt):
         }
         if job["type"] == "menu_recognition":
             result = MenuResult.model_validate(agent.run_menu_recognition(data))
+        elif plan and data["recipe_ids"] == [planning_preview.SAMPLE_RECIPE_ID]:
+            result = PlanningPreview.model_validate(planning_preview.run(data))
         elif plan:
             result = PlanOutput.model_validate(
                 agent.run_plan(AgentPlanInput.model_validate(data).model_dump())
