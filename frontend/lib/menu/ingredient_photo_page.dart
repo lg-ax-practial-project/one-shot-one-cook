@@ -1,10 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../share/menu_recognition_api.dart';
@@ -17,25 +16,91 @@ class IngredientPhotoPage extends StatefulWidget {
 }
 
 class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
-  final _picker = ImagePicker();
-  Uint8List? _photoBytes;
-  bool _picking = false;
-  String? _error;
-
   static const _useLocalProxy = bool.fromEnvironment('USE_LOCAL_API_PROXY');
 
+  final _picker = ImagePicker();
   final _client = http.Client();
+  final _ingredientInput = TextEditingController();
+
   XFile? _photo;
+  Uint8List? _photoBytes;
+  bool _picking = false;
   bool _analyzing = false;
+  bool _recommending = false;
+  String? _error;
+
   String? _requestKey;
   String? _jobId;
   String? _analysisMessage;
+  bool _hasAnalysisResult = false;
   List<String> _ingredients = [];
+
+  String? _recommendationKey;
+  String? _recommendationMessage;
+  List<({String label, List<String> missing})> _recommendations = [];
+
+  bool get _busy => _picking || _analyzing || _recommending;
+
+  void _clearRecommendations() {
+    _recommendationKey = null;
+    _recommendationMessage = null;
+    _recommendations = [];
+  }
+
+  void _addIngredient() {
+    final name = _ingredientInput.text.trim();
+    if (_busy ||
+        name.isEmpty ||
+        name.runes.length > 60 ||
+        _ingredients.length >= 60 ||
+        _ingredients.contains(name)) {
+      return;
+    }
+
+    setState(() {
+      _ingredients.add(name);
+      _clearRecommendations();
+    });
+    _ingredientInput.clear();
+  }
+
+  Future<void> _recommendRecipes() async {
+    if (_busy || _ingredients.isEmpty) return;
+
+    setState(() {
+      _recommending = true;
+      _recommendationMessage = '추천 중…';
+      _recommendations = [];
+    });
+
+    try {
+      final api = MenuRecognitionApi(client: _client);
+      final items = await api.recommendRecipes(
+        ingredients: List<String>.of(_ingredients),
+        requestKey: _recommendationKey ??= const Uuid().v4(),
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _recommendations = items;
+        _recommendationMessage = items.isEmpty ? '추천할 메뉴를 찾지 못했어.' : '추천 메뉴';
+        _recommendationKey = null;
+      });
+    } on MenuApiException catch (error) {
+      if (mounted) setState(() => _recommendationMessage = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _recommendationMessage = '추천에 실패했어. 다시 시도해줘.');
+      }
+    } finally {
+      if (mounted) setState(() => _recommending = false);
+    }
+  }
 
   Future<void> _analyzePhoto() async {
     final photo = _photo;
     final bytes = _photoBytes;
-    if (_analyzing || _picking || photo == null || bytes == null) return;
+    if (_busy || photo == null || bytes == null) return;
 
     if (!(kIsWeb && kDebugMode && _useLocalProxy)) {
       setState(() => _analysisMessage = '로컬 테스트 서버로 접속해줘.');
@@ -49,6 +114,9 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
       _analyzing = true;
       _analysisMessage = '분석 중…';
       _ingredients = [];
+      _hasAnalysisResult = false;
+      _clearRecommendations();
+      _ingredientInput.clear();
     });
 
     final api = MenuRecognitionApi(client: _client);
@@ -68,7 +136,8 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
         switch (job.status) {
           case 'completed':
             setState(() {
-              _ingredients = job.detectedIngredients;
+              _ingredients = List<String>.of(job.detectedIngredients);
+              _hasAnalysisResult = true;
               _analysisMessage = _ingredients.isEmpty
                   ? '인식된 재료가 없어.'
                   : '인식된 재료';
@@ -83,6 +152,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
           case 'queued':
           case 'processing':
             await Future<void>.delayed(const Duration(seconds: 1));
+            continue;
           default:
             throw const MenuApiException('분석 상태를 확인할 수 없어.');
         }
@@ -102,13 +172,9 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     }
   }
 
-  @override
-  void dispose() {
-    _client.close();
-    super.dispose();
-  }
-
   Future<void> _pickPhoto() async {
+    if (_busy) return;
+
     setState(() {
       _picking = true;
       _error = null;
@@ -136,6 +202,9 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
         _jobId = null;
         _analysisMessage = null;
         _ingredients = [];
+        _hasAnalysisResult = false;
+        _clearRecommendations();
+        _ingredientInput.clear();
       });
     } catch (_) {
       if (mounted) {
@@ -144,6 +213,13 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     } finally {
       if (mounted) setState(() => _picking = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _client.close();
+    _ingredientInput.dispose();
+    super.dispose();
   }
 
   @override
@@ -167,17 +243,58 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
           if (_error != null) Text(_error!),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _picking || _analyzing ? null : _pickPhoto,
+            onPressed: _busy ? null : _pickPhoto,
             child: Text(photoBytes == null ? '사진 선택' : '다른 사진 선택'),
           ),
           if (photoBytes != null)
             FilledButton(
-              onPressed: _picking || _analyzing ? null : _analyzePhoto,
+              onPressed: _busy ? null : _analyzePhoto,
               child: Text(_jobId == null ? '재료 분석하기' : '결과 다시 확인'),
             ),
           if (_analysisMessage != null) Text(_analysisMessage!),
-          for (final ingredient in _ingredients)
-            ListTile(title: Text(ingredient)),
+          if (_hasAnalysisResult) ...[
+            for (final ingredient in _ingredients)
+              ListTile(
+                title: Text(ingredient),
+                trailing: IconButton(
+                  tooltip: '$ingredient 삭제',
+                  icon: const Icon(Icons.close),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _ingredients.remove(ingredient);
+                          _clearRecommendations();
+                        }),
+                ),
+              ),
+            TextField(
+              controller: _ingredientInput,
+              enabled: !_busy,
+              decoration: const InputDecoration(labelText: '추가할 재료'),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _addIngredient(),
+            ),
+            OutlinedButton(
+              onPressed: _busy ? null : _addIngredient,
+              child: const Text('재료 추가'),
+            ),
+            FilledButton(
+              onPressed: _busy || _ingredients.isEmpty
+                  ? null
+                  : _recommendRecipes,
+              child: const Text('이 재료로 메뉴 추천'),
+            ),
+            if (_recommendationMessage != null) Text(_recommendationMessage!),
+            for (final recipe in _recommendations)
+              ListTile(
+                title: Text(recipe.label),
+                subtitle: Text(
+                  recipe.missing.isEmpty
+                      ? '필요한 재료가 모두 있어.'
+                      : '부족한 재료 · ${recipe.missing.join(', ')}',
+                ),
+              ),
+          ],
         ],
       ),
     );
