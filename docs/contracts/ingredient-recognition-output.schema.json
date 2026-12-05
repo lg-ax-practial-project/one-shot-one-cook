@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "Ingredient": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Ingredient",
+      "type": "object"
+    },
+    "Retake": {
+      "additionalProperties": false,
+      "properties": {
+        "reason_code": {
+          "enum": [
+            "BLUR",
+            "LOW_LIGHT",
+            "OCCLUDED",
+            "TOO_FAR",
+            "GLARE",
+            "UNIDENTIFIABLE",
+            "NOT_INGREDIENT"
+          ],
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "guidance": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Guidance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason_code",
+        "reason",
+        "guidance"
+      ],
+      "title": "Retake",
+      "type": "object"
+    },
+    "UncertainIngredient": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason"
+      ],
+      "title": "UncertainIngredient",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "ingredient-recognition/v1",
+      "default": "ingredient-recognition/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "SUCCESS",
+        "RETAKE_REQUIRED",
+        "NOT_INGREDIENT"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "ingredients": {
+      "items": {
+        "$ref": "#/$defs/Ingredient"
+      },
+      "maxItems": 60,
+      "title": "Ingredients",
+      "type": "array"
+    },
+    "uncertain_ingredients": {
+      "items": {
+        "$ref": "#/$defs/UncertainIngredient"
+      },
+      "maxItems": 60,
+      "title": "Uncertain Ingredients",
+      "type": "array"
+    },
+    "retake": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Retake"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "IngredientRecognitionOutput",
+  "type": "object"
+}
