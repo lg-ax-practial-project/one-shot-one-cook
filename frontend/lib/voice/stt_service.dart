@@ -9,6 +9,7 @@ class SttService {
   Completer<String>? _pending;
   ValueChanged<String>? _onStatus;
   String? _localeId;
+  String? _lastErrorCode;
   bool _disposed = false;
 
   void _finish(String words) {
@@ -41,12 +42,14 @@ class SttService {
   }) async {
     if (_disposed) return null;
 
+    _lastErrorCode = null;
     onStatus('마이크 준비 중…');
 
     final ready = await _speech.initialize(
       options: [SpeechToText.androidNoBluetooth],
       onStatus: _handleStatus,
       onError: (error) {
+        _lastErrorCode = error.errorMsg;
         debugPrint('STT 오류: ${error.errorMsg}');
         _finish('');
       },
@@ -120,7 +123,12 @@ class SttService {
     if (_disposed) return null;
 
     if (words.trim().isEmpty) {
-      onStatus('인식하지 못했어. 다시 말하거나 버튼을 눌러줘.');
+      final errorCode = _lastErrorCode;
+      onStatus(
+        errorCode == null
+            ? '음성 인식 결과가 없었어. 다시 말하거나 버튼을 눌러줘.'
+            : '음성 인식 오류 ($errorCode). 다시 말하거나 버튼을 눌러줘.',
+      );
       return null;
     }
 
