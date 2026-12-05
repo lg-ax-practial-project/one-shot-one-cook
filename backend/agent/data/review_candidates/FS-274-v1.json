@@ -1,0 +1,175 @@
+{
+  "review_status": "CANDIDATE",
+  "source_url": null,
+  "source_title": "오징어김치찌개",
+  "source_page": "oneshot.recipes.source + steps",
+  "retrieved_at": "2026-12-05T05:50:42.697141+00:00",
+  "extraction_method": "DB_READ_ONLY_ORIGINAL",
+  "confidence_note": "기존 공개 DB 원문 후보이며 기준 인분·조리 안전·모델별 조건은 미검증. 운영 검수 저장소에서 읽지 않는다.",
+  "original": {
+    "recipe_id": "FS-274-v1",
+    "title": "오징어김치찌개",
+    "version": 1,
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "오징어",
+        "group": "재료",
+        "amount_text": "100g"
+      },
+      {
+        "key": "ing-2",
+        "name": "두부",
+        "group": "재료",
+        "amount_text": "50g"
+      },
+      {
+        "key": "ing-3",
+        "name": "팽이버섯",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-4",
+        "name": "붉은 고추",
+        "group": "재료",
+        "amount_text": "4g"
+      },
+      {
+        "key": "ing-5",
+        "name": "고구마",
+        "group": "재료",
+        "amount_text": "30g"
+      },
+      {
+        "key": "ing-6",
+        "name": "콩나물",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-7",
+        "name": "김치",
+        "group": "재료",
+        "amount_text": "140g"
+      },
+      {
+        "key": "ing-8",
+        "name": "쑥갓",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-9",
+        "name": "무",
+        "group": "육수",
+        "amount_text": "50g"
+      },
+      {
+        "key": "ing-10",
+        "name": "다시마",
+        "group": "육수",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-11",
+        "name": "대파",
+        "group": "육수",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-12",
+        "name": "멸치",
+        "group": "육수",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-13",
+        "name": "물",
+        "group": "육수",
+        "amount_text": "300g"
+      },
+      {
+        "key": "ing-14",
+        "name": "참기름",
+        "group": "양념",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-15",
+        "name": "들깻가루",
+        "group": "양념",
+        "amount_text": "5g"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "육수 재료를 넣고 끓인 뒤 체로 걸러 육수를 낸다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "오징어 몸통은 큼지막하게 썰고 다리는 얇게 썬다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "두부와 버섯은 먹기 좋게 썰고, 고추는 어슷하게 썰고, 고구마는 먹기 좋은 크기로 썰고, 콩나물은 다듬는다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "김치는 먹기 좋은 크기로 썬 뒤 냄비에 참기름을 두르고 볶다가 고구마, 콩나물, 육수를 넣고 끓인다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "자작하게 끓으면 오징어를 넣고 끓이고, 오징어가 익으면 들깻가루를 넣고 끓인다."
+      },
+      {
+        "seq": 6,
+        "label": "단계 6",
+        "step_key": "step-6",
+        "depends_on": [
+          "step-5"
+        ],
+        "instruction": "두부, 팽이버섯, 쑥갓, 고구마, 붉은 고추를 넣고 끓여 마무리한다."
+      }
+    ],
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "274"
+    },
+    "verification": "imported"
+  },
+  "missing": [
+    "base_servings",
+    "verified quantities/scaling",
+    "cooking-policy/v1",
+    "exact appliance model evidence",
+    "real cooking validation"
+  ]
+}

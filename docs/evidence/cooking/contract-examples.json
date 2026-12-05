@@ -1,0 +1,999 @@
+{
+  "case_kind": "TEST_FIXTURE",
+  "input_start": {
+    "session_id": "test-session-F1",
+    "plan_id": "test-planning-job-F1",
+    "plan_version": 0,
+    "plan": {
+      "contract_version": "planning-3.0",
+      "task_drafts": [],
+      "plan": {
+        "plan_schema_version": "1.0",
+        "recipes": [
+          {
+            "recipe_id": "fixture-prep-a",
+            "recipe_version": 1,
+            "schema_version": "1.0",
+            "source": {
+              "kind": "team_curated",
+              "reference": "TEST_FIXTURE/F1",
+              "checked_on": "2026-12-04",
+              "checked_by": "synthetic-cooking-contract-test"
+            },
+            "verification": {
+              "verified": true,
+              "scope": "TEST_FIXTURE: not a cooking recipe or real device proof"
+            },
+            "planning": {
+              "base_servings": 2,
+              "ingredients": [
+                {
+                  "key": "item",
+                  "name": "테스트 재료",
+                  "amount_text": "100g",
+                  "quantity": "100",
+                  "unit": "g",
+                  "scale": "linear"
+                },
+                {
+                  "key": "water",
+                  "name": "테스트 고정 물",
+                  "amount_text": "200mL",
+                  "quantity": "200",
+                  "unit": "mL",
+                  "scale": "fixed"
+                },
+                {
+                  "key": "season",
+                  "name": "테스트 정성 재료",
+                  "amount_text": "적당량",
+                  "scale": "qualitative"
+                }
+              ],
+              "required_tools": [
+                {
+                  "tool_id": "board",
+                  "name": "테스트 도마",
+                  "resource_id": "tool:board",
+                  "quantity": 1,
+                  "used_by": [
+                    "prep"
+                  ],
+                  "container_conditions": "합성 테스트용"
+                }
+              ],
+              "tasks": [
+                {
+                  "task_id": "prep",
+                  "seq": 1,
+                  "label": "테스트 재료 준비",
+                  "instruction": "테스트 재료 {item}, 물 {water}, 정성 재료 {season}을 준비합니다.",
+                  "task_type": "ACTIVE",
+                  "tool_ids": [
+                    "board"
+                  ],
+                  "quantity_template_complete": true
+                },
+                {
+                  "task_id": "wait",
+                  "seq": 2,
+                  "label": "안전 대기 가정 검증",
+                  "instruction": "합성 테스트의 독립 대기 단계입니다.",
+                  "task_type": "PASSIVE",
+                  "depends_on": [
+                    "prep"
+                  ],
+                  "parallel_safe": true,
+                  "quantity_safe_without_templates": true,
+                  "required_resources": {
+                    "manual:burner:1": 1
+                  },
+                  "duration_sec": 5
+                }
+              ],
+              "preference_rules": {
+                "salt": {
+                  "low": "검수된 정성 안내를 표시하는 합성 테스트입니다."
+                }
+              }
+            },
+            "vision_check": {
+              "fixture_marker": "preserve unchanged"
+            },
+            "cooking": {
+              "schema_version": "cooking-policy/v1",
+              "recipe_version": 1,
+              "source": {
+                "kind": "team_curated",
+                "reference": "TEST_FIXTURE/F1",
+                "checked_on": "2026-12-04",
+                "checked_by": "synthetic-cooking-contract-test"
+              },
+              "verification": {
+                "verified": true
+              },
+              "task_policies": {
+                "prep": {
+                  "min_elapsed_sec": 0,
+                  "confirmation": "NONE",
+                  "optional_vision": true,
+                  "appliance_finish_required": true
+                },
+                "wait": {
+                  "min_elapsed_sec": 0,
+                  "confirmation": "NONE",
+                  "optional_vision": true,
+                  "appliance_finish_required": true
+                }
+              }
+            }
+          }
+        ],
+        "target_servings": 2,
+        "ingredients": [
+          {
+            "key": "item",
+            "name": "테스트 재료",
+            "amount_text": "100g",
+            "quantity": "100",
+            "unit": "g",
+            "scale": "linear",
+            "original_quantity": "100",
+            "adjusted_quantity": "100",
+            "display": "100g",
+            "calculable": true,
+            "recipe_id": "fixture-prep-a"
+          },
+          {
+            "key": "water",
+            "name": "테스트 고정 물",
+            "amount_text": "200mL",
+            "quantity": "200",
+            "unit": "mL",
+            "scale": "fixed",
+            "original_quantity": "200",
+            "adjusted_quantity": "200",
+            "display": "200mL",
+            "calculable": true,
+            "recipe_id": "fixture-prep-a"
+          },
+          {
+            "key": "season",
+            "name": "테스트 정성 재료",
+            "amount_text": "적당량",
+            "quantity": null,
+            "unit": null,
+            "scale": "qualitative",
+            "original_quantity": null,
+            "adjusted_quantity": null,
+            "display": "적당량",
+            "calculable": true,
+            "recipe_id": "fixture-prep-a"
+          }
+        ],
+        "required_tools": [
+          {
+            "tool_id": "fixture-prep-a:board",
+            "name": "테스트 도마",
+            "resource_id": "tool:board",
+            "quantity": 1,
+            "used_by": [
+              "fixture-prep-a:prep"
+            ],
+            "cleaning_tasks": [],
+            "cleaning_required": false,
+            "cleaning_instruction": null,
+            "container_conditions": "합성 테스트용"
+          }
+        ],
+        "appliance_settings": [],
+        "appliance_specs": [],
+        "cooking_tasks": [
+          {
+            "task_id": "fixture-prep-a:prep",
+            "recipe_id": "fixture-prep-a",
+            "seq": 1,
+            "label": "테스트 재료 준비",
+            "instruction": "테스트 재료 100g, 물 200mL, 정성 재료 적당량을 준비합니다.",
+            "depends_on": [],
+            "task_type": "ACTIVE",
+            "duration_sec": null,
+            "required_resources": {
+              "tool:board": 1
+            },
+            "resource_assignments": {
+              "tool:board": [
+                0
+              ],
+              "human": [
+                0
+              ]
+            },
+            "tool_ids": [
+              "fixture-prep-a:board"
+            ],
+            "appliance_setting_ref": null,
+            "allow_parallel_active": false,
+            "parallel_safe": false,
+            "allow_with_monitored": false,
+            "quantity_safe_without_templates": false,
+            "quantity_template_complete": true
+          },
+          {
+            "task_id": "fixture-prep-a:wait",
+            "recipe_id": "fixture-prep-a",
+            "seq": 2,
+            "label": "안전 대기 가정 검증",
+            "instruction": "합성 테스트의 독립 대기 단계입니다.",
+            "depends_on": [
+              "fixture-prep-a:prep"
+            ],
+            "task_type": "PASSIVE",
+            "duration_sec": 5,
+            "required_resources": {
+              "manual:burner:1": 1
+            },
+            "resource_assignments": {
+              "manual:burner:1": [
+                0
+              ]
+            },
+            "tool_ids": [],
+            "appliance_setting_ref": null,
+            "allow_parallel_active": false,
+            "parallel_safe": true,
+            "allow_with_monitored": false,
+            "quantity_safe_without_templates": true,
+            "quantity_template_complete": false
+          }
+        ],
+        "dependencies": [
+          [
+            "fixture-prep-a:prep",
+            "fixture-prep-a:wait"
+          ]
+        ],
+        "stages": [
+          {
+            "stage_id": "stage-1",
+            "task_ids": [
+              "fixture-prep-a:prep"
+            ]
+          },
+          {
+            "stage_id": "stage-2",
+            "task_ids": [
+              "fixture-prep-a:wait"
+            ]
+          }
+        ],
+        "calculation_trace": [
+          {
+            "ingredient_key": "item",
+            "base_servings": "2",
+            "target_servings": 2,
+            "scale": "linear",
+            "scale_factor": "1",
+            "original_quantity": "100",
+            "adjusted_quantity": "100",
+            "amount_text": "100g",
+            "recipe_id": "fixture-prep-a"
+          },
+          {
+            "ingredient_key": "water",
+            "base_servings": "2",
+            "target_servings": 2,
+            "scale": "fixed",
+            "scale_factor": "1",
+            "original_quantity": "200",
+            "adjusted_quantity": "200",
+            "amount_text": "200mL",
+            "recipe_id": "fixture-prep-a"
+          },
+          {
+            "ingredient_key": "season",
+            "base_servings": "2",
+            "target_servings": 2,
+            "scale": "qualitative",
+            "scale_factor": "1",
+            "original_quantity": null,
+            "adjusted_quantity": null,
+            "amount_text": "적당량",
+            "recipe_id": "fixture-prep-a"
+          }
+        ],
+        "sources": [
+          {
+            "kind": "team_curated",
+            "reference": "TEST_FIXTURE/F1",
+            "checked_on": "2026-12-04",
+            "checked_by": "synthetic-cooking-contract-test",
+            "recipe_id": null,
+            "version": null
+          }
+        ],
+        "validation_issues": [],
+        "recipe_analysis": [],
+        "evidence": [],
+        "evidence_events": [],
+        "spec_supplements": [],
+        "web_calculation_previews": [],
+        "missing_fields": [],
+        "api_usage": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.953,
+          "remaining_sec": 58.047,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_ready": true,
+        "plan_status": "READY",
+        "data_mode": "live"
+      },
+      "plan_status": "READY",
+      "execution_trace": [
+        {
+          "node": "load_context",
+          "elapsed_ms": 0.064,
+          "changed_fields": [
+            "input_valid",
+            "request",
+            "user_context",
+            "validation_issues"
+          ],
+          "counts": {
+            "validation_issues": 0
+          },
+          "branch": "resolve_recipes",
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        },
+        {
+          "node": "resolve_recipes",
+          "elapsed_ms": 0.263,
+          "changed_fields": [
+            "curated_complete",
+            "normalized_recipes",
+            "original_recipes",
+            "validation_issues"
+          ],
+          "counts": {
+            "original_recipes": 1,
+            "normalized_recipes": 1,
+            "validation_issues": 0
+          },
+          "branch": "customize_recipes",
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        },
+        {
+          "node": "customize_recipes",
+          "elapsed_ms": 0.232,
+          "changed_fields": [
+            "calculation_trace",
+            "cooking_tasks",
+            "customized_recipes",
+            "ingredients",
+            "validation_issues"
+          ],
+          "counts": {
+            "customized_recipes": 1,
+            "ingredients": 3,
+            "calculation_trace": 3,
+            "cooking_tasks": 2,
+            "validation_issues": 0
+          },
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        },
+        {
+          "node": "prepare_tools",
+          "elapsed_ms": 0.081,
+          "changed_fields": [
+            "cooking_tasks",
+            "required_tools",
+            "validation_issues"
+          ],
+          "counts": {
+            "required_tools": 1,
+            "cooking_tasks": 2,
+            "validation_issues": 0
+          },
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        },
+        {
+          "node": "adapt_appliances",
+          "elapsed_ms": 0.008,
+          "changed_fields": [
+            "appliance_settings",
+            "appliance_specs",
+            "capacities",
+            "cooking_tasks",
+            "validation_issues"
+          ],
+          "counts": {
+            "appliance_specs": 0,
+            "appliance_settings": 0,
+            "cooking_tasks": 2,
+            "validation_issues": 0
+          },
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        },
+        {
+          "node": "build_cooking_plan",
+          "elapsed_ms": 0.121,
+          "changed_fields": [
+            "cooking_tasks",
+            "stages",
+            "validation_issues"
+          ],
+          "counts": {
+            "cooking_tasks": 2,
+            "stages": 2,
+            "validation_issues": 0
+          },
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        },
+        {
+          "node": "validate_plan",
+          "elapsed_ms": 0.254,
+          "changed_fields": [
+            "result",
+            "validation_issues"
+          ],
+          "counts": {
+            "validation_issues": 0
+          },
+          "api_calls": {
+            "llm_calls": 0,
+            "search_calls": 0,
+            "extract_calls": 0
+          }
+        }
+      ]
+    },
+    "context": {
+      "data_origin": "TEST_FIXTURE",
+      "capacities": {}
+    }
+  },
+  "response_start": {
+    "schema_version": "cooking-session/v1",
+    "session_id": "test-session-F1",
+    "plan_id": "test-planning-job-F1",
+    "data_origin": "TEST_FIXTURE",
+    "engine": "mock",
+    "expected_plan_version": 0,
+    "expected_task_revisions": {},
+    "event_result": {
+      "event_id": null,
+      "status": "ACCEPTED",
+      "code": "SESSION_STARTED",
+      "message": "처리 결과 코드: SESSION_STARTED"
+    },
+    "proposed_state": {
+      "schema_version": "cooking-state/v1",
+      "session_id": "test-session-F1",
+      "plan_id": "test-planning-job-F1",
+      "plan_version": 1,
+      "plan_hash": "65d0670f316db182a593de769116718de7573b1705ad4c252597f8915c251739",
+      "policy_hash": "09ce8cf9d0a28eb37aff46a71626d6db77d97acbf568a3033924936ef30d8573",
+      "context_hash": "21c6e26434cb8657f097e80c8f5e2a30001b5a25fb511ef7db7d1af7aab2dd47",
+      "data_origin": "TEST_FIXTURE",
+      "session_status": "cooking",
+      "tasks": [
+        {
+          "task_id": "fixture-prep-a:prep",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        },
+        {
+          "task_id": "fixture-prep-a:wait",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        }
+      ],
+      "display_task_id": null,
+      "started_at": "2026-12-05T00:00:00Z",
+      "ended_at": null,
+      "completion_reason": null
+    },
+    "proposed_changes": [
+      {
+        "target": "task",
+        "target_id": "fixture-prep-a:prep",
+        "before": null,
+        "after": {
+          "task_id": "fixture-prep-a:prep",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        }
+      },
+      {
+        "target": "task",
+        "target_id": "fixture-prep-a:wait",
+        "before": null,
+        "after": {
+          "task_id": "fixture-prep-a:wait",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        }
+      },
+      {
+        "target": "session",
+        "target_id": "test-session-F1",
+        "before": null,
+        "after": {
+          "session_status": "cooking",
+          "plan_version": 1,
+          "display_task_id": null
+        }
+      }
+    ],
+    "proposed_commands": [],
+    "receipt": null,
+    "current_actions": [],
+    "pending_approvals": [],
+    "upcoming_steps": [
+      {
+        "task_id": "fixture-prep-a:prep",
+        "recipe_id": "fixture-prep-a",
+        "instruction": "테스트 재료 100g, 물 200mL, 정성 재료 적당량을 준비합니다.",
+        "state": "pending",
+        "task_revision": 0,
+        "task_type": "ACTIVE",
+        "elapsed_sec": null,
+        "started_at": null,
+        "pending_checks": [],
+        "blocked_by": null,
+        "can_start": true
+      },
+      {
+        "task_id": "fixture-prep-a:wait",
+        "recipe_id": "fixture-prep-a",
+        "instruction": "합성 테스트의 독립 대기 단계입니다.",
+        "state": "pending",
+        "task_revision": 0,
+        "task_type": "PASSIVE",
+        "elapsed_sec": null,
+        "started_at": null,
+        "pending_checks": [],
+        "blocked_by": "DEPENDENCY_UNMET",
+        "can_start": false
+      }
+    ],
+    "completed_steps": [],
+    "notices": [],
+    "next_expected_events": [
+      "task_started",
+      "task_completed",
+      "appliance_approved",
+      "appliance_started",
+      "abort"
+    ],
+    "execution_trace": [],
+    "external_api_calls": 0
+  },
+  "event_start_example": {
+    "event_id": "b5d5c570-8fa5-4ec9-a978-a009ce43bcf6",
+    "session_id": "test-session-F1",
+    "type": "task_started",
+    "plan_version": 1,
+    "task_id": "fixture-prep-a:prep",
+    "task_revision": 0,
+    "payload": {}
+  },
+  "response_event": {
+    "schema_version": "cooking-session/v1",
+    "session_id": "test-session-F1",
+    "plan_id": "test-planning-job-F1",
+    "data_origin": "TEST_FIXTURE",
+    "engine": "mock",
+    "expected_plan_version": 1,
+    "expected_task_revisions": {
+      "fixture-prep-a:prep": 0
+    },
+    "event_result": {
+      "event_id": "b5d5c570-8fa5-4ec9-a978-a009ce43bcf6",
+      "status": "ACCEPTED",
+      "code": "EVENT_ACCEPTED",
+      "message": "처리 결과 코드: EVENT_ACCEPTED"
+    },
+    "proposed_state": {
+      "schema_version": "cooking-state/v1",
+      "session_id": "test-session-F1",
+      "plan_id": "test-planning-job-F1",
+      "plan_version": 2,
+      "plan_hash": "65d0670f316db182a593de769116718de7573b1705ad4c252597f8915c251739",
+      "policy_hash": "09ce8cf9d0a28eb37aff46a71626d6db77d97acbf568a3033924936ef30d8573",
+      "context_hash": "21c6e26434cb8657f097e80c8f5e2a30001b5a25fb511ef7db7d1af7aab2dd47",
+      "data_origin": "TEST_FIXTURE",
+      "session_status": "cooking",
+      "tasks": [
+        {
+          "task_id": "fixture-prep-a:prep",
+          "state": "active",
+          "task_revision": 1,
+          "started_at": "2026-12-05T00:00:00Z",
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        },
+        {
+          "task_id": "fixture-prep-a:wait",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        }
+      ],
+      "display_task_id": null,
+      "started_at": "2026-12-05T00:00:00Z",
+      "ended_at": null,
+      "completion_reason": null
+    },
+    "proposed_changes": [
+      {
+        "target": "task",
+        "target_id": "fixture-prep-a:prep",
+        "before": {
+          "task_id": "fixture-prep-a:prep",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        },
+        "after": {
+          "task_id": "fixture-prep-a:prep",
+          "state": "active",
+          "task_revision": 1,
+          "started_at": "2026-12-05T00:00:00Z",
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        }
+      },
+      {
+        "target": "session",
+        "target_id": "test-session-F1",
+        "before": {
+          "session_status": "cooking",
+          "plan_version": 1,
+          "display_task_id": null
+        },
+        "after": {
+          "session_status": "cooking",
+          "plan_version": 2,
+          "display_task_id": null
+        }
+      }
+    ],
+    "proposed_commands": [],
+    "receipt": {
+      "event_id": "b5d5c570-8fa5-4ec9-a978-a009ce43bcf6",
+      "session_id": "test-session-F1",
+      "event_hash": "b98bf08049a18d48dc023b4e682fc9db6e114df800eae8bb3f70abed68ceb892",
+      "applied_plan_version": 2,
+      "code": "EVENT_ACCEPTED"
+    },
+    "current_actions": [
+      {
+        "task_id": "fixture-prep-a:prep",
+        "recipe_id": "fixture-prep-a",
+        "instruction": "테스트 재료 100g, 물 200mL, 정성 재료 적당량을 준비합니다.",
+        "state": "active",
+        "task_revision": 1,
+        "task_type": "ACTIVE",
+        "elapsed_sec": 0,
+        "started_at": "2026-12-05T00:00:00+00:00",
+        "pending_checks": [],
+        "awaiting_manual_start": false
+      }
+    ],
+    "pending_approvals": [],
+    "upcoming_steps": [
+      {
+        "task_id": "fixture-prep-a:wait",
+        "recipe_id": "fixture-prep-a",
+        "instruction": "합성 테스트의 독립 대기 단계입니다.",
+        "state": "pending",
+        "task_revision": 0,
+        "task_type": "PASSIVE",
+        "elapsed_sec": null,
+        "started_at": null,
+        "pending_checks": [],
+        "blocked_by": "DEPENDENCY_UNMET",
+        "can_start": false
+      }
+    ],
+    "completed_steps": [],
+    "notices": [],
+    "next_expected_events": [
+      "task_started",
+      "task_completed",
+      "appliance_approved",
+      "appliance_started",
+      "abort"
+    ],
+    "execution_trace": [],
+    "external_api_calls": 0
+  },
+  "response_duplicate": {
+    "schema_version": "cooking-session/v1",
+    "session_id": "test-session-F1",
+    "plan_id": "test-planning-job-F1",
+    "data_origin": "TEST_FIXTURE",
+    "engine": "mock",
+    "expected_plan_version": 2,
+    "expected_task_revisions": {},
+    "event_result": {
+      "event_id": "b5d5c570-8fa5-4ec9-a978-a009ce43bcf6",
+      "status": "DUPLICATE",
+      "code": "DUPLICATE_EVENT",
+      "message": "이미 처리된 이벤트입니다. 새 변경이나 전송은 제안하지 않습니다."
+    },
+    "proposed_state": null,
+    "proposed_changes": [],
+    "proposed_commands": [],
+    "receipt": null,
+    "current_actions": [],
+    "pending_approvals": [],
+    "upcoming_steps": [],
+    "completed_steps": [],
+    "notices": [],
+    "next_expected_events": [],
+    "execution_trace": [],
+    "external_api_calls": 0
+  },
+  "event_complete_example": {
+    "event_id": "39a10727-0ac2-486e-8f01-5fdae4a1c304",
+    "session_id": "test-session-F1",
+    "type": "task_completed",
+    "plan_version": 2,
+    "task_id": "fixture-prep-a:prep",
+    "task_revision": 1,
+    "payload": {
+      "user_confirmed": true
+    }
+  },
+  "response_optional_check": {
+    "schema_version": "cooking-session/v1",
+    "session_id": "test-session-F1",
+    "plan_id": "test-planning-job-F1",
+    "data_origin": "TEST_FIXTURE",
+    "engine": "mock",
+    "expected_plan_version": 2,
+    "expected_task_revisions": {
+      "fixture-prep-a:prep": 1
+    },
+    "event_result": {
+      "event_id": "7dafdb3f-1f35-478e-8dc1-36f0a7d9b027",
+      "status": "ACCEPTED",
+      "code": "CHECK_NOT_AVAILABLE",
+      "message": "Cooking Vision은 P0 2단계에서 제공됩니다. 사진 분석은 실행하지 않았습니다."
+    },
+    "proposed_state": {
+      "schema_version": "cooking-state/v1",
+      "session_id": "test-session-F1",
+      "plan_id": "test-planning-job-F1",
+      "plan_version": 3,
+      "plan_hash": "65d0670f316db182a593de769116718de7573b1705ad4c252597f8915c251739",
+      "policy_hash": "09ce8cf9d0a28eb37aff46a71626d6db77d97acbf568a3033924936ef30d8573",
+      "context_hash": "21c6e26434cb8657f097e80c8f5e2a30001b5a25fb511ef7db7d1af7aab2dd47",
+      "data_origin": "TEST_FIXTURE",
+      "session_status": "cooking",
+      "tasks": [
+        {
+          "task_id": "fixture-prep-a:prep",
+          "state": "active",
+          "task_revision": 1,
+          "started_at": "2026-12-05T00:00:00Z",
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": [
+            {
+              "check_id": "7644558d-9f72-5c7a-93ac-4a05ab4096a0",
+              "task_id": "fixture-prep-a:prep",
+              "task_revision": 1,
+              "check_type": "OPTIONAL_VISION",
+              "check_status": "NOT_AVAILABLE",
+              "code": "CHECK_NOT_AVAILABLE",
+              "instruction": "P0 2단계에서 사용자 요청 기반 Vision을 연결합니다.",
+              "image_ref": null,
+              "observation": null,
+              "confirmed_at": null
+            }
+          ]
+        },
+        {
+          "task_id": "fixture-prep-a:wait",
+          "state": "pending",
+          "task_revision": 0,
+          "started_at": null,
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        }
+      ],
+      "display_task_id": null,
+      "started_at": "2026-12-05T00:00:00Z",
+      "ended_at": null,
+      "completion_reason": null
+    },
+    "proposed_changes": [
+      {
+        "target": "task",
+        "target_id": "fixture-prep-a:prep",
+        "before": {
+          "task_id": "fixture-prep-a:prep",
+          "state": "active",
+          "task_revision": 1,
+          "started_at": "2026-12-05T00:00:00Z",
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": []
+        },
+        "after": {
+          "task_id": "fixture-prep-a:prep",
+          "state": "active",
+          "task_revision": 1,
+          "started_at": "2026-12-05T00:00:00Z",
+          "completed_at": null,
+          "user_completed": false,
+          "timer_notified": false,
+          "appliance": null,
+          "checks": [
+            {
+              "check_id": "7644558d-9f72-5c7a-93ac-4a05ab4096a0",
+              "task_id": "fixture-prep-a:prep",
+              "task_revision": 1,
+              "check_type": "OPTIONAL_VISION",
+              "check_status": "NOT_AVAILABLE",
+              "code": "CHECK_NOT_AVAILABLE",
+              "instruction": "P0 2단계에서 사용자 요청 기반 Vision을 연결합니다.",
+              "image_ref": null,
+              "observation": null,
+              "confirmed_at": null
+            }
+          ]
+        }
+      },
+      {
+        "target": "session",
+        "target_id": "test-session-F1",
+        "before": {
+          "session_status": "cooking",
+          "plan_version": 2,
+          "display_task_id": null
+        },
+        "after": {
+          "session_status": "cooking",
+          "plan_version": 3,
+          "display_task_id": null
+        }
+      }
+    ],
+    "proposed_commands": [],
+    "receipt": {
+      "event_id": "7dafdb3f-1f35-478e-8dc1-36f0a7d9b027",
+      "session_id": "test-session-F1",
+      "event_hash": "c4022f6eee78be8cb1a1a5c1c950d89ea036337527b82f3443758cb63ab1b4bb",
+      "applied_plan_version": 3,
+      "code": "CHECK_NOT_AVAILABLE"
+    },
+    "current_actions": [
+      {
+        "task_id": "fixture-prep-a:prep",
+        "recipe_id": "fixture-prep-a",
+        "instruction": "테스트 재료 100g, 물 200mL, 정성 재료 적당량을 준비합니다.",
+        "state": "active",
+        "task_revision": 1,
+        "task_type": "ACTIVE",
+        "elapsed_sec": 0,
+        "started_at": "2026-12-05T00:00:00+00:00",
+        "pending_checks": [],
+        "awaiting_manual_start": false
+      }
+    ],
+    "pending_approvals": [],
+    "upcoming_steps": [
+      {
+        "task_id": "fixture-prep-a:wait",
+        "recipe_id": "fixture-prep-a",
+        "instruction": "합성 테스트의 독립 대기 단계입니다.",
+        "state": "pending",
+        "task_revision": 0,
+        "task_type": "PASSIVE",
+        "elapsed_sec": null,
+        "started_at": null,
+        "pending_checks": [],
+        "blocked_by": "DEPENDENCY_UNMET",
+        "can_start": false
+      }
+    ],
+    "completed_steps": [],
+    "notices": [],
+    "next_expected_events": [
+      "task_started",
+      "task_completed",
+      "appliance_approved",
+      "appliance_started",
+      "abort"
+    ],
+    "execution_trace": [],
+    "external_api_calls": 0
+  }
+}

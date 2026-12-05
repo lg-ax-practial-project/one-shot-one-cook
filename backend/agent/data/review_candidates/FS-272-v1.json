@@ -1,0 +1,139 @@
+{
+  "review_status": "CANDIDATE",
+  "source_url": null,
+  "source_title": "완자김치찌개",
+  "source_page": "oneshot.recipes.source + steps",
+  "retrieved_at": "2026-12-05T05:50:42.697141+00:00",
+  "extraction_method": "DB_READ_ONLY_ORIGINAL",
+  "confidence_note": "기존 공개 DB 원문 후보이며 기준 인분·조리 안전·모델별 조건은 미검증. 운영 검수 저장소에서 읽지 않는다.",
+  "original": {
+    "recipe_id": "FS-272-v1",
+    "title": "완자김치찌개",
+    "version": 1,
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "콩나물",
+        "group": "재료",
+        "amount_text": "30g"
+      },
+      {
+        "key": "ing-2",
+        "name": "김치",
+        "group": "재료",
+        "amount_text": "50g"
+      },
+      {
+        "key": "ing-3",
+        "name": "두부",
+        "group": "재료",
+        "amount_text": "40g"
+      },
+      {
+        "key": "ing-4",
+        "name": "붉은 고추",
+        "group": "재료",
+        "amount_text": "15g"
+      },
+      {
+        "key": "ing-5",
+        "name": "다진 돼지고기",
+        "group": "재료",
+        "amount_text": "등심, 60g"
+      },
+      {
+        "key": "ing-6",
+        "name": "새우젓",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-7",
+        "name": "대파",
+        "group": "육수",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-8",
+        "name": "마늘",
+        "group": "육수",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-9",
+        "name": "쇠고기",
+        "group": "육수",
+        "amount_text": "50g"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "대파, 마늘, 쇠고기를 물(300g)과 함께 끓인 뒤 면포에 걸러 육수를 만든다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "콩나물, 김치를 물에 씻어 손질한다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "두부는 물기를 빼고, 붉은 고추는 다진 뒤 돼지고기와 섞어 반죽해 동그랗게 빚어 완자를 만든다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "김 오른 찜기에 완자를 넣어 찐다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "육수를 끓이고 끓어오르면 김치, 콩나물, 새우젓을 넣는다."
+      },
+      {
+        "seq": 6,
+        "label": "단계 6",
+        "step_key": "step-6",
+        "depends_on": [
+          "step-5"
+        ],
+        "instruction": "한소끔 더 끓이다가 완자를 넣고 조금 더 끓여 마무리한다."
+      }
+    ],
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "272"
+    },
+    "verification": "imported"
+  },
+  "missing": [
+    "base_servings",
+    "verified quantities/scaling",
+    "cooking-policy/v1",
+    "exact appliance model evidence",
+    "real cooking validation"
+  ]
+}

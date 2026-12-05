@@ -1,0 +1,184 @@
+{
+  "review_status": "CANDIDATE",
+  "source_url": null,
+  "source_title": "닭고기김치찌개",
+  "source_page": "oneshot.recipes.source + steps",
+  "retrieved_at": "2026-12-05T05:50:42.697141+00:00",
+  "extraction_method": "DB_READ_ONLY_ORIGINAL",
+  "confidence_note": "기존 공개 DB 원문 후보이며 기준 인분·조리 안전·모델별 조건은 미검증. 운영 검수 저장소에서 읽지 않는다.",
+  "original": {
+    "recipe_id": "FS-271-v1",
+    "title": "닭고기김치찌개",
+    "version": 1,
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "닭가슴살",
+        "group": "재료",
+        "amount_text": "60g"
+      },
+      {
+        "key": "ing-2",
+        "name": "애호박",
+        "group": "재료",
+        "amount_text": "30g"
+      },
+      {
+        "key": "ing-3",
+        "name": "미나리",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-4",
+        "name": "청양고추",
+        "group": "재료",
+        "amount_text": "3g"
+      },
+      {
+        "key": "ing-5",
+        "name": "두부",
+        "group": "재료",
+        "amount_text": "60g"
+      },
+      {
+        "key": "ing-6",
+        "name": "김치",
+        "group": "재료",
+        "amount_text": "120g"
+      },
+      {
+        "key": "ing-7",
+        "name": "참기름",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-8",
+        "name": "느타리버섯",
+        "group": "재료",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-9",
+        "name": "달걀",
+        "group": "재료",
+        "amount_text": "50g"
+      },
+      {
+        "key": "ing-10",
+        "name": "다시마",
+        "group": "육수",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-11",
+        "name": "무",
+        "group": "육수",
+        "amount_text": "40g"
+      },
+      {
+        "key": "ing-12",
+        "name": "대파",
+        "group": "육수",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-13",
+        "name": "양파",
+        "group": "육수",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-14",
+        "name": "마른 고추",
+        "group": "육수",
+        "amount_text": "3g"
+      },
+      {
+        "key": "ing-15",
+        "name": "멸치",
+        "group": "육수",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-16",
+        "name": "마늘",
+        "group": "육수",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-17",
+        "name": "청주",
+        "group": "육수",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-18",
+        "name": "물",
+        "group": "육수",
+        "amount_text": "300g"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "육수 재료를 넣고 중간 불로 끓인 뒤 체에 걸러 육수를 만든다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "닭가슴살은 채 썬 뒤 물에 넣고 삶는다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "애호박은 반달 썰고, 미나리는 5㎝ 길이로 썰고, 청양고추는 잘게 썬 뒤 찬물에 담가 씨를 빼고, 두부는 한입 크기로 썰어 물에 담가둔다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "김치를 한입 크기로 썬 뒤 참기름에 볶다가 육수를 붓는다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "두부, 애호박, 느타리버섯, 미나리, 닭가슴살을 넣어 끓어오르면 달걀물과 청양고추를 넣고 조금 더 끓여 마무리한다."
+      }
+    ],
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "271"
+    },
+    "verification": "imported"
+  },
+  "missing": [
+    "base_servings",
+    "verified quantities/scaling",
+    "cooking-policy/v1",
+    "exact appliance model evidence",
+    "real cooking validation"
+  ]
+}

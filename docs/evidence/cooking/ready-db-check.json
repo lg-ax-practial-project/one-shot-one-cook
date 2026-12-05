@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-12-05T05:50:42.697141+00:00",
+  "transaction_read_only": {
+    "transaction_read_only": "on"
+  },
+  "counts": {
+    "recipes": 1675,
+    "appliance_specs": 76,
+    "user_appliances": 0
+  },
+  "recipe_status": [
+    {
+      "verification": "imported",
+      "n": 1675,
+      "base_servings_known": 0
+    }
+  ],
+  "curated_recipe_files": 0,
+  "operating_rule_files": 0,
+  "instant_rice_title_matches": 0,
+  "candidate_count": 5
+}

@@ -13,6 +13,18 @@ class PlanningContractNotSupported(RuntimeError):
     pass
 
 
+def start_cooking_session(data: dict, *, clock=None, allow_test_fixture=False) -> dict:
+    """Propose an initial state. Backend validates and persists the proposal."""
+    from .cooking.service import invoke
+    return invoke(data,clock=clock,allow_test_fixture=allow_test_fixture)
+
+
+def handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, trusted_appliance_event=False) -> dict:
+    """Use a Backend-owned state snapshot; never store or send device commands."""
+    from .cooking.service import invoke
+    return invoke(data,event=True,clock=clock,allow_test_fixture=allow_test_fixture,trusted_appliance_event=trusted_appliance_event)
+
+
 def run_ingredient_recognition(data: dict, *, resolver=None, provider=None, detailed=False, runtime=None) -> dict:
     """Separate ingredient-recognition/v1 contract; not the existing MenuResult."""
     from .recognition.service import recognize_ingredients
