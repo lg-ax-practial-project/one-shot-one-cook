@@ -96,10 +96,11 @@ def test_fixture_requires_server_flag_and_origin(monkeypatch):
         start_cooking_session(case,allow_test_fixture=True)
 
 
-def test_settings_are_explicit_in_pr1(monkeypatch):
+def test_default_graph_and_unknown_engine(monkeypatch):
     monkeypatch.delenv('COOKING_ENGINE',raising=False)
-    with pytest.raises(CookingContractError,match='COOKING_ENGINE_NOT_CONFIGURED'):start_cooking_session(build_test_case('F1'))
-    monkeypatch.setenv('COOKING_ENGINE','graph')
+    result=start_cooking_session(build_test_case('F1'),allow_test_fixture=True)
+    assert result['engine']=='graph' and result['event_result']['status']=='ACCEPTED'
+    monkeypatch.setenv('COOKING_ENGINE','unsupported')
     with pytest.raises(CookingContractError,match='COOKING_ENGINE_NOT_IMPLEMENTED'):start_cooking_session(build_test_case('F1'))
 
 

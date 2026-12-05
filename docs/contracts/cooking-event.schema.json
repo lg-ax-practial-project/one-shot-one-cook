@@ -1095,6 +1095,150 @@
       "title": "EventReceipt",
       "type": "object"
     },
+    "ExtensionRecord": {
+      "additionalProperties": false,
+      "description": "Separate extra-cooking record. Never edits plan duration, timeline or the safety minimum.",
+      "properties": {
+        "extension_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Extension Id",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "task_revision": {
+          "minimum": 0,
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "check_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check Id"
+        },
+        "planned_duration_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Planned Duration Sec"
+        },
+        "elapsed_sec": {
+          "minimum": 0,
+          "title": "Elapsed Sec",
+          "type": "integer"
+        },
+        "proposed_extra_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Proposed Extra Sec"
+        },
+        "confirmed_extra_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed Extra Sec"
+        },
+        "basis": {
+          "enum": [
+            "RECIPE_ALLOWED_RANGE",
+            "NO_NUMERIC_BASIS"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "basis_ref": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Basis Ref"
+        },
+        "reason_code": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "status": {
+          "default": "PROPOSED",
+          "enum": [
+            "PROPOSED",
+            "CONFIRMED",
+            "DECLINED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "proposed_at": {
+          "format": "date-time",
+          "title": "Proposed At",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        }
+      },
+      "required": [
+        "extension_id",
+        "task_id",
+        "task_revision",
+        "elapsed_sec",
+        "basis",
+        "reason_code",
+        "proposed_at"
+      ],
+      "title": "ExtensionRecord",
+      "type": "object"
+    },
     "Issue": {
       "additionalProperties": false,
       "properties": {
@@ -1397,6 +1541,13 @@
             "$ref": "#/$defs/TaskCheck"
           },
           "title": "Checks",
+          "type": "array"
+        },
+        "extensions": {
+          "items": {
+            "$ref": "#/$defs/ExtensionRecord"
+          },
+          "title": "Extensions",
           "type": "array"
         }
       },

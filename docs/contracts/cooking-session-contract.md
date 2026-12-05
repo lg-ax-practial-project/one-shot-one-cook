@@ -1,6 +1,6 @@
 # Cooking 상태·이벤트·변경안 계약 v1
 
-기준: main a8b08eb 이후 Cooking PR 1. Agent 담당 안지성 / Backend 김민 협의. **새 Agent 내부 계약이며 기존 Backend 공통 모델·Worker·운영 AGENT_MODULE은 변경하지 않았다.** Agent는 제안만 반환한다. Backend가 인증·최신성·안전·트랜잭션을 검증하고 저장해야 확정된다. P0 1단계는 외부 AI/API 호출0이다.
+기준: main a8b08eb 이후 Cooking PR 1, PR 2(진행 엔진·LangGraph)에서 갱신. Agent 담당 안지성 / Backend 김민 협의. **새 Agent 내부 계약이며 기존 Backend 공통 모델·Worker·운영 AGENT_MODULE은 변경하지 않았다.** Agent는 제안만 반환한다. Backend가 인증·최신성·안전·트랜잭션을 검증하고 저장해야 확정된다. P0 1단계(진행 엔진)는 외부 AI/API 호출0이다.
 
 ## 1. 실제 호출
 
@@ -55,7 +55,7 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False,
 
 | 필드 | 의미 |
 | --- | --- |
-| schema_version / engine / data_origin | cooking-session/v1, mock(현재 PR 1), LIVE/TEST_FIXTURE |
+| schema_version / engine / data_origin | cooking-session/v1, graph(기본, PR 2 LangGraph) 또는 mock(개발 전용, 같은 순수 규칙), LIVE/TEST_FIXTURE |
 | expected_plan_version / expected_task_revisions | 계산에 사용한 확정 버전, 변경 전 작업 revision |
 | event_result | ACCEPTED/REJECTED/DUPLICATE, event_id/code/message. ACCEPTED도 아직 미확정 제안 |
 | proposed_state / proposed_changes | CookingState 전체 후보와 변경 요약. 아직 DB 상태 아님 |
@@ -64,7 +64,8 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False,
 | current_actions / upcoming_steps | 전체 active 작업, DAG상 다음 작업과 blocked_by/can_start. Stage 전체 장벽을 추가하지 않음 |
 | pending_approvals / completed_steps | 승인 대상 최종 설정 및 완료 작업 ID |
 | notices / next_expected_events | 사용자 안내와 다음 이벤트 힌트 |
-| external_api_calls | 항상0 |
+| external_api_calls | 진행 엔진은 항상0 |
+| execution_trace | Graph 노드명·소요 ms·변경 필드·노드별 외부 호출0. 운영 상태 아님 |
 
 REJECTED/DUPLICATE는 새 상태·변경·명령·receipt가 없다. duplicate 여부는 Backend가 owner+세션+event_id로 조회한 receipt를 전달할 때만 알 수 있다. 같은 ID/다른 내용은 EVENT_ID_CONFLICT. Backend는 **거부 응답도 포함해** 전체 이벤트 멱등 응답을 저장·반환해야 한다. Agent의 인메모리 예시를 운영 멱등성 보장으로 대신하지 않는다.
 
@@ -76,15 +77,32 @@ Backend 적용 순서: 소유권·세션/계획·원문/정책 스냅샷 조회 
 
 Clock Protocol.now()를 서버 의존성으로 주입한다. 클라이언트 occurred_at·타이머는 최소시간을 앞당기지 못한다. 계획 duration/DAG/Stage/권장 시간표는 수정하지 않는다. 완료 상태에는 작업 시작/완료·실제 경과 계산 근거, 승인/설정/실제 시작·사용자/안전 확인이 남는다. 세션 종료는 finished/ALL_REQUIRED_TASKS_CONFIRMED 또는 cancelled/USER_ABORT다. 중단해도 가전이 꺼졌다고 주장하지 않는다.
 
-## 6. P0 2단계 연결 자리
+## 6. 추가 조리(extension) 기록
+
+TaskProgress.extensions: list[ExtensionRecord]. 계획 duration·DAG·Stage·권장 시간표·병행 작업 시작 시각은 **바꾸지 않고** 별도 기록으로만 남긴다.
+
+| 필드 | 의미 |
+| --- | --- |
+| extension_id / task_id / task_revision / check_id | 기록 ID, 대상 작업, 제안 시점 task_revision, 근거가 된 사진 체크(없으면 null) |
+| planned_duration_sec | 원본 계획 예상 시간 복사본. 계획 값과 다르면 STATE_EXTENSION_INVALID |
+| elapsed_sec | 서버 시각 기준 started_at부터 제안 시점까지 실제 경과 |
+| proposed_extra_sec | 추가 조리 제안 초. **레시피 허용 연장 범위 근거가 있을 때만** 숫자, 없으면 null |
+| confirmed_extra_sec | 사용자가 확인한 추가 초. CONFIRMED일 때만, proposed_extra_sec 이하 |
+| basis / basis_ref | RECIPE_ALLOWED_RANGE(+근거 참조) 또는 NO_NUMERIC_BASIS(숫자 없이 "조금 더 진행 후 재확인") |
+| reason_code / status | 제안 사유 코드, PROPOSED/CONFIRMED/DECLINED |
+| proposed_at / decided_at | 서버 시각. PROPOSED면 decided_at=null |
+
+정책: extension은 조리를 늘리는 방향만 표현한다. 완료 판정은 여전히 원래 min_elapsed_sec(서버 시각)과 필수 확인을 검사하므로 extension으로 안전 최소 시간을 앞당기거나 줄일 수 없다. Backend는 extension을 작업 이력으로 저장하고 계획 스냅샷을 수정하지 않는다. 판단 로직(언제 제안하는지)은 P0 2단계 Vision 체크에서 추가한다.
+
+## 7. P0 2단계 연결 자리
 
 TaskCheck: check_id/task_id/task_revision/check_type/check_status/image_ref/observation/confirmed_at/code/instruction. OPTIONAL_VISION, USER_CONFIRMATION, SAFETY_REQUIRED를 구분한다. P0 1단계 observation은 null만 허용한다. check_requested는 CHECK_NOT_AVAILABLE이며 선택적 체크는 취소/미요청이어도 일반 완료를 막지 않는다. 필수 사용자·안전 확인은 명시적 check_confirmed가 필요하고 취소로 우회할 수 없다. 사진으로 내부 온도/미생물 안전/완전 익힘을 확정하지 않는다. 2단계에서 인증된 image_ref 접근·관찰 규칙·재촬영·요청 시점 revision 검증을 추가한다.
 
-## 7. 로컬 Mock 호출 예
+## 8. 로컬 Mock 호출 예
 
 ```powershell
 $env:APP_ENV='test'
-$env:COOKING_ENGINE='mock'
+$env:COOKING_ENGINE='graph'  # 개발 Mock 비교 시 'mock'
 .venv/Scripts/python.exe -m pytest -q agent/tests/test_cooking_contract.py
 ```
 
@@ -104,9 +122,9 @@ proposal = handle_cooking_event({**case,'plan_version':state['plan_version'],
 # COMPLETE_STEP은 최신 task_revision과 payload={'user_confirmed':True}로 호출한다.
 ```
 
-Mock은 local/dev/development/test에서만 허용하며 PR 1은 COOKING_ENGINE=mock을 명시해야 한다. test READY는 이 환경에 더해 서버 인자 allow_test_fixture=True가 필요하다. 일반 사용자 body에서 두 서버 flag를 받지 않는다. [Mock 실제 결과 예시](../evidence/cooking/contract-examples.json), [READY 부족 분석](../agent/ready-data-gap.md).
+COOKING_ENGINE 기본값은 graph(LangGraph 유한 그래프, checkpointer 없음)이고 그 외 값은 COOKING_ENGINE_NOT_IMPLEMENTED다. mock은 local/dev/development/test에서만 허용한다. test READY는 이 환경에 더해 서버 인자 allow_test_fixture=True가 필요하다. 일반 사용자 body에서 두 서버 flag를 받지 않는다. [Mock 실제 결과 예시](../evidence/cooking/contract-examples.json), [READY 부족 분석](../agent/ready-data-gap.md).
 
-## 8. Backend·Flutter 남은 변경 요청
+## 9. Backend·Flutter 남은 변경 요청
 
 기존 Session/C0 Task/Job result와 이벤트 schema는 새 상세 상태·가전·체크·DAG/병행·이력 모델을 아직 보존하지 못한다. 공통 계약/OpenAPI·상세 저장/조회·Agent 버전·Worker 또는 동기 이벤트 호출 선택·CAS/receipt/outbox·start/finish/event 실행 게이트·Flutter 복수 active 작업/승인/확인 UI를 함께 연결해야 한다. 기존 plan_version은 전역 낙관적 버전, task_revision은 작업 판단 버전이며 새 plan_id는 기존 Planning Job 저장 참조로 매핑한다.
 

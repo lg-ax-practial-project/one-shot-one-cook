@@ -1,0 +1,145 @@
+import json,os
+from copy import deepcopy
+
+from agent.cooking.schemas import StartInput
+from agent.cooking.validator import fingerprint,CookingContractError,TEST_ENVS
+from playground.cooking_adapter import CookingTestAdapter,TestClock
+
+
+def existing_plan(st):
+    if 'recognition_plan' in st.session_state:return st.session_state['recognition_plan']
+    for key in ['planning_result','phase3_text_result']:
+        if key in st.session_state:
+            plan,trace=st.session_state[key]
+            return {'contract_version':'planning-3.0','task_drafts':[],'plan':plan.model_dump(mode='json'),
+                    'plan_status':plan.plan_status,'execution_trace':trace}
+    return None
+
+
+def render_cooking(st):
+    st.subheader('Cooking P0 · 버튼 이벤트 진행')
+    st.caption('개발용 상태 Adapter입니다. Agent 변경안을 로컬 시험 상태에만 반영하며 Backend 운영 세션과 연결하지 않습니다.')
+    if st.session_state.get('cooking_error'):st.error(st.session_state['cooking_error'])
+    source=st.selectbox('Cooking 입력',['기존 Planning 결과','TEST_FIXTURE 계획'],key='cooking_source')
+    allowed=os.getenv('APP_ENV','local') in TEST_ENVS
+    scenario=st.selectbox('테스트 시나리오',[f'F{i}' for i in range(1,9)],key='cooking_scenario') if source=='TEST_FIXTURE 계획' else None
+    plan=existing_plan(st) if source=='기존 Planning 결과' else None
+    token=fingerprint([source,scenario,plan['plan'] if plan else None])
+    if st.session_state.get('cooking_input_token')!=token:
+        for key in ['cooking_case','cooking_adapter','cooking_response','cooking_saved_snapshot']:
+            st.session_state.pop(key,None)
+        st.session_state['cooking_input_token']=token
+    if source=='TEST_FIXTURE 계획':
+        st.warning('TEST_FIXTURE · 합성 소프트웨어 시험 계획이며 실제 조리법·가전 검증 결과가 아닙니다.')
+        if st.button('테스트 계획 생성 (실제 Planning)',key='cooking_build_test',disabled=not allowed):
+            from agent.tests.fixtures.ready_plans.factory import build_test_case
+            st.session_state['cooking_case']=build_test_case(scenario)
+            for key in ['cooking_adapter','cooking_response','cooking_saved_snapshot']:st.session_state.pop(key,None)
+    elif plan:
+        st.session_state['cooking_case']={'session_id':'playground-local-session','plan_id':'playground-local-planning',
+            'plan_version':0,'plan':plan,'context':{'data_origin':'LIVE','capacities':{}}}
+    else:
+        st.info('Recognition 또는 Planning에서 계획을 먼저 생성하세요. LIMITED/BLOCKED 계획은 시작할 수 없습니다.')
+    case=st.session_state.get('cooking_case')
+    if case is None:return
+    status=case['plan']['plan_status'];origin=case['context']['data_origin']
+    st.write({'계획 상태':status,'data_origin':origin,'메뉴':[r.get('title',r.get('recipe_id')) for r in case['plan']['plan']['recipes']]})
+    with st.expander('이어받은 실제 Planning 계획'):st.json(case['plan'])
+    if status!='READY':
+        # Existing Planning results are only displayed here; an explicit fixture choice is an error.
+        (st.error if source=='TEST_FIXTURE 계획' else st.warning)('PLAN_NOT_READY: '+status+' 계획은 조리를 시작할 수 없습니다.')
+    adapter=st.session_state.get('cooking_adapter')
+    if st.button('조리 시작',key='cooking_session_start',disabled=status!='READY' or not allowed or bool(adapter and adapter.state)):
+        try:
+            adapter=CookingTestAdapter(case,clock=TestClock() if origin=='TEST_FIXTURE' else None)
+            response=adapter.start();st.session_state['cooking_adapter']=adapter;st.session_state['cooking_response']=response
+        except Exception as e:
+            st.error(getattr(e,'code','COOKING_START_FAILED')+': 서버 계약·계획·검수 정책을 확인해 주세요.')
+    adapter=st.session_state.get('cooking_adapter')
+    def action(kind,key=None,*,trusted=False,**payload):
+        st.session_state.pop('cooking_error',None)
+        try:
+            response=adapter.send(kind,key,trusted=trusted,**payload)
+            adapter.dispatch_mock_outbox()
+            st.session_state['cooking_response']=response
+        except Exception as e:st.session_state['cooking_error']=getattr(e,'code','COOKING_EVENT_FAILED')+': 이벤트 입력과 최신 상태를 확인해 주세요.'
+    if adapter and adapter.state:
+        state=adapter.state
+        st.subheader('현재 조리 상태: '+state['session_status'])
+        st.write({'plan_version':state['plan_version'],'data_origin':state['data_origin'],'Agent 실행 횟수':adapter.invocations})
+        view=adapter.view()
+        st.subheader('실제 진행 중인 전체 작업')
+        if not view['current_actions']:st.info('진행 중인 작업 없음')
+        for row in view['current_actions']:
+            key=row['task_id'];progress=adapter.progress(key)
+            with st.container(border=True):
+                st.write(key+' · '+row['instruction'])
+                st.write({'task_revision':row['task_revision'],'경과 초':row['elapsed_sec'],'유형':row['task_type']})
+                if row.get('awaiting_manual_start'):
+                    st.info('기기를 직접 시작한 뒤 확인하세요. 설정 승인만으로 가열 시간이 시작되지 않습니다.')
+                    if st.button('기기 실제 시작 확인',key='cooking_device_start_'+key):action('appliance_started',key,user_confirmed=True);st.rerun()
+                for check in row['pending_checks']:
+                    st.warning(check['check_type']+': '+check['instruction'])
+                    if st.button('필수 확인 완료',key='cooking_confirm_'+check['check_id']):action('check_confirmed',key,check_id=check['check_id'],user_confirmed=True);st.rerun()
+                if st.button('단계 완료',key='cooking_complete_'+key):action('task_completed',key,user_confirmed=True);st.rerun()
+                if st.button('타이머 종료 시뮬레이션',key='cooking_timer_'+key):action('timer_elapsed',key);st.rerun()
+                if progress['appliance'] and origin=='TEST_FIXTURE':
+                    if st.button('가전 종료 상태 시뮬레이션',key='cooking_device_end_'+key):
+                        action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='finished');st.rerun()
+                if st.button('사진 확인 요청',key='cooking_check_'+key):action('check_requested',key);st.rerun()
+                for check in progress['checks']:
+                    if check['check_type']=='OPTIONAL_VISION' and check['check_status']!='CANCELLED':
+                        st.info('CHECK_NOT_AVAILABLE · P0 2단계 예정, 사진 분석을 실행하지 않았습니다.')
+                        if st.button('선택적 확인 취소',key='cooking_cancel_'+check['check_id']):action('check_cancelled',key,check_id=check['check_id']);st.rerun()
+        st.subheader('실행 가능한 다음 작업과 가전 승인')
+        for row in view['upcoming_steps']:
+            key=row['task_id'];progress=adapter.progress(key)
+            with st.container(border=True):
+                st.write(key+' · '+row['instruction'])
+                if row['blocked_by']:st.caption('실행 제한: '+row['blocked_by'])
+                pending=next((p for p in view['pending_approvals'] if p['task_id']==key),None)
+                if pending:
+                    st.json(pending)
+                    if st.button('가전 설정 승인 (Mock 요청)',key='cooking_approve_'+key):action('appliance_approved',key);st.rerun()
+                    if st.button('가전 설정 거절',key='cooking_reject_'+key):action('appliance_rejected',key);st.rerun()
+                if progress['appliance'] and progress['appliance']['settings_status']=='requested' and origin=='TEST_FIXTURE':
+                    if st.button('Mock 설정 전송 성공 확인',key='cooking_settings_ack_'+key):
+                        action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='settings_applied');st.rerun()
+                if st.button('단계 시작',key='cooking_task_start_'+key,disabled=not row['can_start']):action('task_started',key);st.rerun()
+        st.subheader('완료 작업')
+        for key in view['completed_steps']:
+            st.write(key)
+            if state['session_status']=='cooking' and st.button('이전 안내 보기',key='cooking_back_'+key):action('view_previous',key);st.rerun()
+        if state.get('display_task_id'):
+            definition=next(t for t in case['plan']['plan']['cooking_tasks'] if t['task_id']==state['display_task_id'])
+            st.info('다시 보는 안내: '+definition['instruction'])
+        if state['session_status']=='finished':st.success('모든 필수 작업을 완료했습니다. TEST_FIXTURE의 소프트웨어 진행 검증이며 실조리 안전 검증은 아닙니다.' if origin=='TEST_FIXTURE' else '완료 변경안을 개발 상태에 반영했습니다.')
+        if state['session_status']=='cancelled':st.warning('중단됨 · 실제 기기는 직접 확인하고 꺼 주세요.')
+        if st.button('조리 중단',key='cooking_abort',disabled=state['session_status']!='cooking'):action('abort');st.rerun()
+        if origin=='TEST_FIXTURE':
+            with st.expander('테스트 전용 시간·멱등성·상태 복원'):
+                seconds=st.number_input('가상 서버 시각 진행 초',min_value=0,max_value=3600,value=30,key='cooking_clock_seconds')
+                if st.button('테스트 서버 시각 진행',key='cooking_clock_advance'):adapter.clock.advance(int(seconds));st.rerun()
+                if st.button('동일 이벤트 재전송',key='cooking_replay',disabled=adapter.last_event is None):
+                    st.session_state['cooking_response']=adapter.send_event(deepcopy(adapter.last_event));st.rerun()
+                targets=[t['task_id'] for t in state['tasks']]
+                target=st.selectbox('오류 시험 대상 작업',targets,key='cooking_error_target')
+                if st.button('이전 task_revision 전송',key='cooking_stale',disabled=adapter.progress(target)['task_revision']==0):
+                    event=adapter.make_event('task_completed',target,user_confirmed=True);event['task_revision']-=1
+                    st.session_state['cooking_response']=adapter.send_event(event);st.rerun()
+                if st.button('잘못된 순서 시작 요청',key='cooking_wrong_order'):
+                    blocked=next((r for r in view['upcoming_steps'] if r['blocked_by']=='DEPENDENCY_UNMET'),None)
+                    if blocked:action('task_started',blocked['task_id']);st.rerun()
+                    else:st.info('현재 선행 조건이 막힌 작업이 없습니다.')
+                if st.button('상태 직렬화 저장 (로컬 시험)',key='cooking_save_snapshot'):st.session_state['cooking_saved_snapshot']=adapter.serialize()
+                if st.button('저장 상태 복원 (로컬 시험)',key='cooking_restore_snapshot',disabled='cooking_saved_snapshot' not in st.session_state):
+                    st.session_state['cooking_adapter']=CookingTestAdapter.restore(st.session_state['cooking_saved_snapshot']);st.rerun()
+        with st.expander('확정된 로컬 시험 상태·이력 / Mock outbox'):
+            st.json({'state':adapter.state,'receipts':adapter.receipts,'outbox':adapter.outbox})
+    response=st.session_state.get('cooking_response')
+    if response:
+        result=response['event_result']
+        if result['status']=='REJECTED':st.error(result['code']+': '+result['message'])
+        else:st.info(result['status']+' · '+result['code'])
+        for notice in response['notices']:st.warning(notice)
+        with st.expander('Cooking 노드·이벤트 변경안 결과',expanded=result['status']=='REJECTED'):st.json(response)

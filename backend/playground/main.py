@@ -19,6 +19,7 @@ from agent.planning.enrichment import live_runtime
 from playground.phase3_panel import render_phase3_panel
 from playground.recognition_panel import render_recognition
 from playground.planning_result import render_planning_result
+from playground.cooking_panel import render_cooking
 
 load_dotenv(BACKEND / ".env", override=False)
 st.set_page_config(page_title="Agent Playground", layout="wide")
@@ -26,8 +27,6 @@ st.title("원샷원쿡 Agent Playground")
 menu, planning, cooking = st.tabs(["Menu Recognition", "Planning", "Cooking"])
 with menu:
     render_recognition(st)
-with cooking:
-    st.info("Cooking P0 구현 없음. 기존 Fixture 진입점을 유지합니다.")
 with planning:
     st.caption("내부 CookingPlan 테스트 · Backend C0 실행 계약과 미연결")
     mode = st.radio("데이터 모드", ["fixture", "live"], horizontal=True)
@@ -69,3 +68,5 @@ with planning:
         render_planning_result(st, plan, events)
     render_appliance_panel(st, mode)
     render_phase3_panel(st, mode)
+with cooking:
+    render_cooking(st)

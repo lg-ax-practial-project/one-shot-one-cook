@@ -1,4 +1,4 @@
-# Cooking P0 1단계 개발 기록
+# Cooking P0 개발 기록
 
 ## 시작 기준과 READY 자료
 
@@ -23,3 +23,15 @@ PR 1 검증: 신규 계약25건, 전체 Agent+최신 Backend **452 passed/1 skip
 ## 외부 호출과 후속 범위
 
 Cooking Mock/엔진 검증의 LLM/Gemini/Embedding/Tavily/ThinQ 호출0. PART 0은 DB 읽기 전용 조회만 수행했다. 실제 조리 최소조건과 정확한 가전 근거는 팀 결정·공식 자료·실조리 시험으로 확보해야 한다. PR 2에서 LangGraph orchestration, 테스트 상태 Adapter, 기존 Streamlit Cooking 탭과 F1~F8 브라우저 검증을 추가한다. 운영 Backend 상태 저장과의 연결은 별도 합의가 필요하다.
+
+## PR 2: 진행 엔진·LangGraph·Streamlit
+
+`agent/cooking/graph.py`는 load_context → validate_plan → validate_event → (initialize | apply_step_event | apply_approval_event | apply_progress_event | check_placeholder | abort_session) → compute_actions → validate_proposal → build_response의 유한 그래프다. 실제 조건 분기 노드이며 한 호출에 한 번 실행되고 checkpointer를 쓰지 않는다. Graph와 개발 Mock은 같은 순수 규칙(`engine.py`)을 공유한다. COOKING_ENGINE 기본값은 graph다.
+
+PR 1 보강(3ccc399)을 포함한다: 수락 변경안은 plan_version+1·세션/계획/출처 일치를 Pydantic에서 검증하고, 기기 실제 시작 확인 시 device_status를 unknown으로 되돌려 시작 전에 받은 종료 신호로 새 가열을 완료하지 못하게 한다. validate_proposal은 Agent 응답 자체도 상태 불변식·명령 설정 위조를 재검사한다.
+
+추가 조리(extension) 기록 자리: TaskProgress.extensions(ExtensionRecord). 원본 예상·실제 경과·제안/확인 추가 시간·근거·상태를 계획과 분리해 남기며, 계획 duration/타임라인과 안전 최소 시간은 바꾸지 않는다. 판단 로직은 P0 2단계에서 구현한다. [계약 §6](../contracts/cooking-session-contract.md).
+
+Streamlit Cooking 탭(`playground/cooking_panel.py`)과 개발 전용 상태 Adapter(`playground/cooking_adapter.py`)는 Agent 변경안을 로컬 시험 상태에만 CAS로 반영한다. 운영 세션 저장소가 아니다. TEST_FIXTURE 표시, 가상 서버 시각, 같은 이벤트 재전송, 오래된 task_revision, 직렬화·복원 도구를 제공한다. 기존 Planning 결과가 LIMITED/BLOCKED이면 경고만 표시하고 시작 버튼을 막는다.
+
+검증 결과는 PR 본문과 backend/.local/handoff-status.md에 기록한다. Gemini/LLM/Embedding/ThinQ 호출0.

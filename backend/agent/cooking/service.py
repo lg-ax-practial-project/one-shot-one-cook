@@ -6,12 +6,18 @@ from .validator import CookingContractError,TEST_ENVS
 
 
 def invoke(data,*,event=False,clock=None,allow_test_fixture=False,trusted_appliance_event=False):
-    engine=os.getenv('COOKING_ENGINE','').strip().lower()
-    if engine!='mock':raise CookingContractError('COOKING_ENGINE_NOT_IMPLEMENTED' if engine else 'COOKING_ENGINE_NOT_CONFIGURED')
-    if os.getenv('APP_ENV','local') not in TEST_ENVS:raise CookingContractError('COOKING_MOCK_NOT_ALLOWED')
+    engine=os.getenv('COOKING_ENGINE','graph').strip().lower()
+    if engine not in {'mock','graph'}:raise CookingContractError('COOKING_ENGINE_NOT_IMPLEMENTED')
+    if engine=='mock' and os.getenv('APP_ENV','local') not in TEST_ENVS:raise CookingContractError('COOKING_MOCK_NOT_ALLOWED')
     try:
         request=(EventInput if event else StartInput).model_validate(data)
         now=server_now(clock)
     except (ValidationError,ValueError,TypeError):raise CookingContractError('INVALID_COOKING_INPUT') from None
-    from .mock import execute
-    return execute(request,now,allow_test_fixture=allow_test_fixture,trusted_appliance_event=trusted_appliance_event).model_dump(mode='json')
+    if engine=='graph':
+        from .graph import execute
+    else:
+        from .mock import execute
+    try:
+        return execute(request,now,allow_test_fixture=allow_test_fixture,trusted_appliance_event=trusted_appliance_event).model_dump(mode='json')
+    except CookingContractError:raise
+    except Exception:raise CookingContractError('COOKING_ENGINE_ERROR') from None
