@@ -5,6 +5,12 @@ import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
 
+typedef RecommendedRecipe = ({
+  String recipeId,
+  String label,
+  List<String> missing,
+});
+
 class MenuRecognitionApi {
   MenuRecognitionApi({required this.client, this.token});
 
@@ -99,7 +105,7 @@ class MenuRecognitionApi {
     );
   }
 
-  Future<List<({String label, List<String> missing})>> recommendRecipes({
+  Future<List<RecommendedRecipe>> recommendRecipes({
     required List<String> ingredients,
     required String requestKey,
   }) async {
@@ -121,6 +127,7 @@ class MenuRecognitionApi {
     return [
       for (final item in items)
         (
+          recipeId: item['recipe_id'] as String,
           label: item['label'] as String,
           missing: List<String>.from(item['missing'] as List),
         ),

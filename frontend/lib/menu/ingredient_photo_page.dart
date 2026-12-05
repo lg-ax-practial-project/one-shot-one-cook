@@ -8,6 +8,8 @@ import 'package:uuid/uuid.dart';
 
 import '../share/menu_recognition_api.dart';
 
+import 'meal_preferences_page.dart';
+
 class IngredientPhotoPage extends StatefulWidget {
   const IngredientPhotoPage({super.key, this.token});
 
@@ -39,7 +41,8 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
 
   String? _recommendationKey;
   String? _recommendationMessage;
-  List<({String label, List<String> missing})> _recommendations = [];
+  List<RecommendedRecipe> _recommendations = [];
+  String? _selectedRecipeId;
 
   bool get _busy => _picking || _analyzing || _recommending;
 
@@ -47,6 +50,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     _recommendationKey = null;
     _recommendationMessage = null;
     _recommendations = [];
+    _selectedRecipeId = null;
   }
 
   void _addIngredient() {
@@ -73,6 +77,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
       _recommending = true;
       _recommendationMessage = '추천 중…';
       _recommendations = [];
+      _selectedRecipeId = null;
     });
 
     try {
@@ -231,6 +236,15 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   Widget build(BuildContext context) {
     final photoBytes = _photoBytes;
 
+    RecommendedRecipe? selectedRecipe;
+    for (final recipe in _recommendations) {
+      if (recipe.recipeId == _selectedRecipeId) {
+        selectedRecipe = recipe;
+        break;
+      }
+    }
+    final recipeToPlan = selectedRecipe;
+
     return Scaffold(
       appBar: AppBar(title: const Text('재료 사진')),
       body: ListView(
@@ -290,6 +304,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
               child: const Text('이 재료로 메뉴 추천'),
             ),
             if (_recommendationMessage != null) Text(_recommendationMessage!),
+
             for (final recipe in _recommendations)
               ListTile(
                 title: Text(recipe.label),
@@ -298,6 +313,34 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
                       ? '필요한 재료가 모두 있어.'
                       : '부족한 재료 · ${recipe.missing.join(', ')}',
                 ),
+                selected: _selectedRecipeId == recipe.recipeId,
+                trailing: _selectedRecipeId == recipe.recipeId
+                    ? const Text('선택됨')
+                    : null,
+                onTap: _busy
+                    ? null
+                    : () {
+                        setState(() {
+                          _selectedRecipeId =
+                              _selectedRecipeId == recipe.recipeId
+                              ? null
+                              : recipe.recipeId;
+                        });
+                      },
+              ),
+            if (recipeToPlan != null)
+              FilledButton(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                MealPreferencesPage(recipe: recipeToPlan),
+                          ),
+                        );
+                      },
+                child: const Text('인원·취향 설정'),
               ),
           ],
         ],
