@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: [main]
 
+  # Run checks for PRs in the merge queue (required so ci-pass reports there)
+  merge_group:
+
   workflow_dispatch:
 
 permissions:
