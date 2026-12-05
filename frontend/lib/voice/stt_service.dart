@@ -49,6 +49,8 @@ class SttService {
       options: [SpeechToText.androidNoBluetooth],
       onStatus: _handleStatus,
       onError: (error) {
+        if (_pending == null || _pending!.isCompleted) return;
+
         _lastErrorCode = error.errorMsg;
         debugPrint('STT 오류: ${error.errorMsg}');
         _finish('');
@@ -88,6 +90,7 @@ class SttService {
     _onStatus = onStatus;
 
     String words;
+    var timedOut = false;
 
     try {
       await _speech.listen(
@@ -98,9 +101,7 @@ class SttService {
           cancelOnError: true,
         ),
         onResult: (event) {
-          if (_disposed || _pending != result || result.isCompleted) {
-            return;
-          }
+          if (_disposed || _pending != result || result.isCompleted) return;
 
           onWords(event.recognizedWords);
 
@@ -112,12 +113,17 @@ class SttService {
 
       words = await result.future.timeout(
         const Duration(seconds: 15),
-        onTimeout: () => '',
+        onTimeout: () {
+          timedOut = true;
+          return '';
+        },
       );
     } finally {
       _pending = null;
       _onStatus = null;
-      await _speech.cancel();
+      if (!kIsWeb || timedOut) {
+        await _speech.cancel();
+      }
     }
 
     if (_disposed) return null;
