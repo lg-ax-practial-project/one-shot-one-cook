@@ -41,7 +41,38 @@ class MenuRecognitionApi {
     return data['job_id'] as String;
   }
 
-  Future<({String status, List<String> recipeIds})> getJob(String jobId) async {
+  Future<String> submitIngredientPhoto({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+    required String requestKey,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri(['menu-recognitions']));
+
+    request.headers.addAll({..._headers, 'Idempotency-Key': requestKey});
+    request.fields['kind'] = 'ingredients_photo';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'photo',
+        bytes,
+        filename: filename,
+        contentType: http.MediaType.parse(mimeType),
+      ),
+    );
+
+    final response = await client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 30));
+
+    final data = _readResponse(response, expectedStatus: 202);
+    return data['job_id'] as String;
+  }
+
+  Future<
+    ({String status, List<String> recipeIds, List<String> detectedIngredients})
+  >
+  getJob(String jobId) async {
     final response = await client
         .get(_uri(['jobs', jobId]), headers: _headers)
         .timeout(const Duration(seconds: 15));
@@ -50,12 +81,22 @@ class MenuRecognitionApi {
     final status = data['status'] as String;
 
     if (status != 'completed') {
-      return (status: status, recipeIds: <String>[]);
+      return (
+        status: status,
+        recipeIds: const <String>[],
+        detectedIngredients: const <String>[],
+      );
     }
 
     final result = data['result'] as Map<String, dynamic>;
-    final ids = List<String>.from(result['recipe_ids'] as List);
-    return (status: status, recipeIds: ids);
+
+    return (
+      status: status,
+      recipeIds: List<String>.from(result['recipe_ids'] as List),
+      detectedIngredients: List<String>.from(
+        result['detected_ingredients'] as List? ?? const [],
+      ),
+    );
   }
 
   Future<Map<String, String>> getRecipeLabels() async {
