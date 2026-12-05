@@ -5,9 +5,10 @@ from .errors import RecognitionPermanentError
 from .images import StoredImageResolver, preprocess_image
 from .schemas import IngredientRecognitionInput, IngredientRecognitionOutput
 from .vision import configured_provider
+from .runtime import recognition_runtime, safe_external_call, cache_key
 
 
-def recognize_ingredients(data, *, resolver=None, provider=None, detailed=False):
+def recognize_ingredients(data, *, resolver=None, provider=None, detailed=False, runtime=None):
     started = perf_counter()
     try:
         request = IngredientRecognitionInput.model_validate(data)
@@ -17,13 +18,26 @@ def recognize_ingredients(data, *, resolver=None, provider=None, detailed=False)
     # All entrypoints, including Mock, go through this boundary.
     image = preprocess_image(resolver.resolve(request.image_ref), getattr(resolver, "limits", None))
     provider = provider or configured_provider()
-    try:
-        result = IngredientRecognitionOutput.model_validate(provider.analyze(image))
-    except (ValidationError, TypeError, ValueError):
-        raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID") from None
+    if hasattr(provider, "ready"):
+        provider.ready()  # Configuration errors cost zero provider attempts.
+    runtime = runtime or recognition_runtime()
+    def analyze(timeout):
+        try:
+            return IngredientRecognitionOutput.model_validate(provider.analyze(image, timeout=timeout))
+        except (ValidationError, TypeError, ValueError):
+            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID") from None
+        except RecognitionPermanentError:
+            raise
+        except Exception:
+            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID") from None
+    result = safe_external_call(runtime, "vision", cache_key(image.content_hash, provider.provider, provider.model,
+        getattr(provider, "scenario", None), "ingredient-recognition/v1"), analyze)
     output = result.model_dump(mode="json")
     if detailed:
         return {"result": output, "analysis": {"provider": provider.provider, "model": provider.model,
                 "image_hash": image.content_hash, "width": image.width, "height": image.height,
-                "calls": 1, "elapsed_sec": round(perf_counter()-started, 3), "validation_issues": []}}
+                "calls": runtime.counts["vision_calls"], "elapsed_sec": round(perf_counter()-started, 3),
+                "observation": getattr(provider, "observation", None), "statistics": runtime.stats(),
+                "actual_api_calls": runtime.counts["vision_calls"] if provider.provider != "mock" else 0,
+                "validation_issues": []}}
     return output

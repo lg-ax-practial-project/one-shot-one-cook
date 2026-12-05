@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from typing import Protocol
 import warnings
+from time import time
+from uuid import uuid4
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -62,7 +64,10 @@ class StoredImageResolver:
         if not isinstance(image_ref, str) or not re.fullmatch(
                 re.escape(self.prefix) + r"/img_[0-9a-f]{32}\.(?:jpg|png|webp)", image_ref):
             raise RecognitionPermanentError("IMAGE_REF_INVALID")
-        path = (self.root / image_ref).resolve()
+        try:
+            path = (self.root / image_ref).resolve()
+        except (OSError, RuntimeError):
+            raise RecognitionPermanentError("IMAGE_REF_INVALID") from None
         if not path.is_relative_to(self.root) or not path.parent.is_relative_to(self.root / self.prefix):
             raise RecognitionPermanentError("IMAGE_REF_INVALID")
         return path
@@ -108,3 +113,32 @@ def preprocess_image(raw: bytes, limits=None) -> PreparedImage:
         raise RecognitionPermanentError(code) from None
     except (OSError, ValueError, SyntaxError):
         raise RecognitionPermanentError("IMAGE_CORRUPT") from None
+
+
+class DevelopmentImageStore(StoredImageResolver):
+    """Private per-session store. CLI/UI save then pass image_ref, never bytes."""
+    prefix = "recognition"
+
+    def save(self, raw):
+        preprocess_image(raw, self.limits)
+        ref = f"recognition/img_{uuid4().hex}.jpg"
+        path = self.path_for(ref)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as output:
+            output.write(raw)
+        return ref
+
+    def cleanup(self, *, ttl_seconds=86400):
+        if ttl_seconds < 1:
+            raise RecognitionPermanentError('CONFIGURATION_ERROR')
+        directory=self.root/self.prefix
+        removed=0
+        if directory.is_dir():
+            for item in directory.glob('img_*.jpg'):
+                try:
+                    path=self.path_for(self.prefix+'/'+item.name)
+                    if path.stat().st_mtime < time()-ttl_seconds:
+                        path.unlink();removed+=1
+                except (OSError,RecognitionPermanentError):
+                    continue
+        return removed

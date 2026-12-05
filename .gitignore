@@ -70,3 +70,7 @@ Thumbs.db
 tmp/
 temp/
 *.tmp
+
+# Recognition evaluation images and human labels stay local.
+/backend/playground/samples/recognition/*
+!/backend/playground/samples/recognition/expected.example.json

@@ -1,0 +1,616 @@
+{
+  "schema": "recognition-public-image-evaluation/v1",
+  "created": "2026-12-05",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "case_kind": "public images (Wikimedia Commons) + Pillow transforms; not user photos, not mock",
+  "labeling": "Visual labels and exclusions fixed before any Gemini call; no labels revised after model output.",
+  "expected_json_sha256": "a2a0028cba5735fa73a63840e2b146171bdaa03acde41f69ef221e692fbfe6a5",
+  "note": "Images and expected.json stay local (gitignored). This file keeps non-sensitive metadata needed to reproduce. Initial functional set, not a final evaluation set.",
+  "first_run": {
+    "samples_total": 16,
+    "executed": 15,
+    "failed": 1,
+    "not_executed": 0,
+    "vision_api_calls": 16,
+    "quantitative_samples": 12,
+    "metrics_on_valid_responses": {
+      "status_accuracy": {
+        "numerator": 11,
+        "denominator": 11,
+        "value": 1.0
+      },
+      "ingredient_precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "value": 1.0
+      },
+      "ingredient_recall": {
+        "numerator": 7,
+        "denominator": 7,
+        "value": 1.0
+      },
+      "ingredient_labeled_samples": 11,
+      "retake_precision": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "retake_recall": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "normal_status_accuracy": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "nonfood_accuracy": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      },
+      "quality_retake_accuracy": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "retake_reason_accuracy": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "mean_sec": 8.939133333333332,
+      "median_sec": 8.863
+    },
+    "status_task_success_over_all_quantitative_requests": {
+      "numerator": 11,
+      "denominator": 12,
+      "value": 0.9166666666666666
+    },
+    "latency_executed_sec": {
+      "n": 15,
+      "mean": 8.939,
+      "median": 8.863,
+      "min": 7.04,
+      "max": 11.956
+    }
+  },
+  "samples": [
+    {
+      "index": 0,
+      "file": "normal_01.jpg",
+      "image_type": "normal",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "b29d9d14cbc92520e415080a8dd7eb58447b2eddc5be0a2b95707e10c6110dce",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Potatoes.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "감자"
+      ],
+      "expected_reason_code": null,
+      "execution": "failed",
+      "error": "PROVIDER_TIMEOUT",
+      "retryable": true,
+      "vision_calls": 1,
+      "elapsed_sec": 30.015,
+      "runtime_event": [
+        {
+          "operation": "vision",
+          "status": "failed",
+          "code": "EXTERNAL_DEADLINE"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "file": "normal_02.jpg",
+      "image_type": "normal",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "f577fcf6dea85c8a8ce73012c8b13a239754187780a8b23060fedcd095e540f7",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Carrots.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "당근"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "당근"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 8.476,
+      "vision_calls": 1
+    },
+    {
+      "index": 2,
+      "file": "normal_03.jpg",
+      "image_type": "normal",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "c456ddc53209993cce0871b84bc2b93052da69bfdaddf5783e6e1c933c172613",
+      "source_page": "https://commons.wikimedia.org/wiki/File:YellowOnions.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "양파"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "양파"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 7.952,
+      "vision_calls": 1
+    },
+    {
+      "index": 3,
+      "file": "normal_04.jpg",
+      "image_type": "normal",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "54309045608360d80d02900341f43342cd46990e7c45e7cedff64620987af820",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg",
+      "license": "CC BY-SA 3.0",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "토마토"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "토마토"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 8.264,
+      "vision_calls": 1
+    },
+    {
+      "index": 4,
+      "file": "normal_05.jpg",
+      "image_type": "normal",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "dd8d60bf88c2c182f05504da0d58df9c52369c97e624e986699ad0159fab85cf",
+      "source_page": "https://commons.wikimedia.org/wiki/File:6-Pack-Chicken-Eggs.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "달걀"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "달걀"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 7.04,
+      "vision_calls": 1
+    },
+    {
+      "index": 5,
+      "file": "multiple_01.jpg",
+      "image_type": "multiple",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "8235663c3beff2985d9b8d460bde46078f47b0a3cd15f3210e920b7007db0a77",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Mirepoix(cuisine).JPG",
+      "license": "CC BY-SA 3.0",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "당근",
+        "양파",
+        "셀러리"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "당근",
+        "셀러리",
+        "양파"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 7.924,
+      "vision_calls": 1
+    },
+    {
+      "index": 6,
+      "file": "multiple_02.jpg",
+      "image_type": "multiple",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "9e7e5320f56d506bbfa8a0b9148352621f6f3509d34e0ca396e6cbb54dc397e0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Mirepoix_on_cutting_board.jpg",
+      "license": "CC BY-SA 3.0",
+      "quantitative": false,
+      "exclusion_reason": "세부 파 종류/샬롯 식별이 모호해 정량 평가 제외",
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "당근",
+        "양파",
+        "셀러리",
+        "리크"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "당근",
+        "대파",
+        "셀러리",
+        "양파"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 10.149,
+      "vision_calls": 1
+    },
+    {
+      "index": 7,
+      "file": "multiple_03.jpg",
+      "image_type": "multiple",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "b7f53518475a4711631dff2fcbd850c18809017a0a7027afb0812ca86843ba4c",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Vegetables.jpg",
+      "license": "Public domain",
+      "quantitative": false,
+      "exclusion_reason": "세부 파 종류/샬롯 식별이 모호해 정량 평가 제외",
+      "expected_status": "SUCCESS",
+      "expected_ingredients": [
+        "당근",
+        "파",
+        "마늘",
+        "오이",
+        "샬롯"
+      ],
+      "expected_reason_code": null,
+      "execution": "executed",
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "당근",
+        "마늘",
+        "오이",
+        "쪽파"
+      ],
+      "uncertain_ingredients": [],
+      "actual_reason_code": null,
+      "elapsed_sec": 10.772,
+      "vision_calls": 1
+    },
+    {
+      "index": 8,
+      "file": "nonfood_01.jpg",
+      "image_type": "nonfood",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "9d2c4651eb02ff7e7790c16f1e3cb6a82aeedbba3e468d2fd6195d9344ae8acd",
+      "source_page": "https://commons.wikimedia.org/wiki/File:A_KOKUYO_Stapler.jpg",
+      "license": "CC BY-SA 4.0",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "NOT_INGREDIENT",
+      "expected_ingredients": [],
+      "expected_reason_code": "NOT_INGREDIENT",
+      "execution": "executed",
+      "actual_status": "NOT_INGREDIENT",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "NOT_INGREDIENT",
+      "elapsed_sec": 10.192,
+      "vision_calls": 1
+    },
+    {
+      "index": 9,
+      "file": "nonfood_02.jpg",
+      "image_type": "nonfood",
+      "origin": "public_original",
+      "derived_from": null,
+      "transformation": null,
+      "sha256": "24cf640480f52fb0b2625dea03263e223d04bea04c7220445a8c657df5f0c145",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Computer_keyboard,_smart_card_reader,_and_mouse_on_a_wooden_desk.jpg",
+      "license": "CC BY 2.0",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "NOT_INGREDIENT",
+      "expected_ingredients": [],
+      "expected_reason_code": "NOT_INGREDIENT",
+      "execution": "executed",
+      "actual_status": "NOT_INGREDIENT",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "NOT_INGREDIENT",
+      "elapsed_sec": 7.606,
+      "vision_calls": 1
+    },
+    {
+      "index": 10,
+      "file": "blur_01.jpg",
+      "image_type": "blur",
+      "origin": "artificial_transform",
+      "derived_from": "normal_01.jpg",
+      "transformation": "8x8 downsample/upscale + GaussianBlur(55)",
+      "sha256": "abd94c422128ded02154415174ba1b6b671ac2819c19ad3b6be63909bf0b21f4",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Potatoes.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "RETAKE_REQUIRED",
+      "expected_ingredients": [],
+      "expected_reason_code": "BLUR",
+      "execution": "executed",
+      "actual_status": "RETAKE_REQUIRED",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "BLUR",
+      "elapsed_sec": 9.282,
+      "vision_calls": 1
+    },
+    {
+      "index": 11,
+      "file": "blur_02.jpg",
+      "image_type": "blur",
+      "origin": "artificial_transform",
+      "derived_from": "normal_04.jpg",
+      "transformation": "8x8 downsample/upscale + GaussianBlur(55)",
+      "sha256": "d0f36fb859a3f5ab71f7c9e22947b060ae7ad69d7708be162af874bbb6e0244e",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg",
+      "license": "CC BY-SA 3.0",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "RETAKE_REQUIRED",
+      "expected_ingredients": [],
+      "expected_reason_code": "BLUR",
+      "execution": "executed",
+      "actual_status": "RETAKE_REQUIRED",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "BLUR",
+      "elapsed_sec": 7.327,
+      "vision_calls": 1
+    },
+    {
+      "index": 12,
+      "file": "dark_01.jpg",
+      "image_type": "dark",
+      "origin": "artificial_transform",
+      "derived_from": "normal_02.jpg",
+      "transformation": "brightness factor 0.008",
+      "sha256": "8d0bfeedaaf18a806756e30c2c49663c7904300a5a98b954d64cd890cfa0132c",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Carrots.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "RETAKE_REQUIRED",
+      "expected_ingredients": [],
+      "expected_reason_code": "LOW_LIGHT",
+      "execution": "executed",
+      "actual_status": "RETAKE_REQUIRED",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "LOW_LIGHT",
+      "elapsed_sec": 11.956,
+      "vision_calls": 1
+    },
+    {
+      "index": 13,
+      "file": "dark_02.jpg",
+      "image_type": "dark",
+      "origin": "artificial_transform",
+      "derived_from": "normal_03.jpg",
+      "transformation": "brightness factor 0.008",
+      "sha256": "ccc2351729e5f399414d97e4800ec37e7f06b3a3d6caa317507dbbd8fd26c2bc",
+      "source_page": "https://commons.wikimedia.org/wiki/File:YellowOnions.jpg",
+      "license": "Public domain",
+      "quantitative": true,
+      "exclusion_reason": null,
+      "expected_status": "RETAKE_REQUIRED",
+      "expected_ingredients": [],
+      "expected_reason_code": "LOW_LIGHT",
+      "execution": "executed",
+      "actual_status": "RETAKE_REQUIRED",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "LOW_LIGHT",
+      "elapsed_sec": 9.362,
+      "vision_calls": 1
+    },
+    {
+      "index": 14,
+      "file": "occluded_01.jpg",
+      "image_type": "occluded",
+      "origin": "artificial_transform",
+      "derived_from": "normal_01.jpg",
+      "transformation": "opaque gray overlay covers 96% width",
+      "sha256": "968d61386ea6e21483584d7bae4736053988bed6edef1d2b0108dd667b090c77",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Potatoes.jpg",
+      "license": "Public domain",
+      "quantitative": false,
+      "exclusion_reason": "인위적 가림의 잔여 단서로 식별 가능한지 모호해 기능 확인만",
+      "expected_status": "RETAKE_REQUIRED",
+      "expected_ingredients": [],
+      "expected_reason_code": "OCCLUDED",
+      "execution": "executed",
+      "actual_status": "RETAKE_REQUIRED",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "OCCLUDED",
+      "elapsed_sec": 8.922,
+      "vision_calls": 1
+    },
+    {
+      "index": 15,
+      "file": "occluded_02.jpg",
+      "image_type": "occluded",
+      "origin": "artificial_transform",
+      "derived_from": "normal_03.jpg",
+      "transformation": "opaque gray overlay covers 96% width",
+      "sha256": "23d0bbc1c082789b9a96ba7797391d9f389a706b4715d29ec0f39087732798ef",
+      "source_page": "https://commons.wikimedia.org/wiki/File:YellowOnions.jpg",
+      "license": "Public domain",
+      "quantitative": false,
+      "exclusion_reason": "인위적 가림의 잔여 단서로 식별 가능한지 모호해 기능 확인만",
+      "expected_status": "RETAKE_REQUIRED",
+      "expected_ingredients": [],
+      "expected_reason_code": "OCCLUDED",
+      "execution": "executed",
+      "actual_status": "RETAKE_REQUIRED",
+      "actual_ingredients": [],
+      "uncertain_ingredients": [],
+      "actual_reason_code": "UNIDENTIFIABLE",
+      "elapsed_sec": 8.863,
+      "vision_calls": 1
+    }
+  ],
+  "reevaluation": [
+    {
+      "index": 0,
+      "file": "normal_01.jpg",
+      "reason": "first run PROVIDER_TIMEOUT (30s request budget exhausted during a single Gemini call; no retry)",
+      "separate_from_first_run": true,
+      "actual_status": "SUCCESS",
+      "actual_ingredients": [
+        "감자"
+      ],
+      "elapsed_sec": 6.763,
+      "vision_calls": 1,
+      "image_sha256": "b29d9d14cbc92520e415080a8dd7eb58447b2eddc5be0a2b95707e10c6110dce"
+    }
+  ],
+  "browser_streamlit_runs": [
+    {
+      "file": "normal_03.jpg",
+      "upload": "real Streamlit file_uploader (browser)",
+      "status": "SUCCESS",
+      "ingredients": [
+        "양파"
+      ],
+      "vision_calls": 1
+    },
+    {
+      "file": "blur_01.jpg",
+      "upload": "real Streamlit file_uploader (browser)",
+      "status": "RETAKE_REQUIRED",
+      "reason_code": "BLUR",
+      "vision_calls": 1
+    },
+    {
+      "file": "nonfood_01.jpg",
+      "upload": "real Streamlit file_uploader (browser)",
+      "status": "NOT_INGREDIENT",
+      "reason_code": "NOT_INGREDIENT",
+      "vision_calls": 1
+    }
+  ],
+  "menu_recommendation_samples": {
+    "note": "No ground-truth menu labels exist; Top-1/Top-3 hit rate is not computed.",
+    "ingredients_text": {
+      "input": "감자, 양파, 당근",
+      "status": "CANDIDATES",
+      "candidates": [
+        {
+          "recipe_id": "MF-120463-v1",
+          "recipe_version": 1,
+          "menu_name": "당근잎 감자전",
+          "matched_ingredients": [
+            "감자",
+            "양파"
+          ],
+          "cosine_distance": 0.21286578588528915,
+          "review_status": "UNREVIEWED"
+        },
+        {
+          "recipe_id": "FS-1002-v1",
+          "recipe_version": 1,
+          "menu_name": "야채칩",
+          "matched_ingredients": [
+            "감자",
+            "당근"
+          ],
+          "cosine_distance": 0.26633332109349184,
+          "review_status": "UNREVIEWED"
+        },
+        {
+          "recipe_id": "MF-101-v1",
+          "recipe_version": 1,
+          "menu_name": "감자조림",
+          "matched_ingredients": [
+            "감자"
+          ],
+          "cosine_distance": 0.2497307298560113,
+          "review_status": "UNREVIEWED"
+        }
+      ],
+      "embedding_calls": 1,
+      "llm_calls": 0
+    },
+    "browser_confirmed_ingredients": {
+      "input": [
+        "양파",
+        "감자"
+      ],
+      "status": "CANDIDATES",
+      "top_candidate": "MF-334-v1 감자수프 (UNREVIEWED, cosine 0.287)",
+      "embedding_calls": 1
+    },
+    "menu_id": {
+      "input": "MF-334-v1",
+      "status": "CANDIDATES",
+      "retrieval_method": "exact_id",
+      "llm_calls": 0,
+      "embedding_calls": 0
+    }
+  },
+  "planning_link": {
+    "selected": "MF-334-v1 v1, servings 3, spicy low, appliance catalog:BEF3AMB4",
+    "plan_status": "LIMITED",
+    "execution_ready": false,
+    "issues": [
+      "CURATED_MISSING",
+      "REFERENCE_ONLY"
+    ],
+    "note": "Same LIMITED result as the existing run_plan_detailed for this recipe; unreviewed recipes stop at the reference-only path, so appliance settings were not computed. Version mismatch (v2) raised RECIPE_VERSION_CHANGED."
+  },
+  "total_actual_api_calls_this_session": {
+    "gemini_vision": 4,
+    "openai_embedding": 2,
+    "openai_llm": 0
+  }
+}
