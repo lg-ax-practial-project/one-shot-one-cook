@@ -233,3 +233,19 @@ def test_no_network_is_needed_even_for_multi_appliance(monkeypatch):
     case=build_test_case('F4')
     response=start_cooking_session(case,allow_test_fixture=True)
     assert response['external_api_calls']==0 and response['event_result']['status']=='ACCEPTED'
+
+
+def test_prestart_device_end_does_not_complete_new_heat_run():
+    driver=Driver('F2');key=driver.key(':heat-a')
+    driver.send('appliance_approved',key);command=driver.progress(key)['appliance']['command_id']
+    driver.send('appliance_status',key,trusted=True,command_id=command,appliance_status='settings_applied')
+    driver.send('appliance_status',key,trusted=True,command_id=command,appliance_status='finished')
+    driver.send('task_started',key);driver.send('appliance_started',key,user_confirmed=True)
+    assert driver.progress(key)['appliance']['device_status']=='unknown'
+    assert driver.send('task_completed',key,user_confirmed=True)['event_result']['code']=='APPLIANCE_END_UNCONFIRMED'
+
+
+def test_accepted_response_requires_next_version_and_state():
+    result=Driver('F1').response
+    for changed in [{'proposed_state':None},{'expected_plan_version':99}]:
+        with pytest.raises(ValidationError):CookingResponse.model_validate({**result,**changed})
