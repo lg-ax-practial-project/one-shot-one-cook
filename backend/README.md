@@ -35,6 +35,16 @@ FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발�
 - 안지성은 워커가 호출하는 함수와 입출력 예시를 [연결 규약](backend-integration.md)에서 확인해.
 - 첫 EC2 내부 연동 환경에서 `APP_ENV=dev`와 SSM의 `DEMO_TOKEN_01`, `DEMO_TOKEN_02`를 Compose 실행 환경에 주입해. [Compose](compose.yaml)는 그 값을 API와 워커에 함께 전달해. `APP_ENV`가 비어 있으면 `local`을 사용해.
 
+### 로컬 조리 계획 미리보기
+
+Agent 소스가 있는 이 폴더에서 개발 환경에 `requirements.txt`와 `requirements-agent.txt`를 설치한다. Redis를 띄운 뒤 API와 워커에 같은 `DATA_DIR`, `CELERY_BROKER_URL`, 개발 토큰 두 개, `APP_ENV=local`, `PLANNING_FIXTURE=1`을 설정한다. API는 `python -m uvicorn app.api.main:app --host 0.0.0.0 --port 8080`, Linux 워커는 `python -m celery -A app.workers.broker:queue worker --concurrency=1`로 실행한다. 기본 Compose 이미지는 기존 시연용 고정 응답을 사용한다.
+
+1. 동의한 테스트 사용자로 `POST /v1/sessions`에 `{"recipe_ids":["fixture-prep-a"],"servings":2,"appliance_ids":[]}`를 보낸다.
+2. HTTP 202 응답의 `job_id`로 `GET /v1/jobs/{job_id}`를 조회한다. 완료되면 `result.contract_version`은 `planning-3.0`이고, `result.plan.validation_issues`에서 제한 사유를 읽을 수 있다.
+3. `LIMITED` 또는 `BLOCKED`는 조회 가능한 결과다. 세션은 `plan_failed`로 기록되며 조리 시작은 HTTP 409를 반환한다.
+
+샘플 데이터와 실제 Planning Graph로 연동을 시험한다. 외부 AI 키와 공용 DB 없이 실행할 수 있다. [Agent 상세 계약](../docs/contracts/planning-backend-integration.md)
+
 ### EC2 연동 배포
 
 Jenkins의 Compose 실행 환경에 `BACKEND_IMAGE`를 ECR 이미지의 전체 digest 참조로 설정해. 예시는 `<registry>/<repo>@sha256:<digest>`야. `DEMO_TOKEN_01`과 `DEMO_TOKEN_02`는 SSM SecureString에서 읽은 서로 다른 값으로 주입해. ECR 인증을 마친 뒤 저장소 루트에서 실행해.

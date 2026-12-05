@@ -30,8 +30,8 @@
 
 ### 안지성의 코드를 꽂는 곳
 
-1. 워커에서 import할 수 있는 Python 모듈을 팀 구조의 `backend/app/agents/`에 둬. 아래 함수는 사전(dict) 하나를 받고 사전 하나를 반환해.
-2. PowerShell에서 `$env:AGENT_MODULE="app.agents.adapter"`로 설정한 뒤 `.\run.cmd`를 실행해. 사용할 팀 모듈과 의존성을 이미지에 포함해야 해.
+1. 기존 시연 워커의 기본값은 `AGENT_MODULE=app.services.fixture_agent`야. 이 경로는 `run_plan`의 결과를 단계 목록인 `PlanOutput`으로 검증해.
+2. 실제 Planning 코드는 `backend/agent/`에 있어. `agent.entrypoints.run_plan`은 기존 형식에서 단계 간 선후 관계와 계획 상태가 사라지는 것을 막기 위해 예외를 발생시켜. 상세 계획은 별도 함수 `run_plan_detailed`에서 받아. 이 브랜치에서는 로컬·테스트 환경에서 지정한 샘플로만 이 함수를 호출해. 결과와 제한 사유는 작업 번호로 조회해. [상세 연동 명세](../docs/contracts/planning-backend-integration.md)
 3. 작업 ID를 그래프의 thread_id로 사용해. 사진은 원본 바이트 대신 서버가 발급한 `image_ref`로 받아. 현재 공용 볼륨에서 `DATA_DIR / image_ref`로 열 수 있어. DB에 결과를 쓰는 주체는 서버야.
 
 | 함수 | 입력 | 출력 |
@@ -40,6 +40,8 @@
 | run_photo_check | job_id, session_id, task_id, task_revision, image_ref | PhotoOutput. 완료 결과 또는 waiting_input과 질문 |
 | resume_photo_check | 같은 job_id, question_id, answer 및 사진 입력 | PhotoOutput. 멈췄던 작업을 이어서 처리 |
 | run_menu_recognition | kind, URL 또는 image_ref, 세션 없는 job_id | MenuResult. 재료 확인 또는 메뉴 선택으로 연결. 이 함수는 메뉴 입력용 임시 연결 규약이야. |
+
+운영 전환에는 실행 가능한 계획의 단계·선후 관계, 사용자 소유 가전, 작업 전체 AI 호출 한도 검증과 배포 이미지에 Agent를 포함한 통합 시험이 남아 있어. 현재 `agent.entrypoints`의 사진·메뉴 함수는 시연용 고정 응답 함수를 사용해.
 
 예제는 `backend/app/services/fixture_agent.py`, 실제 타입은 `backend/app/schemas/contracts.py`에 있어. 개발용 사진은 파일명 `ask_`면 추가 질문, `normal_`이면 정상, 기본값이면 재촬영으로 동작해. 재촬영을 두 번 이어가면 추가 확인으로 넘어가. 이미지 내용으로 판단하는 기능은 안지성의 Agent를 연결한 뒤 검증해야 해.
 

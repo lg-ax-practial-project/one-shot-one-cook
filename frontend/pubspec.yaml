@@ -40,6 +40,7 @@ dependencies:
   camera: ^0.12.2
   http: ^1.6.0
   uuid: ^4.6.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

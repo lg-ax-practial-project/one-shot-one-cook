@@ -3125,6 +3125,9 @@
                 "$ref": "#/components/schemas/PlanOutput"
               },
               {
+                "$ref": "#/components/schemas/PlanningPreview"
+              },
+              {
                 "$ref": "#/components/schemas/PhotoOutput"
               },
               {
@@ -3427,6 +3430,87 @@
         ],
         "title": "PlanOutput"
       },
+      "PlanningIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "limitation",
+              "error",
+              "system"
+            ],
+            "title": "Severity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "location",
+          "reason",
+          "severity"
+        ],
+        "title": "PlanningIssue"
+      },
+      "PlanningPreview": {
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "const": "planning-3.0",
+            "title": "Contract Version"
+          },
+          "task_drafts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 0,
+            "title": "Task Drafts"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PreviewPlan"
+          },
+          "plan_status": {
+            "type": "string",
+            "enum": [
+              "LIMITED",
+              "BLOCKED"
+            ],
+            "title": "Plan Status"
+          },
+          "execution_trace": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Execution Trace"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract_version",
+          "task_drafts",
+          "plan",
+          "plan_status",
+          "execution_trace"
+        ],
+        "title": "PlanningPreview"
+      },
       "Preference": {
         "properties": {
           "spicy": {
@@ -3453,6 +3537,44 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Preference"
+      },
+      "PreviewPlan": {
+        "properties": {
+          "data_mode": {
+            "type": "string",
+            "const": "fixture",
+            "title": "Data Mode"
+          },
+          "execution_ready": {
+            "type": "boolean",
+            "const": false,
+            "title": "Execution Ready"
+          },
+          "plan_status": {
+            "type": "string",
+            "enum": [
+              "LIMITED",
+              "BLOCKED"
+            ],
+            "title": "Plan Status"
+          },
+          "validation_issues": {
+            "items": {
+              "$ref": "#/components/schemas/PlanningIssue"
+            },
+            "type": "array",
+            "title": "Validation Issues"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "data_mode",
+          "execution_ready",
+          "plan_status",
+          "validation_issues"
+        ],
+        "title": "PreviewPlan"
       },
       "Question": {
         "properties": {
