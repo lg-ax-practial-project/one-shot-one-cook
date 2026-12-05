@@ -74,3 +74,7 @@ temp/
 # Recognition evaluation images and human labels stay local.
 /backend/playground/samples/recognition/*
 !/backend/playground/samples/recognition/expected.example.json
+
+# Cooking photo check evaluation images and human labels stay local.
+/backend/playground/samples/cooking_checks/*
+!/backend/playground/samples/cooking_checks/expected.example.json

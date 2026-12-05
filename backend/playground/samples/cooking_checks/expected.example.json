@@ -1,0 +1,5 @@
+[
+  {"file": "boil_0.jpg", "checkpoint": "fixture-prep-a:wait", "source": "PUBLIC_PHOTO", "expected_quality": "GOOD", "expected_assessment": "EXPECTED_STATE", "expected_retake_reason": null, "quantitative": true, "elapsed_sec": 600, "min_elapsed_sec": 0, "source_url": "https://commons.wikimedia.org/wiki/File:Boiling_water.jpg", "license": "CC BY 3.0", "artist": "GRAN", "note": "Example row. Write labels before any API run; photos are not committed."},
+  {"file": "aug_boil_blur.jpg", "checkpoint": "fixture-prep-a:wait", "source": "AUGMENTED", "expected_quality": "POOR", "expected_assessment": "RETAKE_REQUIRED", "expected_retake_reason": "BLUR", "quantitative": true, "elapsed_sec": 600, "min_elapsed_sec": 0, "derived_from": "boil_0.jpg", "note": "Gaussian blur of a labeled public photo."},
+  {"file": "team_onion_01.jpg", "checkpoint": "fixture-prep-b:check", "source": "TEAM_PHOTO", "expected_quality": "GOOD", "expected_assessment": "NOT_YET", "expected_retake_reason": null, "quantitative": true, "elapsed_sec": 120, "min_elapsed_sec": 0, "note": "Placeholder for a team cooking photo (not yet collected)."}
+]

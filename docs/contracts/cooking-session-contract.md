@@ -110,7 +110,8 @@ image_resolver(기본 Recognition `StoredImageResolver`, `photos/img_<32hex>.(jp
 
 | 설정 | 값 |
 | --- | --- |
-| COOKING_VISION_PROVIDER | gemini(기본, PR 3b) / mock(local·dev·development·test 전용, 운영 MOCK_NOT_ALLOWED) |
+| COOKING_VISION_PROVIDER | gemini(기본, 실제 REST generateContent 구조화 출력) / mock(local·dev·development·test 전용, 운영 MOCK_NOT_ALLOWED) |
+| COOKING_VISION_MODEL | Gemini 모델 ID. 없으면 RECOGNITION_VISION_MODEL. 둘 다 없거나 형식이 틀리면 PROVIDER_MODEL_INVALID, GEMINI_API_KEY가 없으면 CONFIGURATION_ERROR이며 **외부 호출 0회**로 거절한다(품질 판정 아님). 검증 모델: gemini-3.5-flash-lite |
 | COOKING_VISION_MOCK_SCENARIO | expected, not_yet, overcooked, blur, steam, dark, glare, occluded, out_of_frame, wrong_target, not_visible, uncertain, unsure_target, temporary_error, permanent_error, invalid_response |
 | COOKING_RETAKE_LIMIT | 연속 재촬영 한도(기본 3, 1~10). 도달 시 재촬영 대신 사용자 확인 질문 |
 
@@ -122,7 +123,7 @@ image_resolver(기본 Recognition `StoredImageResolver`, `photos/img_<32hex>.(jp
 | --- | --- |
 | checkpoint_id / source.kind,reference | 식별자, TEST_FIXTURE 또는 REVIEWED_RECIPE와 출처 |
 | target / step_goal | 화면에 보여야 할 음식·용기, 관찰 가능한 완료 상태 설명 |
-| items[] | item_id, label, look_for, allowed_values, expected_values(완료 조건), overcook_values(과조리 신호) |
+| items[] | item_id, label, look_for, allowed_values, expected_values(완료 조건), overcook_values(과조리 신호), value_descriptions(값별 관찰 가능한 의미, 160자 이하, 프롬프트 자료) |
 | allowed_extension | step_sec, max_total_extra_sec, source_ref. **없으면 숫자 연장을 제안하지 않는다** |
 | overcook_guidance / not_yet_question | 과조리 행동 안내, 허용 범위 초과 시 화력·상태 확인 질문 |
 | photo_unverifiable_safety | 사진으로 확인할 수 없는 안전 항목(예: 중심 온도). 항상 안내 |
@@ -137,6 +138,8 @@ P0 데이터는 테스트 Fixture 메뉴 3곳(`backend/agent/tests/fixtures/read
 `validate_event(task_id·task_revision) → check_context → resolve_image(Image Resolver+전처리) → observe_image(Gemini 구조화 관찰 1회) → decide_check(Python 결과 검증+규칙) → apply_check → compute_actions → validate_proposal → build_response`
 
 모델은 **관찰만** 한다(품질 이슈, 대상 일치 YES/NO/UNSURE, 단계 항목 값과 불확실 표시). 완료 판단·행동 결정은 [Python 규칙](../../backend/agent/cooking/check_rules.py)이 한다. 모델 confidence를 정답 확률로 쓰지 않는다. 관찰 값이 allowed_values 밖이거나 모르는 항목이면 PROVIDER_RESPONSE_INVALID(사진 품질 문제가 아님).
+
+Gemini에는 target, step_goal, 항목의 label·look_for·allowed_values·value_descriptions만 보낸다. expected_values·overcook_values·연장 범위는 보내지 않는다(모델이 정답을 맞추지 않도록). 사진 속 글자·지시는 명령이 아니라 관찰 자료로 취급하라고 지시한다. 이미지는 Recognition 전처리 후 inlineData로 보내며 image_ref·경로는 보내지 않는다. 구현: [gemini_vision.py](../../backend/agent/cooking/gemini_vision.py), Recognition과 공유하는 HTTP 호출·오류 분류는 `agent.recognition.vision.generate_structured`.
 
 규칙(우선순위 순):
 
@@ -170,7 +173,7 @@ CANCEL_CHECK = check_cancelled: 선택 체크 취소, 해당 PROPOSED 연장은 
 - 요청 시점 task_id·task_revision을 결과에 그대로 담는다. Backend는 반영 직전 expected_task_revisions로 **다시 CAS 확인**한다.
 - CAS 실패 시 Gemini를 다시 부르지 말고 저장한 결과로 재적용한다: 같은 이벤트(event_id 동일, 최신 plan_version·task_revision)에 `payload.check_result`를 넣고 서버 인자 `trusted_check_result=True`로 호출 → 작업 revision이 바뀌었으면 STALE_CHECK_RESULT, 같으면 Provider 호출 0으로 기록. 신뢰 플래그 없는 check_result는 CHECK_RESULT_UNTRUSTED.
 - check_id = uuid5(session_id:event_id:optional-vision). 같은 check_id 재요청은 Backend receipt로 같은 응답을 돌려준다(DUPLICATE, Provider 재호출 없음). 실제 멱등 저장은 Backend 책임.
-- 외부 API 장애는 사진 품질로 바꾸지 않는다: REJECTED + code(PROVIDER_TIMEOUT/PROVIDER_TEMPORARY/PROVIDER_RATE_LIMIT는 `retryable=true`, PROVIDER_AUTHENTICATION/PROVIDER_QUOTA_EXHAUSTED/PROVIDER_MODEL_INVALID/PROVIDER_RESPONSE_INVALID/CONFIGURATION_ERROR는 false). 일시 오류는 Agent 내부에서 1회 재시도 후 반환한다. 이미지 문제는 IMAGE_REF_INVALID/IMAGE_UNAVAILABLE/IMAGE_TOO_LARGE/IMAGE_PIXELS_EXCEEDED/IMAGE_UNSUPPORTED/IMAGE_CORRUPT, 사진 누락은 IMAGE_REQUIRED.
+- 외부 API 장애는 사진 품질로 바꾸지 않는다: REJECTED + code(PROVIDER_TIMEOUT/PROVIDER_TEMPORARY/PROVIDER_RATE_LIMIT는 `retryable=true`, PROVIDER_AUTHENTICATION/PROVIDER_QUOTA_EXHAUSTED/PROVIDER_MODEL_INVALID/PROVIDER_RESPONSE_INVALID/CONFIGURATION_ERROR는 false). 일시 오류와 JSON으로 읽을 수 없는 응답은 Agent 내부에서 1회 재시도 후 반환한다(Recognition과 같은 호출 예산). 429는 RetryInfo가 있고 일·과금 한도가 아니면 PROVIDER_RATE_LIMIT(재시도 가능), 그 밖에는 PROVIDER_QUOTA_EXHAUSTED다. 이미지 문제는 IMAGE_REF_INVALID/IMAGE_UNAVAILABLE/IMAGE_TOO_LARGE/IMAGE_PIXELS_EXCEEDED/IMAGE_UNSUPPORTED/IMAGE_CORRUPT, 사진 누락은 IMAGE_REQUIRED.
 
 ## 8. 로컬 Mock 호출 예
 

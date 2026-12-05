@@ -3,28 +3,120 @@
   "fixture-prep-a:wait": {
     "schema_version": "cooking-checkpoint/v1",
     "checkpoint_id": "tf-boil-water",
-    "source": {"kind": "TEST_FIXTURE", "reference": "TEST_FIXTURE/checkpoint/boil-water (synthetic, not a recipe source)"},
+    "source": {
+      "kind": "TEST_FIXTURE",
+      "reference": "TEST_FIXTURE/checkpoint/boil-water (synthetic, not a recipe source)"
+    },
     "target": "냄비 속 물",
     "step_goal": "물이 팔팔 끓는",
     "items": [
-      {"item_id": "bubbles", "label": "기포·끓음", "look_for": "수면의 기포 크기와 끓는 정도", "allowed_values": ["NONE", "SMALL_BUBBLES", "ROLLING_BOIL"], "expected_values": ["ROLLING_BOIL"], "overcook_values": []},
-      {"item_id": "water_level", "label": "물의 양", "look_for": "냄비 안에 남은 물의 양", "allowed_values": ["NORMAL", "LOW", "NEARLY_EMPTY"], "expected_values": ["NORMAL", "LOW"], "overcook_values": ["NEARLY_EMPTY"]}
+      {
+        "item_id": "bubbles",
+        "label": "기포·끓음",
+        "look_for": "수면의 기포 크기와 끓는 정도",
+        "allowed_values": [
+          "NONE",
+          "SMALL_BUBBLES",
+          "ROLLING_BOIL"
+        ],
+        "expected_values": [
+          "ROLLING_BOIL"
+        ],
+        "overcook_values": [],
+        "value_descriptions": {
+          "NONE": "수면이 잔잔하고 기포가 거의 없음",
+          "SMALL_BUBBLES": "바닥·가장자리에서 작은 기포가 올라오지만 수면은 대체로 잔잔함",
+          "ROLLING_BOIL": "수면 전체에서 큰 기포가 계속 터지며 물이 출렁이며 끓음"
+        }
+      },
+      {
+        "item_id": "water_level",
+        "label": "물의 양",
+        "look_for": "냄비 안에 남은 물의 양",
+        "allowed_values": [
+          "NORMAL",
+          "LOW",
+          "NEARLY_EMPTY"
+        ],
+        "expected_values": [
+          "NORMAL",
+          "LOW"
+        ],
+        "overcook_values": [
+          "NEARLY_EMPTY"
+        ],
+        "value_descriptions": {
+          "NORMAL": "냄비 높이의 절반 안팎 이상",
+          "LOW": "바닥이 잠길 정도로 적음",
+          "NEARLY_EMPTY": "바닥이 드러나거나 거의 졸아 없음"
+        }
+      }
     ],
-    "allowed_extension": {"step_sec": 60, "max_total_extra_sec": 180, "source_ref": "TEST_FIXTURE/checkpoint/boil-water allowed range (synthetic test value)"},
+    "allowed_extension": {
+      "step_sec": 60,
+      "max_total_extra_sec": 180,
+      "source_ref": "TEST_FIXTURE/checkpoint/boil-water allowed range (synthetic test value)"
+    },
     "overcook_guidance": "물이 거의 졸았습니다. 불을 줄이거나 끄고 물을 보충해 주세요. 뜨거운 냄비에 물을 부을 때 튀는 물에 주의하세요.",
     "not_yet_question": "허용 범위를 넘었는데도 끓지 않습니다. 불이 켜져 있는지, 화력이 너무 약하지 않은지 확인해 주세요.",
     "photo_unverifiable_safety": [],
-    "retake_tips": {"STEAM": "김이 잠시 빠진 뒤 렌즈를 닦고 냄비 위에서 비스듬히 찍어 주세요. 뜨거운 김에 화상을 입지 않게 주의하세요."}
+    "retake_tips": {
+      "STEAM": "김이 잠시 빠진 뒤 렌즈를 닦고 냄비 위에서 비스듬히 찍어 주세요. 뜨거운 김에 화상을 입지 않게 주의하세요."
+    }
   },
   "fixture-prep-b:check": {
     "schema_version": "cooking-checkpoint/v1",
     "checkpoint_id": "tf-saute-onion",
-    "source": {"kind": "TEST_FIXTURE", "reference": "TEST_FIXTURE/checkpoint/saute-onion (synthetic, not a recipe source)"},
+    "source": {
+      "kind": "TEST_FIXTURE",
+      "reference": "TEST_FIXTURE/checkpoint/saute-onion (synthetic, not a recipe source)"
+    },
     "target": "팬 위의 채 썬 양파",
     "step_goal": "양파가 숨이 죽고 투명해진",
     "items": [
-      {"item_id": "texture", "label": "숨 죽음", "look_for": "양파가 아삭하게 서 있는지, 부드럽게 숨이 죽었는지", "allowed_values": ["RAW_CRISP", "SOFTENED", "WILTED_TRANSLUCENT"], "expected_values": ["WILTED_TRANSLUCENT"], "overcook_values": []},
-      {"item_id": "color", "label": "색", "look_for": "양파의 색과 탄 흔적", "allowed_values": ["WHITE", "TRANSLUCENT", "LIGHT_GOLDEN", "DARK_BURNT"], "expected_values": ["TRANSLUCENT", "LIGHT_GOLDEN"], "overcook_values": ["DARK_BURNT"]}
+      {
+        "item_id": "texture",
+        "label": "숨 죽음",
+        "look_for": "양파가 아삭하게 서 있는지, 부드럽게 숨이 죽었는지",
+        "allowed_values": [
+          "RAW_CRISP",
+          "SOFTENED",
+          "WILTED_TRANSLUCENT"
+        ],
+        "expected_values": [
+          "WILTED_TRANSLUCENT"
+        ],
+        "overcook_values": [],
+        "value_descriptions": {
+          "RAW_CRISP": "썬 모양 그대로 빳빳하게 서 있음",
+          "SOFTENED": "약간 휘었지만 아직 탄력이 있고 불투명함",
+          "WILTED_TRANSLUCENT": "숨이 죽어 축 처지고 부피가 줄었으며 반투명함"
+        }
+      },
+      {
+        "item_id": "color",
+        "label": "색",
+        "look_for": "양파의 색과 탄 흔적",
+        "allowed_values": [
+          "WHITE",
+          "TRANSLUCENT",
+          "LIGHT_GOLDEN",
+          "DARK_BURNT"
+        ],
+        "expected_values": [
+          "TRANSLUCENT",
+          "LIGHT_GOLDEN"
+        ],
+        "overcook_values": [
+          "DARK_BURNT"
+        ],
+        "value_descriptions": {
+          "WHITE": "불투명한 흰색",
+          "TRANSLUCENT": "반투명한 흰색·연노랑",
+          "LIGHT_GOLDEN": "연한 황금색",
+          "DARK_BURNT": "짙은 갈색·검게 탄 부분"
+        }
+      }
     ],
     "allowed_extension": null,
     "overcook_guidance": "탄 흔적이 보입니다. 불을 줄이거나 끄고 팬을 불에서 잠시 내려 주세요. 필요하면 물을 한두 숟가락 넣어 주세요.",
@@ -35,17 +127,67 @@
   "fixture-oven-plan:heat-a": {
     "schema_version": "cooking-checkpoint/v1",
     "checkpoint_id": "tf-oven-reheat",
-    "source": {"kind": "TEST_FIXTURE", "reference": "TEST_FIXTURE/checkpoint/oven-reheat (synthetic, not a recipe source)"},
+    "source": {
+      "kind": "TEST_FIXTURE",
+      "reference": "TEST_FIXTURE/checkpoint/oven-reheat (synthetic, not a recipe source)"
+    },
     "target": "오븐 용기 속 음식",
     "step_goal": "표면 전체가 보글보글 데워진",
     "items": [
-      {"item_id": "surface_bubbling", "label": "표면 끓음", "look_for": "가장자리와 가운데 표면의 보글거림", "allowed_values": ["NONE", "EDGES_ONLY", "WHOLE_SURFACE"], "expected_values": ["WHOLE_SURFACE"], "overcook_values": []},
-      {"item_id": "surface_color", "label": "표면 색", "look_for": "표면의 갈색 정도와 탄 흔적", "allowed_values": ["UNCHANGED", "LIGHT_BROWN", "BURNT"], "expected_values": ["UNCHANGED", "LIGHT_BROWN"], "overcook_values": ["BURNT"]}
+      {
+        "item_id": "surface_bubbling",
+        "label": "표면 끓음",
+        "look_for": "가장자리와 가운데 표면의 보글거림",
+        "allowed_values": [
+          "NONE",
+          "EDGES_ONLY",
+          "WHOLE_SURFACE"
+        ],
+        "expected_values": [
+          "WHOLE_SURFACE"
+        ],
+        "overcook_values": [],
+        "value_descriptions": {
+          "NONE": "표면에 끓는 흔적이 없음",
+          "EDGES_ONLY": "가장자리만 보글거리거나 소스가 끓어오름",
+          "WHOLE_SURFACE": "가운데까지 표면 전체가 녹아 보글거린 흔적이 있음"
+        }
+      },
+      {
+        "item_id": "surface_color",
+        "label": "표면 색",
+        "look_for": "표면의 갈색 정도와 탄 흔적",
+        "allowed_values": [
+          "UNCHANGED",
+          "LIGHT_BROWN",
+          "BURNT"
+        ],
+        "expected_values": [
+          "UNCHANGED",
+          "LIGHT_BROWN"
+        ],
+        "overcook_values": [
+          "BURNT"
+        ],
+        "value_descriptions": {
+          "UNCHANGED": "처음 색 그대로",
+          "LIGHT_BROWN": "군데군데 노릇한 갈색",
+          "BURNT": "넓게 검게 탐"
+        }
+      }
     ],
-    "allowed_extension": {"step_sec": 120, "max_total_extra_sec": 300, "source_ref": "TEST_FIXTURE/checkpoint/oven-reheat allowed range (synthetic test value)"},
+    "allowed_extension": {
+      "step_sec": 120,
+      "max_total_extra_sec": 300,
+      "source_ref": "TEST_FIXTURE/checkpoint/oven-reheat allowed range (synthetic test value)"
+    },
     "overcook_guidance": "표면이 탄 것으로 보입니다. 오븐을 끄거나 온도를 낮추고, 오븐 장갑을 끼고 상태를 확인해 주세요.",
     "not_yet_question": "허용 범위를 넘었는데도 데워지지 않습니다. 오븐이 실제로 작동 중인지, 설정이 적용됐는지 확인해 주세요.",
-    "photo_unverifiable_safety": ["음식 중심 온도"],
-    "retake_tips": {"GLARE": "오븐 문 유리 반사를 피하려면 문을 연 상태에서 장갑을 끼고 찍어 주세요."}
+    "photo_unverifiable_safety": [
+      "음식 중심 온도"
+    ],
+    "retake_tips": {
+      "GLARE": "오븐 문 유리 반사를 피하려면 문을 연 상태에서 장갑을 끼고 찍어 주세요."
+    }
   }
 }

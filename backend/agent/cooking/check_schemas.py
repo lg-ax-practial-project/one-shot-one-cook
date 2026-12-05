@@ -27,10 +27,13 @@ class ObservationItemSpec(Model):
     allowed_values: list[str] = Field(min_length=2, max_length=8)
     expected_values: list[str] = Field(min_length=1, max_length=8)
     overcook_values: list[str] = Field(default_factory=list, max_length=8)
+    value_descriptions: dict[str, str] = Field(default_factory=dict)  # Observable meaning of each value (prompt data).
 
     @model_validator(mode='after')
     def values_known(self):
         allowed = set(self.allowed_values)
+        if not set(self.value_descriptions) <= allowed or any(len(v) > 160 for v in self.value_descriptions.values()):
+            raise ValueError('value descriptions must describe allowed values')
         if len(allowed) != len(self.allowed_values) or not set(self.expected_values) <= allowed or not set(self.overcook_values) <= allowed:
             raise ValueError('checkpoint values must come from allowed_values')
         if set(self.expected_values) & set(self.overcook_values):

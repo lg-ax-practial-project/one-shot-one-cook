@@ -41,3 +41,24 @@ Streamlit Cooking 탭(`playground/cooking_panel.py`)과 개발 전용 상태 Ada
 check_placeholder 자리에 check_context → resolve_image → observe_image → decide_check → apply_check 노드를 추가했다(체크 지점 없는 단계는 기존 check_placeholder 유지). 관찰은 Provider, 판단은 `check_rules.decide` 순수 함수다. 체크 지점은 레시피 Cooking 정책의 `vision_checkpoint` 데이터이며 P0는 TEST_FIXTURE 3곳(`agent/tests/fixtures/ready_plans/vision_checkpoints.json`)이다. Recognition의 Image Resolver·전처리·호출 예산·오류 분류를 재사용하고 새 Vision 인프라를 만들지 않았다.
 
 PR 3a는 Mock Provider(`COOKING_VISION_PROVIDER=mock`, 개발 환경 전용)만 연결한다. 실제 Gemini는 PR 3b. 규칙·동시성(STALE_CHECK_RESULT, 신뢰 재적용, receipt 중복)·오류(일시/영구, 품질과 분리)·사진 없이 진행·최소 시간·필수 확인 게이트를 단위 테스트 37건으로 검증했다. [계약 §7](../contracts/cooking-session-contract.md).
+
+## PR 3b: 실제 Gemini 관찰·평가·Streamlit 사진 확인
+
+`GeminiCookingVisionProvider`가 PR 3a의 Mock 자리에 들어갔다. Graph·판단 규칙·계약은 그대로이며 모델은 관찰만 하고 판단은 `check_rules.decide`가 한다. 체크 지점 항목에 `value_descriptions`(값별 관찰 의미)를 데이터로 추가했다. 단위 테스트는 가짜 HTTP 클라이언트만 쓰고 실제 API를 부르지 않는다(프롬프트 내용, 429 두 종류, 503, 깨진 JSON, 모르는 항목, 모델·키 누락 시 호출 0회 거절).
+
+Streamlit Cooking 탭: 체크 지점이 있는 단계에만 사진 업로드 또는 평가 샘플 선택, Provider(Mock/Gemini) 선택, 품질·관찰·불확실·기대 상태·근거·재촬영 안내·안전 안내·연장 제안, 완료 확인·연장 확인·거절·취소 버튼, Provider 호출 수와 응답 시간을 보여 준다. 같은 작업·같은 task_revision·같은 사진 해시는 결과를 재사용한다(재호출 없음). "오래된 task_revision 결과 적용" 시험 도구로 STALE_CHECK_RESULT를 확인한다. 체크 지점 출처가 TEST_FIXTURE임을 화면에 표시한다.
+
+### 사진 평가
+
+도구: `python -m agent.cooking.check_cli --eval playground/samples/cooking_checks/expected.json --run-label <이름> --output docs/evidence/cooking_checks/<파일>.json`. 기대 결과(expected.json)는 API 실행 전에 사람이 작성했고 모델 출력을 정답으로 쓰지 않았다. 형식은 [expected.example.json](../../backend/playground/samples/cooking_checks/expected.example.json)이다. 사진과 실제 expected.json은 저장소에 넣지 않는다(공개 사진은 Wikimedia Commons CC 라이선스, 출처 URL·라이선스를 라벨에 기록). 결과 파일에는 파일 이름만 남긴다: [초기 평가](../evidence/cooking_checks/initial-evaluation.json), [재평가](../evidence/cooking_checks/reeval-evaluation.json).
+
+**실제 팀 조리 사진 검증 미실행.** 표본은 공개 사진(PUBLIC_PHOTO) 16장과 그중 일부를 흐림·어둡게·잘라냄·김·반사로 변형한 AUGMENTED 5장, 모두 21장이다. 그중 정량 집계 16장(공개 11, 변형 5), 나머지 5장은 라벨이 애매해 정성 관찰만 했다. 모델 gemini-3.5-flash-lite.
+
+| 실행 | 호출 | 판단 일치(정량) | 품질 일치 | 공개 사진 판단 | 변형 사진 판단 | 재촬영 이유 일치 | 응답 시간 평균 / 중앙 / 최대 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 초기 | 21 | 11/16 | 12/16 | 7/11 | 4/5 | 5/9 | 3.91s / 3.58s / 6.13s |
+| 재평가(값 설명 추가, GLARE 정의) | 22 | 12/16 | 12/16 | 7/11 | 5/5 | 5/9 | 3.46s / 4.04s / 6.81s |
+
+기대 판단별(재평가): RETAKE_REQUIRED 9/9, SAFETY_NOTICE 1/1, EXPECTED_STATE 2/5, NOT_YET 0/1. 틀린 경우는 실제 끓는 물에서 김을 과하게 보고 재촬영을 요구하거나 기대 상태를 NOT_YET으로 본 것으로, 모두 완료를 늦추는 안전한 방향이다. 정량 표본에서 잘못된 EXPECTED_STATE(잘못된 완료 제안)는 두 실행 모두 0건이다. 정성 표본 onion_pan_1(과조리 의심 라벨)은 재평가에서 EXPECTED_STATE로 나왔다. 사용자 확인 없이는 완료되지 않지만 과조리 감지 한계로 기록한다. POSSIBLE_OVERCOOKING은 정량 실사진이 없어 Mock 테스트로만 검증했다. 결과를 본 뒤 규칙을 더 조정하지 않았다. 표본이 작아 일반화 정확도로 쓰지 않는다.
+
+브라우저 검증(Streamlit :8531, F1/F5 물 끓이기 단계): 체크 지점 없는 준비 단계는 버튼 없이 안내만 표시, Mock not_yet → 60초 연장 제안 → 연장 확인(task_revision +1, 계획 불변), 같은 사진 재요청은 Agent·Provider 재호출 없이 재사용, 오래된 결과 적용은 STALE_CHECK_RESULT(상태 불변), 실제 Gemini 1회(4.4초) EXPECTED_STATE → 직접 확인 후 단계 완료·세션 finished, Mock blur → RETAKE_REQUIRED와 재촬영 안내.

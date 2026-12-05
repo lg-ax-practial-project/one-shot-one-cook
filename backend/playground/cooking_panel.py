@@ -4,6 +4,7 @@ from copy import deepcopy
 from agent.cooking.schemas import StartInput
 from agent.cooking.validator import fingerprint,CookingContractError,TEST_ENVS
 from playground.cooking_adapter import CookingTestAdapter,TestClock
+from playground.cooking_photo import render_photo_check,render_provider_settings
 
 
 def existing_plan(st):
@@ -79,6 +80,7 @@ def render_cooking(st):
                     st.info('기기를 직접 시작한 뒤 확인하세요. 설정 승인만으로 가열 시간이 시작되지 않습니다.')
                     if st.button('기기 실제 시작 확인',key='cooking_device_start_'+key):action('appliance_started',key,user_confirmed=True);st.rerun()
                 for check in row['pending_checks']:
+                    if check['check_type']=='OPTIONAL_VISION':continue  # Photo answers are rendered below.
                     st.warning(check['check_type']+': '+check['instruction'])
                     if st.button('필수 확인 완료',key='cooking_confirm_'+check['check_id']):action('check_confirmed',key,check_id=check['check_id'],user_confirmed=True);st.rerun()
                 if st.button('단계 완료',key='cooking_complete_'+key):action('task_completed',key,user_confirmed=True);st.rerun()
@@ -86,11 +88,7 @@ def render_cooking(st):
                 if progress['appliance'] and origin=='TEST_FIXTURE':
                     if st.button('가전 종료 상태 시뮬레이션',key='cooking_device_end_'+key):
                         action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='finished');st.rerun()
-                if st.button('사진 확인 요청',key='cooking_check_'+key):action('check_requested',key);st.rerun()
-                for check in progress['checks']:
-                    if check['check_type']=='OPTIONAL_VISION' and check['check_status']!='CANCELLED':
-                        st.info('CHECK_NOT_AVAILABLE · P0 2단계 예정, 사진 분석을 실행하지 않았습니다.')
-                        if st.button('선택적 확인 취소',key='cooking_cancel_'+check['check_id']):action('check_cancelled',key,check_id=check['check_id']);st.rerun()
+                render_photo_check(st,adapter,row,action)
         st.subheader('실행 가능한 다음 작업과 가전 승인')
         for row in view['upcoming_steps']:
             key=row['task_id'];progress=adapter.progress(key)
@@ -116,6 +114,7 @@ def render_cooking(st):
         if state['session_status']=='finished':st.success('모든 필수 작업을 완료했습니다. TEST_FIXTURE의 소프트웨어 진행 검증이며 실조리 안전 검증은 아닙니다.' if origin=='TEST_FIXTURE' else '완료 변경안을 개발 상태에 반영했습니다.')
         if state['session_status']=='cancelled':st.warning('중단됨 · 실제 기기는 직접 확인하고 꺼 주세요.')
         if st.button('조리 중단',key='cooking_abort',disabled=state['session_status']!='cooking'):action('abort');st.rerun()
+        render_provider_settings(st)
         if origin=='TEST_FIXTURE':
             with st.expander('테스트 전용 시간·멱등성·상태 복원'):
                 seconds=st.number_input('가상 서버 시각 진행 초',min_value=0,max_value=3600,value=30,key='cooking_clock_seconds')
@@ -139,7 +138,7 @@ def render_cooking(st):
     response=st.session_state.get('cooking_response')
     if response:
         result=response['event_result']
-        if result['status']=='REJECTED':st.error(result['code']+': '+result['message'])
+        if result['status']=='REJECTED':st.error(result['code']+': '+result['message']+(' (일시 오류 · 잠시 후 다시 시도)' if result.get('retryable') else ''))
         else:st.info(result['status']+' · '+result['code'])
         for notice in response['notices']:st.warning(notice)
         with st.expander('Cooking 노드·이벤트 변경안 결과',expanded=result['status']=='REJECTED'):st.json(response)
