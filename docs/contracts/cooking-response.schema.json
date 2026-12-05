@@ -1,0 +1,827 @@
+{
+  "$defs": {
+    "ApplianceProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "approval": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "title": "Approval",
+          "type": "string"
+        },
+        "command_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command Id"
+        },
+        "settings_status": {
+          "default": "not_requested",
+          "enum": [
+            "not_requested",
+            "requested",
+            "applied",
+            "failed"
+          ],
+          "title": "Settings Status",
+          "type": "string"
+        },
+        "device_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "running",
+            "stopped",
+            "finished"
+          ],
+          "title": "Device Status",
+          "type": "string"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approved At"
+        },
+        "rejected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejected At"
+        },
+        "settings_applied_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Settings Applied At"
+        },
+        "confirmed_started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed Started At"
+        },
+        "last_status_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Status At"
+        }
+      },
+      "title": "ApplianceProgress",
+      "type": "object"
+    },
+    "Command": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "APPLY_SETTINGS",
+          "default": "APPLY_SETTINGS",
+          "title": "Type",
+          "type": "string"
+        },
+        "transport": {
+          "const": "MOCK",
+          "default": "MOCK",
+          "title": "Transport",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "plan_id": {
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "task_revision": {
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "appliance_id": {
+          "title": "Appliance Id",
+          "type": "string"
+        },
+        "setting_id": {
+          "title": "Setting Id",
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/$defs/SettingValues"
+        },
+        "remote_start": {
+          "const": false,
+          "default": false,
+          "title": "Remote Start",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "command_id",
+        "session_id",
+        "plan_id",
+        "task_id",
+        "task_revision",
+        "appliance_id",
+        "setting_id",
+        "settings"
+      ],
+      "title": "Command",
+      "type": "object"
+    },
+    "CookingState": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "cooking-state/v1",
+          "default": "cooking-state/v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "plan_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "plan_version": {
+          "minimum": 0,
+          "title": "Plan Version",
+          "type": "integer"
+        },
+        "plan_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Plan Hash",
+          "type": "string"
+        },
+        "policy_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Policy Hash",
+          "type": "string"
+        },
+        "context_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Context Hash",
+          "type": "string"
+        },
+        "data_origin": {
+          "enum": [
+            "LIVE",
+            "TEST_FIXTURE"
+          ],
+          "title": "Data Origin",
+          "type": "string"
+        },
+        "session_status": {
+          "default": "cooking",
+          "enum": [
+            "cooking",
+            "finished",
+            "cancelled"
+          ],
+          "title": "Session Status",
+          "type": "string"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/TaskProgress"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "display_task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Task Id"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "completion_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "ALL_REQUIRED_TASKS_CONFIRMED",
+                "USER_ABORT"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completion Reason"
+        }
+      },
+      "required": [
+        "session_id",
+        "plan_id",
+        "plan_version",
+        "plan_hash",
+        "policy_hash",
+        "context_hash",
+        "data_origin",
+        "tasks",
+        "started_at"
+      ],
+      "title": "CookingState",
+      "type": "object"
+    },
+    "EventReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "format": "uuid4",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "event_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Event Hash",
+          "type": "string"
+        },
+        "applied_plan_version": {
+          "minimum": 0,
+          "title": "Applied Plan Version",
+          "type": "integer"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "session_id",
+        "event_hash",
+        "applied_plan_version",
+        "code"
+      ],
+      "title": "EventReceipt",
+      "type": "object"
+    },
+    "EventResult": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "status": {
+          "enum": [
+            "ACCEPTED",
+            "REJECTED",
+            "DUPLICATE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "message"
+      ],
+      "title": "EventResult",
+      "type": "object"
+    },
+    "ProposedChange": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "enum": [
+            "session",
+            "task",
+            "display"
+          ],
+          "title": "Target",
+          "type": "string"
+        },
+        "target_id": {
+          "title": "Target Id",
+          "type": "string"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Before"
+        },
+        "after": {
+          "additionalProperties": true,
+          "title": "After",
+          "type": "object"
+        }
+      },
+      "required": [
+        "target",
+        "target_id",
+        "before",
+        "after"
+      ],
+      "title": "ProposedChange",
+      "type": "object"
+    },
+    "SettingValues": {
+      "additionalProperties": false,
+      "properties": {
+        "temperature_c": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temperature C"
+        },
+        "duration_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Sec"
+        },
+        "power_w": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power W"
+        },
+        "heat_level": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heat Level"
+        }
+      },
+      "title": "SettingValues",
+      "type": "object"
+    },
+    "TaskCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "check_id": {
+          "title": "Check Id",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "task_revision": {
+          "minimum": 0,
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "check_type": {
+          "enum": [
+            "OPTIONAL_VISION",
+            "USER_CONFIRMATION",
+            "SAFETY_REQUIRED"
+          ],
+          "title": "Check Type",
+          "type": "string"
+        },
+        "check_status": {
+          "enum": [
+            "PENDING_CONFIRMATION",
+            "NOT_AVAILABLE",
+            "CONFIRMED",
+            "CANCELLED"
+          ],
+          "title": "Check Status",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "instruction": {
+          "title": "Instruction",
+          "type": "string"
+        },
+        "image_ref": {
+          "anyOf": [
+            {
+              "pattern": "^photos/img_[a-f0-9]{32}\\.(jpg|png|webp)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Ref"
+        },
+        "observation": {
+          "default": null,
+          "title": "Observation",
+          "type": "null"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed At"
+        }
+      },
+      "required": [
+        "check_id",
+        "task_id",
+        "task_revision",
+        "check_type",
+        "check_status",
+        "code",
+        "instruction"
+      ],
+      "title": "TaskCheck",
+      "type": "object"
+    },
+    "TaskProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "state": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "active",
+            "done"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "task_revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "user_completed": {
+          "default": false,
+          "title": "User Completed",
+          "type": "boolean"
+        },
+        "timer_notified": {
+          "default": false,
+          "title": "Timer Notified",
+          "type": "boolean"
+        },
+        "appliance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplianceProgress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/TaskCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "TaskProgress",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "cooking-session/v1",
+      "default": "cooking-session/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "plan_id": {
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "data_origin": {
+      "enum": [
+        "LIVE",
+        "TEST_FIXTURE"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "engine": {
+      "enum": [
+        "mock",
+        "graph"
+      ],
+      "title": "Engine",
+      "type": "string"
+    },
+    "expected_plan_version": {
+      "title": "Expected Plan Version",
+      "type": "integer"
+    },
+    "expected_task_revisions": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Expected Task Revisions",
+      "type": "object"
+    },
+    "event_result": {
+      "$ref": "#/$defs/EventResult"
+    },
+    "proposed_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CookingState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "proposed_changes": {
+      "items": {
+        "$ref": "#/$defs/ProposedChange"
+      },
+      "title": "Proposed Changes",
+      "type": "array"
+    },
+    "proposed_commands": {
+      "items": {
+        "$ref": "#/$defs/Command"
+      },
+      "title": "Proposed Commands",
+      "type": "array"
+    },
+    "receipt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EventReceipt"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "current_actions": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Current Actions",
+      "type": "array"
+    },
+    "pending_approvals": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Pending Approvals",
+      "type": "array"
+    },
+    "upcoming_steps": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Upcoming Steps",
+      "type": "array"
+    },
+    "completed_steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Completed Steps",
+      "type": "array"
+    },
+    "notices": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+    },
+    "next_expected_events": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Next Expected Events",
+      "type": "array"
+    },
+    "execution_trace": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Execution Trace",
+      "type": "array"
+    },
+    "external_api_calls": {
+      "const": 0,
+      "default": 0,
+      "title": "External Api Calls",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "session_id",
+    "plan_id",
+    "data_origin",
+    "engine",
+    "expected_plan_version",
+    "event_result"
+  ],
+  "title": "CookingResponse",
+  "type": "object"
+}

@@ -1,0 +1,136 @@
+{
+  "review_status": "CANDIDATE",
+  "source_url": null,
+  "source_title": "카레라이스",
+  "source_page": "oneshot.recipes.source + steps",
+  "retrieved_at": "2026-12-05T05:52:49.265862+00:00",
+  "extraction_method": "DB_READ_ONLY_ORIGINAL",
+  "confidence_note": "기존 카레 후보 원문. 팀 최종 메뉴 확정 및 인분·가전·실조리 검수 필요. 자동 승격하지 않음.",
+  "original": {
+    "recipe_id": "MF-8-v1",
+    "title": "카레라이스",
+    "version": 1,
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "쇠고기",
+        "group": "부재료",
+        "amount_text": "200g"
+      },
+      {
+        "key": "ing-2",
+        "name": "감자",
+        "group": "부재료",
+        "amount_text": "2개"
+      },
+      {
+        "key": "ing-3",
+        "name": "양파",
+        "group": "부재료",
+        "amount_text": "1개"
+      },
+      {
+        "key": "ing-4",
+        "name": "당근",
+        "group": "부재료",
+        "amount_text": "1/2개"
+      },
+      {
+        "key": "ing-5",
+        "name": "완두콩",
+        "group": "부재료",
+        "amount_text": "4큰술"
+      },
+      {
+        "key": "ing-6",
+        "name": "카레",
+        "group": "주재료",
+        "amount_text": "70g"
+      },
+      {
+        "key": "ing-7",
+        "name": "우유",
+        "group": "양념",
+        "amount_text": "1/2컵"
+      },
+      {
+        "key": "ing-8",
+        "name": "밥",
+        "group": "주재료",
+        "amount_text": "4공기"
+      },
+      {
+        "key": "ing-9",
+        "name": "소금",
+        "group": "양념",
+        "amount_text": "약간"
+      },
+      {
+        "key": "ing-10",
+        "name": "통후추",
+        "group": "양념",
+        "amount_text": "약간"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "쇠고기와 채소는 도톰하게 깍뚝썰기하여 버터에 볶는다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "카레는 찬물 2컵에 물을 조금씩 넣어가며 풀어놓는다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "①의 냄비에 완두를 넣고 물을 자작하게 붓고 끓이다가 ②를 붓고 더 끓인다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "국물이 되직하게 졸면 우유를 붓고 소금과 후춧가루로 간을 맞춘다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "따뜻한 밥위에 완성된 카레를 넉넉히 얹어낸다."
+      }
+    ],
+    "source": {
+      "api": "농정원 레시피 API",
+      "name": "농정원",
+      "license_note": "공공데이터포털 이용조건",
+      "source_recipe_id": "8"
+    },
+    "verification": "imported"
+  },
+  "missing": [
+    "base_servings",
+    "verified quantities/scaling",
+    "cooking-policy/v1",
+    "exact appliance model evidence",
+    "real cooking validation"
+  ]
+}

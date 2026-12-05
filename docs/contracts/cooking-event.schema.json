@@ -1,0 +1,1541 @@
+{
+  "$defs": {
+    "ApplianceProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "approval": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "title": "Approval",
+          "type": "string"
+        },
+        "command_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command Id"
+        },
+        "settings_status": {
+          "default": "not_requested",
+          "enum": [
+            "not_requested",
+            "requested",
+            "applied",
+            "failed"
+          ],
+          "title": "Settings Status",
+          "type": "string"
+        },
+        "device_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "running",
+            "stopped",
+            "finished"
+          ],
+          "title": "Device Status",
+          "type": "string"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approved At"
+        },
+        "rejected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejected At"
+        },
+        "settings_applied_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Settings Applied At"
+        },
+        "confirmed_started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed Started At"
+        },
+        "last_status_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Status At"
+        }
+      },
+      "title": "ApplianceProgress",
+      "type": "object"
+    },
+    "ApplianceSetting": {
+      "additionalProperties": false,
+      "properties": {
+        "setting_id": {
+          "title": "Setting Id",
+          "type": "string"
+        },
+        "task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Task Ids",
+          "type": "array"
+        },
+        "recipe_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recipe Id"
+        },
+        "appliance_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Appliance Id"
+        },
+        "model_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Code"
+        },
+        "cooking_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cooking Mode"
+        },
+        "source_setting": {
+          "additionalProperties": true,
+          "title": "Source Setting",
+          "type": "object"
+        },
+        "calculated_setting": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calculated Setting"
+        },
+        "final_setting": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Final Setting"
+        },
+        "conversion_rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conversion Rule Id"
+        },
+        "conversion_rule_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conversion Rule Version"
+        },
+        "compatibility": {
+          "default": "UNKNOWN",
+          "enum": [
+            "DIRECT_MATCH",
+            "OFFICIAL_MAPPING",
+            "VERIFIED_CONVERSION",
+            "MANUAL_GUIDANCE",
+            "UNSUPPORTED",
+            "UNKNOWN"
+          ],
+          "title": "Compatibility",
+          "type": "string"
+        },
+        "candidate_setting": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidate Setting"
+        },
+        "calculation_trace": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Calculation Trace",
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Refs",
+          "type": "array"
+        },
+        "validation_status": {
+          "default": "NOT_IMPLEMENTED",
+          "enum": [
+            "NOT_IMPLEMENTED",
+            "UNVERIFIED",
+            "VERIFIED",
+            "FIXTURE_VALIDATED",
+            "FAILED"
+          ],
+          "title": "Validation Status",
+          "type": "string"
+        },
+        "execution_type": {
+          "default": "unsupported",
+          "enum": [
+            "manual",
+            "automatic",
+            "unsupported"
+          ],
+          "title": "Execution Type",
+          "type": "string"
+        },
+        "requires_user_approval": {
+          "default": true,
+          "title": "Requires User Approval",
+          "type": "boolean"
+        },
+        "limitation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limitation"
+        },
+        "validation_issues": {
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "title": "Validation Issues",
+          "type": "array"
+        },
+        "data_mode": {
+          "default": "live",
+          "enum": [
+            "live",
+            "fixture"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "selection_origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "catalog",
+                "registered",
+                "fixture"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selection Origin"
+        },
+        "required_resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Required Resources",
+          "type": "object"
+        },
+        "resource_capacities": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Resource Capacities",
+          "type": "object"
+        }
+      },
+      "required": [
+        "setting_id"
+      ],
+      "title": "ApplianceSetting",
+      "type": "object"
+    },
+    "CookingContext": {
+      "additionalProperties": false,
+      "properties": {
+        "data_origin": {
+          "enum": [
+            "LIVE",
+            "TEST_FIXTURE"
+          ],
+          "title": "Data Origin",
+          "type": "string"
+        },
+        "capacities": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Capacities",
+          "type": "object"
+        },
+        "task_source_refs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Task Source Refs",
+          "type": "object"
+        }
+      },
+      "required": [
+        "data_origin"
+      ],
+      "title": "CookingContext",
+      "type": "object"
+    },
+    "CookingEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "format": "uuid4",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "task_started",
+            "task_completed",
+            "view_previous",
+            "appliance_approved",
+            "appliance_rejected",
+            "appliance_started",
+            "timer_elapsed",
+            "appliance_status",
+            "check_requested",
+            "check_cancelled",
+            "check_confirmed",
+            "abort"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "plan_version": {
+          "minimum": 0,
+          "title": "Plan Version",
+          "type": "integer"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Id"
+        },
+        "task_revision": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Revision"
+        },
+        "occurred_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Occurred At"
+        },
+        "payload": {
+          "$ref": "#/$defs/EventPayload"
+        }
+      },
+      "required": [
+        "event_id",
+        "session_id",
+        "type",
+        "plan_version"
+      ],
+      "title": "CookingEvent",
+      "type": "object"
+    },
+    "CookingPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Plan Schema Version",
+          "type": "string"
+        },
+        "recipes": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Recipes",
+          "type": "array"
+        },
+        "target_servings": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Servings"
+        },
+        "ingredients": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Ingredients",
+          "type": "array"
+        },
+        "required_tools": {
+          "items": {
+            "$ref": "#/$defs/Tool"
+          },
+          "title": "Required Tools",
+          "type": "array"
+        },
+        "appliance_settings": {
+          "items": {
+            "$ref": "#/$defs/ApplianceSetting"
+          },
+          "title": "Appliance Settings",
+          "type": "array"
+        },
+        "appliance_specs": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Appliance Specs",
+          "type": "array"
+        },
+        "cooking_tasks": {
+          "items": {
+            "$ref": "#/$defs/CookingTask"
+          },
+          "title": "Cooking Tasks",
+          "type": "array"
+        },
+        "dependencies": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/Stage"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "calculation_trace": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Calculation Trace",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "validation_issues": {
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "title": "Validation Issues",
+          "type": "array"
+        },
+        "recipe_analysis": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Recipe Analysis",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "evidence_events": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Evidence Events",
+          "type": "array"
+        },
+        "spec_supplements": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Spec Supplements",
+          "type": "array"
+        },
+        "web_calculation_previews": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Web Calculation Previews",
+          "type": "array"
+        },
+        "missing_fields": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Missing Fields",
+          "type": "array"
+        },
+        "api_usage": {
+          "additionalProperties": true,
+          "title": "Api Usage",
+          "type": "object"
+        },
+        "execution_ready": {
+          "default": false,
+          "title": "Execution Ready",
+          "type": "boolean"
+        },
+        "plan_status": {
+          "default": "BLOCKED",
+          "enum": [
+            "READY",
+            "LIMITED",
+            "BLOCKED"
+          ],
+          "title": "Plan Status",
+          "type": "string"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "fixture"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "data_mode"
+      ],
+      "title": "CookingPlan",
+      "type": "object"
+    },
+    "CookingState": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "cooking-state/v1",
+          "default": "cooking-state/v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "plan_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "plan_version": {
+          "minimum": 0,
+          "title": "Plan Version",
+          "type": "integer"
+        },
+        "plan_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Plan Hash",
+          "type": "string"
+        },
+        "policy_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Policy Hash",
+          "type": "string"
+        },
+        "context_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Context Hash",
+          "type": "string"
+        },
+        "data_origin": {
+          "enum": [
+            "LIVE",
+            "TEST_FIXTURE"
+          ],
+          "title": "Data Origin",
+          "type": "string"
+        },
+        "session_status": {
+          "default": "cooking",
+          "enum": [
+            "cooking",
+            "finished",
+            "cancelled"
+          ],
+          "title": "Session Status",
+          "type": "string"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/TaskProgress"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "display_task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Task Id"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "completion_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "ALL_REQUIRED_TASKS_CONFIRMED",
+                "USER_ABORT"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completion Reason"
+        }
+      },
+      "required": [
+        "session_id",
+        "plan_id",
+        "plan_version",
+        "plan_hash",
+        "policy_hash",
+        "context_hash",
+        "data_origin",
+        "tasks",
+        "started_at"
+      ],
+      "title": "CookingState",
+      "type": "object"
+    },
+    "CookingTask": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "recipe_id": {
+          "default": "",
+          "title": "Recipe Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "instruction": {
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        },
+        "depends_on": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "task_type": {
+          "default": "ACTIVE",
+          "enum": [
+            "ACTIVE",
+            "PASSIVE",
+            "MONITORED",
+            "CHECK"
+          ],
+          "title": "Task Type",
+          "type": "string"
+        },
+        "duration_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Sec"
+        },
+        "required_resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Required Resources",
+          "type": "object"
+        },
+        "resource_assignments": {
+          "additionalProperties": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Resource Assignments",
+          "type": "object"
+        },
+        "tool_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tool Ids",
+          "type": "array"
+        },
+        "appliance_setting_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Appliance Setting Ref"
+        },
+        "allow_parallel_active": {
+          "default": false,
+          "title": "Allow Parallel Active",
+          "type": "boolean"
+        },
+        "parallel_safe": {
+          "default": false,
+          "title": "Parallel Safe",
+          "type": "boolean"
+        },
+        "allow_with_monitored": {
+          "default": false,
+          "title": "Allow With Monitored",
+          "type": "boolean"
+        },
+        "quantity_safe_without_templates": {
+          "default": false,
+          "title": "Quantity Safe Without Templates",
+          "type": "boolean"
+        },
+        "quantity_template_complete": {
+          "default": false,
+          "title": "Quantity Template Complete",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "task_id",
+        "seq",
+        "label",
+        "instruction"
+      ],
+      "title": "CookingTask",
+      "type": "object"
+    },
+    "DetailedPlanningOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "planning-3.0",
+          "default": "planning-3.0",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "task_drafts": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Task Drafts",
+          "type": "array"
+        },
+        "plan": {
+          "$ref": "#/$defs/CookingPlan"
+        },
+        "plan_status": {
+          "enum": [
+            "READY",
+            "LIMITED",
+            "BLOCKED"
+          ],
+          "title": "Plan Status",
+          "type": "string"
+        },
+        "execution_trace": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Execution Trace",
+          "type": "array"
+        }
+      },
+      "required": [
+        "plan",
+        "plan_status"
+      ],
+      "title": "DetailedPlanningOutput",
+      "type": "object"
+    },
+    "EventPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "user_confirmed": {
+          "default": false,
+          "title": "User Confirmed",
+          "type": "boolean"
+        },
+        "check_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check Id"
+        },
+        "image_ref": {
+          "anyOf": [
+            {
+              "maxLength": 180,
+              "pattern": "^photos/img_[a-f0-9]{32}\\.(jpg|png|webp)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Ref"
+        },
+        "command_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command Id"
+        },
+        "appliance_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "settings_applied",
+                "settings_failed",
+                "running",
+                "stopped",
+                "finished",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Appliance Status"
+        }
+      },
+      "title": "EventPayload",
+      "type": "object"
+    },
+    "EventReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "format": "uuid4",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "event_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Event Hash",
+          "type": "string"
+        },
+        "applied_plan_version": {
+          "minimum": 0,
+          "title": "Applied Plan Version",
+          "type": "integer"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "session_id",
+        "event_hash",
+        "applied_plan_version",
+        "code"
+      ],
+      "title": "EventReceipt",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "severity": {
+          "default": "limitation",
+          "enum": [
+            "limitation",
+            "error",
+            "system"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "location",
+        "reason"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "db",
+            "team_curated",
+            "manufacturer",
+            "fixture",
+            "llm_extracted"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        },
+        "checked_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checked On"
+        },
+        "checked_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checked By"
+        },
+        "recipe_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recipe Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Stage": {
+      "additionalProperties": false,
+      "properties": {
+        "stage_id": {
+          "title": "Stage Id",
+          "type": "string"
+        },
+        "task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Task Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stage_id",
+        "task_ids"
+      ],
+      "title": "Stage",
+      "type": "object"
+    },
+    "TaskCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "check_id": {
+          "title": "Check Id",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "task_revision": {
+          "minimum": 0,
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "check_type": {
+          "enum": [
+            "OPTIONAL_VISION",
+            "USER_CONFIRMATION",
+            "SAFETY_REQUIRED"
+          ],
+          "title": "Check Type",
+          "type": "string"
+        },
+        "check_status": {
+          "enum": [
+            "PENDING_CONFIRMATION",
+            "NOT_AVAILABLE",
+            "CONFIRMED",
+            "CANCELLED"
+          ],
+          "title": "Check Status",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "instruction": {
+          "title": "Instruction",
+          "type": "string"
+        },
+        "image_ref": {
+          "anyOf": [
+            {
+              "pattern": "^photos/img_[a-f0-9]{32}\\.(jpg|png|webp)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Ref"
+        },
+        "observation": {
+          "default": null,
+          "title": "Observation",
+          "type": "null"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed At"
+        }
+      },
+      "required": [
+        "check_id",
+        "task_id",
+        "task_revision",
+        "check_type",
+        "check_status",
+        "code",
+        "instruction"
+      ],
+      "title": "TaskCheck",
+      "type": "object"
+    },
+    "TaskProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "state": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "active",
+            "done"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "task_revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Task Revision",
+          "type": "integer"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "user_completed": {
+          "default": false,
+          "title": "User Completed",
+          "type": "boolean"
+        },
+        "timer_notified": {
+          "default": false,
+          "title": "Timer Notified",
+          "type": "boolean"
+        },
+        "appliance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplianceProgress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/TaskCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "TaskProgress",
+      "type": "object"
+    },
+    "Tool": {
+      "additionalProperties": false,
+      "properties": {
+        "tool_id": {
+          "minLength": 1,
+          "title": "Tool Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "resource_id": {
+          "minLength": 1,
+          "pattern": "^tool:",
+          "title": "Resource Id",
+          "type": "string"
+        },
+        "quantity": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "used_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Used By",
+          "type": "array"
+        },
+        "cleaning_tasks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cleaning Tasks",
+          "type": "array"
+        },
+        "cleaning_required": {
+          "default": false,
+          "title": "Cleaning Required",
+          "type": "boolean"
+        },
+        "cleaning_instruction": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cleaning Instruction"
+        },
+        "container_conditions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Container Conditions"
+        }
+      },
+      "required": [
+        "tool_id",
+        "name",
+        "resource_id"
+      ],
+      "title": "Tool",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "session_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "plan_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "plan_version": {
+      "minimum": 0,
+      "title": "Plan Version",
+      "type": "integer"
+    },
+    "plan": {
+      "$ref": "#/$defs/DetailedPlanningOutput"
+    },
+    "context": {
+      "$ref": "#/$defs/CookingContext"
+    },
+    "state": {
+      "$ref": "#/$defs/CookingState"
+    },
+    "event": {
+      "$ref": "#/$defs/CookingEvent"
+    },
+    "receipt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EventReceipt"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "session_id",
+    "plan_id",
+    "plan_version",
+    "plan",
+    "context",
+    "state",
+    "event"
+  ],
+  "title": "EventInput",
+  "type": "object"
+}

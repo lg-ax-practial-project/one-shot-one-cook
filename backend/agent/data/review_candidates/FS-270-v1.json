@@ -1,0 +1,184 @@
+{
+  "review_status": "CANDIDATE",
+  "source_url": null,
+  "source_title": "해물토마토김치찌개",
+  "source_page": "oneshot.recipes.source + steps",
+  "retrieved_at": "2026-12-05T05:50:42.697141+00:00",
+  "extraction_method": "DB_READ_ONLY_ORIGINAL",
+  "confidence_note": "기존 공개 DB 원문 후보이며 기준 인분·조리 안전·모델별 조건은 미검증. 운영 검수 저장소에서 읽지 않는다.",
+  "original": {
+    "recipe_id": "FS-270-v1",
+    "title": "해물토마토김치찌개",
+    "version": 1,
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "김치",
+        "group": "재료",
+        "amount_text": "40g"
+      },
+      {
+        "key": "ing-2",
+        "name": "토마토",
+        "group": "재료",
+        "amount_text": "30g"
+      },
+      {
+        "key": "ing-3",
+        "name": "양파",
+        "group": "재료",
+        "amount_text": "40g"
+      },
+      {
+        "key": "ing-4",
+        "name": "오징어",
+        "group": "재료",
+        "amount_text": "15g"
+      },
+      {
+        "key": "ing-5",
+        "name": "홍합",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-6",
+        "name": "바지락",
+        "group": "재료",
+        "amount_text": "15g"
+      },
+      {
+        "key": "ing-7",
+        "name": "주꾸미",
+        "group": "재료",
+        "amount_text": "25g"
+      },
+      {
+        "key": "ing-8",
+        "name": "데친 미나리",
+        "group": "재료",
+        "amount_text": "2g"
+      },
+      {
+        "key": "ing-9",
+        "name": "쑥갓",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-10",
+        "name": "느타리버섯",
+        "group": "재료",
+        "amount_text": "7g"
+      },
+      {
+        "key": "ing-11",
+        "name": "팽이버섯",
+        "group": "재료",
+        "amount_text": "7g"
+      },
+      {
+        "key": "ing-12",
+        "name": "어슷 썬 풋고추",
+        "group": "재료",
+        "amount_text": "1g"
+      },
+      {
+        "key": "ing-13",
+        "name": "새우",
+        "group": "김치주머니 소",
+        "amount_text": "15g"
+      },
+      {
+        "key": "ing-14",
+        "name": "부추",
+        "group": "김치주머니 소",
+        "amount_text": "3g"
+      },
+      {
+        "key": "ing-15",
+        "name": "불린 당면",
+        "group": "김치주머니 소",
+        "amount_text": "7g"
+      },
+      {
+        "key": "ing-16",
+        "name": "불린 무말랭이",
+        "group": "김치주머니 소",
+        "amount_text": "3g"
+      },
+      {
+        "key": "ing-17",
+        "name": "녹말가루",
+        "group": "김치주머니 소",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-18",
+        "name": "달걀",
+        "group": "김치주머니 소",
+        "amount_text": "23g"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "김치를 씻은 뒤 줄기부분은 한입 크기로 썰고, 잎은 따로 두고, 토마토, 양파도 비슷한 크기로 썬다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "오징어는 칼집을 넣고, 홍합, 바지락, 주꾸미와 함께 살짝 데친 뒤 식용유(10g) 두른 팬에 볶는다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "새우, 부추, 불린 당면과 무말랭이는 다진 뒤 녹말가루와 달걀을 넣어 반죽해 김치주머니 소를 만든다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "김치 잎에 소를 넣고 주머니 모양으로 감싸 데친 미나리로 묶는다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "김치와 채소를 볶아 냄비에 담은 뒤 해산물과 김치주머니를 넣고 끓이다가 끓어오르면 쑥갓, 느타리버섯, 팽이버섯, 고추를 올려 마무리한다."
+      }
+    ],
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "270"
+    },
+    "verification": "imported"
+  },
+  "missing": [
+    "base_servings",
+    "verified quantities/scaling",
+    "cooking-policy/v1",
+    "exact appliance model evidence",
+    "real cooking validation"
+  ]
+}

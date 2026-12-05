@@ -1,0 +1,205 @@
+from typing import Literal
+from pydantic import BaseModel,ConfigDict,Field,UUID4,AwareDatetime,StrictInt,model_validator
+from agent.planning.schemas import DetailedPlanningOutput
+from agent.planning.appliance.models import SettingValues
+
+
+class Model(BaseModel):
+    model_config=ConfigDict(extra='forbid',allow_inf_nan=False,str_strip_whitespace=True)
+
+
+Origin=Literal['LIVE','TEST_FIXTURE']
+TaskStateName=Literal['pending','active','done']
+CheckKind=Literal['OPTIONAL_VISION','USER_CONFIRMATION','SAFETY_REQUIRED']
+
+
+class CookingContext(Model):
+    data_origin: Origin
+    capacities: dict[str,StrictInt]=Field(default_factory=dict)
+    task_source_refs: dict[str,str]=Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def nonnegative(self):
+        if any(type(n) is not int or n<0 for n in self.capacities.values()):raise ValueError('invalid capacities')
+        return self
+
+
+class TaskPolicy(Model):
+    min_elapsed_sec: int=Field(default=0,ge=0,strict=True)
+    confirmation: Literal['NONE','USER_CONFIRMATION','SAFETY_REQUIRED']='NONE'
+    confirmation_code: str|None=Field(default=None,min_length=1,max_length=100)
+    confirmation_instruction: str|None=Field(default=None,min_length=1,max_length=400)
+    optional_vision: bool=True
+    appliance_finish_required: bool=True
+    manual_alternative: str|None=Field(default=None,min_length=1,max_length=500)
+    manual_alternative_verified: bool=False
+
+    @model_validator(mode='after')
+    def consistency(self):
+        if self.confirmation!='NONE' and (not self.confirmation_code or not self.confirmation_instruction):
+            raise ValueError('required confirmation needs verified instructions')
+        if self.manual_alternative and not self.manual_alternative_verified:raise ValueError('unverified alternative')
+        return self
+
+
+class TaskCheck(Model):
+    check_id: str
+    task_id: str
+    task_revision: int=Field(ge=0,strict=True)
+    check_type: CheckKind
+    check_status: Literal['PENDING_CONFIRMATION','NOT_AVAILABLE','CONFIRMED','CANCELLED']
+    code: str
+    instruction: str
+    image_ref: str|None=Field(default=None,pattern=r'^photos/img_[a-f0-9]{32}\.(jpg|png|webp)$')
+    observation: None=None  # P0 stage 1 cannot fabricate or accept a Vision judgement.
+    confirmed_at: AwareDatetime|None=None
+
+
+class ApplianceProgress(Model):
+    approval: Literal['pending','approved','rejected']='pending'
+    command_id: str|None=None
+    settings_status: Literal['not_requested','requested','applied','failed']='not_requested'
+    device_status: Literal['unknown','running','stopped','finished']='unknown'
+    approved_at: AwareDatetime|None=None
+    rejected_at: AwareDatetime|None=None
+    settings_applied_at: AwareDatetime|None=None
+    confirmed_started_at: AwareDatetime|None=None
+    last_status_at: AwareDatetime|None=None
+
+
+class TaskProgress(Model):
+    task_id: str
+    state: TaskStateName='pending'
+    task_revision: int=Field(default=0,ge=0,strict=True)
+    started_at: AwareDatetime|None=None
+    completed_at: AwareDatetime|None=None
+    user_completed: bool=False
+    timer_notified: bool=False
+    appliance: ApplianceProgress|None=None
+    checks: list[TaskCheck]=Field(default_factory=list)
+
+
+class CookingState(Model):
+    schema_version: Literal['cooking-state/v1']='cooking-state/v1'
+    session_id: str=Field(min_length=1,max_length=120)
+    plan_id: str=Field(min_length=1,max_length=120)
+    plan_version: int=Field(ge=0,strict=True)  # Existing Backend mutable session version.
+    plan_hash: str=Field(pattern=r'^[0-9a-f]{64}$')
+    policy_hash: str=Field(pattern=r'^[0-9a-f]{64}$')
+    context_hash: str=Field(pattern=r'^[0-9a-f]{64}$')
+    data_origin: Origin
+    session_status: Literal['cooking','finished','cancelled']='cooking'
+    tasks: list[TaskProgress]=Field(min_length=1,max_length=128)
+    display_task_id: str|None=None
+    started_at: AwareDatetime
+    ended_at: AwareDatetime|None=None
+    completion_reason: Literal['ALL_REQUIRED_TASKS_CONFIRMED','USER_ABORT']|None=None
+
+
+EventType=Literal['task_started','task_completed','view_previous','appliance_approved','appliance_rejected',
+ 'appliance_started','timer_elapsed','appliance_status','check_requested','check_cancelled','check_confirmed','abort']
+
+
+class EventPayload(Model):
+    user_confirmed: bool=False
+    check_id: str|None=None
+    image_ref: str|None=Field(default=None,max_length=180,pattern=r'^photos/img_[a-f0-9]{32}\.(jpg|png|webp)$')
+    command_id: str|None=None
+    appliance_status: Literal['settings_applied','settings_failed','running','stopped','finished','unknown']|None=None
+
+
+class CookingEvent(Model):
+    event_id: UUID4
+    session_id: str=Field(min_length=1,max_length=120)
+    type: EventType
+    plan_version: int=Field(ge=0,strict=True)
+    task_id: str|None=None
+    task_revision: int|None=Field(default=None,ge=0,strict=True)
+    occurred_at: AwareDatetime|None=None
+    payload: EventPayload=Field(default_factory=EventPayload)
+
+    @model_validator(mode='after')
+    def task_boundary(self):
+        if self.type=='abort':
+            if self.task_id is not None or self.task_revision is not None:raise ValueError('abort is session scoped')
+        elif not self.task_id or self.task_revision is None:raise ValueError('task and revision required')
+        return self
+
+
+class EventReceipt(Model):
+    event_id: UUID4
+    session_id: str
+    event_hash: str=Field(pattern=r'^[0-9a-f]{64}$')
+    applied_plan_version: int=Field(ge=0,strict=True)
+    code: str
+
+
+class StartInput(Model):
+    session_id: str=Field(min_length=1,max_length=120)
+    plan_id: str=Field(min_length=1,max_length=120)
+    plan_version: int=Field(ge=0,strict=True)
+    plan: DetailedPlanningOutput
+    context: CookingContext
+
+
+class EventInput(StartInput):
+    state: CookingState
+    event: CookingEvent
+    receipt: EventReceipt|None=None  # Backend receipt lookup, not an Agent-side ledger.
+
+
+class Command(Model):
+    command_id: str
+    type: Literal['APPLY_SETTINGS']='APPLY_SETTINGS'
+    transport: Literal['MOCK']='MOCK'
+    session_id: str
+    plan_id: str
+    task_id: str
+    task_revision: int
+    appliance_id: str
+    setting_id: str
+    settings: SettingValues
+    remote_start: Literal[False]=False
+
+
+class ProposedChange(Model):
+    target: Literal['session','task','display']
+    target_id: str
+    before: dict|None
+    after: dict
+
+
+class EventResult(Model):
+    event_id: str|None=None
+    status: Literal['ACCEPTED','REJECTED','DUPLICATE']
+    code: str
+    message: str
+
+
+class CookingResponse(Model):
+    schema_version: Literal['cooking-session/v1']='cooking-session/v1'
+    session_id: str
+    plan_id: str
+    data_origin: Origin
+    engine: Literal['mock','graph']
+    expected_plan_version: int
+    expected_task_revisions: dict[str,int]=Field(default_factory=dict)
+    event_result: EventResult
+    proposed_state: CookingState|None=None
+    proposed_changes: list[ProposedChange]=Field(default_factory=list)
+    proposed_commands: list[Command]=Field(default_factory=list)
+    receipt: EventReceipt|None=None
+    current_actions: list[dict]=Field(default_factory=list)
+    pending_approvals: list[dict]=Field(default_factory=list)
+    upcoming_steps: list[dict]=Field(default_factory=list)
+    completed_steps: list[str]=Field(default_factory=list)
+    notices: list[str]=Field(default_factory=list)
+    next_expected_events: list[str]=Field(default_factory=list)
+    execution_trace: list[dict]=Field(default_factory=list)
+    external_api_calls: Literal[0]=0
+
+    @model_validator(mode='after')
+    def no_effect_on_rejection(self):
+        if self.event_result.status!='ACCEPTED' and any([self.proposed_state,self.proposed_changes,self.proposed_commands,self.receipt]):
+            raise ValueError('rejected or duplicate proposals have no new effects')
+        return self
