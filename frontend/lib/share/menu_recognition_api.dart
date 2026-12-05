@@ -99,6 +99,34 @@ class MenuRecognitionApi {
     );
   }
 
+  Future<List<({String label, List<String> missing})>> recommendRecipes({
+    required List<String> ingredients,
+    required String requestKey,
+  }) async {
+    final response = await client
+        .post(
+          _uri(['recipe-recommendations']),
+          headers: {
+            ..._headers,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': requestKey,
+          },
+          body: jsonEncode({'ingredients': ingredients}),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    final data = _readResponse(response, expectedStatus: 200);
+    final items = (data['items'] as List).cast<Map<String, dynamic>>();
+
+    return [
+      for (final item in items)
+        (
+          label: item['label'] as String,
+          missing: List<String>.from(item['missing'] as List),
+        ),
+    ];
+  }
+
   Future<Map<String, String>> getRecipeLabels() async {
     final response = await client
         .get(_uri(['recipes']), headers: _headers)
