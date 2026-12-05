@@ -10,6 +10,8 @@ x-ec2-runtime: &ec2-runtime
   image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE to the ECR image digest reference}
   pull_policy: always
   logging: *ec2-logging
+  # Bring containers back after an EC2 stop/start (default "no" leaves them stopped)
+  restart: unless-stopped
   environment:
     APP_ENV: dev
     GUEST_DAILY_LIMIT: "0"
@@ -21,6 +23,7 @@ x-ec2-runtime: &ec2-runtime
 services:
   redis:
       logging: *ec2-logging
+      restart: unless-stopped
   api:
     <<: *ec2-runtime
     build: !reset null
