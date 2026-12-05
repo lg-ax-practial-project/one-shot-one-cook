@@ -178,6 +178,52 @@ def plan(api):
     return j, path
 
 
+@pytest.mark.parametrize("status", ["LIMITED", "BLOCKED", "READY"])
+def test_planning_preview_is_opt_in_and_cannot_start_cooking(api, monkeypatch, status):
+    from app.services import planning_preview
+
+    payload = {"recipe_ids": [planning_preview.SAMPLE_RECIPE_ID], "servings": 2, "appliance_ids": []}
+    monkeypatch.setattr(config, "PLANNING_FIXTURE", False)
+    assert post(api, "/v1/sessions", payload).status_code == 422
+
+    monkeypatch.setattr(config, "PLANNING_FIXTURE", True)
+    preview = {
+        "contract_version": "planning-3.0",
+        "task_drafts": [],
+        "plan": {
+            "data_mode": "fixture",
+            "execution_ready": status == "READY",
+            "plan_status": status,
+            "validation_issues": [{
+                "code": "CURATED_MISSING", "location": "recipe",
+                "reason": "Missing reviewed recipe", "severity": "limitation",
+            }],
+            "ingredients": [{"name": "감자"}],
+        },
+        "plan_status": status,
+        "execution_trace": [],
+    }
+    monkeypatch.setattr(planning_preview, "run", lambda _: preview)
+    accepted = post(api, "/v1/sessions", payload)
+    assert accepted.status_code == 202
+    ids = accepted.json()
+    process.run("user_demo_01", ids["job_id"], 0)
+    job = api.get(f"/v1/jobs/{ids['job_id']}").json()
+    if status == "READY":
+        assert job["status"] == "failed"
+        assert job["error"]["code"] == "AGENT_CONTRACT_ERROR"
+        assert job["result"] is None
+    else:
+        assert job["status"] == "completed"
+        assert job["result"] == preview
+
+    path = f"/v1/sessions/{ids['session_id']}"
+    session = api.get(path).json()
+    assert session["state"] == "plan_failed"
+    assert session["tasks"] == []
+    assert post(api, path + "/start", {"plan_version": session["plan_version"]}).status_code == 409
+
+
 def start(api):
     _, path = plan(api)
     s = post(api, path + "/start", {"plan_version": 1}).json()

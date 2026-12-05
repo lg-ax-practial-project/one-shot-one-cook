@@ -233,6 +233,39 @@ class PlanOutput(Model):
     task_drafts: list[Draft] = Field(min_length=1, max_length=64)
 
 
+PreviewStatus = Literal["LIMITED", "BLOCKED"]
+
+
+class PlanningIssue(Model):
+    code: str
+    location: str
+    reason: str
+    severity: Literal["limitation", "error", "system"]
+
+
+class PreviewPlan(Model):
+    model_config = ConfigDict(extra="allow")
+
+    data_mode: Literal["fixture"]
+    execution_ready: Literal[False]
+    plan_status: PreviewStatus
+    validation_issues: list[PlanningIssue]
+
+
+class PlanningPreview(Model):
+    contract_version: Literal["planning-3.0"]
+    task_drafts: list[dict] = Field(max_length=0)
+    plan: PreviewPlan
+    plan_status: PreviewStatus
+    execution_trace: list[dict]
+
+    @model_validator(mode="after")
+    def consistent_status(self):
+        if self.plan_status != self.plan.plan_status:
+            raise ValueError("preview status and plan status must match")
+        return self
+
+
 class Question(Model):
     question_id: str
     message: str
@@ -281,5 +314,5 @@ class Job(Model):
     type: Literal["plan", "photo_check", "menu_recognition"]
     status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
     stage: str | None = None
-    result: PlanOutput | PhotoOutput | MenuResult | None = None
+    result: PlanOutput | PlanningPreview | PhotoOutput | MenuResult | None = None
     error: Error | None = None
