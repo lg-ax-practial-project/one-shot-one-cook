@@ -1,0 +1,6 @@
+# Files that change how CI runs or how the dev server starts.
+# Changes here need approval from one of these owners (authors cannot approve their own PR).
+/.github/                    @HBy-cloud @alsdldhkdwk3-commits
+/backend/compose.yaml        @HBy-cloud @alsdldhkdwk3-commits
+/backend/compose.ec2.yaml    @HBy-cloud @alsdldhkdwk3-commits
+/backend/Dockerfile          @HBy-cloud @alsdldhkdwk3-commits
