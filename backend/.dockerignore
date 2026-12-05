@@ -4,4 +4,6 @@
 !app/**
 !tests/
 !tests/**
+!agent/
+!agent/**
 **/__pycache__

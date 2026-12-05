@@ -14,6 +14,9 @@ x-ec2-runtime: &ec2-runtime
     APP_ENV: dev
     GUEST_DAILY_LIMIT: "0"
     GUEST_TTL_SECONDS: "3600"
+    RECOGNITION_VISION_PROVIDER: gemini
+    RECOGNITION_VISION_MODEL: gemini-3.5-flash-lite
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
 services:
   redis:
