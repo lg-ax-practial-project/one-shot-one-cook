@@ -59,6 +59,8 @@ class SttService {
       return null;
     }
 
+    if (kIsWeb) _localeId ??= 'ko-KR';
+
     if (_localeId == null) {
       final locales = await _speech.locales();
       if (_disposed) return null;
