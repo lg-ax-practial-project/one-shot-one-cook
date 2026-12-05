@@ -6,9 +6,10 @@ import 'package:http/testing.dart';
 import 'package:onecook/plan/cooking_plan_api.dart';
 
 void main() {
+  const requestKey = '12345678-1234-4abc-8abc-123456789abc';
+
   test('선택한 메뉴와 취향을 전송하고 작업 번호를 읽는다', () async {
     const recipeId = 'rcp_curry_v1';
-    const requestKey = '12345678-1234-4abc-8abc-123456789abc';
 
     final client = MockClient((request) async {
       expect(request.method, 'POST');
@@ -43,7 +44,8 @@ void main() {
     expect(result.sessionId, 'ses_test');
     expect(result.jobId, 'job_test');
   });
-  test('완료된 작업을 확인하고 세션에서 조리 단계 이름을 읽는다', () async {
+
+  test('완료된 작업을 확인하고 세션에서 조리 단계 정보를 읽는다', () async {
     final client = MockClient((request) async {
       expect(request.method, 'GET');
       expect(request.headers['Authorization'], 'Bearer test-token');
@@ -56,8 +58,13 @@ void main() {
             utf8.encode(
               jsonEncode({
                 'state': 'ready',
+                'plan_version': 1,
                 'tasks': [
-                  {'label': '연결 테스트용 확인 단계'},
+                  {
+                    'task_id': 'task_test',
+                    'label': '연결 테스트용 확인 단계',
+                    'state': 'pending',
+                  },
                 ],
               }),
             ),
@@ -75,6 +82,48 @@ void main() {
 
     final session = await api.getSession('ses_test');
     expect(session.state, 'ready');
+    expect(session.planVersion, 1);
     expect(session.taskLabels, ['연결 테스트용 확인 단계']);
+    expect(session.tasks.single.id, 'task_test');
+    expect(session.tasks.single.state, 'pending');
+  });
+
+  test('조리 시작에 계획 버전을 보내고 진행 중인 단계를 읽는다', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/sessions/ses_test/start');
+      expect(request.headers['Authorization'], 'Bearer test-token');
+      expect(request.headers['Idempotency-Key'], requestKey);
+      expect(jsonDecode(request.body), {'plan_version': 1});
+
+      return http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'state': 'cooking',
+            'plan_version': 1,
+            'tasks': [
+              {
+                'task_id': 'task_test',
+                'label': '연결 테스트용 확인 단계',
+                'state': 'active',
+              },
+            ],
+          }),
+        ),
+        200,
+      );
+    });
+    addTearDown(client.close);
+
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    final session = await api.startSession(
+      sessionId: 'ses_test',
+      planVersion: 1,
+      requestKey: requestKey,
+    );
+
+    expect(session.state, 'cooking');
+    expect(session.tasks.single.id, 'task_test');
+    expect(session.tasks.single.state, 'active');
   });
 }

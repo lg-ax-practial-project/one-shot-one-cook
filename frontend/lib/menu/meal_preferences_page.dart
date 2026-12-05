@@ -36,6 +36,58 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
   String? _planMessage;
   List<String> _taskLabels = [];
 
+  CookingSession? _session;
+  String? _startRequestKey;
+  bool _starting = false;
+  String? _startError;
+
+  Future<void> _startCooking() async {
+    final session = _session;
+    final accepted = _accepted;
+    if (_starting ||
+        session == null ||
+        session.state != 'ready' ||
+        accepted == null) {
+      return;
+    }
+
+    setState(() {
+      _starting = true;
+      _startError = null;
+    });
+
+    try {
+      final api = CookingPlanApi(client: _client, token: widget.token);
+      final started = await api.startSession(
+        sessionId: accepted.sessionId,
+        planVersion: session.planVersion,
+        requestKey: _startRequestKey ??= const Uuid().v4(),
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _session = started;
+        _taskLabels = started.taskLabels;
+        _planMessage = started.state == 'cooking' ? '조리 진행 중' : '조리 계획';
+      });
+    } on CookingPlanException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _startError = switch (error.statusCode) {
+          401 => '체험 인증이 만료됐어. 체험을 다시 시작해줘.',
+          409 => '조리 상태가 바뀌었을 수 있어. 세션 상태를 확인해줘.',
+          _ => '조리를 시작하지 못했어. (${error.statusCode})',
+        };
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _startError = '서버 응답을 받지 못했어. 다시 시도해줘.');
+      }
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
   Future<void> _createPlan() async {
     if (_planning || _planReady) return;
 
@@ -77,6 +129,7 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
             if (!mounted) return;
 
             setState(() {
+              _session = session;
               _planReady = session.state == 'ready';
               _taskLabels = _planReady ? session.taskLabels : [];
               _planMessage = _planReady ? '조리 계획' : '계획 결과를 다시 확인해줘.';
@@ -195,7 +248,19 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
             child: Text(_accepted == null ? '조리 계획 만들기' : '계획 결과 다시 확인'),
           ),
           if (_planMessage != null) Text(_planMessage!),
-          for (final label in _taskLabels) ListTile(title: Text(label)),
+          if (_session?.state == 'cooking') ...[
+            for (final task in _session!.tasks)
+              if (task.state == 'active')
+                ListTile(title: Text('현재 단계 · ${task.label}')),
+          ] else ...[
+            for (final label in _taskLabels) ListTile(title: Text(label)),
+          ],
+          if (_session?.state == 'ready')
+            FilledButton(
+              onPressed: _starting ? null : _startCooking,
+              child: Text(_starting ? '조리 시작 중…' : '조리 시작'),
+            ),
+          if (_startError != null) Text(_startError!),
         ],
       ),
     );
