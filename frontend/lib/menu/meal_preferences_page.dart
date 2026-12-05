@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../share/menu_recognition_api.dart';
 
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
+
+import '../plan/cooking_plan_api.dart';
+
 class MealPreferencesPage extends StatefulWidget {
-  const MealPreferencesPage({super.key, required this.recipe});
+  const MealPreferencesPage({super.key, required this.recipe, this.token});
+
+  final String? token;
 
   final RecommendedRecipe recipe;
 
@@ -18,6 +26,102 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
   String _spicy = 'normal';
   String _salt = 'normal';
 
+  static const _useLocalProxy = bool.fromEnvironment('USE_LOCAL_API_PROXY');
+
+  final _client = http.Client();
+  bool _planning = false;
+  bool _planReady = false;
+  String? _requestKey;
+  ({String sessionId, String jobId})? _accepted;
+  String? _planMessage;
+  List<String> _taskLabels = [];
+
+  Future<void> _createPlan() async {
+    if (_planning || _planReady) return;
+
+    final hasToken = widget.token?.isNotEmpty ?? false;
+    final usesLocalProxy = kIsWeb && kDebugMode && _useLocalProxy;
+
+    if (!hasToken && !usesLocalProxy) {
+      setState(() => _planMessage = '체험을 시작하거나 로컬 테스트 서버로 접속해줘.');
+      return;
+    }
+
+    final api = CookingPlanApi(client: _client, token: widget.token);
+
+    setState(() {
+      _planning = true;
+      _planMessage = '계획 만드는 중…';
+    });
+
+    try {
+      final accepted = _accepted ??= await api.createSession(
+        recipeId: widget.recipe.recipeId,
+        servings: _servings,
+        spicy: _spicy,
+        salt: _salt,
+        requestKey: _requestKey ??= const Uuid().v4(),
+      );
+
+      for (var attempt = 0; attempt < 30 && mounted; attempt++) {
+        final status = await api.getJobStatus(accepted.jobId);
+        if (!mounted) return;
+
+        switch (status) {
+          case 'queued':
+          case 'processing':
+            await Future<void>.delayed(const Duration(seconds: 1));
+            continue;
+          case 'completed':
+            final session = await api.getSession(accepted.sessionId);
+            if (!mounted) return;
+
+            setState(() {
+              _planReady = session.state == 'ready';
+              _taskLabels = _planReady ? session.taskLabels : [];
+              _planMessage = _planReady ? '조리 계획' : '계획 결과를 다시 확인해줘.';
+            });
+            return;
+          case 'failed':
+            setState(() => _planMessage = '계획 생성에 실패했어.');
+            return;
+          case 'waiting_input':
+            setState(() => _planMessage = '계획을 만들려면 추가 정보가 필요해.');
+            return;
+          default:
+            setState(() => _planMessage = '계획 상태를 확인할 수 없어.');
+            return;
+        }
+      }
+
+      if (mounted) {
+        setState(() => _planMessage = '계획이 아직 준비 중이야. 결과를 다시 확인해줘.');
+      }
+    } on CookingPlanException catch (error) {
+      if (mounted) {
+        setState(
+          () => _planMessage = switch (error.statusCode) {
+            401 => '체험 인증이 만료됐어. 체험을 다시 시작해줘.',
+            409 => '진행 중인 조리 또는 요청 충돌이 있는지 확인해줘.',
+            _ => '서버 응답을 확인해줘. (${error.statusCode})',
+          },
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _planMessage = '서버 응답을 받지 못했어. 다시 시도해줘.');
+      }
+    } finally {
+      if (mounted) setState(() => _planning = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _client.close();
+    super.dispose();
+  }
+
   Widget _tasteField(
     String label,
     String initialValue,
@@ -30,7 +134,7 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
         for (final entry in _tasteLabels.entries)
           DropdownMenuItem(value: entry.key, child: Text(entry.value)),
       ],
-      onChanged: onChanged,
+      onChanged: _requestKey == null ? onChanged : null,
     );
   }
 
@@ -53,9 +157,11 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
               for (var count = 1; count <= 4; count++)
                 DropdownMenuItem(value: count, child: Text('$count인분')),
             ],
-            onChanged: (value) {
-              if (value != null) setState(() => _servings = value);
-            },
+            onChanged: _requestKey == null
+                ? (value) {
+                    if (value != null) setState(() => _servings = value);
+                  }
+                : null,
           ),
           _tasteField('맵기', _spicy, (value) {
             if (value != null) setState(() => _spicy = value);
@@ -83,6 +189,13 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
             ),
             child: const Text('설정 확인'),
           ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _planning || _planReady ? null : _createPlan,
+            child: Text(_accepted == null ? '조리 계획 만들기' : '계획 결과 다시 확인'),
+          ),
+          if (_planMessage != null) Text(_planMessage!),
+          for (final label in _taskLabels) ListTile(title: Text(label)),
         ],
       ),
     );
