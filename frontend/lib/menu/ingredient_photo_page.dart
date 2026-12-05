@@ -335,8 +335,10 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
                     : () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) =>
-                                MealPreferencesPage(recipe: recipeToPlan),
+                            builder: (_) => MealPreferencesPage(
+                              recipe: recipeToPlan,
+                              token: widget.token,
+                            ),
                           ),
                         );
                       },
