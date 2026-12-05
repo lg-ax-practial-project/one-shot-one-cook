@@ -38,6 +38,8 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   String? _analysisMessage;
   bool _hasAnalysisResult = false;
   List<String> _ingredients = [];
+  List<UncertainIngredient> _uncertainIngredients = [];
+  IngredientRetake? _retake;
 
   String? _recommendationKey;
   String? _recommendationMessage;
@@ -65,6 +67,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
 
     setState(() {
       _ingredients.add(name);
+      _uncertainIngredients.removeWhere((item) => item.name == name);
       _clearRecommendations();
     });
     _ingredientInput.clear();
@@ -107,7 +110,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   Future<void> _analyzePhoto() async {
     final photo = _photo;
     final bytes = _photoBytes;
-    if (_busy || photo == null || bytes == null) return;
+    if (_busy || photo == null || bytes == null || _retake != null) return;
 
     final hasToken = widget.token?.isNotEmpty ?? false;
     final usesLocalProxy = kIsWeb && kDebugMode && _useLocalProxy;
@@ -124,6 +127,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
       _analyzing = true;
       _analysisMessage = '분석 중…';
       _ingredients = [];
+      _uncertainIngredients = [];
       _hasAnalysisResult = false;
       _clearRecommendations();
       _ingredientInput.clear();
@@ -147,10 +151,12 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
           case 'completed':
             setState(() {
               _ingredients = List<String>.of(job.detectedIngredients);
-              _hasAnalysisResult = true;
-              _analysisMessage = _ingredients.isEmpty
-                  ? '인식된 재료가 없어.'
-                  : '인식된 재료';
+              _uncertainIngredients = List.of(job.uncertainIngredients);
+              _retake = job.retake;
+              _hasAnalysisResult = _retake == null;
+              _analysisMessage =
+                  _retake?.reason ??
+                  (_ingredients.isEmpty ? '인식된 재료가 없어.' : '인식된 재료');
               _requestKey = null;
               _jobId = null;
             });
@@ -158,7 +164,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
           case 'failed':
             _requestKey = null;
             _jobId = null;
-            throw const MenuApiException('재료 분석에 실패했어. 다시 시도해줘.');
+            throw MenuApiException(job.errorMessage ?? '재료 분석에 실패했어. 다시 시도해줘.');
           case 'queued':
           case 'processing':
             await Future<void>.delayed(const Duration(seconds: 1));
@@ -212,6 +218,8 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
         _jobId = null;
         _analysisMessage = null;
         _ingredients = [];
+        _uncertainIngredients = [];
+        _retake = null;
         _hasAnalysisResult = false;
         _clearRecommendations();
         _ingredientInput.clear();
@@ -235,6 +243,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   @override
   Widget build(BuildContext context) {
     final photoBytes = _photoBytes;
+    final retake = _retake;
 
     RecommendedRecipe? selectedRecipe;
     for (final recipe in _recommendations) {
@@ -263,14 +272,19 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _busy ? null : _pickPhoto,
-            child: Text(photoBytes == null ? '사진 선택' : '다른 사진 선택'),
+            child: Text(
+              retake != null
+                  ? '다시 찍은 사진 선택'
+                  : (photoBytes == null ? '사진 선택' : '다른 사진 선택'),
+            ),
           ),
-          if (photoBytes != null)
+          if (photoBytes != null && retake == null)
             FilledButton(
               onPressed: _busy ? null : _analyzePhoto,
               child: Text(_jobId == null ? '재료 분석하기' : '결과 다시 확인'),
             ),
           if (_analysisMessage != null) Text(_analysisMessage!),
+          if (retake != null) Text(retake.guidance),
           if (_hasAnalysisResult) ...[
             for (final ingredient in _ingredients)
               ListTile(
@@ -284,6 +298,22 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
                           _ingredients.remove(ingredient);
                           _clearRecommendations();
                         }),
+                ),
+              ),
+            if (_uncertainIngredients.isNotEmpty) const Text('사진에서 확실하지 않은 재료'),
+            for (final candidate in _uncertainIngredients)
+              ListTile(
+                title: Text(candidate.name),
+                subtitle: Text(candidate.reason),
+                trailing: TextButton(
+                  onPressed: _busy || _ingredients.length >= 60
+                      ? null
+                      : () => setState(() {
+                          _ingredients.add(candidate.name);
+                          _uncertainIngredients.remove(candidate);
+                          _clearRecommendations();
+                        }),
+                  child: const Text('있어요'),
                 ),
               ),
             TextField(

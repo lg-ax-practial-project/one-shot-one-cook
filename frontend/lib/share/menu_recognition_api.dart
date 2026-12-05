@@ -11,6 +11,19 @@ typedef RecommendedRecipe = ({
   List<String> missing,
 });
 
+typedef UncertainIngredient = ({String name, String reason});
+
+typedef IngredientRetake = ({String reason, String guidance});
+
+typedef MenuRecognitionJob = ({
+  String status,
+  List<String> recipeIds,
+  List<String> detectedIngredients,
+  List<UncertainIngredient> uncertainIngredients,
+  IngredientRetake? retake,
+  String? errorMessage,
+});
+
 class MenuRecognitionApi {
   MenuRecognitionApi({required this.client, this.token});
 
@@ -75,33 +88,60 @@ class MenuRecognitionApi {
     return data['job_id'] as String;
   }
 
-  Future<
-    ({String status, List<String> recipeIds, List<String> detectedIngredients})
-  >
-  getJob(String jobId) async {
+  Future<MenuRecognitionJob> getJob(String jobId) async {
     final response = await client
         .get(_uri(['jobs', jobId]), headers: _headers)
         .timeout(const Duration(seconds: 15));
 
     final data = _readResponse(response, expectedStatus: 200);
     final status = data['status'] as String;
-
     if (status != 'completed') {
+      final error = data['error'] as Map<String, dynamic>?;
       return (
         status: status,
         recipeIds: const <String>[],
         detectedIngredients: const <String>[],
+        uncertainIngredients: const <UncertainIngredient>[],
+        retake: null,
+        errorMessage: error?['message'] as String?,
       );
     }
 
     final result = data['result'] as Map<String, dynamic>;
-
+    if (result['schema_version'] == 'ingredient-recognition/v1') {
+      final ingredients = (result['ingredients'] as List)
+          .cast<Map<String, dynamic>>();
+      final uncertain = (result['uncertain_ingredients'] as List)
+          .cast<Map<String, dynamic>>();
+      final retake = result['retake'] as Map<String, dynamic>?;
+      return (
+        status: status,
+        recipeIds: const <String>[],
+        detectedIngredients: [
+          for (final item in ingredients) item['name'] as String,
+        ],
+        uncertainIngredients: [
+          for (final item in uncertain)
+            (name: item['name'] as String, reason: item['reason'] as String),
+        ],
+        retake: retake == null
+            ? null
+            : (
+                reason: retake['reason'] as String,
+                guidance: retake['guidance'] as String,
+              ),
+        errorMessage: null,
+      );
+    }
     return (
       status: status,
       recipeIds: List<String>.from(result['recipe_ids'] as List),
       detectedIngredients: List<String>.from(
         result['detected_ingredients'] as List? ?? const [],
       ),
+      uncertainIngredients: const <UncertainIngredient>[],
+      retake: null,
+      errorMessage: null,
     );
   }
 

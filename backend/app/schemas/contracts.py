@@ -2,6 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import UUID4, BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.ingredient_recognition import IngredientRecognitionOutput
+
 
 class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -314,5 +316,7 @@ class Job(Model):
     type: Literal["plan", "photo_check", "menu_recognition"]
     status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
     stage: str | None = None
-    result: PlanOutput | PlanningPreview | PhotoOutput | MenuResult | None = None
+    result: (
+        PlanOutput | PlanningPreview | PhotoOutput | MenuResult | IngredientRecognitionOutput | None
+    ) = None
     error: Error | None = None

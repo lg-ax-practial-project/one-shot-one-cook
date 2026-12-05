@@ -39,13 +39,13 @@ def forget(s, job_id):
         s["active_jobs"].remove(job_id)
 
 
-def fail_job(db, owner, s, job, code):
+def fail_job(db, owner, s, job, code, *, message=None):
     job.pop("execution_id", None)
     job.pop("execution_expires_at", None)
     job.update(
         status="failed",
         stage=None,
-        error={"code": code, "message": "작업을 완료할 수 없어요.", "details": {}},
+        error={"code": code, "message": message or "작업을 완료할 수 없어요.", "details": {}},
     )
     if s is None:
         put(db, "job", owner, job["job_id"], job)

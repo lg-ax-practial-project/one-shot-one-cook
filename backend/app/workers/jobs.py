@@ -7,6 +7,7 @@ from app.repositories.db import Failure, put, read, transaction, uid, write_sess
 from app.schemas.contracts import (
     AgentPhotoInput,
     AgentPlanInput,
+    IngredientRecognitionOutput,
     MenuResult,
     PhotoOutput,
     PlanOutput,
@@ -38,6 +39,22 @@ def current(db, owner, job_id, attempt, execution_id=None):
     return s, job
 
 
+def recognize_ingredients(data):
+    # This path is enabled only on workers provisioned with the recognition module.
+    from agent.entrypoints import run_ingredient_recognition
+    from agent.recognition.errors import RecognitionPermanentError
+
+    try:
+        result = run_ingredient_recognition(
+            {key: data[key] for key in ("image_ref", "job_id", "session_id", "task_id")}
+        )
+    except RecognitionPermanentError as exc:
+        if exc.retryable:
+            raise
+        raise Failure(500, exc.code, exc.message) from None
+    return IngredientRecognitionOutput.model_validate(result)
+
+
 @queue.task(name="oneshotcook.process", bind=True, max_retries=2)
 def process(self, owner, job_id, attempt):
     execution_id = uid("exec")
@@ -58,6 +75,7 @@ def process(self, owner, job_id, attempt):
             execution_expires_at=time.time() + (305 if plan else 60),
         )
         put(db, "job", owner, job_id, job)
+    error_message = None
     try:
         agent = import_module(config.AGENT)
         data = {
@@ -67,7 +85,10 @@ def process(self, owner, job_id, attempt):
             "task_id": job["task_id"],
         }
         if job["type"] == "menu_recognition":
-            result = MenuResult.model_validate(agent.run_menu_recognition(data))
+            if data["kind"] == "ingredients_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
+                result = recognize_ingredients(data)
+            else:
+                result = MenuResult.model_validate(agent.run_menu_recognition(data))
         elif plan and data["recipe_ids"] == [planning_preview.SAMPLE_RECIPE_ID]:
             result = PlanningPreview.model_validate(planning_preview.run(data))
         elif plan:
@@ -106,9 +127,10 @@ def process(self, owner, job_id, attempt):
                 pending.update(status="queued", stage=None)
                 put(db, "job", owner, job_id, pending)
             raise self.retry(exc=exc, countdown=1 + self.request.retries)
-        code = "PLAN_TIMEOUT" if plan else "ANALYSIS_TIMEOUT"
+        code = getattr(exc, "code", None) or ("PLAN_TIMEOUT" if plan else "ANALYSIS_TIMEOUT")
     except Failure as exc:
         code = exc.code
+        error_message = exc.message
     except Exception as exc:
         logging.getLogger(__name__).error(
             "Agent integration failed job=%s type=%s", job_id, type(exc).__name__
@@ -117,5 +139,5 @@ def process(self, owner, job_id, attempt):
     with transaction() as db:
         s, job = current(db, owner, job_id, attempt, execution_id)
         if job:
-            fail_job(db, owner, s, job, code)
+            fail_job(db, owner, s, job, code, message=error_message)
             write_session(db, owner, s)

@@ -47,6 +47,52 @@ def test_consent_is_required_and_separate_by_user(api):
     assert post(api, "/v1/menu-recognitions", link).status_code == 202
 
 
+@pytest.mark.parametrize(
+    ("status", "retake_code"),
+    [("SUCCESS", None), ("RETAKE_REQUIRED", "BLUR"), ("NOT_INGREDIENT", "NOT_INGREDIENT")],
+)
+def test_ingredient_recognition_preserves_the_versioned_result(api, monkeypatch, status, retake_code):
+    from app.schemas.ingredient_recognition import IngredientRecognitionOutput
+    from app.workers import jobs
+
+    monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
+    success = status == "SUCCESS"
+    expected = {
+        "schema_version": "ingredient-recognition/v1",
+        "status": status,
+        "ingredients": [{"name": "감자"}] if success else [],
+        "uncertain_ingredients": [{"name": "대파", "reason": "일부 가려짐"}] if success else [],
+        "retake": None if success else {
+            "reason_code": retake_code,
+            "reason": "재료를 확인하기 어려워요.",
+            "guidance": "밝은 곳에서 재료 전체를 찍어 주세요.",
+        },
+    }
+
+    def recognize(data):
+        assert (config.DATA / data["image_ref"]).is_file()
+        assert data["session_id"] is None
+        assert data["task_id"] is None
+        return IngredientRecognitionOutput.model_validate(expected)
+
+    monkeypatch.setattr(jobs, "recognize_ingredients", recognize)
+    photo = io.BytesIO()
+    Image.new("RGB", (64, 64), "gray").save(photo, "PNG")
+    accepted = api.post(
+        "/v1/menu-recognitions",
+        data={"kind": "ingredients_photo"},
+        files={"photo": ("test.png", photo.getvalue(), "image/png")},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
+    assert accepted.status_code == 202
+    job_id = accepted.json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    result = api.get(f"/v1/jobs/{job_id}").json()
+    assert result["status"] == "completed"
+    assert result["result"] == expected
+    assert result["error"] is None
+
+
 def test_history_requires_its_own_consent(api):
     path, state = start(api)
     for current in state["tasks"]:
