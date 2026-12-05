@@ -1,0 +1,46 @@
+{
+  "model_code": "FIXTURE-MW",
+  "display_name": "합성 전자레인지 테스트",
+  "appliance_type": "microwave",
+  "_appliance_id": "fixture:mw",
+  "_selection_origin": "fixture",
+  "source": {
+    "kind": "fixture",
+    "reference": "synthetic-appliance-algorithm-test",
+    "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+    "checked_on": "2026-12-04",
+    "checked_by": "automated-fixture"
+  },
+  "verification": {
+    "verified": true
+  },
+  "capabilities": {
+    "mode_specs": {
+      "MICROWAVE": {
+        "support": "SUPPORTED",
+        "preheat": "SUPPORTED",
+        "cookware": [
+          "microwave-safe"
+        ],
+        "weight_range_g": [
+          100,
+          1000
+        ],
+        "power_w": {
+          "values": [
+            200,
+            400,
+            600,
+            800,
+            1000
+          ]
+        },
+        "duration_sec": {
+          "minimum": 10,
+          "maximum": 1800,
+          "step": 10
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Standalone Agent development; deployment integration is a separate agreement.
+pydantic>=2.12,<3
+langgraph==1.2.11
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.1,<2
+openai==3.63.0
+tavily-python==0.8.5

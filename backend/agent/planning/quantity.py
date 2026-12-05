@@ -1,0 +1,79 @@
+"""Pure, decimal quantity calculations; no density or ingredient-size guesses."""
+import re
+from decimal import Decimal, InvalidOperation, localcontext
+
+from .schemas import Ingredient
+
+UNITS = {"g": "g", "kg": "kg", "ml": "mL", "l": "L", "큰술": "큰술", "작은술": "작은술", "개": "개"}
+PATTERN = re.compile(r"^\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?)\s*([^\d\s/]+)?\s*$")
+TEMPLATE = re.compile(r"\{([^{}]+)\}")
+
+
+def parse_quantity(text: str) -> dict:
+    result = {"amount_text": text, "quantity": None, "unit": None, "kind": "unknown"}
+    if text.strip() in {"적당량", "약간", "조금", "취향껏"}:
+        return {**result, "kind": "qualitative"}
+    if text.strip().startswith("각"):
+        return {**result, "kind": "ambiguous"}
+    match = PATTERN.fullmatch(text)
+    if not match:
+        return result
+    try:
+        parts = match[1].replace(" ", "").split("/")
+        with localcontext() as ctx:
+            ctx.prec = 28
+            value = Decimal(parts[0]) / Decimal(parts[1]) if len(parts) == 2 else Decimal(parts[0])
+    except (InvalidOperation, ZeroDivisionError):
+        return result
+    unit = match[2]
+    return {**result, "quantity": value, "unit": UNITS.get((unit or "").lower(), unit), "kind": "numeric"}
+
+
+def convert_unit(value: Decimal, source: str, target: str) -> Decimal:
+    units = {"g": ("mass", Decimal(1)), "kg": ("mass", Decimal(1000)),
+             "mL": ("volume", Decimal(1)), "L": ("volume", Decimal(1000))}
+    if source == target:
+        return value
+    if source not in units or target not in units or units[source][0] != units[target][0]:
+        raise ValueError("unsupported unit conversion")
+    return value * units[source][1] / units[target][1]
+
+
+def display(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
+    if value is None:
+        return fallback
+    return format(value.normalize(), "f") + (unit or "")
+
+
+def scale_ingredient(ingredient: Ingredient, base: Decimal | None, target: int) -> tuple[dict, dict]:
+    if target <= 0 or (base is not None and base <= 0):
+        raise ValueError("servings must be positive")
+    parsed = parse_quantity(ingredient.amount_text)
+    original = ingredient.quantity if ingredient.quantity is not None else parsed["quantity"]
+    unit = ingredient.unit or parsed["unit"]
+    factor = Decimal(target) / base if base else None
+    adjusted = original
+    calculable = ingredient.scale is not None and (ingredient.scale != "linear" or (factor is not None and original is not None))
+    if ingredient.scale == "linear" and calculable:
+        adjusted = original * factor
+    if ingredient.scale == "qualitative":
+        adjusted = None
+    row = {**ingredient.model_dump(), "original_quantity": original, "adjusted_quantity": adjusted,
+           "unit": unit, "display": display(adjusted, unit, ingredient.amount_text), "calculable": calculable}
+    trace = {"ingredient_key": ingredient.key, "base_servings": base, "target_servings": target,
+             "scale": ingredient.scale, "scale_factor": factor, "original_quantity": original,
+             "adjusted_quantity": adjusted, "amount_text": ingredient.amount_text}
+    return row, trace
+
+
+def render_instruction(instruction: str, ingredients: dict[str, dict]) -> str:
+    def replace(match):
+        key = match[1]
+        row = ingredients.get(key)
+        if row is None or not row["display"] or not row["calculable"]:
+            raise ValueError("invalid or unresolved ingredient reference")
+        return row["display"]
+    rendered = TEMPLATE.sub(replace, instruction)
+    if "{" in rendered or "}" in rendered:
+        raise ValueError("malformed quantity template")
+    return rendered

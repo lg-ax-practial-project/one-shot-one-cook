@@ -1,0 +1,279 @@
+{
+  "case_kind": "fixture_math_not_real_cooking",
+  "result": {
+    "setting_id": "standalone",
+    "task_ids": [],
+    "recipe_id": null,
+    "appliance_id": "fixture:mw",
+    "model_code": "FIXTURE-MW",
+    "cooking_mode": "MICROWAVE",
+    "source_setting": {
+      "temperature_c": null,
+      "duration_sec": "180",
+      "power_w": "700",
+      "heat_level": null
+    },
+    "calculated_setting": {
+      "temperature_c": null,
+      "duration_sec": "126",
+      "power_w": "1000",
+      "heat_level": null
+    },
+    "final_setting": null,
+    "conversion_rule_id": "fixture-power-conversion",
+    "conversion_rule_version": 1,
+    "compatibility": "VERIFIED_CONVERSION",
+    "candidate_setting": {
+      "temperature_c": null,
+      "duration_sec": "130",
+      "power_w": "1000",
+      "heat_level": null
+    },
+    "calculation_trace": [
+      {
+        "step": "source_condition",
+        "condition": {
+          "food_type": "synthetic-food",
+          "food_state": "frozen",
+          "weight_g": "300",
+          "source_mode": "MICROWAVE",
+          "source_model": "SOURCE-MW",
+          "source_setting": {
+            "temperature_c": null,
+            "duration_sec": "180",
+            "power_w": "700",
+            "heat_level": null
+          },
+          "preheat": false,
+          "cookware": [
+            "microwave-safe"
+          ],
+          "burner_id": null,
+          "weight_ingredient_keys": [],
+          "source": {
+            "kind": "fixture",
+            "reference": "synthetic-appliance-algorithm-test",
+            "excerpt": "Synthetic numbers for engine tests only. Not a cooking instruction.",
+            "checked_on": "2026-12-04",
+            "checked_by": "automated-fixture"
+          },
+          "verification": {
+            "verified": true
+          }
+        }
+      },
+      {
+        "step": "appliance_spec",
+        "normalization_status": "COMPLETE",
+        "exact_model": true,
+        "data_mode": "fixture",
+        "modes": {
+          "MICROWAVE": {
+            "support": "SUPPORTED",
+            "temperature_c": null,
+            "duration_sec": {
+              "minimum": "10",
+              "maximum": "1800",
+              "step": "10",
+              "values": []
+            },
+            "power_w": {
+              "minimum": null,
+              "maximum": null,
+              "step": null,
+              "values": [
+                "200",
+                "400",
+                "600",
+                "800",
+                "1000"
+              ]
+            },
+            "heat_level": null,
+            "preheat": "SUPPORTED",
+            "cookware": [
+              "microwave-safe"
+            ],
+            "weight_range_g": [
+              "100",
+              "1000"
+            ]
+          }
+        }
+      },
+      {
+        "step": "rule_applicability",
+        "rule_id": "fixture-oven-conversion",
+        "rule_version": 1,
+        "accepted": false,
+        "reasons": [
+          "COOKWARE_MISMATCH",
+          "RULE_MODEL_MISMATCH",
+          "SOURCE_MODE_MISMATCH",
+          "SOURCE_SETTING_MISMATCH",
+          "TARGET_MODE_UNCONFIRMED"
+        ]
+      },
+      {
+        "step": "rule_applicability",
+        "rule_id": "fixture-power-conversion",
+        "rule_version": 1,
+        "accepted": true,
+        "reasons": []
+      },
+      {
+        "step": "rule_applicability",
+        "rule_id": "fixture-heat-table",
+        "rule_version": 1,
+        "accepted": false,
+        "reasons": [
+          "COOKWARE_MISMATCH",
+          "RULE_MODEL_MISMATCH",
+          "SOURCE_MODE_MISMATCH",
+          "SOURCE_SETTING_MISMATCH",
+          "TARGET_MODE_UNCONFIRMED"
+        ]
+      },
+      {
+        "step": "rule_applicability",
+        "rule_id": "fixture-official-table",
+        "rule_version": 1,
+        "accepted": false,
+        "reasons": [
+          "FOOD_TYPE_MISMATCH"
+        ]
+      },
+      {
+        "step": "rule_applicability",
+        "rule_id": "fixture-quantity-table",
+        "rule_version": 1,
+        "accepted": false,
+        "reasons": [
+          "COOKWARE_MISMATCH",
+          "FOOD_TYPE_MISMATCH",
+          "RULE_MODEL_MISMATCH",
+          "SOURCE_MODE_MISMATCH",
+          "SOURCE_SETTING_MISMATCH",
+          "TARGET_MODE_UNCONFIRMED"
+        ]
+      },
+      {
+        "step": "rule_applicability",
+        "rule_id": "fixture-direct",
+        "rule_version": 1,
+        "accepted": false,
+        "reasons": [
+          "COOKWARE_MISMATCH",
+          "DIRECT_MODEL_OR_MODE_MISMATCH",
+          "RULE_MODEL_MISMATCH",
+          "SOURCE_MODE_MISMATCH",
+          "SOURCE_SETTING_MISMATCH",
+          "TARGET_MODE_UNCONFIRMED"
+        ]
+      },
+      {
+        "step": "calculate",
+        "rule_id": "fixture-power-conversion",
+        "rule_version": 1,
+        "formula": "t_target = P_source * t_source / P_target",
+        "source_values": {
+          "temperature_c": null,
+          "duration_sec": "180",
+          "power_w": "700",
+          "heat_level": null
+        },
+        "parameters": {
+          "temperature_offset_c": null,
+          "time_multiplier": null,
+          "target_power_w": "1000",
+          "table": [],
+          "heat_map": {}
+        },
+        "calculated_values": {
+          "temperature_c": null,
+          "duration_sec": "126",
+          "power_w": "1000",
+          "heat_level": null
+        },
+        "units": {
+          "temperature_c": "degC",
+          "duration_sec": "s",
+          "power_w": "W",
+          "heat_level": "level"
+        }
+      },
+      {
+        "step": "setting_interval",
+        "field": "duration_sec",
+        "calculated": "126",
+        "lower": "120",
+        "upper": "130",
+        "policy": {
+          "policy": "ceil",
+          "max_deviation": "4"
+        },
+        "selected": "130",
+        "domain": {
+          "minimum": "10",
+          "maximum": "1800",
+          "step": "10",
+          "values": []
+        }
+      },
+      {
+        "step": "setting_interval",
+        "field": "power_w",
+        "calculated": "1000",
+        "lower": "1000",
+        "upper": "1000",
+        "policy": {
+          "policy": "exact"
+        },
+        "selected": "1000",
+        "domain": {
+          "minimum": null,
+          "maximum": null,
+          "step": null,
+          "values": [
+            "200",
+            "400",
+            "600",
+            "800",
+            "1000"
+          ]
+        }
+      },
+      {
+        "step": "final_validation",
+        "accepted": false,
+        "fixture_math_passed": true,
+        "reasons": [
+          "FIXTURE_APPLIANCE_ONLY"
+        ]
+      }
+    ],
+    "source_refs": [
+      "synthetic-appliance-algorithm-test"
+    ],
+    "validation_status": "FIXTURE_VALIDATED",
+    "execution_type": "unsupported",
+    "requires_user_approval": true,
+    "limitation": "합성 데이터 계산 검증이며 운영 최종 설정은 생성하지 않습니다.",
+    "validation_issues": [
+      {
+        "code": "FIXTURE_APPLIANCE_ONLY",
+        "location": "standalone",
+        "reason": "합성 데이터 계산 검증이며 운영 최종 설정은 생성하지 않습니다.",
+        "severity": "limitation"
+      }
+    ],
+    "data_mode": "fixture",
+    "selection_origin": "fixture",
+    "required_resources": {
+      "appliance:fixture:mw:device": 1
+    },
+    "resource_capacities": {
+      "appliance:fixture:mw:device": 1
+    }
+  }
+}

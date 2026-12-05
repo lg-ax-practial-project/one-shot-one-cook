@@ -1,0 +1,16 @@
+{
+  "recipe_id": "fixture-prep-b",
+  "recipe_version": 1,
+  "schema_version": "1.0",
+  "source": {"kind": "fixture", "reference": "synthetic-algorithm-test-b", "checked_on": "2026-12-04", "checked_by": "automated-fixture"},
+  "verification": {"verified": true, "scope": "synthetic algorithm test only; not a cooking recipe"},
+  "planning": {
+    "base_servings": 1,
+    "ingredients": [{"key": "item", "name": "테스트 분수 재료", "amount_text": "1/2큰술", "quantity": "0.5", "unit": "큰술", "scale": "linear"}],
+    "required_tools": [{"tool_id": "board", "name": "테스트 도마", "resource_id": "tool:board", "used_by": ["prep"]}],
+    "tasks": [
+      {"task_id": "prep", "seq": 1, "label": "두 번째 재료 준비", "instruction": "테스트 재료 {item}을 준비합니다.", "task_type": "ACTIVE", "tool_ids": ["board"], "quantity_template_complete": true},
+      {"task_id": "check", "seq": 2, "label": "결과 확인", "instruction": "합성 테스트 결과를 확인합니다.", "task_type": "CHECK", "depends_on": ["prep"], "quantity_safe_without_templates": true}
+    ]
+  }
+}

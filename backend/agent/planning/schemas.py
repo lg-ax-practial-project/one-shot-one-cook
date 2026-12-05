@@ -1,0 +1,204 @@
+"""Internal versioned planning contract. Never confuses unknown quantities with zero."""
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from app.schemas.contracts import CreateSession
+from .appliance.models import CookingCondition, SettingValues
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class PlanningRequest(CreateSession):
+    job_id: str | None = None
+    session_id: str | None = None
+    task_id: str | None = None
+
+
+class Issue(Model):
+    code: str
+    location: str
+    reason: str
+    severity: Literal["limitation", "error", "system"] = "limitation"
+
+
+class Source(Model):
+    kind: Literal["db", "team_curated", "manufacturer", "fixture", "llm_extracted"]
+    reference: str | None = None
+    checked_on: date | None = None
+    checked_by: str | None = None
+    recipe_id: str | None = None
+    version: int | None = Field(default=None, ge=1)
+
+
+class Ingredient(Model):
+    key: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    amount_text: str = ""
+    quantity: Decimal | None = Field(default=None, ge=0)
+    unit: str | None = None
+    scale: Literal["linear", "fixed", "qualitative"] | None = None
+
+
+class Tool(Model):
+    tool_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    resource_id: str = Field(min_length=1, pattern=r"^tool:")
+    quantity: int = Field(default=1, ge=1, strict=True)
+    used_by: list[str] = Field(default_factory=list)
+    cleaning_tasks: list[str] = Field(default_factory=list)
+    cleaning_required: bool = False
+    cleaning_instruction: str | None = None
+    container_conditions: str | None = None
+
+
+class ApplianceRequirement(Model):
+    requirement_id: str = Field(min_length=1)
+    appliance_type: str
+    task_ids: list[str] = Field(min_length=1)
+    source_setting: dict = Field(default_factory=dict)
+    cooking_condition: CookingCondition | None = None
+
+
+class ApplianceSetting(Model):
+    setting_id: str
+    task_ids: list[str] = Field(default_factory=list)
+    recipe_id: str | None = None
+    appliance_id: str | None = None
+    model_code: str | None = None
+    cooking_mode: str | None = None
+    source_setting: dict = Field(default_factory=dict)
+    calculated_setting: dict | None = None
+    final_setting: dict | None = None
+    conversion_rule_id: str | None = None
+    conversion_rule_version: int | None = None
+    compatibility: Literal["DIRECT_MATCH", "OFFICIAL_MAPPING", "VERIFIED_CONVERSION", "MANUAL_GUIDANCE", "UNSUPPORTED", "UNKNOWN"] = "UNKNOWN"
+    candidate_setting: dict | None = None
+    calculation_trace: list[dict] = Field(default_factory=list)
+    source_refs: list[str] = Field(default_factory=list)
+    validation_status: Literal["NOT_IMPLEMENTED", "UNVERIFIED", "VERIFIED", "FIXTURE_VALIDATED", "FAILED"] = "NOT_IMPLEMENTED"
+    execution_type: Literal["manual", "automatic", "unsupported"] = "unsupported"
+    requires_user_approval: bool = True
+    limitation: str | None = None
+    validation_issues: list[Issue] = Field(default_factory=list)
+    data_mode: Literal["live", "fixture"] = "live"
+    selection_origin: Literal["catalog", "registered", "fixture"] | None = None
+    required_resources: dict[str, int] = Field(default_factory=dict)
+    resource_capacities: dict[str, int] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def final_requires_proof(self):
+        if self.final_setting is not None and (self.validation_status != "VERIFIED" or self.data_mode != "live" or self.validation_issues):
+            raise ValueError("final settings require live verified evidence and no issues")
+        if self.final_setting is not None:
+            SettingValues.model_validate(self.final_setting)
+        if self.validation_status == "VERIFIED" and self.final_setting is None:
+            raise ValueError("verified result requires a final setting")
+        if self.execution_type == "automatic":
+            raise ValueError("phase two does not establish device control capability")
+        return self
+
+
+class CookingTask(Model):
+    task_id: str = Field(min_length=1)
+    recipe_id: str = ""
+    seq: int = Field(ge=0)
+    label: str = Field(min_length=1)
+    instruction: str = Field(min_length=1)
+    depends_on: list[str] = Field(default_factory=list)
+    task_type: Literal["ACTIVE", "PASSIVE", "MONITORED", "CHECK"] = "ACTIVE"
+    duration_sec: int | None = Field(default=None, ge=0, strict=True)
+    required_resources: dict[str, int] = Field(default_factory=dict)
+    resource_assignments: dict[str, list[int]] = Field(default_factory=dict)
+    tool_ids: list[str] = Field(default_factory=list)
+    appliance_setting_ref: str | None = None
+    allow_parallel_active: bool = False
+    parallel_safe: bool = False
+    allow_with_monitored: bool = False
+    quantity_safe_without_templates: bool = False
+    quantity_template_complete: bool = False
+
+    @model_validator(mode="after")
+    def resources_positive(self):
+        if any(type(n) is not int or n < 1 for n in self.required_resources.values()):
+            raise ValueError("resource quantities must be positive integers")
+        return self
+
+
+class PlanningFacts(Model):
+    base_servings: Decimal | None = Field(default=None, gt=0)
+    ingredients: list[Ingredient] = Field(min_length=1)
+    required_tools: list[Tool] = Field(default_factory=list)
+    tasks: list[CookingTask] = Field(min_length=1)
+    appliance_requirements: list[ApplianceRequirement] = Field(default_factory=list)
+    preference_rules: dict[str, dict[str, str]] = Field(default_factory=dict)
+    # safety task ID -> tasks that must explicitly depend on its completion
+    required_safety_tasks: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class CuratedRecipe(Model):
+    # Top-level Cooking extensions (including vision_check) are preserved by repository,
+    # and are deliberately outside this projection of Planning-owned fields.
+    recipe_id: str = Field(min_length=1, pattern=r"^[^:]+$")
+    recipe_version: int = Field(ge=1, strict=True)
+    schema_version: Literal["1.0"] = "1.0"
+    source: Source
+    verification: dict
+    planning: PlanningFacts
+
+
+class Stage(Model):
+    stage_id: str
+    task_ids: list[str] = Field(min_length=1)
+
+
+class CookingPlan(Model):
+    plan_schema_version: Literal["1.0"] = "1.0"
+    recipes: list[dict] = Field(default_factory=list)
+    target_servings: int | None = Field(default=None, ge=1, le=4)
+    ingredients: list[dict] = Field(default_factory=list)
+    required_tools: list[Tool] = Field(default_factory=list)
+    appliance_settings: list[ApplianceSetting] = Field(default_factory=list)
+    appliance_specs: list[dict] = Field(default_factory=list)
+    cooking_tasks: list[CookingTask] = Field(default_factory=list)
+    dependencies: list[tuple[str, str]] = Field(default_factory=list)
+    stages: list[Stage] = Field(default_factory=list)
+    calculation_trace: list[dict] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
+    validation_issues: list[Issue] = Field(default_factory=list)
+    recipe_analysis: list[dict] = Field(default_factory=list)
+    evidence: list[dict] = Field(default_factory=list)
+    evidence_events: list[dict] = Field(default_factory=list)
+    spec_supplements: list[dict] = Field(default_factory=list)
+    web_calculation_previews: list[dict] = Field(default_factory=list)
+    missing_fields: list[dict] = Field(default_factory=list)
+    api_usage: dict = Field(default_factory=dict)
+    execution_ready: bool = False
+    plan_status: Literal["READY", "LIMITED", "BLOCKED"] = "BLOCKED"
+    data_mode: Literal["live", "fixture"]
+
+    @model_validator(mode="after")
+    def readiness(self):
+        ready = self.plan_status == "READY"
+        if self.execution_ready != ready:
+            raise ValueError("readiness and status disagree")
+        if ready and (self.data_mode != "live" or self.validation_issues or not self.cooking_tasks):
+            raise ValueError("READY requires live, validated, nonempty plan")
+        return self
+
+
+class DetailedPlanningOutput(Model):
+    contract_version: Literal["planning-3.0"] = "planning-3.0"
+    task_drafts: list[dict] = Field(default_factory=list)
+    plan: CookingPlan
+    plan_status: Literal["READY", "LIMITED", "BLOCKED"]
+    execution_trace: list[dict] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def consistent_status(self):
+        if self.plan_status != self.plan.plan_status or (self.plan_status != "READY" and self.task_drafts):
+            raise ValueError("detailed status and executable drafts must match plan readiness")
+        return self

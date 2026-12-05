@@ -95,6 +95,7 @@ main 최신화 → 작업 브랜치 생성 → 개발 및 테스트 → Commit �
 ## 6. 문서 및 데이터 관리
 
 - 기획, 화면 설계, 회의록: Notion 및 Figma
+- 개발 문서·Planning 연동 명세: [docs/README.md](docs/README.md)
 - API·이벤트 계약: docs/api/
 - 레시피 원본: recipes/
 - DB 구조 변경 이력: backend/alembic/

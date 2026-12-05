@@ -1,0 +1,27 @@
+{
+  "recipe_id": "fixture-oven-plan",
+  "recipe_version": 1,
+  "source": {"kind": "fixture", "reference": "synthetic-oven-graph-test", "checked_on": "2026-12-04", "checked_by": "automated-fixture"},
+  "verification": {"verified": true, "scope": "synthetic test only; not a cooking recipe"},
+  "planning": {
+    "base_servings": 2,
+    "ingredients": [{"key": "food", "name": "합성 조리 분량", "amount_text": "300g", "quantity": "300", "unit": "g", "scale": "linear"}],
+    "tasks": [
+      {"task_id": "heat-a", "seq": 1, "label": "합성 가열 A", "instruction": "합성 분량 {food}의 설정을 검증합니다.", "duration_sec": 600, "task_type": "PASSIVE", "parallel_safe": true, "quantity_template_complete": true},
+      {"task_id": "heat-b", "seq": 2, "label": "합성 가열 B", "instruction": "합성 분량 {food}의 자원 충돌을 검증합니다.", "duration_sec": 600, "task_type": "PASSIVE", "parallel_safe": true, "quantity_template_complete": true}
+    ],
+    "appliance_requirements": [{
+      "requirement_id": "oven-setting",
+      "appliance_type": "oven",
+      "task_ids": ["heat-a", "heat-b"],
+      "cooking_condition": {
+        "food_type": "synthetic-food", "food_state": "frozen", "weight_g": 300,
+        "source_mode": "OVEN_BAKE", "source_model": "SOURCE-OVEN",
+        "source_setting": {"temperature_c": 200, "duration_sec": 600},
+        "preheat": false, "cookware": ["oven-safe"], "weight_ingredient_keys": ["food"],
+        "source": {"kind": "fixture", "reference": "synthetic-appliance-algorithm-test", "excerpt": "Synthetic algorithm numbers, not a cooking instruction.", "checked_on": "2026-12-04", "checked_by": "automated-fixture"},
+        "verification": {"verified": true}
+      }
+    }]
+  }
+}

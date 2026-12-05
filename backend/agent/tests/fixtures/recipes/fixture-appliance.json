@@ -1,0 +1,12 @@
+{
+  "recipe_id": "fixture-appliance",
+  "recipe_version": 1,
+  "source": {"kind": "fixture", "reference": "synthetic-appliance-interface-test", "checked_on": "2026-12-04", "checked_by": "automated-fixture"},
+  "verification": {"verified": true, "scope": "synthetic interface only"},
+  "planning": {
+    "base_servings": 2,
+    "ingredients": [{"key": "item", "name": "테스트 재료", "amount_text": "100g", "quantity": "100", "unit": "g", "scale": "linear"}],
+    "tasks": [{"task_id": "heat", "seq": 1, "label": "설정 미구현 테스트", "instruction": "테스트 재료 {item}의 가전 요구 참조 검증입니다.", "task_type": "MONITORED", "duration_sec": 120, "quantity_template_complete": true}],
+    "appliance_requirements": [{"requirement_id": "heat-setting", "appliance_type": "test-only", "task_ids": ["heat"], "source_setting": {"fixture_only": true}}]
+  }
+}

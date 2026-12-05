@@ -1,0 +1,27 @@
+# 개발 문서 안내
+
+기준 main 6ad8321(Planning 1~3차), 2026-12-05. 현재 구현 판단은 소스와 JSON Schema를 우선한다. 운영 상세 연동·실조리 READY는 미완료다.
+
+| 문서/자료 | 용도 | 작성·관리 |
+| --- | --- | --- |
+| [agent/planning-report.md](agent/planning-report.md) | 1~3차 구현·테스트·실측·실행·운영 제한 통합 | 안지성(Agent) |
+| [agent/implementation-status.md](agent/implementation-status.md) | 실제 진입점·Graph·기존 설계와 차이·Cooking 선행 과제 | 안지성, Backend 협의 |
+| [agent/planning-db-analysis.md](agent/planning-db-analysis.md) | 2026-12-04 읽기 전용 DB 구조·누락·벡터 실측(현재 재측정 아님) | 안지성, DB 담당 협의 |
+| [contracts/planning-backend-integration.md](contracts/planning-backend-integration.md) | 김민님 연동 구현용 최종 명세, 확정 구현/요청 구분 | 안지성(Agent), 김민(Backend) 협의 |
+| [contracts/planning-input.schema.json](contracts/planning-input.schema.json) | 실제 PlanningRequest 전체 입력 타입 | Agent 구현 기준 |
+| [contracts/planning-contract.schema.json](contracts/planning-contract.schema.json) | planning-3.0 상세 출력 타입 | Agent 구현 기준, Backend 합의 필요 |
+| [contracts/backend-integration-suggestions.md](contracts/backend-integration-suggestions.md) | Backend 소유 기존 연결 규약의 수정 제안 문장 | 안지성 제안, 김민 반영 판단 |
+| [evidence/planning/phase2-db-validation.json](evidence/planning/phase2-db-validation.json) | 실제 76개 가전 정규화 원본 증거 | Agent 검증 기록, 내용 불변 |
+| [evidence/planning/phase3-api-validation.json](evidence/planning/phase3-api-validation.json) | 실제 OpenAI/Tavily 표본·비용·거부·분기 증거 | Agent 검증 기록, 내용 불변 |
+| [evidence/planning/examples/](evidence/planning/examples/) | 아래 여섯 실제/합성 원본 JSON | Agent 검증 기록, 내용 불변 |
+| api/.gitkeep | 기존 API 문서 디렉터리 보존 | API 계약은 Backend 담당과 협의 |
+
+예시: [01 합성 계산](evidence/planning/examples/01-synthetic-normal.json), [02 실제 DB LLM](evidence/planning/examples/02-real-db-llm.json), [03 실제 공식 근거](evidence/planning/examples/03-real-official-retrieval.json), [04 합성 설정 후보](evidence/planning/examples/04-synthetic-setting-candidate.json), [05 실제 LIMITED](evidence/planning/examples/05-real-limited.json), [06 합성 BLOCKED](evidence/planning/examples/06-synthetic-blocked.json). 03은 단독 근거 결과이며 상세 계약 envelope 예시가 아니다.
+
+읽기 순서: Backend 담당자는 최종 연동 명세 → 스키마 → 예시 → 수정 제안, Agent/Cooking 담당자는 통합 보고 → 구현 상태 → DB 분석 → 실측 JSON 순서로 읽는다.
+
+## 이전 자료와 정리 범위
+
+요청된 D5-AGENT-DESIGN.md/D5-IMPL-DETAIL-v1.3.md 원본은 레포·상위 Docs에서 찾지 못해 포함하지 않았다. 과거 검토본을 원본으로 대체하지 않았다. 미추적 D5-AGENT-DESIGN-REVIEW.md/BACKEND-ANALYSIS.md는 원문 그대로 `backend/.local/docs-archive/`에 보관하며 PR에 넣지 않는다. docs/specs의 노션 내보내기 자료도 이번 커밋 대상이 아니다.
+
+통합 전 세 보고서와 계약 제안은 [정리 전 Git 원본](https://github.com/lg-ax-practial-project/one-shot-one-cook/tree/6ad83218caf3ebf3de4227ad5cff309d7b26f6da/docs)에 남아 있다. DB 분석 미추적 원본은 같은 로컬 archive의 planning-db-analysis.original.md에 보존했다. 문서 이동을 참조하는 코드/테스트/CI 경로는 없었으며 docs/api/.gitkeep는 유지한다. 링크 검사는 레포 내부 상대 경로 대상으로 수행하며 외부 URL의 영구 유효성을 보장하지 않는다.
