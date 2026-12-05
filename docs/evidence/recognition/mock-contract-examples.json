@@ -1,0 +1,76 @@
+[
+  {
+    "case_kind": "mock_synthetic_image",
+    "scenario": "success",
+    "output": {
+      "schema_version": "ingredient-recognition/v1",
+      "status": "SUCCESS",
+      "ingredients": [
+        {
+          "name": "감자"
+        },
+        {
+          "name": "양파"
+        },
+        {
+          "name": "당근"
+        }
+      ],
+      "uncertain_ingredients": [
+        {
+          "name": "대파",
+          "reason": "일부가 가려져 확실하지 않습니다."
+        }
+      ],
+      "retake": null
+    }
+  },
+  {
+    "case_kind": "mock_synthetic_image",
+    "scenario": "retake_blur",
+    "output": {
+      "schema_version": "ingredient-recognition/v1",
+      "status": "RETAKE_REQUIRED",
+      "ingredients": [],
+      "uncertain_ingredients": [],
+      "retake": {
+        "reason_code": "BLUR",
+        "reason": "사진이 흐려 식재료를 구분하기 어렵습니다.",
+        "guidance": "식재료 전체가 보이도록 초점을 맞추고 다시 촬영해 주세요."
+      }
+    }
+  },
+  {
+    "case_kind": "mock_synthetic_image",
+    "scenario": "not_ingredient",
+    "output": {
+      "schema_version": "ingredient-recognition/v1",
+      "status": "NOT_INGREDIENT",
+      "ingredients": [],
+      "uncertain_ingredients": [],
+      "retake": {
+        "reason_code": "NOT_INGREDIENT",
+        "reason": "식재료를 찾지 못했습니다.",
+        "guidance": "식재료 전체가 보이도록 초점을 맞추고 다시 촬영해 주세요."
+      }
+    }
+  },
+  {
+    "case_kind": "mock_synthetic_image",
+    "scenario": "temporary_error",
+    "error": {
+      "code": "PROVIDER_TEMPORARY",
+      "message": "분석 서비스에 일시적인 문제가 있습니다. 잠시 후 다시 시도해 주세요.",
+      "retryable": true
+    }
+  },
+  {
+    "case_kind": "mock_synthetic_image",
+    "scenario": "permanent_error",
+    "error": {
+      "code": "PROVIDER_AUTHENTICATION",
+      "message": "분석 서비스 인증 설정을 확인해 주세요.",
+      "retryable": false
+    }
+  }
+]

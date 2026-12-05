@@ -1,5 +1,7 @@
 # 개발 문서 안내
 
+재료 사진 분석: [호출 계약·Mock 및 Backend 변경 요청](contracts/ingredient-recognition-contract.md), [Mock 응답/예외 예시](evidence/recognition/mock-contract-examples.json). 기존 MenuResult와 별도 계약이며 운영 모듈은 전환하지 않았다.
+
 기준 main 6ad8321(Planning 1~3차), 2026-12-05. 현재 구현 판단은 소스와 JSON Schema를 우선한다. 운영 상세 연동·실조리 READY는 미완료다.
 
 | 문서/자료 | 용도 | 작성·관리 |

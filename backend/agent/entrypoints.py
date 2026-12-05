@@ -13,6 +13,12 @@ class PlanningContractNotSupported(RuntimeError):
     pass
 
 
+def run_ingredient_recognition(data: dict, *, resolver=None, provider=None, detailed=False) -> dict:
+    """Separate ingredient-recognition/v1 contract; not the existing MenuResult."""
+    from .recognition.service import recognize_ingredients
+    return recognize_ingredients(data, resolver=resolver, provider=provider, detailed=detailed)
+
+
 def to_backend_output(plan) -> PlanOutput:
     # Even READY cannot be flattened into C0: it would discard execution DAG and
     # retain only labels. No unvalidated tasks or appliance commands can escape.

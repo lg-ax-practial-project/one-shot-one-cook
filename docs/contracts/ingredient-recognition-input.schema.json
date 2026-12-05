@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "image_ref": {
+      "maxLength": 180,
+      "minLength": 1,
+      "title": "Image Ref",
+      "type": "string"
+    },
+    "job_id": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Job Id"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Id"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    }
+  },
+  "required": [
+    "image_ref"
+  ],
+  "title": "IngredientRecognitionInput",
+  "type": "object"
+}
