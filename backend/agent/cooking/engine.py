@@ -10,13 +10,28 @@ from .validator import (CookingRejected,fingerprint,plan_hash,policy_hash,capaci
                         validate_plan,validate_state,validate_event,validate_proposal)
 from .events import validate_snapshot_event
 from .checks import required_check
+from . import check_flow
+from .check_flow import message as recognition_message
 
 
 def code_message(code):
     return {
       'PLAN_NOT_READY':'검증된 READY 계획만 시작할 수 있습니다.',
       'SAFETY_MINIMUM_UNMET':'서버 시각 기준 안전 최소 시간이 아직 지나지 않았습니다.',
-      'CHECK_NOT_AVAILABLE':'Cooking Vision은 P0 2단계에서 제공됩니다. 사진 분석은 실행하지 않았습니다.',
+      'CHECK_NOT_AVAILABLE':'이 단계에는 검수된 사진 확인 기준이 없어 사진 분석을 실행하지 않았습니다. 일반 진행은 그대로 가능합니다.',
+      'CHECK_RETAKE_REQUIRED':'사진을 다시 찍어 주세요. 안내에 따라 촬영하면 다시 확인합니다.',
+      'CHECK_EXPECTED_STATE':'기대 상태로 보입니다. 직접 확인한 뒤 완료를 선택해 주세요.',
+      'CHECK_NOT_YET':'아직 기대 상태가 아닙니다. 안내를 확인해 주세요.',
+      'CHECK_POSSIBLE_OVERCOOKING':'과조리 신호가 보입니다. 불을 줄이거나 끄는 등 안내를 확인해 주세요.',
+      'CHECK_UNCERTAIN':'사진만으로 판단하기 어렵습니다. 직접 확인해 주세요.',
+      'CHECK_SAFETY_NOTICE':'안전 조건을 먼저 지켜 주세요. 완료를 제안하지 않았습니다.',
+      'STALE_CHECK_RESULT':'사진을 찍은 뒤 작업 상태가 바뀌었습니다. 최신 상태에서 다시 확인해 주세요.',
+      'CHECK_RESULT_UNTRUSTED':'신뢰한 서버만 사진 확인 결과를 다시 적용할 수 있습니다.',
+      'CHECK_RESULT_MISMATCH':'사진 확인 결과가 현재 요청과 맞지 않습니다.',
+      'CHECK_NOT_PENDING':'확인을 기다리는 사진 결과가 아닙니다.',
+      'CHECK_DECISION_INVALID':'이 사진 결과에 맞는 응답을 선택해 주세요.',
+      'IMAGE_REQUIRED':'확인할 사진을 첨부해 주세요.',
+      'EXTENSION_OUT_OF_RANGE':'제안된 범위를 넘는 추가 시간은 적용할 수 없습니다.',
       'CONFIRMATION_REQUIRED':'필수 확인 항목을 명시적으로 확인해 주세요.',
       'TASK_REVISION_CONFLICT':'이 작업의 최신 상태를 다시 불러와 주세요.',
       'DEPENDENCY_UNMET':'선행 작업을 먼저 완료해 주세요.',
@@ -27,7 +42,7 @@ def code_message(code):
       'DUPLICATE_EVENT':'이미 처리된 이벤트입니다. 새 변경이나 전송은 제안하지 않습니다.',
       'APPLIANCE_END_UNCONFIRMED':'가전 종료 상태가 아직 확인되지 않았습니다. 기기 상태를 확인해 주세요.',
       'STATE_EXTENSION_INVALID':'추가 조리 기록이 계획·작업 상태와 맞지 않습니다.',
-    }.get(code,'처리 결과 코드: '+code)
+    }.get(code) or recognition_message(code) or '처리 결과 코드: '+code
 
 
 def tasks_by_id(request):return {t.task_id:t for t in request.plan.plan.cooking_tasks}
@@ -86,15 +101,8 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
         else:
             current.started_at=now;required_check(state,current,policy)
     elif kind=='task_completed':
-        if current.state!='active':raise CookingRejected('TASK_NOT_ACTIVE')
-        if current.started_at is None:raise CookingRejected('APPLIANCE_START_UNCONFIRMED')
         if not payload.user_confirmed:raise CookingRejected('USER_COMPLETION_REQUIRED')
-        if (now-current.started_at).total_seconds()<policy.min_elapsed_sec:raise CookingRejected('SAFETY_MINIMUM_UNMET')
-        if policy.confirmation!='NONE' and not any(c.check_type==policy.confirmation and c.check_status=='CONFIRMED' for c in current.checks):
-            raise CookingRejected('CONFIRMATION_REQUIRED')
-        if current.appliance and policy.appliance_finish_required and current.appliance.device_status not in {'finished','stopped'}:
-            raise CookingRejected('APPLIANCE_END_UNCONFIRMED')
-        current.state='done';current.completed_at=now;current.user_completed=True;current.task_revision+=1
+        complete(current,policy,now)
     elif kind in {'appliance_approved','appliance_rejected'}:
         if current.appliance is None:raise CookingRejected('TASK_HAS_NO_APPLIANCE')
         if current.state!='pending' or current.appliance.approval!='pending':raise CookingRejected('APPROVAL_ALREADY_DECIDED')
@@ -144,21 +152,19 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
         current.timer_notified=True;current.task_revision+=1
         notices.append('타이머 알림은 실제 조리 완료 또는 안전 조건 충족을 의미하지 않습니다.')
     elif kind=='check_requested':
-        if current.state!='active' or current.started_at is None:raise CookingRejected('TASK_NOT_STARTED')
-        identity=str(uuid5(NAMESPACE_URL,f'{state.session_id}:{event.event_id}:optional-vision'))
-        current.checks.append(TaskCheck(check_id=identity,task_id=current.task_id,task_revision=current.task_revision,
-            check_type='OPTIONAL_VISION',check_status='NOT_AVAILABLE',code='CHECK_NOT_AVAILABLE',
-            instruction='P0 2단계에서 사용자 요청 기반 Vision을 연결합니다.',image_ref=payload.image_ref))
-        code='CHECK_NOT_AVAILABLE'
+        raise CookingRejected('EVENT_NOT_SUPPORTED')  # Routed to check_flow by execute()/Graph.
     elif kind in {'check_cancelled','check_confirmed'}:
         check=next((c for c in current.checks if c.check_id==payload.check_id),None)
         if check is None:raise CookingRejected('CHECK_NOT_FOUND')
         if kind=='check_cancelled':
             if check.check_type!='OPTIONAL_VISION':raise CookingRejected('REQUIRED_CHECK_CANNOT_CANCEL')
-            if check.check_status=='CANCELLED':raise CookingRejected('CHECK_ALREADY_CANCELLED')
+            if check.check_status in {'CANCELLED','CONFIRMED'}:raise CookingRejected('CHECK_ALREADY_CANCELLED')
             check.check_status='CANCELLED'
+            for extension in current.extensions:
+                if extension.check_id==check.check_id and extension.status=='PROPOSED':extension.status='DECLINED';extension.decided_at=now
+        elif check.check_type=='OPTIONAL_VISION':
+            code=confirm_vision(current,check,policy,payload,now)
         else:
-            if check.check_type=='OPTIONAL_VISION':raise CookingRejected('CHECK_NOT_AVAILABLE')
             if check.check_status!='PENDING_CONFIRMATION':raise CookingRejected('CHECK_ALREADY_CONFIRMED')
             if not payload.user_confirmed:raise CookingRejected('CONFIRMATION_REQUIRED')
             if current.state!='active' or current.started_at is None:raise CookingRejected('TASK_NOT_STARTED')
@@ -169,6 +175,50 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
     return state,commands,code,notices
 
 
+def complete(current,policy,now):
+    if current.state!='active':raise CookingRejected('TASK_NOT_ACTIVE')
+    if current.started_at is None:raise CookingRejected('APPLIANCE_START_UNCONFIRMED')
+    if (now-current.started_at).total_seconds()<policy.min_elapsed_sec:raise CookingRejected('SAFETY_MINIMUM_UNMET')
+    if policy.confirmation!='NONE' and not any(c.check_type==policy.confirmation and c.check_status=='CONFIRMED' for c in current.checks):
+        raise CookingRejected('CONFIRMATION_REQUIRED')
+    if current.appliance and policy.appliance_finish_required and current.appliance.device_status not in {'finished','stopped'}:
+        raise CookingRejected('APPLIANCE_END_UNCONFIRMED')
+    current.state='done';current.completed_at=now;current.user_completed=True;current.task_revision+=1
+
+
+def confirm_vision(current,check,policy,payload,now):
+    """CONFIRM_CHECK: the user's answer turns a photo proposal into completion or a confirmed extension."""
+    if check.check_status!='PENDING_CONFIRMATION' or check.observation is None:raise CookingRejected('CHECK_NOT_PENDING')
+    if check.task_revision!=current.task_revision:raise CookingRejected('STALE_CHECK_RESULT')
+    if not payload.user_confirmed or payload.decision is None:raise CookingRejected('CONFIRMATION_REQUIRED')
+    action=check.observation.recommended_action;decision=payload.decision
+    extension=next((e for e in current.extensions if e.check_id==check.check_id and e.status=='PROPOSED'),None)
+    if decision=='ACCEPT_COMPLETION':
+        if action not in {'CONFIRM_COMPLETION','ASK_USER','CHECK_HEAT_AND_STATE'} or payload.confirmed_extra_sec is not None:
+            raise CookingRejected('CHECK_DECISION_INVALID')
+        check.check_status='CONFIRMED';check.user_decision=decision;check.confirmed_at=now
+        complete(current,policy,now)  # Same safety minimum/required confirmation/appliance end gates.
+        code='CHECK_COMPLETION_CONFIRMED'
+    elif decision=='ACCEPT_EXTENSION':
+        if action!='EXTEND_AND_RECHECK' or extension is None:raise CookingRejected('CHECK_DECISION_INVALID')
+        extra=payload.confirmed_extra_sec
+        if extension.proposed_extra_sec is None:
+            if extra is not None:raise CookingRejected('EXTENSION_OUT_OF_RANGE')
+        else:
+            extra=extension.proposed_extra_sec if extra is None else extra
+            if extra>extension.proposed_extra_sec:raise CookingRejected('EXTENSION_OUT_OF_RANGE')
+        extension.status='CONFIRMED';extension.confirmed_extra_sec=extra;extension.decided_at=now
+        check.check_status='CONFIRMED';check.user_decision=decision;check.confirmed_at=now
+        current.task_revision+=1
+        code='CHECK_EXTENSION_CONFIRMED'
+    else:
+        if payload.confirmed_extra_sec is not None:raise CookingRejected('CHECK_DECISION_INVALID')
+        if extension:extension.status='DECLINED';extension.decided_at=now
+        check.check_status='CONFIRMED';check.user_decision=decision;check.confirmed_at=now
+        code='CHECK_DECLINED'
+    return code
+
+
 def compute_actions(request,state,policies,now):
     actions=[];approvals=[];upcoming=[];completed=[]
     for current in state.tasks:
@@ -177,7 +227,8 @@ def compute_actions(request,state,policies,now):
             'task_revision':current.task_revision,'task_type':task.task_type,
             'elapsed_sec':max(0,(now-current.started_at).total_seconds()) if current.started_at else None,
             'started_at':current.started_at.isoformat() if current.started_at else None,
-            'pending_checks':[c.model_dump(mode='json') for c in current.checks if c.check_status=='PENDING_CONFIRMATION']}
+            'pending_checks':[c.model_dump(mode='json') for c in current.checks if c.check_status=='PENDING_CONFIRMATION'],
+            'photo_check_available':bool(policies[current.task_id].optional_vision and policies[current.task_id].vision_checkpoint)}
         if current.state=='done':completed.append(current.task_id);continue
         if state.session_status!='cooking':continue
         if current.state=='active':
@@ -194,7 +245,7 @@ def compute_actions(request,state,policies,now):
     return {'current_actions':actions,'pending_approvals':approvals,'upcoming_steps':upcoming,'completed_steps':completed}
 
 
-def build_response(request,old,state,policies,now,commands,code,notices,engine):
+def build_response(request,old,state,policies,now,commands,code,notices,engine,check_result=None,external_calls=0):
     view=compute_actions(request,state,policies,now)
     changes=[];expected={}
     old_tasks={t.task_id:t for t in old.tasks} if old else {}
@@ -213,26 +264,33 @@ def build_response(request,old,state,policies,now,commands,code,notices,engine):
         engine=engine,expected_plan_version=request.plan_version,expected_task_revisions=expected,
         event_result=EventResult(event_id=str(event.event_id) if event else None,status='ACCEPTED',code=code,message=code_message(code)),
         proposed_state=state,proposed_changes=changes,proposed_commands=commands,receipt=receipt,
-        notices=notices,next_expected_events=['task_started','task_completed','appliance_approved','appliance_started','abort'] if state.session_status=='cooking' else [],**view)
+        notices=notices,check_result=check_result,external_api_calls=external_calls,next_expected_events=['task_started','task_completed','appliance_approved','appliance_started','abort'] if state.session_status=='cooking' else [],**view)
 
 
-def reject_response(request,code,engine,status='REJECTED'):
+def reject_response(request,code,engine,status='REJECTED',*,retryable=False,external_calls=0):
     event=getattr(request,'event',None)
     return CookingResponse(session_id=request.session_id,plan_id=request.plan_id,data_origin=request.context.data_origin,
-        engine=engine,expected_plan_version=request.plan_version,
-        event_result=EventResult(event_id=str(event.event_id) if event else None,status=status,code=code,message=code_message(code)))
+        engine=engine,expected_plan_version=request.plan_version,external_api_calls=external_calls,
+        event_result=EventResult(event_id=str(event.event_id) if event else None,status=status,code=code,
+                                 message=code_message(code),retryable=retryable))
 
 
-def execute(request,now,*,allow_test_fixture=False,trusted_appliance_event=False,engine='mock'):
+def execute(request,now,*,allow_test_fixture=False,trusted_appliance_event=False,engine='mock',services=None):
+    services=services or check_flow.CheckServices();result=None;calls=0
     try:
         policies=validate_plan(request,allow_test_fixture)
         old=getattr(request,'state',None)
         if old is not None:
             if validate_snapshot_event(request,policies,now):
                 return reject_response(request,'DUPLICATE_EVENT',engine,'DUPLICATE')
-            state,commands,code,notices=apply_event(request,policies,now,trusted_appliance_event=trusted_appliance_event)
+            if request.state.session_status!='cooking':raise CookingRejected('SESSION_NOT_COOKING')
+            if request.event.type=='check_requested':
+                state,commands,code,notices,result,calls=check_flow.run(request,policies,now,services)
+            else:
+                state,commands,code,notices=apply_event(request,policies,now,trusted_appliance_event=trusted_appliance_event)
             state.plan_version=old.plan_version+1
         else:state,commands,code,notices=initialize(request,policies,now)
         state=validate_proposal(request,state,policies,now,commands)
-        return build_response(request,old,state,policies,now,commands,code,notices,engine)
-    except CookingRejected as exc:return reject_response(request,exc.code,engine)
+        return build_response(request,old,state,policies,now,commands,code,notices,engine,result,calls)
+    except CookingRejected as exc:
+        return reject_response(request,exc.code,engine,retryable=getattr(exc,'retryable',False),external_calls=getattr(exc,'external_calls',calls))

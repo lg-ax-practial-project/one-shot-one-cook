@@ -139,9 +139,17 @@ def validate_state(request,policies,now):
             if check.task_id!=key or check.task_revision>current.task_revision:raise CookingRejected('STATE_CHECK_REFERENCE')
             if check.check_status=='CONFIRMED' and (not check.confirmed_at or not state.started_at<=check.confirmed_at<=now):
                 raise CookingRejected('STATE_CHECK_REFERENCE')
+            result=check.observation
+            if result is not None and (check.check_type!='OPTIONAL_VISION' or result.check_id!=check.check_id or result.task_id!=key
+                or result.task_revision!=check.task_revision or result.image_ref!=check.image_ref or result.session_id!=state.session_id):
+                raise CookingRejected('STATE_CHECK_REFERENCE')
+            if check.check_status in {'ANALYZED','RETAKE_REQUIRED'} and result is None:raise CookingRejected('STATE_CHECK_REFERENCE')
+            if check.user_decision is not None and (result is None or check.check_status!='CONFIRMED'):raise CookingRejected('STATE_CHECK_REFERENCE')
+        check_ids={c.check_id for c in current.checks}
         for extension in current.extensions:
             planned=task.duration_sec
             if (extension.task_id!=key or extension.task_revision>current.task_revision or extension.planned_duration_sec!=planned
+                or (extension.check_id is not None and extension.check_id not in check_ids)
                 or not state.started_at<=extension.proposed_at<=now
                 or (extension.decided_at and not extension.proposed_at<=extension.decided_at<=now)):
                 raise CookingRejected('STATE_EXTENSION_INVALID')

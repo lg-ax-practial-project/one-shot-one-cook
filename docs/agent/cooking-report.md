@@ -35,3 +35,9 @@ PR 1 보강(3ccc399)을 포함한다: 수락 변경안은 plan_version+1·세션
 Streamlit Cooking 탭(`playground/cooking_panel.py`)과 개발 전용 상태 Adapter(`playground/cooking_adapter.py`)는 Agent 변경안을 로컬 시험 상태에만 CAS로 반영한다. 운영 세션 저장소가 아니다. TEST_FIXTURE 표시, 가상 서버 시각, 같은 이벤트 재전송, 오래된 task_revision, 직렬화·복원 도구를 제공한다. 기존 Planning 결과가 LIMITED/BLOCKED이면 경고만 표시하고 시작 버튼을 막는다.
 
 검증 결과는 PR 본문과 backend/.local/handoff-status.md에 기록한다. Gemini/LLM/Embedding/ThinQ 호출0.
+
+## PR 3a: 사진 확인 계약·판단 규칙·Graph 분기
+
+check_placeholder 자리에 check_context → resolve_image → observe_image → decide_check → apply_check 노드를 추가했다(체크 지점 없는 단계는 기존 check_placeholder 유지). 관찰은 Provider, 판단은 `check_rules.decide` 순수 함수다. 체크 지점은 레시피 Cooking 정책의 `vision_checkpoint` 데이터이며 P0는 TEST_FIXTURE 3곳(`agent/tests/fixtures/ready_plans/vision_checkpoints.json`)이다. Recognition의 Image Resolver·전처리·호출 예산·오류 분류를 재사용하고 새 Vision 인프라를 만들지 않았다.
+
+PR 3a는 Mock Provider(`COOKING_VISION_PROVIDER=mock`, 개발 환경 전용)만 연결한다. 실제 Gemini는 PR 3b. 규칙·동시성(STALE_CHECK_RESULT, 신뢰 재적용, receipt 중복)·오류(일시/영구, 품질과 분리)·사진 없이 진행·최소 시간·필수 확인 게이트를 단위 테스트 37건으로 검증했다. [계약 §7](../contracts/cooking-session-contract.md).

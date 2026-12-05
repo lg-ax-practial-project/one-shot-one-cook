@@ -2,6 +2,7 @@ from typing import Literal
 from pydantic import BaseModel,ConfigDict,Field,UUID4,AwareDatetime,StrictInt,model_validator
 from agent.planning.schemas import DetailedPlanningOutput
 from agent.planning.appliance.models import SettingValues
+from .check_schemas import VisionCheckpoint,CookingCheckResult,CheckDecision
 
 
 class Model(BaseModel):
@@ -33,6 +34,7 @@ class TaskPolicy(Model):
     appliance_finish_required: bool=True
     manual_alternative: str|None=Field(default=None,min_length=1,max_length=500)
     manual_alternative_verified: bool=False
+    vision_checkpoint: VisionCheckpoint|None=None  # Reviewed observable completion data; TEST_FIXTURE in P0.
 
     @model_validator(mode='after')
     def consistency(self):
@@ -47,11 +49,12 @@ class TaskCheck(Model):
     task_id: str
     task_revision: int=Field(ge=0,strict=True)
     check_type: CheckKind
-    check_status: Literal['PENDING_CONFIRMATION','NOT_AVAILABLE','CONFIRMED','CANCELLED']
+    check_status: Literal['PENDING_CONFIRMATION','NOT_AVAILABLE','ANALYZED','RETAKE_REQUIRED','CONFIRMED','CANCELLED']
     code: str
     instruction: str
     image_ref: str|None=Field(default=None,pattern=r'^photos/img_[a-f0-9]{32}\.(jpg|png|webp)$')
-    observation: None=None  # P0 stage 1 cannot fabricate or accept a Vision judgement.
+    observation: CookingCheckResult|None=None  # Agent decision result of an OPTIONAL_VISION check only.
+    user_decision: CheckDecision|None=None
     confirmed_at: AwareDatetime|None=None
 
 
@@ -135,6 +138,9 @@ class EventPayload(Model):
     image_ref: str|None=Field(default=None,max_length=180,pattern=r'^photos/img_[a-f0-9]{32}\.(jpg|png|webp)$')
     command_id: str|None=None
     appliance_status: Literal['settings_applied','settings_failed','running','stopped','finished','unknown']|None=None
+    decision: CheckDecision|None=None  # check_confirmed answer for an OPTIONAL_VISION result.
+    confirmed_extra_sec: int|None=Field(default=None,gt=0,strict=True)
+    check_result: CookingCheckResult|None=None  # Trusted Backend re-application of an earlier result only.
 
 
 class CookingEvent(Model):
@@ -203,6 +209,7 @@ class EventResult(Model):
     status: Literal['ACCEPTED','REJECTED','DUPLICATE']
     code: str
     message: str
+    retryable: bool=False  # Temporary external failure; never reported as a photo quality problem.
 
 
 class CookingResponse(Model):
@@ -225,7 +232,8 @@ class CookingResponse(Model):
     notices: list[str]=Field(default_factory=list)
     next_expected_events: list[str]=Field(default_factory=list)
     execution_trace: list[dict]=Field(default_factory=list)
-    external_api_calls: Literal[0]=0
+    external_api_calls: int=Field(default=0,ge=0)  # Vision provider calls in this invocation.
+    check_result: CookingCheckResult|None=None
 
     @model_validator(mode='after')
     def no_effect_on_rejection(self):

@@ -32,7 +32,7 @@ def allowed():
 
 
 class CookingTestAdapter:
-    def __init__(self,case,*,clock=None,transport=None):
+    def __init__(self,case,*,clock=None,transport=None,image_resolver=None,vision_provider=None):
         allowed()
         self.case=StartInput.model_validate(case).model_dump(mode='json')
         self.test_fixture=self.case['context']['data_origin']=='TEST_FIXTURE'
@@ -40,6 +40,7 @@ class CookingTestAdapter:
         self.clock=clock or ServerClock();self.transport=transport or MockSettingsTransport()
         self.state=None;self.receipts={};self.responses={};self.event_hashes={};self.outbox={}
         self.last_event=None;self.last_response=None;self.invocations=0
+        self.image_resolver=image_resolver;self.vision_provider=vision_provider  # Server-side injections only.
 
     def start(self):
         allowed()
@@ -70,7 +71,8 @@ class CookingTestAdapter:
         else:
             data={**self.case,'plan_version':self.state['plan_version'],'state':deepcopy(self.state),
                   'event':event,'receipt':deepcopy(self.receipts.get(identity))}
-            response=handle_cooking_event(data,clock=self.clock,allow_test_fixture=self.test_fixture,trusted_appliance_event=trusted)
+            response=handle_cooking_event(data,clock=self.clock,allow_test_fixture=self.test_fixture,trusted_appliance_event=trusted,
+                image_resolver=self.image_resolver,vision_provider=self.vision_provider)
             self.invocations+=1;self.apply(response)
             self.responses[identity]=deepcopy(response);self.event_hashes[identity]=fingerprint(event)
         self.last_event=deepcopy(event);self.last_response=deepcopy(response)

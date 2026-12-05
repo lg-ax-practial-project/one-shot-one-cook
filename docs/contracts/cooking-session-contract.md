@@ -1,6 +1,6 @@
 # Cooking 상태·이벤트·변경안 계약 v1
 
-기준: main a8b08eb 이후 Cooking PR 1, PR 2(진행 엔진·LangGraph)에서 갱신. Agent 담당 안지성 / Backend 김민 협의. **새 Agent 내부 계약이며 기존 Backend 공통 모델·Worker·운영 AGENT_MODULE은 변경하지 않았다.** Agent는 제안만 반환한다. Backend가 인증·최신성·안전·트랜잭션을 검증하고 저장해야 확정된다. P0 1단계(진행 엔진)는 외부 AI/API 호출0이다.
+기준: main a8b08eb 이후 Cooking PR 1, PR 2(진행 엔진·LangGraph)에서 갱신. Agent 담당 안지성 / Backend 김민 협의. **새 Agent 내부 계약이며 기존 Backend 공통 모델·Worker·운영 AGENT_MODULE은 변경하지 않았다.** Agent는 제안만 반환한다. Backend가 인증·최신성·안전·트랜잭션을 검증하고 저장해야 확정된다. 진행 엔진 이벤트는 외부 AI/API 호출0이고, 선택적 사진 확인(check_requested)만 Vision Provider를 최대 1회(+일시 오류 재시도 1회) 호출한다.
 
 ## 1. 실제 호출
 
@@ -44,7 +44,7 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False,
 | appliance_started | 기기 앞 실제 시작 확인, user_confirmed=true |
 | timer_elapsed | 화면 타이머 알림, 완료나 안전 충족으로 취급하지 않음 |
 | appliance_status | command_id + appliance_status=settings_applied/settings_failed/running/stopped/finished/unknown. 신뢰한 Backend Adapter의 keyword 승인이 필요 |
-| check_requested / check_cancelled / check_confirmed | 선택적 Vision 자리/선택 취소/필수 사용자·안전 확인(check_id,user_confirmed) |
+| check_requested / check_cancelled / check_confirmed | REQUEST_CHECK(image_ref) / CANCEL_CHECK / CONFIRM_CHECK(필수 확인: check_id,user_confirmed, 사진 결과: +decision,confirmed_extra_sec) — §7 |
 | abort | 조리 중단. 현재 전역 plan_version 일치 필요 |
 
 진행에 영향을 주는 변경은 task_revision을 증가시킨다. 선택적 체크 자리/안내는 작업 판단 버전을 바꾸지 않는다. 세션 변경안은 plan_version+1을 제안한다. 오래된 **작업 revision**은 거부한다. 다른 병행 작업 때문에 전역 버전만 달라진 정상 이벤트는 task_revision이 같으면 현재 스냅샷에서 다시 계산할 수 있다. 미래 버전은 거부한다.
@@ -57,14 +57,15 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False,
 | --- | --- |
 | schema_version / engine / data_origin | cooking-session/v1, graph(기본, PR 2 LangGraph) 또는 mock(개발 전용, 같은 순수 규칙), LIVE/TEST_FIXTURE |
 | expected_plan_version / expected_task_revisions | 계산에 사용한 확정 버전, 변경 전 작업 revision |
-| event_result | ACCEPTED/REJECTED/DUPLICATE, event_id/code/message. ACCEPTED도 아직 미확정 제안 |
+| event_result | ACCEPTED/REJECTED/DUPLICATE, event_id/code/message/retryable. ACCEPTED도 아직 미확정 제안 |
 | proposed_state / proposed_changes | CookingState 전체 후보와 변경 요약. 아직 DB 상태 아님 |
 | proposed_commands | APPLY_SETTINGS, transport=MOCK, remote_start=false. Agent는 실제/Mock 전송을 호출하지 않음 |
 | receipt | 수락 이벤트의 ID/hash/적용 예정 버전. Backend가 상태·명령 outbox와 원자 저장 |
 | current_actions / upcoming_steps | 전체 active 작업, DAG상 다음 작업과 blocked_by/can_start. Stage 전체 장벽을 추가하지 않음 |
 | pending_approvals / completed_steps | 승인 대상 최종 설정 및 완료 작업 ID |
 | notices / next_expected_events | 사용자 안내와 다음 이벤트 힌트 |
-| external_api_calls | 진행 엔진은 항상0 |
+| external_api_calls | 이번 호출의 Vision Provider 호출 수. 사진 확인 외 이벤트는 0 |
+| check_result | check_requested 결과(CookingCheckResult) 또는 null |
 | execution_trace | Graph 노드명·소요 ms·변경 필드·노드별 외부 호출0. 운영 상태 아님 |
 
 REJECTED/DUPLICATE는 새 상태·변경·명령·receipt가 없다. duplicate 여부는 Backend가 owner+세션+event_id로 조회한 receipt를 전달할 때만 알 수 있다. 같은 ID/다른 내용은 EVENT_ID_CONFLICT. Backend는 **거부 응답도 포함해** 전체 이벤트 멱등 응답을 저장·반환해야 한다. Agent의 인메모리 예시를 운영 멱등성 보장으로 대신하지 않는다.
@@ -92,11 +93,84 @@ TaskProgress.extensions: list[ExtensionRecord]. 계획 duration·DAG·Stage·권
 | reason_code / status | 제안 사유 코드, PROPOSED/CONFIRMED/DECLINED |
 | proposed_at / decided_at | 서버 시각. PROPOSED면 decided_at=null |
 
-정책: extension은 조리를 늘리는 방향만 표현한다. 완료 판정은 여전히 원래 min_elapsed_sec(서버 시각)과 필수 확인을 검사하므로 extension으로 안전 최소 시간을 앞당기거나 줄일 수 없다. Backend는 extension을 작업 이력으로 저장하고 계획 스냅샷을 수정하지 않는다. 판단 로직(언제 제안하는지)은 P0 2단계 Vision 체크에서 추가한다.
+정책: extension은 조리를 늘리는 방향만 표현한다. 완료 판정은 여전히 원래 min_elapsed_sec(서버 시각)과 필수 확인을 검사하므로 extension으로 안전 최소 시간을 앞당기거나 줄일 수 없다. Backend는 extension을 작업 이력으로 저장하고 계획 스냅샷을 수정하지 않는다. 제안은 사진 확인 NOT_YET 결과에서만 PROPOSED로 생기고, CONFIRM_CHECK(ACCEPT_EXTENSION)로만 CONFIRMED가 된다(§7).
 
-## 7. P0 2단계 연결 자리
+## 7. 조리 중 사진 확인 (P0 2단계, REQUEST_CHECK / CANCEL_CHECK / CONFIRM_CHECK)
 
-TaskCheck: check_id/task_id/task_revision/check_type/check_status/image_ref/observation/confirmed_at/code/instruction. OPTIONAL_VISION, USER_CONFIRMATION, SAFETY_REQUIRED를 구분한다. P0 1단계 observation은 null만 허용한다. check_requested는 CHECK_NOT_AVAILABLE이며 선택적 체크는 취소/미요청이어도 일반 완료를 막지 않는다. 필수 사용자·안전 확인은 명시적 check_confirmed가 필요하고 취소로 우회할 수 없다. 사진으로 내부 온도/미생물 안전/완전 익힘을 확정하지 않는다. 2단계에서 인증된 image_ref 접근·관찰 규칙·재촬영·요청 시점 revision 검증을 추가한다.
+사진 확인은 **선택 기능**이다. 사진을 찍지 않아도 task_started/task_completed 진행은 그대로다. 필수 사용자·안전 확인(USER_CONFIRMATION/SAFETY_REQUIRED)은 사진으로 대체되지 않고 명시적 check_confirmed가 계속 필요하다. 사진으로 내부 온도·미생물 안전·완전 익힘을 확정하지 않는다.
+
+### 7.1 호출과 서버 주입
+
+```python
+handle_cooking_event(data, *, clock=None, allow_test_fixture=False, trusted_appliance_event=False,
+                     image_resolver=None, vision_provider=None, trusted_check_result=False) -> dict
+```
+
+image_resolver(기본 Recognition `StoredImageResolver`, `photos/img_<32hex>.(jpg|png|webp)`만 허용)와 vision_provider(기본 `COOKING_VISION_PROVIDER`)는 서버가 주입한다. 일반 사용자 body로 받지 않는다. Recognition의 이미지 전처리(형식·크기·EXIF 제거·축소), 호출 예산/재시도(일시 오류 1회), 오류 분류를 그대로 재사용한다.
+
+| 설정 | 값 |
+| --- | --- |
+| COOKING_VISION_PROVIDER | gemini(기본, PR 3b) / mock(local·dev·development·test 전용, 운영 MOCK_NOT_ALLOWED) |
+| COOKING_VISION_MOCK_SCENARIO | expected, not_yet, overcooked, blur, steam, dark, glare, occluded, out_of_frame, wrong_target, not_visible, uncertain, unsure_target, temporary_error, permanent_error, invalid_response |
+| COOKING_RETAKE_LIMIT | 연속 재촬영 한도(기본 3, 1~10). 도달 시 재촬영 대신 사용자 확인 질문 |
+
+### 7.2 체크 지점 데이터
+
+체크 지점은 코드가 아니라 레시피 Cooking 정책 데이터다: `recipe.cooking.task_policies[local_task_id].vision_checkpoint` (`cooking-checkpoint/v1`, [모델](../../backend/agent/cooking/check_schemas.py) `VisionCheckpoint`). 정책 해시에 포함되므로 세션 중 조용히 바뀌지 않는다. 체크 지점이 없는 단계의 check_requested는 CHECK_NOT_AVAILABLE(사진 분석·Provider 호출 없음)이다.
+
+| 필드 | 의미 |
+| --- | --- |
+| checkpoint_id / source.kind,reference | 식별자, TEST_FIXTURE 또는 REVIEWED_RECIPE와 출처 |
+| target / step_goal | 화면에 보여야 할 음식·용기, 관찰 가능한 완료 상태 설명 |
+| items[] | item_id, label, look_for, allowed_values, expected_values(완료 조건), overcook_values(과조리 신호) |
+| allowed_extension | step_sec, max_total_extra_sec, source_ref. **없으면 숫자 연장을 제안하지 않는다** |
+| overcook_guidance / not_yet_question | 과조리 행동 안내, 허용 범위 초과 시 화력·상태 확인 질문 |
+| photo_unverifiable_safety | 사진으로 확인할 수 없는 안전 항목(예: 중심 온도). 항상 안내 |
+| retake_tips | 재촬영 이유별 체크 지점 전용 안내(없으면 기본 문구) |
+
+P0 데이터는 테스트 Fixture 메뉴 3곳(`backend/agent/tests/fixtures/ready_plans/vision_checkpoints.json`: 물 끓이기, 양파 볶기, 오븐 데우기)이며 모두 TEST_FIXTURE다. 시연 메뉴가 확정되면 실제 검수 레시피의 같은 위치 데이터만 교체한다.
+
+### 7.3 REQUEST_CHECK = check_requested
+
+이벤트 payload: `image_ref`(필수). 대상 작업은 active이고 실제 시작(started_at)이 있어야 한다. Graph:
+
+`validate_event(task_id·task_revision) → check_context → resolve_image(Image Resolver+전처리) → observe_image(Gemini 구조화 관찰 1회) → decide_check(Python 결과 검증+규칙) → apply_check → compute_actions → validate_proposal → build_response`
+
+모델은 **관찰만** 한다(품질 이슈, 대상 일치 YES/NO/UNSURE, 단계 항목 값과 불확실 표시). 완료 판단·행동 결정은 [Python 규칙](../../backend/agent/cooking/check_rules.py)이 한다. 모델 confidence를 정답 확률로 쓰지 않는다. 관찰 값이 allowed_values 밖이거나 모르는 항목이면 PROVIDER_RESPONSE_INVALID(사진 품질 문제가 아님).
+
+규칙(우선순위 순):
+
+| assessment / recommended_action | 조건 | 사용자 확인 |
+| --- | --- | --- |
+| RETAKE_REQUIRED / RETAKE | 품질 이슈(STEAM,BLUR,DARK,GLARE,OCCLUDED,OUT_OF_FRAME), 대상 안 보임(TARGET_NOT_VISIBLE), 다른 음식(WRONG_TARGET). retake_reason+retake_guidance | 아니오 |
+| UNCERTAIN / ASK_USER | 재촬영 연속 한도 도달, 대상 일치 UNSURE, 항목 불확실·미관찰 | 예(질문) |
+| POSSIBLE_OVERCOOKING / REDUCE_HEAT_OR_ADJUST | overcook_values 관찰 | 아니오(즉시 안내) |
+| SAFETY_NOTICE / KEEP_MINIMUM_TIME | 기대 상태지만 서버 시각 안전 최소 시간 미충족, 또는 사진 불가 안전 항목+필수 안전 확인 미완료 | 아니오. **완료 제안 금지** |
+| EXPECTED_STATE / CONFIRM_COMPLETION | 모든 항목 expected, 최소 시간 충족 | 예 |
+| NOT_YET / EXTEND_AND_RECHECK | 덜 진행. allowed_extension이 있고 범위 안이면 숫자(step_sec, 잔여 범위 이하) + RECIPE_ALLOWED_RANGE, 없으면 NO_NUMERIC_BASIS("조금 더 진행 후 다시 확인") | 예 |
+| NOT_YET / CHECK_HEAT_AND_STATE | max(경과-계획 시간, 확인된 연장 합) ≥ max_total_extra_sec | 예(질문) |
+
+결과 처리: TaskCheck(OPTIONAL_VISION)에 `observation=CookingCheckResult`를 기록한다. status는 RETAKE_REQUIRED / PENDING_CONFIRMATION(사용자 확인 필요) / ANALYZED. 연장 제안은 extensions에 PROPOSED로 남긴다(§6). **task_revision·작업 상태·가전 설정을 바꾸지 않는다.** 같은 작업의 이전 미응답 사진 제안은 CANCELLED, 그 연장은 DECLINED가 된다. 응답 `check_result`와 `external_api_calls`(Provider 호출 수), 노드별 trace에 호출 수가 담긴다.
+
+CookingCheckResult(`cooking-check/v1`) 주요 필드: session_id, plan_version, task_id, **task_revision(요청 시점 값 그대로)**, check_id, checkpoint_id/checkpoint_source, image_ref/image_hash, image_quality{status GOOD/POOR, issues}, observed_state, uncertain_observations, expected_state, assessment, recommended_action, retake_reason/retake_guidance/consecutive_retakes, user_confirmation_required/user_question, extension_proposal{proposed_extra_sec|null, basis, basis_ref, reason_code, guidance}, safety_notice, elapsed_sec/min_elapsed_sec, evidence, provider{provider, model, calls, elapsed_ms}. 변경안은 CookingResponse.proposed_changes/proposed_state에 있다.
+
+### 7.4 CONFIRM_CHECK = check_confirmed (OPTIONAL_VISION)
+
+payload: check_id, user_confirmed=true, `decision`(ACCEPT_COMPLETION / ACCEPT_EXTENSION / DECLINE), 선택 `confirmed_extra_sec`. 대상 체크는 PENDING_CONFIRMATION이어야 한다(아니면 CHECK_NOT_PENDING).
+
+- 체크의 task_revision ≠ 현재 task_revision이면 **STALE_CHECK_RESULT**(변경안 없음).
+- ACCEPT_COMPLETION: CONFIRM_COMPLETION·ASK_USER·CHECK_HEAT_AND_STATE 결과에서만. task_completed와 같은 게이트(서버 시각 최소 시간, 필수 확인, 가전 종료 확인)를 통과해야 완료된다.
+- ACCEPT_EXTENSION: EXTEND_AND_RECHECK 결과에서만. confirmed_extra_sec ≤ proposed_extra_sec(생략 시 제안값), NO_NUMERIC_BASIS면 숫자 불가. extension CONFIRMED, task_revision+1, 계획 불변.
+- DECLINE: 제안 거절 기록, 연장 DECLINED.
+
+CANCEL_CHECK = check_cancelled: 선택 체크 취소, 해당 PROPOSED 연장은 DECLINED. 필수 확인은 취소 불가.
+
+### 7.5 동시성·멱등·오류 (Backend 책임 포함)
+
+- 요청 시점 task_id·task_revision을 결과에 그대로 담는다. Backend는 반영 직전 expected_task_revisions로 **다시 CAS 확인**한다.
+- CAS 실패 시 Gemini를 다시 부르지 말고 저장한 결과로 재적용한다: 같은 이벤트(event_id 동일, 최신 plan_version·task_revision)에 `payload.check_result`를 넣고 서버 인자 `trusted_check_result=True`로 호출 → 작업 revision이 바뀌었으면 STALE_CHECK_RESULT, 같으면 Provider 호출 0으로 기록. 신뢰 플래그 없는 check_result는 CHECK_RESULT_UNTRUSTED.
+- check_id = uuid5(session_id:event_id:optional-vision). 같은 check_id 재요청은 Backend receipt로 같은 응답을 돌려준다(DUPLICATE, Provider 재호출 없음). 실제 멱등 저장은 Backend 책임.
+- 외부 API 장애는 사진 품질로 바꾸지 않는다: REJECTED + code(PROVIDER_TIMEOUT/PROVIDER_TEMPORARY/PROVIDER_RATE_LIMIT는 `retryable=true`, PROVIDER_AUTHENTICATION/PROVIDER_QUOTA_EXHAUSTED/PROVIDER_MODEL_INVALID/PROVIDER_RESPONSE_INVALID/CONFIGURATION_ERROR는 false). 일시 오류는 Agent 내부에서 1회 재시도 후 반환한다. 이미지 문제는 IMAGE_REF_INVALID/IMAGE_UNAVAILABLE/IMAGE_TOO_LARGE/IMAGE_PIXELS_EXCEEDED/IMAGE_UNSUPPORTED/IMAGE_CORRUPT, 사진 누락은 IMAGE_REQUIRED.
 
 ## 8. 로컬 Mock 호출 예
 

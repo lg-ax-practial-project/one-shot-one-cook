@@ -18,3 +18,12 @@ class CookingGraphState(TypedDict,total=False):
     view: dict
     response: Any
     trace: list[dict]
+    services: Any
+    check: dict
+    image: Any
+    observation: Any
+    provider_stats: Any
+    check_result: Any
+    external_calls: int
+    node_calls: int
+    retryable: bool
