@@ -74,16 +74,19 @@ def abandon(db, owner, s, job):
 def apply(db, owner, s, job, result):
     if job["type"] == "plan":
         demand(s["state"] == "planning", "STALE_JOB")
-        expected = s["recipe_ids"]
-        demand(
-            set(t["recipe_id"] for t in result["task_drafts"]) == set(expected),
-            "AGENT_CONTRACT_ERROR",
-        )
-        s["tasks"] = [
-            Task(task_id=uid("task"), **draft).model_dump()
-            for draft in result["task_drafts"]
-        ]
-        s["state"] = "ready"
+        if result.get("contract_version") == "planning-3.0":
+            s.update(state="plan_failed", tasks=[])
+        else:
+            expected = s["recipe_ids"]
+            demand(
+                set(t["recipe_id"] for t in result["task_drafts"]) == set(expected),
+                "AGENT_CONTRACT_ERROR",
+            )
+            s["tasks"] = [
+                Task(task_id=uid("task"), **draft).model_dump()
+                for draft in result["task_drafts"]
+            ]
+            s["state"] = "ready"
         forget(s, job["job_id"])
         status = "completed"
     else:
