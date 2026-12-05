@@ -7,11 +7,14 @@ import 'voice/tts_service.dart';
 
 import 'cooking/cooking_photo_page.dart';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 import 'share/share_page.dart';
 
 import 'menu/ingredient_photo_page.dart';
+
+import 'auth/guest_photo_entry_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -204,7 +207,11 @@ class _CookingPageState extends State<CookingPage> {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const IngredientPhotoPage(),
+                    builder: (_) =>
+                        !kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.android
+                        ? const GuestPhotoEntryPage()
+                        : const IngredientPhotoPage(),
                   ),
                 );
               },

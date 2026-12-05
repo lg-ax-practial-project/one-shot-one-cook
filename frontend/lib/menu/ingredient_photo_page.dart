@@ -9,7 +9,9 @@ import 'package:uuid/uuid.dart';
 import '../share/menu_recognition_api.dart';
 
 class IngredientPhotoPage extends StatefulWidget {
-  const IngredientPhotoPage({super.key});
+  const IngredientPhotoPage({super.key, this.token});
+
+  final String? token;
 
   @override
   State<IngredientPhotoPage> createState() => _IngredientPhotoPageState();
@@ -74,7 +76,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     });
 
     try {
-      final api = MenuRecognitionApi(client: _client);
+      final api = MenuRecognitionApi(client: _client, token: widget.token);
       final items = await api.recommendRecipes(
         ingredients: List<String>.of(_ingredients),
         requestKey: _recommendationKey ??= const Uuid().v4(),
@@ -102,8 +104,11 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     final bytes = _photoBytes;
     if (_busy || photo == null || bytes == null) return;
 
-    if (!(kIsWeb && kDebugMode && _useLocalProxy)) {
-      setState(() => _analysisMessage = '로컬 테스트 서버로 접속해줘.');
+    final hasToken = widget.token?.isNotEmpty ?? false;
+    final usesLocalProxy = kIsWeb && kDebugMode && _useLocalProxy;
+
+    if (!hasToken && !usesLocalProxy) {
+      setState(() => _analysisMessage = '체험을 시작한 뒤 사진을 분석해줘.');
       return;
     }
 
@@ -119,7 +124,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
       _ingredientInput.clear();
     });
 
-    final api = MenuRecognitionApi(client: _client);
+    final api = MenuRecognitionApi(client: _client, token: widget.token);
 
     try {
       final jobId = _jobId ??= await api.submitIngredientPhoto(
