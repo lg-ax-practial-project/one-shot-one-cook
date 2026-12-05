@@ -25,5 +25,3 @@
 요청된 D5-AGENT-DESIGN.md/D5-IMPL-DETAIL-v1.3.md 원본은 레포·상위 Docs에서 찾지 못해 포함하지 않았다. 과거 검토본을 원본으로 대체하지 않았다. 미추적 D5-AGENT-DESIGN-REVIEW.md/BACKEND-ANALYSIS.md는 원문 그대로 `backend/.local/docs-archive/`에 보관하며 PR에 넣지 않는다. docs/specs의 노션 내보내기 자료도 이번 커밋 대상이 아니다.
 
 통합 전 세 보고서와 계약 제안은 [정리 전 Git 원본](https://github.com/lg-ax-practial-project/one-shot-one-cook/tree/6ad83218caf3ebf3de4227ad5cff309d7b26f6da/docs)에 남아 있다. DB 분석 미추적 원본은 같은 로컬 archive의 planning-db-analysis.original.md에 보존했다. 문서 이동을 참조하는 코드/테스트/CI 경로는 없었으며 docs/api/.gitkeep는 유지한다. 링크 검사는 레포 내부 상대 경로 대상으로 수행하며 외부 URL의 영구 유효성을 보장하지 않는다.
-
-<!-- merge queue test B -->
