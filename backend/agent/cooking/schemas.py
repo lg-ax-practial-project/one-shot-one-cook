@@ -202,4 +202,12 @@ class CookingResponse(Model):
     def no_effect_on_rejection(self):
         if self.event_result.status!='ACCEPTED' and any([self.proposed_state,self.proposed_changes,self.proposed_commands,self.receipt]):
             raise ValueError('rejected or duplicate proposals have no new effects')
+        if self.event_result.status=='ACCEPTED':
+            state=self.proposed_state
+            if state is None or state.plan_version!=self.expected_plan_version+1 or (
+                state.session_id!=self.session_id or state.plan_id!=self.plan_id or state.data_origin!=self.data_origin):
+                raise ValueError('accepted proposal must match context and next version')
+            keys={t.task_id for t in state.tasks}
+            if any(c.session_id!=self.session_id or c.plan_id!=self.plan_id or c.task_id not in keys for c in self.proposed_commands):
+                raise ValueError('command context mismatch')
         return self

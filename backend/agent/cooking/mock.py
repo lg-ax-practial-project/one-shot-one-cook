@@ -126,6 +126,7 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
         if current.started_at is not None:raise CookingRejected('APPLIANCE_ALREADY_STARTED')
         if not payload.user_confirmed:raise CookingRejected('USER_START_CONFIRMATION_REQUIRED')
         current.started_at=now;current.appliance.confirmed_started_at=now;current.task_revision+=1
+        current.appliance.device_status='unknown'  # A pre-start device report cannot complete this run.
         required_check(state,current,policy)
     elif kind=='appliance_status':
         if not trusted_appliance_event:raise CookingRejected('DEVICE_EVENT_UNTRUSTED')

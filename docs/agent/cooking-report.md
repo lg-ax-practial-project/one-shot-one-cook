@@ -18,7 +18,7 @@ Mock은 Backend가 전달한 현재 상태만으로 결정론적으로 변경안
 
 TaskCheck는 선택적 Vision/사용자 확인/필수 안전을 분리한다. P0 1단계 REQUEST_CHECK는 CHECK_NOT_AVAILABLE, observation=null이다. 선택적 체크 미요청/취소는 일반 완료를 막지 않고 필수 확인은 취소로 우회하지 못한다. 실제 Vision은 별도 P0 2단계 범위다.
 
-PR 1 검증: 신규 계약23건, 전체 Agent+최신 Backend **450 passed/1 skipped/실패0**, 20.70초. skip은 기존 Windows symlink 생성 권한 시험이다. 기존 테스트는 삭제/완화하지 않았고 dotenv.load_dotenv를 테스트 실행에서 격리했다. 증거 backend/.local/cooking-pr1-regression.xml. JSON schema와 Mock 시작/이벤트/중복/미지원 응답은 docs/contracts 및 docs/evidence/cooking에 있다. 실제 운영 동시성·DB 재시작 복원·가전 전송 검증은 하지 않았다.
+PR 1 검증: 신규 계약25건, 전체 Agent+최신 Backend **452 passed/1 skipped/실패0**, 18.88초. skip은 기존 Windows symlink 생성 권한 시험이다. 기존 테스트는 삭제/완화하지 않았고 dotenv.load_dotenv를 테스트 실행에서 격리했다. 증거 backend/.local/cooking-pr1-regression.xml. JSON schema와 Mock 시작/이벤트/중복/미지원 응답은 docs/contracts 및 docs/evidence/cooking에 있다. 실제 운영 동시성·DB 재시작 복원·가전 전송 검증은 하지 않았다.
 
 ## 외부 호출과 후속 범위
 
