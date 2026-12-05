@@ -28,3 +28,5 @@ Menu Recognition R1·R2: [개발 보고](agent/menu-recognition-report.md), [사
 
 통합 전 세 보고서와 계약 제안은 [정리 전 Git 원본](https://github.com/lg-ax-practial-project/one-shot-one-cook/tree/6ad83218caf3ebf3de4227ad5cff309d7b26f6da/docs)에 남아 있다. DB 분석 미추적 원본은 같은 로컬 archive의 planning-db-analysis.original.md에 보존했다. 문서 이동을 참조하는 코드/테스트/CI 경로는 없었으며 docs/api/.gitkeep는 유지한다. 링크 검사는 레포 내부 상대 경로 대상으로 수행하며 외부 URL의 영구 유효성을 보장하지 않는다.
 'n<!-- merge queue test A -->
+
+<!-- code owner test A -->
