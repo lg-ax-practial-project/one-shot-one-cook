@@ -96,10 +96,11 @@ def test_fixture_requires_server_flag_and_origin(monkeypatch):
         start_cooking_session(case,allow_test_fixture=True)
 
 
-def test_settings_are_explicit_in_pr1(monkeypatch):
+def test_default_graph_and_unknown_engine(monkeypatch):
     monkeypatch.delenv('COOKING_ENGINE',raising=False)
-    with pytest.raises(CookingContractError,match='COOKING_ENGINE_NOT_CONFIGURED'):start_cooking_session(build_test_case('F1'))
-    monkeypatch.setenv('COOKING_ENGINE','graph')
+    result=start_cooking_session(build_test_case('F1'),allow_test_fixture=True)
+    assert result['engine']=='graph' and result['event_result']['status']=='ACCEPTED'
+    monkeypatch.setenv('COOKING_ENGINE','unsupported')
     with pytest.raises(CookingContractError,match='COOKING_ENGINE_NOT_IMPLEMENTED'):start_cooking_session(build_test_case('F1'))
 
 
@@ -233,3 +234,19 @@ def test_no_network_is_needed_even_for_multi_appliance(monkeypatch):
     case=build_test_case('F4')
     response=start_cooking_session(case,allow_test_fixture=True)
     assert response['external_api_calls']==0 and response['event_result']['status']=='ACCEPTED'
+
+
+def test_prestart_device_end_does_not_complete_new_heat_run():
+    driver=Driver('F2');key=driver.key(':heat-a')
+    driver.send('appliance_approved',key);command=driver.progress(key)['appliance']['command_id']
+    driver.send('appliance_status',key,trusted=True,command_id=command,appliance_status='settings_applied')
+    driver.send('appliance_status',key,trusted=True,command_id=command,appliance_status='finished')
+    driver.send('task_started',key);driver.send('appliance_started',key,user_confirmed=True)
+    assert driver.progress(key)['appliance']['device_status']=='unknown'
+    assert driver.send('task_completed',key,user_confirmed=True)['event_result']['code']=='APPLIANCE_END_UNCONFIRMED'
+
+
+def test_accepted_response_requires_next_version_and_state():
+    result=Driver('F1').response
+    for changed in [{'proposed_state':None},{'expected_plan_version':99}]:
+        with pytest.raises(ValidationError):CookingResponse.model_validate({**result,**changed})

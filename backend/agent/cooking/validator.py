@@ -1,10 +1,12 @@
 """Reuse Planning invariants; never relax READY to make Cooking executable."""
 import hashlib,json,os
+from types import SimpleNamespace
 from pydantic import Field,model_validator
 from agent.planning.schemas import Source
 from agent.planning.validator import validate_structure,validate_appliance_plan
 from agent.planning.scheduler import compatible
-from .schemas import Model,TaskPolicy
+from .schemas import Model,TaskPolicy,CookingState
+from agent.planning.appliance.models import SettingValues
 
 TEST_ENVS={'local','dev','development','test'}
 
@@ -137,6 +139,12 @@ def validate_state(request,policies,now):
             if check.task_id!=key or check.task_revision>current.task_revision:raise CookingRejected('STATE_CHECK_REFERENCE')
             if check.check_status=='CONFIRMED' and (not check.confirmed_at or not state.started_at<=check.confirmed_at<=now):
                 raise CookingRejected('STATE_CHECK_REFERENCE')
+        for extension in current.extensions:
+            planned=task.duration_sec
+            if (extension.task_id!=key or extension.task_revision>current.task_revision or extension.planned_duration_sec!=planned
+                or not state.started_at<=extension.proposed_at<=now
+                or (extension.decided_at and not extension.proposed_at<=extension.decided_at<=now)):
+                raise CookingRejected('STATE_EXTENSION_INVALID')
     occupied=[tasks[t.task_id] for t in state.tasks if t.state=='active']
     if not compatible(occupied,capacities_for(request)):raise CookingRejected('STATE_RESOURCE_CONFLICT')
     return state
@@ -153,3 +161,25 @@ def validate_event(request):
     if target is None:raise CookingRejected('TASK_NOT_FOUND')
     if event.task_revision!=target.task_revision:raise CookingRejected('TASK_REVISION_CONFLICT')
     return target
+
+
+def validate_proposal(request,state,policies,now,commands):
+    state=CookingState.model_validate(state.model_dump(mode='json'))
+    candidate=SimpleNamespace(plan=request.plan,context=request.context,session_id=request.session_id,
+        plan_id=request.plan_id,plan_version=state.plan_version,state=state)
+    validate_state(candidate,policies,now)
+    tasks={p.task_id:p for p in state.tasks}
+    definitions={t.task_id:t for t in request.plan.plan.cooking_tasks}
+    settings={s.setting_id:s for s in request.plan.plan.appliance_settings}
+    if len({c.command_id for c in commands})!=len(commands):raise CookingRejected('DUPLICATE_COMMAND')
+    for command in commands:
+        progress=tasks.get(command.task_id);task=definitions.get(command.task_id)
+        setting=settings.get(command.setting_id)
+        if (progress is None or progress.appliance is None or task is None or setting is None
+            or command.session_id!=state.session_id or command.plan_id!=state.plan_id
+            or task.appliance_setting_ref!=command.setting_id or setting.appliance_id!=command.appliance_id
+            or progress.appliance.approval!='approved' or progress.appliance.settings_status!='requested'
+            or progress.appliance.command_id!=command.command_id or progress.task_revision!=command.task_revision
+            or command.settings.model_dump()!=SettingValues.model_validate(setting.final_setting).model_dump()):
+            raise CookingRejected('COMMAND_PROPOSAL_INVALID')
+    return state

@@ -55,6 +55,34 @@ class TaskCheck(Model):
     confirmed_at: AwareDatetime|None=None
 
 
+class ExtensionRecord(Model):
+    """Separate extra-cooking record. Never edits plan duration, timeline or the safety minimum."""
+    extension_id: str=Field(min_length=1,max_length=120)
+    task_id: str
+    task_revision: int=Field(ge=0,strict=True)  # task_revision when proposed (request time).
+    check_id: str|None=None
+    planned_duration_sec: int|None=Field(default=None,ge=0,strict=True)  # Original plan estimate, copied unchanged.
+    elapsed_sec: int=Field(ge=0,strict=True)  # Server clock elapsed since started_at at proposal time.
+    proposed_extra_sec: int|None=Field(default=None,gt=0,strict=True)  # Only with a recipe allowed range.
+    confirmed_extra_sec: int|None=Field(default=None,gt=0,strict=True)  # User confirmed extra time.
+    basis: Literal['RECIPE_ALLOWED_RANGE','NO_NUMERIC_BASIS']
+    basis_ref: str|None=Field(default=None,min_length=1,max_length=300)
+    reason_code: str=Field(min_length=1,max_length=100)
+    status: Literal['PROPOSED','CONFIRMED','DECLINED']='PROPOSED'
+    proposed_at: AwareDatetime
+    decided_at: AwareDatetime|None=None
+
+    @model_validator(mode='after')
+    def evidence_bound(self):
+        numeric=self.basis=='RECIPE_ALLOWED_RANGE'
+        if numeric!=(self.proposed_extra_sec is not None) or numeric!=bool(self.basis_ref):
+            raise ValueError('numeric extension requires a recipe allowed range reference')
+        if self.confirmed_extra_sec is not None and (self.status!='CONFIRMED' or not numeric or self.confirmed_extra_sec>self.proposed_extra_sec):
+            raise ValueError('confirmed extension must stay inside the proposed range')
+        if (self.status=='PROPOSED')!=(self.decided_at is None):raise ValueError('extension decision time mismatch')
+        return self
+
+
 class ApplianceProgress(Model):
     approval: Literal['pending','approved','rejected']='pending'
     command_id: str|None=None
@@ -77,6 +105,7 @@ class TaskProgress(Model):
     timer_notified: bool=False
     appliance: ApplianceProgress|None=None
     checks: list[TaskCheck]=Field(default_factory=list)
+    extensions: list[ExtensionRecord]=Field(default_factory=list)
 
 
 class CookingState(Model):
@@ -202,4 +231,12 @@ class CookingResponse(Model):
     def no_effect_on_rejection(self):
         if self.event_result.status!='ACCEPTED' and any([self.proposed_state,self.proposed_changes,self.proposed_commands,self.receipt]):
             raise ValueError('rejected or duplicate proposals have no new effects')
+        if self.event_result.status=='ACCEPTED':
+            state=self.proposed_state
+            if state is None or state.plan_version!=self.expected_plan_version+1 or (
+                state.session_id!=self.session_id or state.plan_id!=self.plan_id or state.data_origin!=self.data_origin):
+                raise ValueError('accepted proposal must match context and next version')
+            keys={t.task_id for t in state.tasks}
+            if any(c.session_id!=self.session_id or c.plan_id!=self.plan_id or c.task_id not in keys for c in self.proposed_commands):
+                raise ValueError('command context mismatch')
         return self
