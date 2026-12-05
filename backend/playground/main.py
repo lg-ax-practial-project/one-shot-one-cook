@@ -1,4 +1,4 @@
-"""Run: python -m streamlit run playground/app.py --server.address 127.0.0.1"""
+"""Run: python -m streamlit run playground/main.py --server.address 127.0.0.1"""
 import json
 from pathlib import Path
 import sys
@@ -17,13 +17,15 @@ from playground.appliance_panel import render_appliance_panel
 from agent.planning.appliances import CatalogSelectionProvider, FixtureApplianceProvider
 from agent.planning.enrichment import live_runtime
 from playground.phase3_panel import render_phase3_panel
+from playground.recognition_panel import render_recognition
+from playground.planning_result import render_planning_result
 
 load_dotenv(BACKEND / ".env", override=False)
 st.set_page_config(page_title="Agent Playground", layout="wide")
 st.title("원샷원쿡 Agent Playground")
 menu, planning, cooking = st.tabs(["Menu Recognition", "Planning", "Cooking"])
 with menu:
-    st.info("신규 알고리즘 미연결. Backend의 기존 Fixture 진입점을 유지합니다.")
+    render_recognition(st)
 with cooking:
     st.info("Cooking P0 구현 없음. 기존 Fixture 진입점을 유지합니다.")
 with planning:
@@ -64,25 +66,6 @@ with planning:
             st.error("시스템 오류로 실행하지 못했습니다. 로컬 설정 및 검수 파일을 확인하세요.")
     if "planning_result" in st.session_state:
         plan, events = st.session_state["planning_result"]
-        payload = plan.model_dump(mode="json")
-        st.subheader(f"{plan.plan_status} · {plan.data_mode}")
-        st.write({"execution_ready": plan.execution_ready})
-        render_trace(st, events)
-        for title, key in [("원본 레시피", "recipes"), ("변경 재료 및 계량", "ingredients"),
-                           ("인분 계산 및 취향 안내", "calculation_trace"), ("조리 준비물 및 사용 단계", "required_tools"),
-                           ("가전 원본·정규화 사양", "appliance_specs"), ("가전 요구 및 설정 결과", "appliance_settings"), ("작업 및 손질 안내", "cooking_tasks"),
-                           ("병행 Stage", "stages"), ("검증 오류 및 제한 사유", "validation_issues")]:
-            with st.expander(title, expanded=key == "validation_issues"):
-                st.json(payload[key])
-        for title, key in [("LLM 추출·추론 및 원문 근거", "recipe_analysis"), ("공식 URL·검색·본문 추출", "evidence_events"),
-                           ("원문 근거 검증", "evidence"), ("가전 사양 보완 후보", "spec_supplements"),
-                           ("웹 규칙 계산 후보", "web_calculation_previews"), ("누락 정보", "missing_fields"), ("API 호출 통계", "api_usage")]:
-            with st.expander(title):
-                st.json(payload[key])
-        if plan.cooking_tasks:
-            st.graphviz_chart(dag_dot(plan.cooking_tasks))
-        st.subheader("최종 JSON")
-        st.json(payload)
-        st.download_button("JSON 다운로드", plan.model_dump_json(indent=2), "cooking-plan.json", "application/json")
+        render_planning_result(st, plan, events)
     render_appliance_panel(st, mode)
     render_phase3_panel(st, mode)

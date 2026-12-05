@@ -1,7 +1,7 @@
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
-APP = Path(__file__).resolve().parents[2] / "playground" / "app.py"
+APP = Path(__file__).resolve().parents[2] / "playground" / "main.py"
 
 
 def test_app_runs_and_displays_plan_once(monkeypatch):
@@ -13,7 +13,7 @@ def test_app_runs_and_displays_plan_once(monkeypatch):
     monkeypatch.setattr("agent.planning.run_planning", tracked)
     app = AppTest.from_file(str(APP)).run(timeout=20)
     assert not app.exception
-    app.button[0].click().run(timeout=20)
+    next(b for b in app.button if b.label == 'Planning 실행').click().run(timeout=20)
     assert not app.exception and not app.error
     assert len(calls) == 1
     assert any("LIMITED" in header.value and "fixture" in header.value for header in app.subheader)
@@ -26,9 +26,9 @@ def test_app_runs_and_displays_plan_once(monkeypatch):
 
 def test_invalid_json_clears_previous_result():
     app = AppTest.from_file(str(APP)).run(timeout=20)
-    app.button[0].click().run(timeout=20)
+    next(b for b in app.button if b.label == 'Planning 실행').click().run(timeout=20)
     app.text_area[0].set_value("{broken").run()
-    app.button[0].click().run(timeout=20)
+    next(b for b in app.button if b.label == 'Planning 실행').click().run(timeout=20)
     assert not app.exception and len(app.error) == 1
     assert "planning_result" not in app.session_state
 
@@ -37,7 +37,7 @@ def test_live_mode_and_operational_input_validation():
     app = AppTest.from_file(str(APP)).run(timeout=20)
     app.radio[0].set_value("live").run()
     app.text_area[2].set_value('{"recipe_ids": [], "servings": 2, "appliance_ids": []}').run()
-    app.button[0].click().run(timeout=20)
+    next(b for b in app.button if b.label == 'Planning 실행').click().run(timeout=20)
     assert not app.exception
     plan, events = app.session_state["planning_result"]
     assert plan.plan_status == "BLOCKED" and plan.data_mode == "live"

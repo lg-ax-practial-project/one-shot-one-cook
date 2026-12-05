@@ -1,0 +1,5 @@
+[
+  {"file":"normal_01.jpg","expected_status":"SUCCESS","expected_ingredients":["감자","양파","당근"]},
+  {"file":"blur_01.jpg","expected_status":"RETAKE_REQUIRED","expected_reason_code":"BLUR"},
+  {"file":"not_ingredient_01.jpg","expected_status":"NOT_INGREDIENT"}
+]

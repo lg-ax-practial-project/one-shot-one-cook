@@ -1,73 +1,166 @@
-# 재료 사진 분석 계약 v1 (PR 1)
+# Menu Recognition 연동 계약 (R1·R2)
 
-담당: Agent 안지성 / Backend·Flutter 연동 협의. 이 계약은 실제 호출 가능한 **명시적 개발 Mock** 계약이다. Gemini는 PR 2에서 구현하며 지금 선택하면 PROVIDER_NOT_IMPLEMENTED다. 기존 운영 AGENT_MODULE과 run_menu_recognition은 변경하지 않았다.
+담당: Agent 안지성 / Backend 김민 협의. 기준 코드: `feat/agent-menu-recognition` (PR 2). 이 문서의 함수·필드·코드는 현재 소스 기준이며, 소스와 다르면 소스가 우선한다. 기존 운영 `run_menu_recognition`(MenuResult)과 `AGENT_MODULE`(현재 fixture)은 변경하지 않았다.
 
-## 호출과 반환
+## 1. 사진 분석 (ingredient-recognition/v1)
 
 ```python
 from agent.entrypoints import run_ingredient_recognition
-result = run_ingredient_recognition({"image_ref": image_ref})
-# 실제 시그니처:
-# (data: dict, *, resolver=None, provider=None, detailed=False) -> dict
+from agent.recognition.errors import RecognitionTemporaryError, RecognitionPermanentError
+
+result = run_ingredient_recognition({"image_ref": image_ref})        # -> dict
+# 실제 시그니처
+# run_ingredient_recognition(data: dict, *, resolver=None, provider=None,
+#                            detailed=False, runtime=None) -> dict
 ```
 
-입력은 IngredientRecognitionInput: 필수 image_ref:string, 선택 job_id/session_id/task_id:string|null. 기타 필드는 금지한다. Backend가 소유자·업로드 동의·Job 최신성을 확인한 뒤 호출한다. 사용자 요청으로 provider/resolver/scenario를 지정하지 못하게 한다. 반환은 Pydantic IngredientRecognitionOutput으로 검증한 JSON-safe **dict**다. [입력 schema](ingredient-recognition-input.schema.json), [출력 schema](ingredient-recognition-output.schema.json).
+- 입력(IngredientRecognitionInput): 필수 `image_ref: str`, 선택 `job_id`/`session_id`/`task_id: str|None`. 그 외 필드는 거부(INVALID_INPUT). [입력 schema](ingredient-recognition-input.schema.json)
+- 반환: Pydantic 검증을 거친 JSON-safe dict. [출력 schema](ingredient-recognition-output.schema.json)
+- `resolver`, `provider`, `runtime`은 신뢰된 서버 코드만 주입한다. 사용자 요청으로 지정하게 하지 않는다.
+- `detailed=True`는 `{"result": <위 dict>, "analysis": {provider, model, image_hash, width, height, calls, elapsed_sec, observation, statistics, actual_api_calls}}`를 반환한다. 개발·평가용이며 Job result에 그대로 넣지 않는다.
 
-기본 응답 키는 schema_version=ingredient-recognition/v1, status, ingredients:[{name}], uncertain_ingredients:[{name,reason}], retake:null|{reason_code,reason,guidance}다. 이름은 NFKC/공백 정규화·중복 제거한다. SUCCESS는 확정 재료가 하나 이상이며 retake=null이어야 한다. 재촬영/비식재료는 두 재료 배열이 비어 있고 안내가 필요하다. 확정·불확실 재료 중복과 상태/사유 모순은 거부한다. 무게·인분·신선도·내부 상태는 판정하지 않는다.
+### image_ref
 
-## 정상·재촬영·비식재료
+Backend `app.services.photos.save_photo()`가 돌려주는 `photos/img_<32자리 소문자 hex>.jpg` 를 그대로 넘긴다. 기본 `StoredImageResolver`는 `app.core.config.DATA` 아래 `photos/img_[0-9a-f]{32}.(jpg|png|webp)`만 읽고 URL·절대경로·상위경로·저장소 밖 링크를 거부한다. 소유자·업로드 동의·Job 최신성 확인은 Backend 책임이며 Resolver가 대체하지 않는다.
+
+모든 진입점(Backend, CLI, Streamlit, Mock 포함)은 같은 경로를 거친다: 저장 → image_ref → Resolver → `preprocess_image`(형식/크기/픽셀/손상 검사 → EXIF 방향 반영 → RGB, 긴 변 최대 1600 → EXIF 없는 JPEG) → Provider. CLI·Streamlit은 `DevelopmentImageStore`(backend/.local 하위, `recognition/img_<hex>.jpg`)에 저장한 뒤 image_ref로 호출하며 bytes를 직접 넘기지 않는다.
+
+### 응답 3종
 
 ```json
-{"schema_version":"ingredient-recognition/v1","status":"SUCCESS","ingredients":[{"name":"감자"},{"name":"양파"},{"name":"당근"}],"uncertain_ingredients":[{"name":"대파","reason":"일부가 가려져 확실하지 않습니다."}],"retake":null}
+{"schema_version":"ingredient-recognition/v1","status":"SUCCESS","ingredients":[{"name":"감자"},{"name":"양파"}],"uncertain_ingredients":[{"name":"대파","reason":"일부가 가려져 확실하지 않습니다."}],"retake":null}
 ```
 
 ```json
-{"schema_version":"ingredient-recognition/v1","status":"RETAKE_REQUIRED","ingredients":[],"uncertain_ingredients":[],"retake":{"reason_code":"BLUR","reason":"사진이 흐려 식재료를 구분하기 어렵습니다.","guidance":"식재료 전체가 보이도록 초점을 맞추고 다시 촬영해 주세요."}}
+{"schema_version":"ingredient-recognition/v1","status":"RETAKE_REQUIRED","ingredients":[],"uncertain_ingredients":[],"retake":{"reason_code":"BLUR","reason":"사진이 너무 흐리거나 흔들려 재료를 식별할 수 없습니다.","guidance":"초점을 맞추어 밝은 곳에서 다시 촬영해 주세요."}}
 ```
 
 ```json
-{"schema_version":"ingredient-recognition/v1","status":"NOT_INGREDIENT","ingredients":[],"uncertain_ingredients":[],"retake":{"reason_code":"NOT_INGREDIENT","reason":"식재료를 찾지 못했습니다.","guidance":"식재료 전체가 보이도록 초점을 맞추고 다시 촬영해 주세요."}}
+{"schema_version":"ingredient-recognition/v1","status":"NOT_INGREDIENT","ingredients":[],"uncertain_ingredients":[],"retake":{"reason_code":"NOT_INGREDIENT","reason":"식재료를 찾지 못했습니다.","guidance":"식재료가 잘 보이도록 다시 촬영해 주세요."}}
 ```
 
-사유 코드는 BLUR/LOW_LIGHT/OCCLUDED/TOO_FAR/GLARE/UNIDENTIFIABLE/NOT_INGREDIENT다. 재촬영과 비식재료는 정상 업무 결과다. 기존 Worker의 waiting_input은 PhotoOutput의 질문+답변 계약이므로 이 응답을 그대로 넣을 수 없다. 재료 사진 Job의 독립 결과를 저장하고 Flutter에서 새 업로드 또는 재료 확인으로 이어주는 확장이 필요하다.
+(위 RETAKE/NOT_INGREDIENT 문구는 실제 Gemini 브라우저 검증 응답이다. reason/guidance 문구는 모델이 생성할 수 있으므로 화면 분기는 `status`와 `reason_code`로만 한다.)
 
-## Image Resolver 및 보안 경계
+- `reason_code`: BLUR / LOW_LIGHT / OCCLUDED / TOO_FAR / GLARE / UNIDENTIFIABLE / NOT_INGREDIENT
+- SUCCESS는 확정 재료 1개 이상, retake=null. RETAKE_REQUIRED/NOT_INGREDIENT는 두 재료 배열이 비고 retake가 있다.
+- `uncertain_ingredients`는 확정 재료가 아니다. 사용자가 직접 확인한 경우에만 확정 목록에 더한다.
+- 이름은 NFKC·공백 정규화, 대소문자 무시 중복 제거. 무게·인분·신선도·내부 상태는 판정하지 않는다.
+- Gemini는 관찰(VisionObservation)만 제안하고, `agent.recognition.validator.finalize_observation`이 일관성을 검사해 최종 상태를 확정한다. 모순된 관찰은 PROVIDER_RESPONSE_INVALID다.
+- RETAKE_REQUIRED와 NOT_INGREDIENT는 정상 업무 결과다. 시스템 오류가 아니며 재시도 대상이 아니다.
 
-Backend는 기존 app.services.photos.save_photo의 `photos/img_<uuidhex>.jpg` 참조를 그대로 전달한다. 기본 StoredImageResolver는 app.core.config.DATA 아래 **photos/img_32자리소문자hex.jpg/png/webp**만 읽는다. URL·절대경로·상위경로·백슬래시·허용 저장소 밖으로 향하는 symlink/reparse 경로를 거부한다. 인증 책임을 이 Resolver로 대체하지 않는다. bytes를 반환하는 ImageResolver Protocol을 신뢰한 서버 코드에서 주입할 수 있다.
+### 예외와 재시도 경계
 
-공통 preprocess_image는 파일 크기 확인→실제 JPEG/PNG/WebP 형식·헤더 픽셀 검사→손상 검증→EXIF 방향 반영→RGB/긴 변 최대1600→EXIF 없는 JPEG로 만든다. HEIC 미지원은 명시적으로 안내한다. 초기 상한10MiB/4천만픽셀(Backend 업로드의 현행5MiB/1600만픽셀 제한은 그대로 유지). Agent는 운영 업로드 제한을 완화하지 않는다. 내부 경로·EXIF·키·Provider 예외 원문은 응답/로그에 내보내지 않는다.
+| 예외 | retryable | 코드 | Backend 처리 |
+| --- | --- | --- | --- |
+| `RecognitionTemporaryError` (ConnectionError 하위) | true | PROVIDER_TIMEOUT, PROVIDER_TEMPORARY, PROVIDER_RATE_LIMIT, CATALOG_UNAVAILABLE | 기존 Worker의 ConnectionError 재시도(최대 2회)에 맞는다. Job deadline 안에서만 |
+| `RecognitionPermanentError` (RuntimeError 하위) | false | IMAGE_REF_INVALID, IMAGE_UNAVAILABLE, IMAGE_TOO_LARGE, IMAGE_PIXELS_EXCEEDED, IMAGE_UNSUPPORTED, IMAGE_CORRUPT | 자동 재시도 금지. 새 사진 업로드 안내 |
+| 〃 | false | CONFIGURATION_ERROR, PROVIDER_NOT_IMPLEMENTED, MOCK_NOT_ALLOWED, PROVIDER_AUTHENTICATION, PROVIDER_MODEL_INVALID, PROVIDER_QUOTA_EXHAUSTED, CALL_BUDGET_EXHAUSTED | 자동 재시도 금지. 서버 설정/한도 점검 |
+| 〃 | false | PROVIDER_RESPONSE_INVALID, INVALID_INPUT, EMBEDDING_UNAVAILABLE, EMBEDDING_INCOMPATIBLE, RECIPE_VERSION_CHANGED | 자동 재시도 금지 |
 
-## 환경·Mock 호출
+- 모든 예외는 `.code`, `.message`(고정 안전 문구), `.retryable`, `.as_dict()`를 가진다. Provider 원문·경로·키는 담지 않는다.
+- 한 호출의 예산: 전체 30초, Vision 최대 2회(형식이 깨진 응답 1회 재요청 포함), Embedding 최대 2회. 30초를 넘기면 PROVIDER_TIMEOUT(일시 오류)이다.
+- 실제 Gemini 실패는 절대 Mock이나 RETAKE_REQUIRED로 바뀌지 않는다.
+- 429는 응답에 RetryInfo가 있고 일/결제 한도 표시가 없을 때만 PROVIDER_RATE_LIMIT(일시), 그 외는 PROVIDER_QUOTA_EXHAUSTED(영구)다.
 
-PR 1은 RECOGNITION_VISION_PROVIDER=mock을 **명시해야** 한다. APP_ENV는 local/development/dev/test에서만 허용한다(기존 기본 local). RECOGNITION_MOCK_SCENARIO 기본 success, 선택 retake_blur/not_ingredient/temporary_error/permanent_error. 주입한 Mock도 매 호출 환경을 재검사한다. production은 차단하며 Gemini 실패를 Mock으로 대체하지 않는다. Mock 시나리오는 파일명과 무관하다.
+### Mock 설정
 
-backend 폴더에서 개발 프로세스 예:
-
-```powershell
-$env:APP_ENV = 'local'
-$env:RECOGNITION_VISION_PROVIDER = 'mock'
-$env:RECOGNITION_MOCK_SCENARIO = 'success' # retake_blur, not_ingredient 등
-# 기존 Backend 저장소의 소유권 검증된 참조를 호출한다.
-.venv/Scripts/python.exe -c "from agent.entrypoints import run_ingredient_recognition; import json; print(json.dumps(run_ingredient_recognition({'image_ref':'photos/img_<실제32자리hex>.jpg'}),ensure_ascii=False))"
+```dotenv
+RECOGNITION_VISION_PROVIDER=mock
+RECOGNITION_MOCK_SCENARIO=success   # retake_blur | not_ingredient | temporary_error | permanent_error
 ```
 
-테스트의 임시 합성 이미지로 호출하려면 backend에서 `python -m pytest -q agent/tests/test_recognition_contract.py`를 실행한다. 실제 사진 인식 정확도 검증이 아니다. 다른 저장소를 쓰는 개발 코드는 StoredImageResolver(root=trusted_root)를 서버 인자로 주입한다. 파일 업로드·개발용 저장소/CLI는 PR 2에서 제공한다.
+APP_ENV가 local/development/dev/test일 때만 허용하고 매 호출 재검사한다. Mock도 Resolver·전처리를 거친다. 예시: [Mock 실행 결과](../evidence/recognition/mock-contract-examples.json)
 
-RECOGNITION_IMAGE_MAX_BYTES(기본10485760, 최대20971520), RECOGNITION_IMAGE_MAX_PIXELS(기본/최대40000000), RECOGNITION_IMAGE_MAX_SIDE(기본/최대1600, 최소64)로 제한을 낮출 수 있다. .env를 자동 수정하지 않는다. detailed=True는 별도 {result,analysis}를 반환하며 analysis에 provider=mock/model/hash/크기/시간/calls=1/validation_issues를 기록한다. 이 wrapper를 기존 Job result로 임의 삽입하지 않는다.
+### 실제 Gemini 설정
 
-## 예외·재시도
+```dotenv
+RECOGNITION_VISION_PROVIDER=gemini          # 미설정 시 기본값도 gemini
+RECOGNITION_VISION_MODEL=gemini-3.5-flash-lite
+GEMINI_API_KEY=<secret>
+```
 
-실제 모듈 `agent.recognition.errors`:
+모델 미설정이면 PROVIDER_MODEL_INVALID, 키 미설정이면 CONFIGURATION_ERROR이며 둘 다 API 호출 0회로 끝난다. REST `generateContent` + JSON schema 구조화 응답을 사용하고 httpx 자동 재시도는 끈다. 이미지 상한은 `RECOGNITION_IMAGE_MAX_BYTES`(기본 10MiB), `RECOGNITION_IMAGE_MAX_PIXELS`(기본 4천만), `RECOGNITION_IMAGE_MAX_SIDE`(기본 1600)로 낮출 수 있다. Backend 업로드 제한(5MiB/1600만 픽셀)은 그대로 둔다.
 
-- RecognitionTemporaryError: ConnectionError 호환, retryable=true. 코드 PROVIDER_TIMEOUT/PROVIDER_TEMPORARY/PROVIDER_RATE_LIMIT. 시스템 장애를 RETAKE_REQUIRED로 바꾸지 않는다.
-- RecognitionPermanentError: retryable=false. IMAGE_REF_INVALID/IMAGE_UNAVAILABLE/IMAGE_TOO_LARGE/IMAGE_PIXELS_EXCEEDED/IMAGE_UNSUPPORTED/IMAGE_CORRUPT는 새 파일 안내, CONFIGURATION_ERROR/PROVIDER_NOT_IMPLEMENTED/MOCK_NOT_ALLOWED/PROVIDER_AUTHENTICATION/PROVIDER_MODEL_INVALID/PROVIDER_QUOTA_EXHAUSTED는 서버 설정/결제 한도 점검이다. 유효하지 않은 결과는 PROVIDER_RESPONSE_INVALID다.
+## 2. 메뉴 추천 (menu-recognition/v1)
 
-예외 `.code`, `.message`, `.retryable`, `.as_dict()`는 안전한 고정 메시지만 제공한다. Mock temporary_error/permanent_error로 각 분류를 재현한다. PR 1 내부 자동 재시도는 없다. 기존 Worker는 ConnectionError를 최대 두 번 복구하지만 현재 새 함수 자체를 호출하지 않는다. 이후 Job 전체 예산·deadline을 통합해야 한다.
+```python
+from agent.entrypoints import run_menu_recognition_detailed
 
-## 최신 Backend/Flutter에 필요한 변경만
+result = run_menu_recognition_detailed({
+    "kind": "INGREDIENTS",
+    "ingredients": [{"name": "감자"}, {"name": "양파"}],   # 사용자가 확정한 재료
+})
+# run_menu_recognition_detailed(data: dict, *, repository=None, resolver=None,
+#                               provider=None, runtime=None) -> dict
+```
 
-PR #35의 Planning Fixture 미리보기는 이미 별도 PlanningPreview 계약으로 저장/조회되며 중복 요청하지 않는다. 이것은 live 상세 Planning 완료가 아니다. PR #37의 Flutter 재료 수정·추천 화면은 존재하지만 기존 MenuResult(source/detected_ingredients/recipe_ids/next_action)와 시연용 두 레시피 추천을 사용한다.
+입력 `kind`와 그 값 하나만 넣는다(다른 필드가 있으면 INVALID_INPUT).
 
-추가 작업은 ingredients_photo Job에서 새 함수를 선택, 새 입력/결과를 공통 모델·Job result Union/OpenAPI에 연결, 안전한 오류코드/재촬영·확인 UI 전달, 사용자 확정 재료의 실제 카탈로그 추천 계약 연결이다. dish_photo/link는 이번 계약에 연결하지 않는다. Backend 공통 모델·Worker·인증·AGENT_MODULE은 이번 PR에서 변경하지 않았다. 현재 Docker의 app/tests COPY와 운영 requirements에는 Agent/의존성이 없으므로 Worker/API 이미지에 소스·Agent SDK를 포함하는 별도 배포 연결이 필요하다.
+| kind | 필드 | 처리 | 외부 호출 |
+| --- | --- | --- | --- |
+| INGREDIENTS | `ingredients: [{name}]` (최대 60) | 기존 pgvector 검색 | Embedding 1 |
+| TEXT | `text` (최대 500) | 정확한 메뉴명 → 쉼표 재료 목록 → 짧은 메뉴명 부분 일치 → 그 외 문장은 LLM 의도 구조화 | 0~1 LLM, 0~1 Embedding |
+| MENU_ID | `menu_id` (recipe_id 또는 dish_id) | DB 정확 조회 | 0 (LLM·Embedding 생략) |
+| IMAGE | `image_ref` | 사진 분석만 하고 끝냄(INGREDIENT_RESULT). 추천은 사용자 확인 후 INGREDIENTS로 다시 호출 | Vision 1 |
 
-실행 가능한 결과 예시는 [Mock 증거](../evidence/recognition/mock-contract-examples.json)에 있다. 실제 Gemini·사용자 사진은 PR 1에서 호출하지 않았다.
+Graph는 사용자 입력을 기다리지 않는다. 사진 → 사용자 재료 확인 → 추천은 별도 두 요청이다.
+
+반환:
+
+```json
+{"schema_version":"menu-recognition/v1","status":"CANDIDATES",
+ "ingredient_result":null,
+ "candidates":[{"dish_id":"dish-mf-334","recipe_id":"MF-334-v1","recipe_version":1,"menu_name":"감자수프",
+   "matched_ingredients":["감자","양파"],"additional_ingredients":["대파","버터","육수"],
+   "retrieval_method":"vector","cosine_distance":0.2869,"review_status":"UNREVIEWED"}],
+ "issues":[],"statistics":{"embedding_calls":1,"llm_calls":0,"vision_calls":0,"elapsed_sec":2.9},
+ "execution_trace":[{"node":"validate_input","elapsed_ms":0.1,"api_calls":{}}]}
+```
+
+- `status`: INGREDIENT_RESULT(IMAGE 입력) / CANDIDATES / NO_MATCH / LIMITED(지원하지 않거나 모호한 입력, `issues`에 사유)
+- 후보는 최대 3개. `retrieval_method`: exact_id / exact_title / title / vector. vector일 때만 `cosine_distance`가 있다.
+- `review_status`: REVIEWED(검수 데이터 존재·버전 일치) / UNREVIEWED / UNKNOWN. 현재 DB 후보는 대부분 UNREVIEWED이며 Planning은 LIMITED가 된다.
+- 검색은 기존 `app.services.catalog_embedding`(text-embedding-3-large, 1536차원)과 `app.repositories.catalog.PILOT_MAX_COSINE_DISTANCE`(0.50), `oneshot.catalog_embedding_pilot`을 그대로 쓴다. 저장 모델·차원이 다르면 EMBEDDING_INCOMPATIBLE. 임베딩 재생성·새 모델 검색은 하지 않는다.
+- 각 후보는 `oneshot.recipes` 원본과 recipe_id·dish_id·version 일치를 다시 확인한 뒤에만 반환한다.
+
+## 3. 메뉴 선택 후 Planning
+
+```python
+from agent.entrypoints import run_selected_menu_planning
+
+output = run_selected_menu_planning({
+    "recipe_ids": ["MF-334-v1"],
+    "selected_recipes": [{"recipe_id": "MF-334-v1", "recipe_version": 1}],   # 후보의 recipe_version
+    "servings": 3,
+    "preferences": {"MF-334-v1": {"spicy": "low", "salt": "normal"}},
+    "appliance_ids": ["<등록 가전 ID>"],
+}, appliance_provider=..., runtime=..., capacities=None)
+# -> run_plan_detailed와 같은 DetailedPlanningOutput dict {plan, plan_status, task_drafts, execution_trace}
+```
+
+- 입력은 기존 PlanningRequest + `selected_recipes`(1~2개). `recipe_ids`와 순서까지 같아야 한다.
+- 실행 전 원본·검수 레시피 버전을 고정(PinnedRepository)하고 다르면 RECIPE_VERSION_CHANGED(영구)로 멈춘다. 사용자에게 메뉴 재선택을 안내한다.
+- 내부적으로 기존 `run_plan_detailed`를 그대로 호출한다. READY/LIMITED/BLOCKED 정책은 바꾸지 않았다.
+- `runtime`을 넘기지 않으면 live 모드의 기본 `live_runtime()`이 실제 LLM·근거 검색을 쓸 수 있다. 외부 호출 없이 실행하려면 `runtime=RequestRuntime()`을 넘긴다.
+- 검수 데이터가 없는 레시피는 CURATED_MISSING/REFERENCE_ONLY로 LIMITED이며 가전 설정 계산 단계에 들어가지 않는다. 정상 결과이며 조리 시작은 불가하다.
+
+## 4. 최신 Backend(PR #35, #37, #42)와의 차이와 요청 사항
+
+확인한 현재 상태:
+
+- PR #35 Planning 미리보기(PlanningPreview)는 이미 반영됨. 다시 요청하지 않는다.
+- PR #37 Flutter 재료 수정·추천 화면은 있으나 `app.services.menu.recommendations`가 고정 RECIPES/REQUIRED 두 레시피만 쓴다.
+- Worker(`app/workers/jobs.py`)는 `menu_recognition` Job에서 `agent.run_menu_recognition`을 호출하고 결과를 MenuResult로 저장한다. 새 사진 분석 함수는 호출하지 않는다.
+- Worker는 `TimeoutError`/`ConnectionError`만 재시도하고, 그 밖의 예외는 AGENT_CONTRACT_ERROR로 저장한다. `RecognitionPermanentError`는 RuntimeError라서 지금 구조에서는 코드가 사라진다.
+- Dockerfile은 `app`, `tests`만 복사하고 `requirements.txt`에 langgraph·openai 등 `requirements-agent.txt` 의존성이 없다. 운영 이미지에 Agent가 없다.
+
+Backend에 요청하는 변경(이번 PR에서는 Backend 코드를 수정하지 않았다):
+
+1. `ingredients_photo` Job: Worker가 `run_ingredient_recognition({"image_ref": job.input.image_ref, "job_id":..., "session_id":..., "task_id":...})`를 호출하고, 결과를 ingredient-recognition/v1 그대로 새 Job result 타입(예: `IngredientRecognitionResult`)으로 저장한다. MenuResult로 손실 변환하지 않는다. 공통 Job result Union과 OpenAPI에 추가한다.
+2. 상태 분기: SUCCESS → 재료 확인 화면(확정 + 불확실 재료 따로 표시). RETAKE_REQUIRED/NOT_INGREDIENT → Job은 completed로 두고 `retake.guidance`를 보여 준 뒤 새 업로드 요청으로 잇는다. 실패 Job으로 만들지 않는다.
+3. 예외: `RecognitionTemporaryError`는 기존 ConnectionError 재시도 경로를 그대로 쓴다(최대 2회, Job deadline 안). `RecognitionPermanentError`는 `except RecognitionPermanentError as e: fail_job(..., e.code)`로 재시도 없이 실패 처리하고 `e.code`를 사용자 안내에 매핑한다. 일반 Exception 분기보다 먼저 잡아야 한다.
+4. 확정 재료 추천: `recommendations()`의 고정 목록 대신 `run_menu_recognition_detailed({"kind":"INGREDIENTS","ingredients":[{"name":x} for x in confirmed]})`의 `candidates`를 응답으로 변환한다(recipe_id, menu_name, review_status, matched/additional 재료). 메뉴 선택 시 `recipe_version`을 함께 보관해 Planning 요청의 `selected_recipes`로 넘긴다.
+5. 배포: 운영 이미지에 `agent/` 소스와 `requirements-agent.txt` 의존성을 포함하고 Worker 환경에 `RECOGNITION_VISION_MODEL`, `GEMINI_API_KEY`를 Secret으로 주입한다.
+6. AGENT_MODULE 전환 전 조건: (a) 위 1~5 반영, (b) 운영 이미지 안에서 Mock 시나리오 5종 계약 테스트 통과, (c) 실제 키로 정상·재촬영·비식재료 각 1건 스모크, (d) 검수된 READY 레시피 최소 1개 확보 또는 LIMITED 화면 처리 합의.
+
+dish_photo, 링크 입력은 이번 계약 범위가 아니다.

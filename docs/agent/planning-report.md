@@ -40,7 +40,7 @@ backend에서 Python 3.12 가상환경을 사용한다.
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirements-dev.txt
 # 계정에서 사용 가능한 strict 출력 지원 모델 ID를 프로세스에 설정한다.
 $env:PLANNING_LLM_MODEL = '<확인한 모델 ID>'
-.venv/Scripts/python.exe -m streamlit run playground/app.py --server.address 127.0.0.1
+.venv/Scripts/python.exe -m streamlit run playground/main.py --server.address 127.0.0.1
 ```
 
 필수 이름: OPENAI_API_KEY, TAVILY_API_KEY, PLANNING_LLM_MODEL, DATABASE_URL 또는 DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD. 키는 서버 환경 또는 개발 backend/.env에서 읽는다. 모델 기본값은 없다. 문서 정리 당시 키·개별 DB 항목은 .env에 있고 모델은 .env/프로세스 모두 미설정이다. `.env`는 수정하지 않았다. Live 외부 분석은 checkbox와 실행 버튼에서만 수행한다. Fixture와 개발용 catalog 선택은 사용자 등록 기기가 아니다.

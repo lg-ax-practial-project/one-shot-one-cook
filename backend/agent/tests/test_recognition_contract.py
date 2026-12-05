@@ -59,7 +59,7 @@ def test_exception_contract(resolver, scenario, exc, code):
         assert isinstance(e.value, ConnectionError)
 
 
-@pytest.mark.parametrize("provider,code", [("", "CONFIGURATION_ERROR"), ("gemini", "PROVIDER_NOT_IMPLEMENTED"),
+@pytest.mark.parametrize("provider,code", [("", "CONFIGURATION_ERROR"), ("gemini", "PROVIDER_MODEL_INVALID"),
                                          ("unsupported", "PROVIDER_NOT_IMPLEMENTED")])
 def test_unimplemented_provider_never_falls_back(resolver, monkeypatch, provider, code):
     monkeypatch.setenv("RECOGNITION_VISION_PROVIDER", provider)

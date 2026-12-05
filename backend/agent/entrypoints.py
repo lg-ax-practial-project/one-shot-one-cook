@@ -13,10 +13,21 @@ class PlanningContractNotSupported(RuntimeError):
     pass
 
 
-def run_ingredient_recognition(data: dict, *, resolver=None, provider=None, detailed=False) -> dict:
+def run_ingredient_recognition(data: dict, *, resolver=None, provider=None, detailed=False, runtime=None) -> dict:
     """Separate ingredient-recognition/v1 contract; not the existing MenuResult."""
     from .recognition.service import recognize_ingredients
-    return recognize_ingredients(data, resolver=resolver, provider=provider, detailed=detailed)
+    return recognize_ingredients(data, resolver=resolver, provider=provider, detailed=detailed, runtime=runtime)
+
+
+def run_menu_recognition_detailed(data: dict, *, repository=None, resolver=None, provider=None, runtime=None) -> dict:
+    """Recognition R1/R2; the existing operating MenuResult function is unchanged."""
+    from .recognition.graph import recognize_menu
+    return recognize_menu(data, repository=repository, resolver=resolver, provider=provider, runtime=runtime)
+
+
+def run_selected_menu_planning(data: dict, *, repository=None, **planning_options) -> dict:
+    from .recognition.planning import plan_selected_menu
+    return plan_selected_menu(data, repository=repository, **planning_options)
 
 
 def to_backend_output(plan) -> PlanOutput:

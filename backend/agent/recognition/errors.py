@@ -18,6 +18,11 @@ MESSAGES = {
     "PROVIDER_AUTHENTICATION": "분석 서비스 인증 설정을 확인해 주세요.",
     "PROVIDER_MODEL_INVALID": "사진 분석 모델 설정을 확인해 주세요.",
     "PROVIDER_RESPONSE_INVALID": "분석 서비스 응답을 확인할 수 없습니다. 사진 품질 오류가 아닙니다.",
+    "CALL_BUDGET_EXHAUSTED": "이번 요청의 분석 호출 한도를 초과했습니다.",
+    "CATALOG_UNAVAILABLE": "메뉴 저장소를 조회할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    "EMBEDDING_UNAVAILABLE": "메뉴 검색 연결 설정 또는 응답을 확인해 주세요.",
+    "EMBEDDING_INCOMPATIBLE": "저장된 검색 모델과 차원 설정을 확인해 주세요.",
+    "RECIPE_VERSION_CHANGED": "선택한 레시피가 변경되었습니다. 메뉴를 다시 선택해 주세요.",
 }
 
 

@@ -4,7 +4,7 @@ from streamlit.testing.v1 import AppTest
 from agent.tests.test_phase3 import MockLLM
 from agent.planning.runtime import RequestRuntime
 
-APP = Path(__file__).resolve().parents[2] / 'playground/app.py'
+APP = Path(__file__).resolve().parents[2] / 'playground/main.py'
 
 
 def button(app,label):

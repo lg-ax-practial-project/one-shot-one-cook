@@ -4,6 +4,13 @@ import pytest
 from agent.planning.repository import FixtureRecipeRepository
 
 
+@pytest.fixture(autouse=True)
+def isolate_developer_dotenv(monkeypatch):
+    """Streamlit/CLI entrypoints load backend/.env; unit tests must not see local keys or models."""
+    import dotenv
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *args, **kwargs: False)
+
+
 @pytest.fixture
 def request_data():
     return {"recipe_ids": ["fixture-prep-a", "fixture-prep-b"], "servings": 4,
