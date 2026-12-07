@@ -22,3 +22,27 @@ backend에서 `.venv/Scripts/python.exe -m agent.reference_video.cli search --me
 - [quota](https://developers.google.com/youtube/v3/determine_quota_cost)
 
 할당량은 API 콘솔 및 최신 공식 표를 기준으로 확인한다. 보고에는 과거 고정 단위 추정 대신 실제 endpoint 호출 수를 기록한다.
+
+## TASK 4b — 실제 미디어 및 단계 매핑
+
+`reference_from_recipe(DB원본)`은 recipe_id, version, title, 실제 step_key/instruction, 재료명을 추출한다. 순번으로 임의 ID를 만들지 않는다. `analyze_candidates(candidates, reference, GeminiVideoProvider(), cache=LocalVideoCache())`는 검색과 독립된 영상 요청이다. 모델은 REFERENCE_VIDEO_MODEL 또는 명시적 인자로 지정하며 코드 기본값은 없다. 기존 GEMINI_API_KEY와 HTTPX REST generate_structured를 재사용한다. google-genai는 현재 환경에 설치되어 있지 않으며 새 SDK를 중복 도입하지 않았다.
+
+공식 generateContent `contents.parts.fileData.fileUri`에 정규 YouTube URL을 넣는다. Static 기본 처리, tools/agentic 없음. 제목·설명은 분석 프롬프트 입력에서 제외하고 실제 DB 단계와 영상 길이를 제공한다. 영상 다운로드·재업로드·비공식 자막은 없다. [공식 미디어 예시](https://ai.google.dev/gemini-api/docs/video-understanding.md?generate-content=true), [REST Part](https://ai.google.dev/api/generate-content).
+
+전송 JSON Schema는 required/type/enum/additionalProperties=false를 유지하되 복잡한 길이·배열 범위 제약을 제외한다. 응답은 제한을 유지한 Pydantic 모델로 재검증한다. 모델은 장면 시간을 MM:SS로 출력하고 Python이 초로 바꾼다. 음수/불량 형식/역전/영상 범위 초과/시간순서 오류/없는 DB 단계 ID/중복 ID는 거절한다. HIGH여도 원문 재료 누락이나 대체·상이 근거가 있으면 해당 step_map 시작·끝은 null이다. 미확인 단계는 null로 채운다. 전처리된 관찰 의미의 정확성까지 보증하지 않는다.
+
+수치 value_text가 짧은 quote에 직접 나타나고 시각이 범위 안이어야 한다. 음성의 '다섯 개'를 모델이 '5개'로 바꾸면 직접 인용 일치가 아니므로 거절한다. 이를 실제 가전 설정이나 조리 시간으로 적용하는 경로는 없다. 영상 구간 길이는 재생 안내용이며 Planning 시간을 변경하지 않는다.
+
+검색 search1/details1, 분석 후보 최대2. **분석 총 호출은 스키마 복구를 포함해 최대2회**이며 복구는 최대1회다. 시간 오류는 다음 후보를 시도하고, quota/auth/입력 거절은 중단한다. 자동 HTTP/SDK 재시도0. 영상 timeout 기본90초/전체180초(사진과 별도); 이미 전송된 호출은 취소/무료화가 보장되지 않는다. 성공 결과와 실패 예외 모두 api_counts를 제공한다. 실제 요청 usageMetadata를 받은 경우 token 목록을 남기고, 없는 값은 null이다.
+
+## 캐시 및 Backend 연결 경계
+
+LocalVideoCache 기본 경로는 backend/.local/video_cache/, TTL 7일, 임시 파일 후 원자적 교체다. 키: video_id + recipe_id/version + DB 단계/재료 fingerprint + prompt version + model + schema version. 버전·단계·모델 변경은 무효화한다. 오래되거나 손상된 캐시는 미스로 처리한다. Cooking은 결과를 읽기만 하며 재분석하지 않는다. 이 폴더는 Git 제외이고 EC2로 자동 전송되지 않는다.
+
+운영에서는 Backend가 Redis 또는 기존 영속 구조의 cache adapter `get(key)->dict|None`, `put(key,value)`를 제공해야 한다. 값에는 위 결과, stored_at, TTL, provenance가 필요하다. TTL 정책은 공유 저장소에서 집행한다. 실제 서버용 Worker/DB 쓰기는 이 모듈에서 하지 않는다. Celery 요청은 recipe_id/version/단계 fingerprint, 선택 토큰, video 후보/검색 입력, model/prompt/schema, job_id와 idempotency key를 보존하고 상태 PENDING/RUNNING/DONE/FAILED/UNAVAILABLE 및 안전한 오류/호출량/경과를 저장한다. 같은 idempotency key는 lease/원자적 SET NX로 실행을 한 번만 예약하고, 완료 적용 시 현재 선택 토큰과 recipe version을 다시 비교해야 한다. 화면은 기존 Planning 결과를 계속 표시하고 Cooking 시작은 이 Job 완료에 의존하지 않는다.
+
+운영 사전 분석은 **배포 환경 자체**에서 동일 입력·설정으로 실행해 운영 cache adapter에 저장하거나, Backend가 출처/버전/스키마를 검증한 명시적 import 작업으로 준비해야 한다. 로컬 캐시 존재를 운영 준비로 간주하지 않는다. 개발 warm CLI와 화면 Adapter는 TASK 4c에서 연결한다.
+
+## 공유 URL 경로
+
+`video_id_from_url`은 HTTPS YouTube watch/youtu.be만 받아 정규 ID를 만든다. 공식 상세 API로 접근 가능성을 확인한 뒤 `identify_shared_video(video, provider)`가 실제 fileData 미디어로 메뉴를 식별한다(최대2회, 스키마 복구 포함). 이후 기존 Recognition 메뉴 검색으로 **DB 후보를 제안하고 사용자 승인**을 받는다. 승인 전 Planning을 실행하거나 공유 영상 자체를 PRIMARY_RECIPE로 전달하지 않는다. 인기도 검색을 하지 않으며, 승인 뒤 DB와 영상의 차이를 안내해야 한다. 메뉴 식별 요청과 승인 후 DB 단계 매핑 요청은 별도 요청으로 각각 통계와 중복 방지 키를 기록한다.
