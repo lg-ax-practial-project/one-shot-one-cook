@@ -27,3 +27,21 @@ DB 매핑 대상: MF-320-v1 김치볶음밥(실제 step-1~4)과 MF-377-v1 장어
 로컬 원본/진단은 backend/.local/video-*.json, shared-video-*.json. 기존 관찰의 오프라인 재검증은 새 추론이 아니며 생성 프롬프트와 재검증 버전을 구분해야 한다. 공개 영상 본문/긴 발화 인용은 Git 문서에 저장하지 않았다. 시연 메뉴 확정 뒤 해당 DB 레시피와 방법이 맞는 영상을 우선 예열·검수해야 한다.
 
 회귀: 4b 핵심10개와 기존20개가 통과했고 전체 Agent+Backend 계약은 578 passed, 1 skipped (27.09초). 이후 MM:SS·재료 누락 회귀1개를 추가했으며 최종 PR 검증 결과는 별도 기록한다. 영상 내용/단계 정확도는 정량 검증 미완료이며 실제 READY/운영 Celery/Redis/Flutter/가전은 미검증이다.
+
+PR #63은 2fe12579f6bc8982ea4b8a537c6831c12a9fd754로 병합됐다. PR/merge-group/main CI 및 ecr-push 성공: [47724833944](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/runs/47724833944).
+
+## TASK 4c — 비동기·Cooking·예열 (v1.6 재개 포함)
+
+기존 화면에 thread 개발 Adapter와 fragment polling을 연결했다. 메뉴 선택 후 자동 예약, 동일 레시피/버전/모델/요청유형 중복 방지, 선택 토큰·ID/version 재확인, 실패·시간초과 결과의 늦은 적용 거절을 구현했다. Cooking은 결과를 읽기만 한다. 인분·가전·원문 지시 일치 미확인은 전체 영상이며, 명시적 TEST_FIXTURE Mock만 10~20초 UI 시험값을 표시한다.
+
+중단 전 실제 브라우저(:18507): FS-2958-v1 일본식 계란말이 Planning은 LIMITED. 자동 search1/details1/Gemini1을 실행했고 RUNNING/GEMINI_VIDEO_ANALYSIS 4.5초에도 Planning 결과가 보였다. RUNNING10.7초에 목표 인분2→3 변경이 반영됐으며 이후 DONE. 영상 -W9zpIxSi8M, 실제 분석12.828초. 상태 화면 경과가 완료 후에도 증가하는 표시 문제는 종료 시각을 저장하도록 수정했다. **누적 search4/details6/Gemini영상13**, 모델 목록1. 재개 후 실제 영상 추론 추가0.
+
+캐시 warm 재사용은 cache_hit=true, YouTube search/details 및 Gemini 모두0회. 출력의 elapsed_sec12.828은 원래 분석 시간이며, 이번 명령 시간과 혼동하지 않도록 request_elapsed_sec를 추가했다. 캐시 폴더는 로컬이며 운영 EC2에 전달하지 않았다.
+
+재개 후 기존 브라우저에서 실제 LIMITED 시작 disabled를 확인하고 TEST_FIXTURE F1 READY를 별도로 생성했다. Mock 영상 옵션 → Cooking 시작 → 준비 단계 시작 → 공식 embed URL `?start=10&end=20` 확인 → 준비 완료 → 물 끓이기 단계 시작. 사진 샘플 boil_0.jpg/Mock expected → PENDING_CONFIRMATION/EXPECTED_STATE → 직접 확인했어요 → finished까지 진행했다. 사진 확인과 영상 UI 공존, 임의 자동 완료 없음. 이 경로의 외부 Provider 호출은0이며 실제 단계 매핑 정확도나 실조리 검증이 아니다.
+
+메뉴 변경 중 늦은 결과 차단, 실행 중 Cooking 조작, 실패/지연/캐시 없음의 비차단, ID/version 및 인분/가전 불확실 시 전체 영상, Cooking 재제출 금지는 Mock 단위/AppTest로 검증한다. 실제 브라우저에서 이미 진행 중인 요청의 메뉴 변경 경쟁은 별도 재현하지 않았으며, 위 실제 요청 중 인분 조작과 자동 완료 확인을 구분한다. 실제 READY Cooking은 여전히 미확보다.
+
+v1.6 재개 전체 회귀584 passed, 1 skipped(30.91초). 이후 Mock 재생/재호출 금지1개 추가, 영상 Adapter/AppTest5개 통과(4.74초). 최종 전체 회귀·PR/병합 CI는 수행 결과로 추가 기록한다. 테스트는 외부 API를 호출하지 않는다.
+
+4c 최종 전체 회귀: **585 passed, 1 skipped, 30.58초**. Agent+Backend 계약 및 Streamlit AppTest 포함, 외부 API0. 남은 skip은 기존 Windows symlink 권한 시험이다.

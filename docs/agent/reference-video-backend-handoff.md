@@ -9,4 +9,8 @@ TASK 4b 구현 계약: [reference-video-contract](../contracts/reference-video-c
 - Cooking: 캐시만 조회하고 영상 미확보/지연/실패로 시작을 막지 않는다. 원본 task_source_refs로 DB 단계에 연결하되 인분/가전/조리법이 바뀌었으면 전체 영상 링크를 제공한다. 타임라인/안전 최소시간/가전 설정은 변경하지 않는다.
 - 공유 URL: 미디어 메뉴 식별 → 기존 DB 검색 후보 → 사용자 DB 레시피 승인 → Planning. 영상 원본을 조리법으로 쓰는 TASK 6은 미구현이다.
 
-실제 영상 분석에서 스키마 복잡도 거절, 시간 표기 혼동 및 DB와 다른 재료 문제가 확인됐다. 시간 변환과 보수적 매핑으로 제한했고 결과는 초기 기능 검증이다. 실제 READY, 운영 Backend/Celery/Redis, Flutter 및 실물 가전 연동은 아직 검증하지 않았다. 개발 Streamlit 비동기/플레이어 및 배포 예열 CLI는 4c 항목으로 이어진다.
+4b는 PR #63 / 2fe12579f6bc8982ea4b8a537c6831c12a9fd754로 병합됐으며 main CI47724833944/ecr-push 성공을 확인했다. 공유 요약은 병합 이후 backend/.local/handoff-status.md에도 기록했다. 실제 팀원 발송은 하지 않았다.
+
+4c 개발 Adapter는 별도 thread와 fragment polling으로 동작한다. 운영 Celery/잠금/캐시 adapter는 Backend 연결이 필요하다. warm CLI는 로컬 캐시만 예열한다. 운영 서버 자체의 사전 분석 또는 검증된 import 작업을 별도 준비해야 한다. Cooking은 결과를 읽기만 하며 인분/가전/원문 일치 미확인은 전체 영상으로 제한한다.
+
+실제 영상 분석에서 스키마 복잡도 거절, 시간 표기 혼동 및 DB와 다른 재료 문제가 확인됐다. 시간 변환과 보수적 매핑으로 제한했고 결과는 초기 기능 검증이다. 실제 READY, 운영 Backend/Celery/Redis, Flutter 및 실물 가전 연동은 아직 검증하지 않았다.

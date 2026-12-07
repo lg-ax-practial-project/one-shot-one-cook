@@ -160,6 +160,11 @@ def analysis_key(video, reference, model):
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def recipe_index_key(reference, model):
+    return hashlib.sha256(json.dumps(["index", reference.model_dump(), model, PROMPT_VERSION, SCHEMA_VERSION],
+                                    sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
 class GeminiVideoProvider:
     def __init__(self, *, model=None, client=None):
         self.model = model if model is not None else os.getenv("REFERENCE_VIDEO_MODEL", "")
