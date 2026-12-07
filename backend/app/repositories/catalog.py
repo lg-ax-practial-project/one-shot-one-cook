@@ -48,6 +48,31 @@ def recipes(query):
         ).fetchall()
 
 
+def recommend_recipes(ingredients):
+    with read_catalog() as conn:
+        return conn.execute(
+            """SELECT r.recipe_id, r.title, r.verification, r.ingredients,
+                      r.steps, r.source, matches.missing
+               FROM oneshot.recipes r
+               CROSS JOIN LATERAL (
+                   SELECT count(*) FILTER (WHERE name = ANY(%s)) AS matched,
+                          array_agg(name ORDER BY name)
+                              FILTER (WHERE NOT (name = ANY(%s))) AS missing
+                   FROM (
+                       SELECT DISTINCT lower(btrim(item->>'name')) AS name
+                       FROM jsonb_array_elements(r.ingredients) AS item
+                       WHERE btrim(item->>'name') <> ''
+                   ) names
+               ) matches
+               WHERE r.verification IN ('imported', 'verified')
+                 AND jsonb_array_length(r.steps) > 0 AND matches.matched > 0
+               ORDER BY matches.matched DESC, cardinality(matches.missing) ASC NULLS FIRST,
+                        r.title, r.recipe_id
+               LIMIT 20""",
+            (ingredients, ingredients),
+        ).fetchall()
+
+
 # Tune against labeled examples before expanding the pilot catalog.
 PILOT_MAX_COSINE_DISTANCE = 0.50
 

@@ -11,7 +11,7 @@ void main() {
     expect(find.byType(PrototypeSurface), findsOneWidget);
   });
 
-  test('v7의 화면과 분기 상태 29개를 앱에 포함한다', () async {
+  test('v7 화면과 기준 레시피 안내 화면을 앱에 포함한다', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final html = await rootBundle.loadString(prototypeAsset);
     final screens = RegExp(r'class="scrn(?: on)?" id="([^"]+)"')
@@ -48,6 +48,7 @@ void main() {
       's11',
       's12',
       's12e',
+      'reference-guide',
     ]);
   });
 }

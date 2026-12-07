@@ -11,6 +11,8 @@
 | 시작 | GET /v1/me | 테스트 사용자와 진행 중인 세션, 보유 가전 ID 조회 |
 | 메뉴 | POST /v1/menu-recognitions | multipart의 kind=ingredients_photo 또는 dish_photo와 photo 파일, 링크는 JSON kind=link와 url. 세션 없이 작업 번호 반환 |
 | 선택 | POST /v1/recipe-recommendations · GET /v1/recipes?q= | 확정 재료와 시드 레시피 비교 또는 메뉴명 검색 |
+| 기준 레시피 선택 | GET /v1/catalog/recipes?ingredient=감자&ingredient=양파 | 확정 재료 이름과 기준 레시피 재료 이름을 비교해 일치하는 재료가 많은 순서로 반환. 각 항목에 조리 순서와 부족한 재료(`missing`) 포함 |
+| 조리 안내 (음성) | POST /v1/cooking-speech | 인증 토큰과 `{"text":"감자를 썰어요."}`를 보내면 서버에서 Gemini Enya 음성을 생성해 `audio/wav`로 반환. 서버의 `GEMINI_API_KEY` 사용 |
 | 계획 | POST /v1/sessions → GET /v1/jobs/{job_id} → GET /v1/sessions/{session_id} | 두 메뉴까지 접수. 작업이 completed가 되면 세션에서 단계 확인 |
 | 재계획·시작 | POST /v1/sessions/{id}/replan · /start | 최신 버전을 보내 계획 다시 만들기 또는 조리 시작 |
 | 상태 사진 | POST /v1/sessions/{id}/photos → GET /v1/jobs/{job_id} | 현재 단계 ID, 버전, 파일. 재촬영 시 앞선 작업 번호와 새 요청 키 |
@@ -24,7 +26,7 @@
 {"recipe_ids":["rcp_curry_v1","rcp_karaage_v1"],"servings":2,"preferences":{},"appliance_ids":["app_ind_01","app_oven_01"]}
 ```
 
-인증에는 `Authorization: Bearer <토큰>`을 보내. `DEMO_TOKEN_01`은 기본 테스트 사용자, `DEMO_TOKEN_02`는 소유권 테스트용 사용자야. 모든 POST에는 UUID v4인 `Idempotency-Key`가 필요해. 같은 키와 같은 요청이면 최초 응답을 돌려주고, 내용이 바뀌면 409야. 세션 변경에는 마지막 조회의 `plan_version`이 필요해. 같은 이벤트는 다른 요청 키로 다시 와도 한 번만 반영해.
+인증에는 `Authorization: Bearer <토큰>`을 보내. `DEMO_TOKEN_01`은 기본 테스트 사용자, `DEMO_TOKEN_02`는 소유권 테스트용 사용자야. 상태를 변경하는 POST에는 UUID v4인 `Idempotency-Key`가 필요해. 같은 키와 같은 요청이면 최초 응답을 돌려주고, 내용이 바뀌면 409야. 세션 변경에는 마지막 조회의 `plan_version`이 필요해. 같은 이벤트는 다른 요청 키로 다시 와도 한 번만 반영해.
 
 메뉴 인식 및 조리 사진 처리 전에 `POST /v1/me/consents`에 동의 버전과 `items.privacy`를 제출해. 조리 이력을 새로 저장하려면 `items.history_storage` 동의도 필요해. 두 동의는 `GET /v1/me` 응답에서 확인할 수 있어. `items.test_photo_storage`는 별도로 기록해.
 
