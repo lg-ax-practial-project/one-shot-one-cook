@@ -14,3 +14,5 @@ TASK 4b 구현 계약: [reference-video-contract](../contracts/reference-video-c
 4c 개발 Adapter는 별도 thread와 fragment polling으로 동작한다. 운영 Celery/잠금/캐시 adapter는 Backend 연결이 필요하다. warm CLI는 로컬 캐시만 예열한다. 운영 서버 자체의 사전 분석 또는 검증된 import 작업을 별도 준비해야 한다. Cooking은 결과를 읽기만 하며 인분/가전/원문 일치 미확인은 전체 영상으로 제한한다.
 
 실제 영상 분석에서 스키마 복잡도 거절, 시간 표기 혼동 및 DB와 다른 재료 문제가 확인됐다. 시간 변환과 보수적 매핑으로 제한했고 결과는 초기 기능 검증이다. 실제 READY, 운영 Backend/Celery/Redis, Flutter 및 실물 가전 연동은 아직 검증하지 않았다.
+
+최종 통합 계약(v1.7)은 [agent-backend-handoff](../contracts/agent-backend-handoff.md) §5에 정리했다. Frontend 재생은 Referer를 가진 iframe 또는 공식 SDK를 사용해야 한다(직접 embed 열기는 오류 153).

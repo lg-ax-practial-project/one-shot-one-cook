@@ -24,10 +24,18 @@ def build_prompt(checkpoint):
             '1) 사진 품질: 흐림(BLUR), 어두움(DARK), 반사(GLARE), 김 서림(STEAM), 손·도구 가림(OCCLUDED), 대상이 화면 밖(OUT_OF_FRAME) 중 '
             '관찰 판단을 방해하는 것만 quality_issues에 넣는다. 빛 반사로 음식 일부가 하얗게 날아가 보이지 않으면 GLARE다. '
             '판단에 지장이 없으면 [] 이고 quality_usable=true.\n'
+            '   - 끓는 물의 기포, 음식에서 올라오는 김은 조리 중 정상 장면이다. 김·기포가 있어도 아래 항목을 관찰할 수 있으면 '
+            'STEAM이나 BLUR가 아니다. STEAM은 김·렌즈 서림이 대상을 덮어 항목을 볼 수 없을 때만, BLUR는 사진 전체의 윤곽선이 '
+            '번지고 퍼지는 초점·흔들림 흐림일 때만 넣는다. 움직이는 기포·김의 국소적 뿌연 부분은 흐림이 아니다.\n'
             '2) 대상: 위 대상이 보이면 target_visible=true. 보이는 것이 위 대상과 같은 음식·용기면 target_matches_step=YES, '
             '명백히 다른 음식이면 NO, 확실하지 않으면 UNSURE. target_description에 보이는 것을 짧게 적는다.\n'
             '3) 항목: 아래 항목마다 allowed_values 중 하나를 value로 고른다. 보이지 않거나 고르기 어려우면 value=null, uncertain=true. '
-            '조금이라도 애매하면 uncertain=true로 표시한다. note에는 근거를 짧게 적는다. 다른 항목을 만들지 않는다.\n'
+            '조금이라도 애매하면 uncertain=true로 표시한다. 다른 항목을 만들지 않는다.\n'
+            '   - 항목마다 그 값을 고른 시각적 근거(색, 기포 크기, 질감 등 사진에서 보이는 것)를 note에 따로 적는다. '
+            '다른 항목의 근거나 조리 시간으로 값을 추정하지 않는다.\n'
+            '   - 색 항목: 고르게 퍼진 일반적인 갈변·캐러멜화와 국소적으로 검게 탄 흔적을 구별한다. 검은 탄 흔적이 보이면 그 위치를 note에 적고, '
+            '탄 것인지 진한 갈변인지 구별이 어려우면 value를 단정하지 말고 uncertain=true로 둔다.\n'
+            '   - 내부 온도, 속까지 익었는지, 미생물 안전처럼 사진으로 볼 수 없는 것은 어떤 값으로도 확정하지 않는다.\n'
             + json.dumps(items, ensure_ascii=False))
 
 

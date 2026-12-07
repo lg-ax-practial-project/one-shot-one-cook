@@ -1,0 +1,39 @@
+{
+  "frozen_at": "2026-12-07T01:29:56.749216+00:00",
+  "labels_lock": {
+    "locked_at": "2026-12-07T01:28:45.650532+00:00",
+    "labels_sha256": "6cc51dd40b670703b56783f9518380c583d94b1647ecfa7ecb70be8dfd437d6a",
+    "checkpoints_sha256": "0802909229d68de505381d9591d38138055c2c80ce13828ad1a417c8f93ad4c2",
+    "count": 19,
+    "quantitative": 15,
+    "target": 30,
+    "shortfall": 11,
+    "composition": {
+      "NORMAL": 3,
+      "NEEDS_MORE": 3,
+      "OVERCOOK": 1,
+      "NORMAL_STEAM_BUBBLES": 4,
+      "QUALITY": 6,
+      "OTHER": 2
+    },
+    "source_originals": 13,
+    "augmented": 6,
+    "development_overlap": 0,
+    "protocol": "No heldout outputs inspected before prompt improvement is frozen; one improvement based only on old development failures; no tuning after heldout results."
+  },
+  "baseline_code_sha256": "2664d255d116ab33943032ff2734b9ce7762b8ae444629b96046b07e6b017430",
+  "development_basis": [
+    "기존 개발 표본의 자연스러운 김/기포를 품질장애로 본 오판",
+    "기존 정성 onion_pan_1 과조리를 EXPECTED_STATE로 본 오판",
+    "기존 개발 EXPECTED_STATE 2/5, NOT_YET 0/1"
+  ],
+  "single_change": [
+    "김/기포가 있어도 항목 관찰이 가능하면 품질 GOOD; 경계가 퍼지는 광학 흐림과 구별",
+    "일반적인 갈변/카라멜화와 국소 검은 탄 흔적을 구별해 관찰",
+    "항목에 필요한 시각적 근거를 개별적으로 기록; 사진으로 볼 수 없는 내부 안전은 확정 금지"
+  ],
+  "unchanged": [
+    "Python 판단/최소시간/사용자 확인/모델 호출 예산/재촬영 상한/수치 연장 규칙"
+  ],
+  "evaluation_policy": "Baseline and after use identical19 images/labels/checkpoints/model; do not inspect heldout outputs or adjust prompt until after improvement freeze. No further heldout-based tuning."
+}

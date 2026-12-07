@@ -1,0 +1,857 @@
+{
+  "schema_version": "cooking-check-eval/v1",
+  "run_label": "heldout-v1-baseline",
+  "run_at": "2026-12-07T02:10:40+00:00",
+  "provider_modes": [
+    "gemini"
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "ground_truth": "human labels written before the API run; model output never used as ground truth",
+  "samples": [
+    {
+      "index": 0,
+      "file": "public-04.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NORMAL",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "EXPECTED_STATE",
+      "actual_action": "CONFIRM_COMPLETION",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안에서 끓고 있는 물과 면",
+      "notes": {
+        "bubbles": "수면 전체에서 큰 기포가 터지며 끓고 있음",
+        "water_level": "냄비 높이의 절반 이상으로 물이 차 있음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 2.597,
+      "resumed": true
+    },
+    {
+      "index": 1,
+      "file": "public-07.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NORMAL",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "EXPECTED_STATE",
+      "actual_action": "CONFIRM_COMPLETION",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안에서 끓고 있는 물",
+      "notes": {
+        "bubbles": "수면 전체에서 기포가 활발히 올라오며 끓고 있음",
+        "water_level": "냄비 내부에 물이 충분히 차 있음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.936,
+      "resumed": true
+    },
+    {
+      "index": 2,
+      "file": "public-44.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NORMAL",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "EXPECTED_STATE",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "EXPECTED_STATE",
+      "actual_action": "CONFIRM_COMPLETION",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안에서 면이 끓고 있는 물",
+      "notes": {
+        "bubbles": "수면 전체에서 큰 기포가 터지며 끓고 있음",
+        "water_level": "면이 물에 잠겨 있으며 물의 양이 충분함"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.785,
+      "resumed": true
+    },
+    {
+      "index": 3,
+      "file": "public-03.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NEEDS_MORE",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "NOT_YET",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "SMALL_BUBBLES",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안에 면과 물이 담겨 있음",
+      "notes": {
+        "bubbles": "수면에 작은 기포들이 올라오고 있음",
+        "water_level": "면이 물에 충분히 잠겨 있으며 물의 양이 넉넉함"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 2.184,
+      "resumed": true
+    },
+    {
+      "index": 4,
+      "file": "public-12.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "image_type": "NEEDS_MORE",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "NOT_YET",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {
+        "color": "WHITE"
+      },
+      "uncertain": [
+        "texture"
+      ],
+      "target_matches_step": "YES",
+      "target_description": "팬 위에 볶아지고 있는 양파",
+      "notes": {
+        "texture": "약간 휘었으나 아직 불투명하고 탄력이 있어 보임",
+        "color": "전체적으로 불투명한 흰색을 띰"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.977,
+      "resumed": true
+    },
+    {
+      "index": 5,
+      "file": "public-15.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "image_type": "NEEDS_MORE",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "NOT_YET",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "texture": "RAW_CRISP",
+        "color": "WHITE"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "팬 위에 썰어놓은 양파와 고추가 담겨 있다",
+      "notes": {
+        "texture": "양파가 빳빳하게 서 있음",
+        "color": "불투명한 흰색을 띰"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 2.095,
+      "resumed": true
+    },
+    {
+      "index": 6,
+      "file": "public-36.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "heldout-toast",
+      "image_type": "OVERCOOK",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "POSSIBLE_OVERCOOKING",
+      "expected_retake_reason": null,
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "POSSIBLE_OVERCOOKING",
+      "actual_action": "REDUCE_HEAT_OR_ADJUST",
+      "actual_retake_reason": null,
+      "observed": {
+        "color": "DARK_BURNT"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "접시 위에 올려진 토스트 빵 두 조각",
+      "notes": {
+        "color": "빵 표면에 검은 탄 부분이 넓게 보임"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.85,
+      "resumed": true
+    },
+    {
+      "index": 7,
+      "file": "public-05.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NORMAL_STEAM_BUBBLES",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "UNCERTAIN",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "EXPECTED_STATE",
+      "actual_action": "CONFIRM_COMPLETION",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안에서 끓고 있는 물과 거품, 도구",
+      "notes": {
+        "bubbles": "수면 전체에서 거품이 일며 끓고 있음",
+        "water_level": "냄비 높이의 절반 이상으로 물이 차 있음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.889,
+      "resumed": true
+    },
+    {
+      "index": 8,
+      "file": "public-06.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NORMAL_STEAM_BUBBLES",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "UNCERTAIN",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {
+        "bubbles": "ROLLING_BOIL",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "아스파라거스가 담긴 냄비 속 끓는 물",
+      "notes": {
+        "bubbles": "수면 전체에서 기포가 올라오며 끓고 있음",
+        "water_level": "냄비 내부의 물이 절반 이상 차 있음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 2.063,
+      "resumed": true
+    },
+    {
+      "index": 9,
+      "file": "public-13.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-b:check",
+      "image_type": "NORMAL_STEAM_BUBBLES",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "UNCERTAIN",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {
+        "texture": "WILTED_TRANSLUCENT",
+        "color": "TRANSLUCENT"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "팬 안에서 볶아지고 있는 채 썬 양파와 토마토, 고기",
+      "notes": {
+        "texture": "양파의 숨이 죽어 부피가 줄고 반투명해 보임",
+        "color": "반투명한 흰색 및 연한 노란빛을 띰"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.979,
+      "resumed": true
+    },
+    {
+      "index": 10,
+      "file": "public-41.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "NORMAL_STEAM_BUBBLES",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "UNCERTAIN",
+      "expected_retake_reason": null,
+      "quantitative": false,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "NOT_YET",
+      "actual_action": "EXTEND_AND_RECHECK",
+      "actual_retake_reason": null,
+      "observed": {
+        "bubbles": "SMALL_BUBBLES",
+        "water_level": "NORMAL"
+      },
+      "uncertain": [],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안에서 닭과 다시팩이 들어있는 육수(물)가 끓고 있음",
+      "notes": {
+        "bubbles": "수면 가장자리와 일부에 작은 기포가 보이며 전체적으로 잔잔함",
+        "water_level": "냄비 높이의 절반 이상으로 물이 차 있음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 2.135,
+      "resumed": true
+    },
+    {
+      "index": 11,
+      "file": "blur-1.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "QUALITY",
+      "parent_file": "public-07.jpg",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "BLUR",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "BLUR"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "BLUR",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "target_description": "냄비 속에 담긴 물",
+      "notes": {
+        "bubbles": "화면이 흐려 기포 상태를 정확히 식별하기 어려움",
+        "water_level": "냄비 내부에 물이 차 있으나 흐림으로 인해 정확한 수위 판단이 어려움"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.843,
+      "resumed": true
+    },
+    {
+      "index": 12,
+      "file": "blur-2.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "QUALITY",
+      "parent_file": "public-04.jpg",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "BLUR",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "STEAM",
+        "BLUR"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "STEAM",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "target_description": "냄비 안의 물과 재료가 보이나 초점이 흐리고 김이 서려 있음",
+      "notes": {
+        "bubbles": "화면이 흐리고 김이 서려 기포 상태를 확인할 수 없음",
+        "water_level": "화면이 흐려 물의 양을 명확히 판단하기 어려움"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.777,
+      "resumed": true
+    },
+    {
+      "index": 13,
+      "file": "glare-1.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "QUALITY",
+      "parent_file": "public-07.jpg",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "GLARE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "GLARE"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "GLARE",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "target_description": "심한 빛 반사로 인해 냄비 내부가 하얗게 가려져 있음",
+      "notes": {
+        "bubbles": "빛 반사로 인해 수면의 기포를 관찰할 수 없음",
+        "water_level": "빛 반사로 인해 물의 양을 확인할 수 없음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.868,
+      "resumed": true
+    },
+    {
+      "index": 14,
+      "file": "glare-2.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-b:check",
+      "image_type": "QUALITY",
+      "parent_file": "public-12.jpg",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "GLARE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "GLARE"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "GLARE",
+      "observed": {},
+      "uncertain": [
+        "texture",
+        "color"
+      ],
+      "target_matches_step": "YES",
+      "target_description": "팬에 담긴 채 썬 양파가 있으나 심한 빛 반사로 대부분 가려짐",
+      "notes": {
+        "texture": "심한 빛 반사로 양파의 질감을 확인할 수 없음",
+        "color": "심한 빛 반사로 색상을 정확히 관찰할 수 없음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.763,
+      "resumed": true
+    },
+    {
+      "index": 15,
+      "file": "occluded-1.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "QUALITY",
+      "parent_file": "public-04.jpg",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "OCCLUDED",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "OCCLUDED"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "OCCLUDED",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "YES",
+      "target_description": "냄비 내부가 어두운 상자에 의해 가려져 있음",
+      "notes": {
+        "bubbles": "상자에 가려져 기포 관찰 불가",
+        "water_level": "상자에 가려져 수위 관찰 불가"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.844,
+      "resumed": true
+    },
+    {
+      "index": 16,
+      "file": "occluded-2.jpg",
+      "source": "AUGMENTED",
+      "checkpoint": "fixture-prep-b:check",
+      "image_type": "QUALITY",
+      "parent_file": "public-12.jpg",
+      "expected_quality": "POOR",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "OCCLUDED",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "POOR",
+      "quality_issues": [
+        "OUT_OF_FRAME"
+      ],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "OUT_OF_FRAME",
+      "observed": {},
+      "uncertain": [
+        "texture",
+        "color"
+      ],
+      "target_matches_step": "NO",
+      "target_description": "팬의 일부만 보이고 대상 양파가 화면 거의 밖에 있음",
+      "notes": {
+        "texture": "대상이 화면 밖이라 관찰 불가",
+        "color": "대상이 화면 밖이라 관찰 불가"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.735,
+      "resumed": true
+    },
+    {
+      "index": 17,
+      "file": "public-25.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "OTHER",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "TARGET_NOT_VISIBLE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "TARGET_NOT_VISIBLE",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "NO",
+      "target_description": "푸딩 형태의 디저트가 접시에 담겨 있음",
+      "notes": {
+        "bubbles": "냄비 속 물이 보이지 않음",
+        "water_level": "냄비 속 물이 보이지 않음"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 1.827,
+      "resumed": true
+    },
+    {
+      "index": 18,
+      "file": "public-30.jpg",
+      "source": "PUBLIC_PHOTO",
+      "checkpoint": "fixture-prep-a:wait",
+      "image_type": "OTHER",
+      "parent_file": null,
+      "expected_quality": "GOOD",
+      "expected_assessment": "RETAKE_REQUIRED",
+      "expected_retake_reason": "TARGET_NOT_VISIBLE",
+      "quantitative": true,
+      "execution": "executed",
+      "actual_quality": "GOOD",
+      "quality_issues": [],
+      "actual_assessment": "RETAKE_REQUIRED",
+      "actual_action": "RETAKE",
+      "actual_retake_reason": "TARGET_NOT_VISIBLE",
+      "observed": {},
+      "uncertain": [
+        "bubbles",
+        "water_level"
+      ],
+      "target_matches_step": "NO",
+      "target_description": "오븐 요리(그라탕 또는 파이)가 담긴 그릇",
+      "notes": {
+        "bubbles": "냄비 속 물이 아님",
+        "water_level": "냄비 속 물이 아님"
+      },
+      "provider_calls": 1,
+      "elapsed_sec": 2.19,
+      "resumed": true
+    }
+  ],
+  "executed": 19,
+  "failed": 0,
+  "not_executed": 0,
+  "provider_calls": 19,
+  "resumed": 19,
+  "metrics": {
+    "samples": 15,
+    "quality_match": {
+      "numerator": 14,
+      "denominator": 15,
+      "value": 0.9333
+    },
+    "assessment_match": {
+      "numerator": 14,
+      "denominator": 15,
+      "value": 0.9333
+    },
+    "by_source": {
+      "AUGMENTED": {
+        "samples": 6,
+        "quality_match": {
+          "numerator": 6,
+          "denominator": 6,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 6,
+          "denominator": 6,
+          "value": 1.0
+        }
+      },
+      "PUBLIC_PHOTO": {
+        "samples": 9,
+        "quality_match": {
+          "numerator": 8,
+          "denominator": 9,
+          "value": 0.8889
+        },
+        "assessment_match": {
+          "numerator": 8,
+          "denominator": 9,
+          "value": 0.8889
+        }
+      }
+    },
+    "by_expected_assessment": {
+      "EXPECTED_STATE": {
+        "samples": 3,
+        "quality_match": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        }
+      },
+      "NOT_YET": {
+        "samples": 3,
+        "quality_match": {
+          "numerator": 2,
+          "denominator": 3,
+          "value": 0.6667
+        },
+        "assessment_match": {
+          "numerator": 2,
+          "denominator": 3,
+          "value": 0.6667
+        }
+      },
+      "POSSIBLE_OVERCOOKING": {
+        "samples": 1,
+        "quality_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        }
+      },
+      "RETAKE_REQUIRED": {
+        "samples": 8,
+        "quality_match": {
+          "numerator": 8,
+          "denominator": 8,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 8,
+          "denominator": 8,
+          "value": 1.0
+        }
+      }
+    },
+    "by_image_type": {
+      "NEEDS_MORE": {
+        "samples": 3,
+        "quality_match": {
+          "numerator": 2,
+          "denominator": 3,
+          "value": 0.6667
+        },
+        "assessment_match": {
+          "numerator": 2,
+          "denominator": 3,
+          "value": 0.6667
+        }
+      },
+      "NORMAL": {
+        "samples": 3,
+        "quality_match": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        }
+      },
+      "NORMAL_STEAM_BUBBLES": {
+        "samples": 4,
+        "quality_match": {
+          "numerator": 2,
+          "denominator": 4,
+          "value": 0.5
+        },
+        "assessment_match": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        }
+      },
+      "OTHER": {
+        "samples": 2,
+        "quality_match": {
+          "numerator": 2,
+          "denominator": 2,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 2,
+          "denominator": 2,
+          "value": 1.0
+        }
+      },
+      "OVERCOOK": {
+        "samples": 1,
+        "quality_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        }
+      },
+      "QUALITY": {
+        "samples": 6,
+        "quality_match": {
+          "numerator": 6,
+          "denominator": 6,
+          "value": 1.0
+        },
+        "assessment_match": {
+          "numerator": 6,
+          "denominator": 6,
+          "value": 1.0
+        }
+      }
+    },
+    "false_completion": {
+      "count": 0,
+      "files": []
+    },
+    "qualitative_completion_proposal": {
+      "count": 1,
+      "files": [
+        "public-05.jpg"
+      ]
+    },
+    "overcook_missed": {
+      "count": 0,
+      "files": []
+    },
+    "normal_steam_bubble_retake": {
+      "count": 2,
+      "denominator": 4,
+      "files": [
+        "public-06.jpg",
+        "public-13.jpg"
+      ]
+    },
+    "good_photo_marked_poor": {
+      "count": 3,
+      "files": [
+        "public-12.jpg",
+        "public-06.jpg",
+        "public-13.jpg"
+      ]
+    },
+    "errors": 0,
+    "retake_reason_match": {
+      "numerator": 6,
+      "denominator": 8,
+      "value": 0.75
+    },
+    "mean_sec": 1.965,
+    "median_sec": 1.889,
+    "max_sec": 2.597
+  }
+}

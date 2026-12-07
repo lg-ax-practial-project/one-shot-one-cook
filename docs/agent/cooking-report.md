@@ -62,3 +62,7 @@ Streamlit Cooking 탭: 체크 지점이 있는 단계에만 사진 업로드 또
 기대 판단별(재평가): RETAKE_REQUIRED 9/9, SAFETY_NOTICE 1/1, EXPECTED_STATE 2/5, NOT_YET 0/1. 틀린 경우는 실제 끓는 물에서 김을 과하게 보고 재촬영을 요구하거나 기대 상태를 NOT_YET으로 본 것으로, 모두 완료를 늦추는 안전한 방향이다. 정량 표본에서 잘못된 EXPECTED_STATE(잘못된 완료 제안)는 두 실행 모두 0건이다. 정성 표본 onion_pan_1(과조리 의심 라벨)은 재평가에서 EXPECTED_STATE로 나왔다. 사용자 확인 없이는 완료되지 않지만 과조리 감지 한계로 기록한다. POSSIBLE_OVERCOOKING은 정량 실사진이 없어 Mock 테스트로만 검증했다. 결과를 본 뒤 규칙을 더 조정하지 않았다. 표본이 작아 일반화 정확도로 쓰지 않는다.
 
 브라우저 검증(Streamlit :8531, F1/F5 물 끓이기 단계): 체크 지점 없는 준비 단계는 버튼 없이 안내만 표시, Mock not_yet → 60초 연장 제안 → 연장 확인(task_revision +1, 계획 불변), 같은 사진 재요청은 Agent·Provider 재호출 없이 재사용, 오래된 결과 적용은 STALE_CHECK_RESULT(상태 불변), 실제 Gemini 1회(4.4초) EXPECTED_STATE → 직접 확인 후 단계 완료·세션 finished, Mock blur → RETAKE_REQUIRED와 재촬영 안내.
+
+## TASK 5 (v1.7): 독립 평가셋 개선 전·후
+
+동결된 계획에 따라 관찰 프롬프트만 보강했다(김·기포와 품질 문제 구분, 갈변과 국소 탄 흔적 구분·애매하면 uncertain, 항목별 근거·내부 안전 확정 금지). Python 판단 규칙·최소 시간·호출 예산은 그대로다. heldout-v1 정량 15장: 판단 14/15→13/15, 품질 14/15→14/15, 재촬영 이유 6/8→6/8, 잘못된 완료 0→0, 과조리 놓침 0→0. 정상 김·기포 재촬영(정성 4장) 2/4→0/4. 하락 1건은 변형 occluded-2가 RETAKE 대신 UNCERTAIN(사용자 확인)으로 바뀐 것이며 개선을 유지했다. Gemini 39회. 팀 실제 조리 사진은 미검증. 상세: [통합 보고](agent-integration-report.md) §2.
