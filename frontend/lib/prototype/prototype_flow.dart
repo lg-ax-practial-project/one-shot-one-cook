@@ -48,18 +48,42 @@ Uri? findCookingVideo(String value) {
   return null;
 }
 
+Uri? _youtubeWatchLink(Uri source) {
+  final segments = source.pathSegments;
+  final id = switch (source.host) {
+    'youtu.be' when segments.length == 1 => segments.first,
+    'youtube.com' || 'www.youtube.com' || 'm.youtube.com' => switch (segments) {
+      ['watch'] => source.queryParameters['v'],
+      ['shorts' || 'live' || 'embed', final id] => id,
+      _ => null,
+    },
+    _ => null,
+  };
+  if (id == null || !RegExp(r'^[\w-]{11}$').hasMatch(id)) return null;
+  final start = source.queryParameters['t'];
+  return Uri.https('www.youtube.com', '/watch', {
+    'v': id,
+    if (start != null && RegExp(r'^\d{1,6}s?$').hasMatch(start)) 't': start,
+  });
+}
+
 class PrototypeFlow {
-  PrototypeFlow({http.Client? client, bool? useProxy, this.captureTaskPhoto})
-    : _client = client ?? http.Client(),
-      _ownsClient = client == null,
-      _useProxy =
-          useProxy ??
-          (kDebugMode &&
-              kIsWeb &&
-              const bool.fromEnvironment('USE_LOCAL_API_PROXY'));
+  PrototypeFlow({
+    http.Client? client,
+    bool? useProxy,
+    this.captureTaskPhoto,
+    this.showCookingVideo,
+  }) : _client = client ?? http.Client(),
+       _ownsClient = client == null,
+       _useProxy =
+           useProxy ??
+           (kDebugMode &&
+               kIsWeb &&
+               const bool.fromEnvironment('USE_LOCAL_API_PROXY'));
 
   final http.Client _client;
   final Future<Uint8List?> Function()? captureTaskPhoto;
+  final Future<void> Function(Uri watchUrl)? showCookingVideo;
   final bool _ownsClient;
   final bool _useProxy;
   final _keys = <String, String>{};
@@ -125,6 +149,20 @@ class PrototypeFlow {
       'id': id,
       if (error == null) 'data': data else 'error': error,
     };
+    if (_agreed && decoded['action'] == 'recommendCookingVideo') {
+      try {
+        final data = decoded['data'] as _Data;
+        final menu = (data['menu'] as String? ?? '').trim();
+        if (menu.isEmpty || menu.length > 100) {
+          throw const FormatException('메뉴 이름을 확인해 주세요.');
+        }
+        return jsonEncode(
+          reply(data: {'videos': await _menu.getReferenceVideos(menu)}),
+        );
+      } catch (error) {
+        return jsonEncode(reply(error: _message(error)));
+      }
+    }
     if (_agreed &&
         (decoded['action'] == 'stopVoice' ||
             decoded['action'] == 'speak' ||
@@ -207,16 +245,15 @@ class PrototypeFlow {
           _keys.remove('menu');
         }
         return _recognizeMenu();
-      case 'search':
-        final value = (data['value'] as String? ?? '').trim();
-        if (value.isEmpty || value.length > 100) {
-          throw const FormatException('메뉴 이름을 입력해 주세요.');
+      case 'playCookingVideo':
+        final input = findCookingVideo(data['url'] as String? ?? '');
+        final watchUrl = input == null ? null : _youtubeWatchLink(input);
+        final showVideo = showCookingVideo;
+        if (watchUrl == null || showVideo == null) {
+          throw const FormatException('재생할 YouTube 영상 링크를 확인해 주세요.');
         }
-        return {
-          'recipes': _recipeList(await _menu.getRecipeLabels(query: value)),
-        };
-      case 'catalog':
-        return {'recipes': _recipeList(await _menu.getRecipeLabels())};
+        await showVideo(watchUrl);
+        return <String, Object?>{};
       case 'referenceRecipes':
         final query = (data['query'] as String? ?? '').trim();
         if (query.isEmpty || query.length > 100) {
@@ -451,18 +488,26 @@ class PrototypeFlow {
     final catalog = job.recipeIds.isEmpty
         ? <String, String>{}
         : await api.getRecipeLabels();
+    final recognizedMenus = {for (final id in job.recipeIds) ?catalog[id]};
+    final batches = await Future.wait([
+      for (final label in recognizedMenus) api.getCatalogRecipes(label),
+    ]);
+    final related = <String, _Data>{};
+    for (final recipe in batches.expand((batch) => batch)) {
+      if (recipe['recipe_id'] case String id) related[id] = recipe;
+    }
     final retake = job.retake;
     final advice = ingredientRetakeCopy[retake?.reasonCode];
     return {
       'ingredients': job.detectedIngredients,
+      if (query.kind == 'link')
+        'videoUrl': _youtubeWatchLink(Uri.parse(query.value))?.toString(),
       'uncertain': [
         for (final item in job.uncertainIngredients)
           {'name': item.name, 'reason': item.reason},
       ],
-      'recipes': _recipeList({
-        for (final id in job.recipeIds)
-          if (catalog.containsKey(id)) id: catalog[id]!,
-      }),
+      'recognized': recognizedMenus.isNotEmpty,
+      'items': _storeReferenceRecipes(related.values),
       if (retake != null)
         'retake': {
           'code': retake.reasonCode,
@@ -709,12 +754,24 @@ class PrototypeFlow {
     return {'voice': await _speech.speak(politeRecipeInstruction(task.label))};
   }
 
-  List<_Data> _storeReferenceRecipes(List<_Data> recipes) {
-    final items = [for (final item in recipes) _displayRecipe(item)];
-    for (final item in items) {
-      final id = item['recipe_id'];
-      final steps = item['steps'];
-      if (id is String && steps is List) _referenceSteps[id] = steps;
+  List<_Data> _storeReferenceRecipes(Iterable<_Data> recipes) {
+    final items = <_Data>[];
+    for (final recipe in recipes) {
+      final id = recipe['recipe_id'];
+      final steps = recipe['steps'];
+      if (id is! String ||
+          steps is! List ||
+          !steps.any(
+            (step) => switch (step) {
+              {'instruction': String text} => text.trim().isNotEmpty,
+              _ => false,
+            },
+          )) {
+        continue;
+      }
+      final item = _displayRecipe(recipe);
+      _referenceSteps[id] = item['steps'] as List;
+      items.add(item);
     }
     return items;
   }

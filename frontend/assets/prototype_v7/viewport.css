@@ -68,8 +68,17 @@ button:disabled { opacity: .48; cursor: default; }
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.recipe-choice.btn { display: grid; gap: 3px; justify-items: start; text-align: left; }
-.recipe-choice .mu { font-weight: 400; }
+.recipe-choice.btn { text-align: left; }
+.recommendation-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ingredient-list {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.video-choice.btn { text-align: left; }
+#s07v .sheet { max-height: min(82dvh, 550px); overflow-y: auto; }
 .design-input, .inp input {
   width: 100%; min-height: 46px; padding: 0 14px;
   border: 1.5px solid #e6d3bb; border-radius: 14px;

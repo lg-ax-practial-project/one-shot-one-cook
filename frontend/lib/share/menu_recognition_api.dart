@@ -206,6 +206,24 @@ class MenuRecognitionApi {
     ];
   }
 
+  Future<List<Map<String, dynamic>>> getReferenceVideos(String menu) async {
+    final uri = _uri(['reference-video']).replace(queryParameters: {'q': menu});
+    final response = await client
+        .get(uri, headers: _headers)
+        .timeout(const Duration(seconds: 24));
+    if (response.statusCode == 404) {
+      throw const MenuApiException('참고 영상 검색이 아직 열리지 않았어요.');
+    }
+    if (response.statusCode == 502 || response.statusCode == 503) {
+      throw const MenuApiException('지금은 참고 영상을 찾지 못했어요. 잠시 후 다시 열어 주세요.');
+    }
+    final data = _readResponse(response, expectedStatus: 200);
+    final videos = data['videos'] as List?;
+    if (videos != null) return videos.cast<Map<String, dynamic>>();
+    final oldVideo = data['video'] as Map<String, dynamic>?;
+    return oldVideo == null ? [] : [oldVideo];
+  }
+
   Future<List<Map<String, dynamic>>> getCatalogRecipes(String query) async {
     return _readCatalog(await _getCatalog({'q': query}));
   }

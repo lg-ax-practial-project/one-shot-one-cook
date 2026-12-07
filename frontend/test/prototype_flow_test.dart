@@ -40,11 +40,20 @@ void main() {
             },
           });
         case '/v1/menu-recognitions':
+          if (request.headers['content-type']?.contains('application/json') ??
+              false) {
+            expect(jsonDecode(request.body), {
+              'kind': 'link',
+              'url': 'https://youtu.be/DEMOCOOK001?t=45&si=sample',
+            });
+            return json({'job_id': 'job_link'}, 202);
+          }
           final multipart = latin1.decode(request.bodyBytes);
           expect(multipart, contains('name="kind"\r\n\r\ndish_photo'));
           expect(multipart, contains('name="photo"; filename="meal.png"'));
           return json({'job_id': 'job_dish'}, 202);
         case '/v1/jobs/job_dish':
+        case '/v1/jobs/job_link':
           return json({
             'status': 'completed',
             'result': {
@@ -54,7 +63,17 @@ void main() {
         case '/v1/recipes':
           return json({
             'items': [
-              {'recipe_id': 'rcp_curry_v1', 'label': '서버 카레'},
+              {'recipe_id': 'rcp_curry_v1', 'label': '카레'},
+            ],
+          });
+        case '/v1/reference-video':
+          expect(request.url.queryParameters['q'], '감자조림');
+          return json({
+            'videos': [
+              {
+                'title': '감자조림 만드는 법',
+                'url': 'https://www.youtube.com/watch?v=DEMOCOOK001',
+              },
             ],
           });
         case '/v1/catalog/recipes':
@@ -78,6 +97,7 @@ void main() {
                 ],
                 if (ingredients != null) 'missing': ['양파'],
               },
+              {'recipe_id': 'no-steps', 'title': '조리 단계 없음', 'steps': []},
             ],
           });
         default:
@@ -85,7 +105,14 @@ void main() {
       }
     });
     addTearDown(client.close);
-    final flow = PrototypeFlow(client: client, useProxy: false);
+    final played = <Uri>[];
+    final flow = PrototypeFlow(
+      client: client,
+      useProxy: false,
+      showCookingVideo: (url) async {
+        played.add(url);
+      },
+    );
     addTearDown(flow.dispose);
     var id = 0;
 
@@ -119,8 +146,40 @@ void main() {
     );
     final result = await request('photoMenu', photo);
     expect(result['error'], isNull);
-    expect(result['data']['recipes'], [
-      {'id': 'rcp_curry_v1', 'label': '서버 카레'},
+    expect(result['data']['recognized'], isTrue);
+    expect((result['data']['items'] as List).single['recipe_id'], 'FS-384-v1');
+    expect(result['data']['videoUrl'], isNull);
+    final shared = await request('link', {
+      'value': 'https://youtu.be/DEMOCOOK001?t=45&si=sample',
+    });
+    expect(shared['error'], isNull);
+    expect((shared['data']['items'] as List).single['recipe_id'], 'FS-384-v1');
+    expect(
+      shared['data']['videoUrl'],
+      'https://www.youtube.com/watch?v=DEMOCOOK001&t=45',
+    );
+    final video = await request('playCookingVideo', {
+      'url': 'https://www.youtube.com/shorts/DEMOCOOK001?t=45&si=sample',
+    });
+    expect(video['error'], isNull);
+    expect(
+      played.single.toString(),
+      'https://www.youtube.com/watch?v=DEMOCOOK001&t=45',
+    );
+    final invalid = await request('playCookingVideo', {
+      'url': 'https://youtube.com.example.org/watch?v=DEMOCOOK001',
+    });
+    expect(invalid['error'], isNotEmpty);
+    expect(played, hasLength(1));
+    final videoRecommendation = await request('recommendCookingVideo', {
+      'menu': '감자조림',
+    });
+    expect(videoRecommendation['error'], isNull);
+    expect(videoRecommendation['data']['videos'], [
+      {
+        'title': '감자조림 만드는 법',
+        'url': 'https://www.youtube.com/watch?v=DEMOCOOK001',
+      },
     ]);
     final reference = await request('referenceRecipes', {'query': '카레'});
     expect(reference['error'], isNull);
@@ -146,6 +205,12 @@ void main() {
       '/v1/menu-recognitions',
       '/v1/jobs/job_dish',
       '/v1/recipes',
+      '/v1/catalog/recipes',
+      '/v1/menu-recognitions',
+      '/v1/jobs/job_link',
+      '/v1/recipes',
+      '/v1/catalog/recipes',
+      '/v1/reference-video',
       '/v1/catalog/recipes',
       '/v1/catalog/recipes',
     ]);
