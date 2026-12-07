@@ -1,0 +1,121 @@
+{
+  "scope": "TASK2 2026-12-07",
+  "db_read_only": true,
+  "db_writes": 0,
+  "recipes": {
+    "total": 1675,
+    "base_servings_known": 0
+  },
+  "appliance_normalization": {
+    "measured_at": "2026-12-07 KST",
+    "total": 76,
+    "normalization": {
+      "PARTIAL": 76
+    },
+    "exact_model": {
+      "True": 59,
+      "False": 17
+    },
+    "verified": 0,
+    "representative_model_mismatch": 17,
+    "complete_rules_files": 0,
+    "curated_recipe_files": 0
+  },
+  "actual_registered_appliances": 0,
+  "existing_db_only_candidates": 5,
+  "new_recipe_review_packages": [
+    {
+      "recipe_id": "FS-1013-v1",
+      "title": "미니 그라탕",
+      "category": "APPLIANCE",
+      "schema_valid_curated": false,
+      "plan_status": "LIMITED",
+      "execution_ready": false,
+      "new_facts": 0,
+      "checkpoint_candidates": 3,
+      "source_validation_codes": [
+        [
+          "EXTRACTION_NUMBER_UNGROUNDED",
+          "EXTRACTION_QUOTE_MISMATCH"
+        ]
+      ],
+      "llm_calls": 2,
+      "elapsed_sec": 28.141
+    },
+    {
+      "recipe_id": "FS-1031-v1",
+      "title": "토마토 야채 오븐구이",
+      "category": "APPLIANCE",
+      "schema_valid_curated": true,
+      "plan_status": "LIMITED",
+      "execution_ready": false,
+      "new_facts": 0,
+      "checkpoint_candidates": 3,
+      "source_validation_codes": [
+        []
+      ],
+      "llm_calls": 2,
+      "elapsed_sec": 37.156
+    },
+    {
+      "recipe_id": "FS-2958-v1",
+      "title": "일본식 계란말이",
+      "category": "MANUAL",
+      "schema_valid_curated": true,
+      "plan_status": "LIMITED",
+      "execution_ready": false,
+      "new_facts": 0,
+      "checkpoint_candidates": 3,
+      "source_validation_codes": [
+        []
+      ],
+      "llm_calls": 2,
+      "elapsed_sec": 40.266
+    },
+    {
+      "recipe_id": "MF-320-v1",
+      "title": "김치볶음밥",
+      "category": "MANUAL",
+      "schema_valid_curated": false,
+      "plan_status": "LIMITED",
+      "execution_ready": false,
+      "new_facts": 2,
+      "checkpoint_candidates": 2,
+      "source_validation_codes": [
+        [
+          "EXTRACTION_QUOTE_MISMATCH"
+        ]
+      ],
+      "llm_calls": 2,
+      "elapsed_sec": 28.547
+    },
+    {
+      "recipe_id": "MF-8-v1",
+      "title": "카레라이스",
+      "category": "MANUAL",
+      "schema_valid_curated": true,
+      "plan_status": "LIMITED",
+      "execution_ready": false,
+      "new_facts": 1,
+      "checkpoint_candidates": 2,
+      "source_validation_codes": [
+        []
+      ],
+      "llm_calls": 2,
+      "elapsed_sec": 42.031
+    }
+  ],
+  "new_appliance_reference_packages": 2,
+  "api_calls": {
+    "tavily_search_attempts": 14,
+    "tavily_search_invalid_argument": 6,
+    "tavily_extract_requests": 5,
+    "openai_calls": 11,
+    "gemini": 0,
+    "embedding": 0,
+    "direct_official_html_get": 1
+  },
+  "source_documents": "Recipe5 official pages; stored manual2 returned404; two model product sources retrieved",
+  "operational_ready": 0,
+  "automatic_promotion": false
+}

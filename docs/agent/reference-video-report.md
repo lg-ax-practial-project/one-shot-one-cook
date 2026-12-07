@@ -45,3 +45,5 @@ PR #63은 2fe12579f6bc8982ea4b8a537c6831c12a9fd754로 병합됐다. PR/merge-gro
 v1.6 재개 전체 회귀584 passed, 1 skipped(30.91초). 이후 Mock 재생/재호출 금지1개 추가, 영상 Adapter/AppTest5개 통과(4.74초). 최종 전체 회귀·PR/병합 CI는 수행 결과로 추가 기록한다. 테스트는 외부 API를 호출하지 않는다.
 
 4c 최종 전체 회귀: **585 passed, 1 skipped, 30.58초**. Agent+Backend 계약 및 Streamlit AppTest 포함, 외부 API0. 남은 skip은 기존 Windows symlink 권한 시험이다.
+
+PR #64 / c079b903a811b5ce14dd5097192488bd87c2e496 squash 병합. PR/merge-group/main CI 및 ecr-push 성공: [47727983772](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/runs/47727983772). 최신 main 동기화 후 TASK 2 브랜치에서 이어갔다.

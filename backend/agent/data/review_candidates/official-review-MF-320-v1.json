@@ -1,0 +1,531 @@
+{
+  "schema_version": "ready-review-candidate/v1",
+  "review_status": "CANDIDATE",
+  "recipe_id": "MF-320-v1",
+  "recipe_version": 1,
+  "title": "김치볶음밥",
+  "category": "MANUAL",
+  "retrieved_at": "2026-12-07T01:22:21.224028+00:00",
+  "extraction_method": "EXISTING_PLANNING_STRUCTURE_PLUS_OFFICIAL_NOTES",
+  "confidence_note": "검수 전이며 다른 레시피 변형의 보완 사실은 원본 DB에 병합하지 않았습니다. 공식 페이지 이미지 alt의 준비재료 1인분은 관련 변형의 값이며 DB 기준 인분에 대입하지 않음.",
+  "original": {
+    "recipe_id": "MF-320-v1",
+    "dish_id": "dish-mf-320",
+    "version": 1,
+    "title": "김치볶음밥",
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "김치",
+        "group": "주재료",
+        "amount_text": "1/3포기"
+      },
+      {
+        "key": "ing-2",
+        "name": "밥",
+        "group": "주재료",
+        "amount_text": "2공기"
+      },
+      {
+        "key": "ing-3",
+        "name": "감자",
+        "group": "부재료",
+        "amount_text": "1/4개"
+      },
+      {
+        "key": "ing-4",
+        "name": "양파",
+        "group": "부재료",
+        "amount_text": "1/2개"
+      },
+      {
+        "key": "ing-5",
+        "name": "햄",
+        "group": "부재료",
+        "amount_text": "60g"
+      },
+      {
+        "key": "ing-6",
+        "name": "식용유",
+        "group": "부재료",
+        "amount_text": "약간"
+      },
+      {
+        "key": "ing-7",
+        "name": "소금",
+        "group": "양념",
+        "amount_text": "약간"
+      },
+      {
+        "key": "ing-8",
+        "name": "후춧가루",
+        "group": "양념",
+        "amount_text": "약간"
+      },
+      {
+        "key": "ing-9",
+        "name": "계란",
+        "group": "부재료",
+        "amount_text": "2개"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "김치는 1cm 크기로 썰고 햄, 양파, 감자도 1cm 정도의 크기로 잘게 썬다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "프라이팬에 기름을 두르고 김치와 감자를 볶다가 햄과 양파를 넣고 볶아준다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "양파가 어느 정도 익으면 밥을 넣고 펴듯이 볶아준다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "소금과 후춧가루로 간을 맞추고 계란프라이를 얹어 낸다."
+      }
+    ],
+    "adjust_rules": {},
+    "source": {
+      "api": "농정원 레시피 API",
+      "name": "농정원",
+      "license_note": "공공데이터포털 이용조건",
+      "source_recipe_id": "320"
+    },
+    "verification": "imported"
+  },
+  "curated_candidate": null,
+  "recipe_analysis": [
+    {
+      "recipe_id": "MF-320-v1",
+      "verification": "extracted_unverified",
+      "extraction": {
+        "recipe_id": "MF-320-v1",
+        "recipe_version": 1,
+        "planning": {
+          "base_servings": null,
+          "ingredients": [
+            {
+              "key": "ing-1",
+              "name": "김치",
+              "amount_text": "1/3포기",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-2",
+              "name": "밥",
+              "amount_text": "2공기",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-3",
+              "name": "감자",
+              "amount_text": "1/4개",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-4",
+              "name": "양파",
+              "amount_text": "1/2개",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-5",
+              "name": "햄",
+              "amount_text": "60g",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-6",
+              "name": "식용유",
+              "amount_text": "약간",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-7",
+              "name": "소금",
+              "amount_text": "약간",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-8",
+              "name": "후춧가루",
+              "amount_text": "약간",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-9",
+              "name": "계란",
+              "amount_text": "2개",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            }
+          ],
+          "required_tools": [],
+          "tasks": [
+            {
+              "task_id": "step-1",
+              "recipe_id": "MF-320-v1",
+              "seq": 1,
+              "label": "단계 1",
+              "instruction": "김치는 1cm 크기로 썰고 햄, 양파, 감자도 1cm 정도의 크기로 잘게 썬다.",
+              "depends_on": [],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-2",
+              "recipe_id": "MF-320-v1",
+              "seq": 2,
+              "label": "단계 2",
+              "instruction": "프라이팬에 기름을 두르고 김치와 감자를 볶다가 햄과 양파를 넣고 볶아준다.",
+              "depends_on": [
+                "step-1"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-3",
+              "recipe_id": "MF-320-v1",
+              "seq": 3,
+              "label": "단계 3",
+              "instruction": "양파가 어느 정도 익으면 밥을 넣고 펴듯이 볶아준다.",
+              "depends_on": [
+                "step-2"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-4",
+              "recipe_id": "MF-320-v1",
+              "seq": 4,
+              "label": "단계 4",
+              "instruction": "소금과 후춧가루로 간을 맞추고 계란프라이를 얹어 낸다.",
+              "depends_on": [
+                "step-3"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            }
+          ],
+          "appliance_requirements": [],
+          "preference_rules": {},
+          "required_safety_tasks": {}
+        },
+        "source_refs": [
+          {
+            "location": "/planning",
+            "source_path": "/recipes/0",
+            "quote": "김치볶음밥",
+            "value": "김치볶음밥",
+            "unit": null,
+            "origin": "llm_extracted"
+          }
+        ],
+        "missing_fields": [
+          "base_servings"
+        ],
+        "cooking_settings": []
+      },
+      "validation_codes": [
+        "EXTRACTION_QUOTE_MISMATCH"
+      ],
+      "calculation_previews": [],
+      "missing_fields": [
+        "base_servings"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_url": "https://www.foodnuri.go.kr/portal/bbs/B0000279/view.do?nttId=215278&menuNo=300056&deleteCd=0&pageIndex=88",
+      "source_title": "[농식품정보누리](/)",
+      "source_page": "Tavily Extract HTML/visible image alt text",
+      "scope": "RELATED_VARIANT",
+      "body_sha256": "2f4cf28c465ae7d7fa1ecad5cfab7003c4e857bd6eb577958ac141f2e9ea509b",
+      "retrieved_at": "2026-12-07T01:21:10.021946+00:00"
+    }
+  ],
+  "new_supplement_facts": [
+    {
+      "kind": "TIME",
+      "value": "30초간",
+      "source_url": "https://www.foodnuri.go.kr/portal/bbs/B0000279/view.do?nttId=215278&menuNo=300056&deleteCd=0&pageIndex=88",
+      "locator": "RELATED_VARIANT cooking instruction 3",
+      "quote": "30초간 재빨리 볶고",
+      "applicability": "RELATED_VARIANT"
+    },
+    {
+      "kind": "BASE_SERVINGS",
+      "value": "1인분",
+      "source_url": "https://www.foodnuri.go.kr/portal/bbs/B0000279/view.do?nttId=215278&menuNo=300056&deleteCd=0&pageIndex=88",
+      "locator": "준비재료 이미지 alt text",
+      "quote": "준비재료 1인분",
+      "applicability": "RELATED_VARIANT"
+    }
+  ],
+  "rejected_facts": [
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodnuri.go.kr/portal/bbs/B0000279/view.do?nttId=215278&menuNo=300056&deleteCd=0&pageIndex=88",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "TOOL",
+      "source_url": "https://www.foodnuri.go.kr/portal/bbs/B0000279/view.do?nttId=215278&menuNo=300056&deleteCd=0&pageIndex=88",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "OBSERVABLE_STATE",
+      "source_url": "https://www.foodnuri.go.kr/portal/bbs/B0000279/view.do?nttId=215278&menuNo=300056&deleteCd=0&pageIndex=88",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    }
+  ],
+  "vision_checkpoint_candidates": [
+    {
+      "local_task_id": "step-2",
+      "source_quote": "프라이팬에 기름을 두르고 김치와 감자를 볶다가 햄과 양파를 넣고 볶아준다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-MF-320-v1-step-2",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "MF-320-v1:step-2"
+        },
+        "target": "프라이팬에 기름을 두르고 재료들을 잘 볶았는지 확인",
+        "step_goal": "재료들이 잘 볶여서 재료가 익고 색이 변한 상태",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "재료들이 잘 볶여서 재료가 익고 색이 변한 상태",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "재료들이 겉이 덜 익거나 생으로 보이는 상태",
+              "OBSERVED_TARGET": "김치와 감자, 햄, 양파가 고루 잘 볶인 상태",
+              "OVERCOOK_SIGN": "재료가 너무 타거나 검게 변한 상태",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "화력 안전 준수 여부"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-3",
+      "source_quote": "양파가 어느 정도 익으면 밥을 넣고 펴듯이 볶아준다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-MF-320-v1-step-3",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "MF-320-v1:step-3"
+        },
+        "target": "양파 익은 정도 확인 및 밥 볶음 시작",
+        "step_goal": "양파가 투명해지고 부드럽게 익은 상태",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "양파가 투명해지고 부드럽게 익은 상태",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "양파가 덜 익어 단단하고 불투명한 상태",
+              "OBSERVED_TARGET": "양파가 적당히 익어 밥과 잘 섞일 수 있는 상태",
+              "OVERCOOK_SIGN": "양파가 너무 물러지거나 타기 시작한 상태",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "열원의 안전 여부"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    }
+  ],
+  "appliance_model": null,
+  "official_applicable_setting": null,
+  "new_missing": [
+    "정확한 인분 수량이 명시되어 있지 않음",
+    "구체적인 조리 시간과 화력 세기 설정 부족",
+    "계란 프라이 조리 상태에 대한 구체적 관찰 지침 부족",
+    "안전 관련 내부 지침과 사용 도구 상태 점검 미흡"
+  ],
+  "planning_validation": {
+    "plan_status": "LIMITED",
+    "validation_issues": [
+      {
+        "code": "CURATED_MISSING",
+        "location": "MF-320-v1",
+        "reason": "검수 데이터 없음: 원본 참고 계획만 제공합니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "REFERENCE_ONLY",
+        "location": "recipes",
+        "reason": "전체 검수 데이터가 없어 원본 참고 결과만 제공합니다.",
+        "severity": "limitation"
+      }
+    ],
+    "missing_fields": [
+      {
+        "code": "BASE_SERVINGS_MISSING",
+        "location": "MF-320-v1",
+        "required_from": "recipe_source_or_review"
+      }
+    ],
+    "execution_ready": false
+  },
+  "human_review_required": [
+    "원본과 보완 출처의 레시피 차이 및 기준 인분",
+    "정량·scale·화력·작업 시간·자원·세척·안전",
+    "Cooking 정책과 체크 지점의 실조리 검수"
+  ],
+  "backend_ingestion_required": [
+    "검수자/확인일/근거/버전 확정",
+    "검수 원본 저장 및 출처별 variant 분리",
+    "운영 검수 로더 경로의 PR/DB 적재 협의"
+  ],
+  "api_usage": {
+    "llm_calls": 2,
+    "recipe_calls": 1,
+    "evidence_calls": 1,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 5206,
+    "output_tokens": 1747,
+    "model": "gpt-4.1-mini-2025-04-14",
+    "token_usage_complete": true,
+    "elapsed_sec": 28.547,
+    "remaining_sec": 31.453,
+    "scope": "single_agent_invocation",
+    "events": [
+      {
+        "operation": "llm",
+        "purpose": "recipe",
+        "status": "completed",
+        "elapsed_ms": 17625.0
+      },
+      {
+        "operation": "llm",
+        "purpose": "evidence",
+        "status": "completed",
+        "elapsed_ms": 10907.0
+      }
+    ]
+  }
+}

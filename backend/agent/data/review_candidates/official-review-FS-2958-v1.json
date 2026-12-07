@@ -1,0 +1,904 @@
+{
+  "schema_version": "ready-review-candidate/v1",
+  "review_status": "CANDIDATE",
+  "recipe_id": "FS-2958-v1",
+  "recipe_version": 1,
+  "title": "일본식 계란말이",
+  "category": "MANUAL",
+  "retrieved_at": "2026-12-07T01:23:01.491315+00:00",
+  "extraction_method": "EXISTING_PLANNING_STRUCTURE_PLUS_OFFICIAL_NOTES",
+  "confidence_note": "검수 전이며 다른 레시피 변형의 보완 사실은 원본 DB에 병합하지 않았습니다.",
+  "original": {
+    "recipe_id": "FS-2958-v1",
+    "dish_id": "dish-fs-2958",
+    "version": 1,
+    "title": "일본식 계란말이",
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "계란",
+        "group": "재료",
+        "amount_text": "150g"
+      },
+      {
+        "key": "ing-2",
+        "name": "가츠오부시",
+        "group": "재료",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-3",
+        "name": "다시마",
+        "group": "재료",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-4",
+        "name": "설탕",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-5",
+        "name": "미림",
+        "group": "재료",
+        "amount_text": "5g"
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "물에 다시마를 넣고 끓인다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "물이 끓어 오르면 다시마를 건진다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "불을 끈 뒤 가츠오부시를 넣고 체에 걸러 육수를 완성한다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "계란을 풀어 채에 내린 뒤 육수와 미림, 설탕을 넣는다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "팬에 기름을 둘러 계란물을 한겹 한겹 만다."
+      },
+      {
+        "seq": 6,
+        "label": "단계 6",
+        "step_key": "step-6",
+        "depends_on": [
+          "step-5"
+        ],
+        "instruction": "완성된 계란말이는 모양을 잡고 한입크기로 자른다."
+      }
+    ],
+    "adjust_rules": {},
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "2958"
+    },
+    "verification": "imported"
+  },
+  "curated_candidate": {
+    "recipe_id": "FS-2958-v1",
+    "recipe_version": 1,
+    "schema_version": "1.0",
+    "source": {
+      "kind": "llm_extracted",
+      "reference": null,
+      "checked_on": null,
+      "checked_by": null,
+      "recipe_id": "FS-2958-v1",
+      "version": 1
+    },
+    "verification": {
+      "verified": false,
+      "status": "extracted_unverified"
+    },
+    "planning": {
+      "base_servings": null,
+      "ingredients": [
+        {
+          "key": "ing-1",
+          "name": "계란",
+          "amount_text": "150g",
+          "quantity": "150",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-2",
+          "name": "가츠오부시",
+          "amount_text": "10g",
+          "quantity": "10",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-3",
+          "name": "다시마",
+          "amount_text": "10g",
+          "quantity": "10",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-4",
+          "name": "설탕",
+          "amount_text": "5g",
+          "quantity": "5",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-5",
+          "name": "미림",
+          "amount_text": "5g",
+          "quantity": "5",
+          "unit": "g",
+          "scale": null
+        }
+      ],
+      "required_tools": [],
+      "tasks": [
+        {
+          "task_id": "step-1",
+          "recipe_id": "FS-2958-v1",
+          "seq": 1,
+          "label": "단계 1",
+          "instruction": "물에 다시마를 넣고 끓인다.",
+          "depends_on": [],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-2",
+          "recipe_id": "FS-2958-v1",
+          "seq": 2,
+          "label": "단계 2",
+          "instruction": "물이 끓어 오르면 다시마를 건진다.",
+          "depends_on": [
+            "step-1"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-3",
+          "recipe_id": "FS-2958-v1",
+          "seq": 3,
+          "label": "단계 3",
+          "instruction": "불을 끈 뒤 가츠오부시를 넣고 체에 걸러 육수를 완성한다.",
+          "depends_on": [
+            "step-2"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-4",
+          "recipe_id": "FS-2958-v1",
+          "seq": 4,
+          "label": "단계 4",
+          "instruction": "계란을 풀어 채에 내린 뒤 육수와 미림, 설탕을 넣는다.",
+          "depends_on": [
+            "step-3"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-5",
+          "recipe_id": "FS-2958-v1",
+          "seq": 5,
+          "label": "단계 5",
+          "instruction": "팬에 기름을 둘러 계란물을 한겹 한겹 만다.",
+          "depends_on": [
+            "step-4"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-6",
+          "recipe_id": "FS-2958-v1",
+          "seq": 6,
+          "label": "단계 6",
+          "instruction": "완성된 계란말이는 모양을 잡고 한입크기로 자른다.",
+          "depends_on": [
+            "step-5"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        }
+      ],
+      "appliance_requirements": [],
+      "preference_rules": {},
+      "required_safety_tasks": {}
+    }
+  },
+  "recipe_analysis": [
+    {
+      "recipe_id": "FS-2958-v1",
+      "verification": "extracted_unverified",
+      "extraction": {
+        "recipe_id": "FS-2958-v1",
+        "recipe_version": 1,
+        "planning": {
+          "base_servings": null,
+          "ingredients": [
+            {
+              "key": "ing-1",
+              "name": "계란",
+              "amount_text": "150g",
+              "quantity": "150",
+              "unit": "g",
+              "scale": "linear"
+            },
+            {
+              "key": "ing-2",
+              "name": "가츠오부시",
+              "amount_text": "10g",
+              "quantity": "10",
+              "unit": "g",
+              "scale": "linear"
+            },
+            {
+              "key": "ing-3",
+              "name": "다시마",
+              "amount_text": "10g",
+              "quantity": "10",
+              "unit": "g",
+              "scale": "linear"
+            },
+            {
+              "key": "ing-4",
+              "name": "설탕",
+              "amount_text": "5g",
+              "quantity": "5",
+              "unit": "g",
+              "scale": "linear"
+            },
+            {
+              "key": "ing-5",
+              "name": "미림",
+              "amount_text": "5g",
+              "quantity": "5",
+              "unit": "g",
+              "scale": "linear"
+            }
+          ],
+          "required_tools": [],
+          "tasks": [
+            {
+              "task_id": "step-1",
+              "recipe_id": "FS-2958-v1",
+              "seq": 1,
+              "label": "단계 1",
+              "instruction": "물에 다시마를 넣고 끓인다.",
+              "depends_on": [],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-2",
+              "recipe_id": "FS-2958-v1",
+              "seq": 2,
+              "label": "단계 2",
+              "instruction": "물이 끓어 오르면 다시마를 건진다.",
+              "depends_on": [
+                "step-1"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-3",
+              "recipe_id": "FS-2958-v1",
+              "seq": 3,
+              "label": "단계 3",
+              "instruction": "불을 끈 뒤 가츠오부시를 넣고 체에 걸러 육수를 완성한다.",
+              "depends_on": [
+                "step-2"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-4",
+              "recipe_id": "FS-2958-v1",
+              "seq": 4,
+              "label": "단계 4",
+              "instruction": "계란을 풀어 채에 내린 뒤 육수와 미림, 설탕을 넣는다.",
+              "depends_on": [
+                "step-3"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-5",
+              "recipe_id": "FS-2958-v1",
+              "seq": 5,
+              "label": "단계 5",
+              "instruction": "팬에 기름을 둘러 계란물을 한겹 한겹 만다.",
+              "depends_on": [
+                "step-4"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-6",
+              "recipe_id": "FS-2958-v1",
+              "seq": 6,
+              "label": "단계 6",
+              "instruction": "완성된 계란말이는 모양을 잡고 한입크기로 자른다.",
+              "depends_on": [
+                "step-5"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            }
+          ],
+          "appliance_requirements": [],
+          "preference_rules": {},
+          "required_safety_tasks": {}
+        },
+        "source_refs": [
+          {
+            "location": "/recipes/0/base_servings",
+            "source_path": "/recipes/0/base_servings",
+            "quote": "null",
+            "value": null,
+            "unit": null,
+            "origin": "llm_extracted"
+          },
+          {
+            "location": "/recipes/0/ingredients/0/amount_text",
+            "source_path": "/recipes/0/ingredients/0/amount_text",
+            "quote": "150g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/recipes/0/ingredients/1/amount_text",
+            "source_path": "/recipes/0/ingredients/1/amount_text",
+            "quote": "10g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/recipes/0/ingredients/2/amount_text",
+            "source_path": "/recipes/0/ingredients/2/amount_text",
+            "quote": "10g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/recipes/0/ingredients/3/amount_text",
+            "source_path": "/recipes/0/ingredients/3/amount_text",
+            "quote": "5g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/recipes/0/ingredients/4/amount_text",
+            "source_path": "/recipes/0/ingredients/4/amount_text",
+            "quote": "5g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          }
+        ],
+        "missing_fields": [
+          "base_servings"
+        ],
+        "cooking_settings": []
+      },
+      "validation_codes": [],
+      "calculation_previews": [],
+      "missing_fields": [
+        "base_servings"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "source_title": "일본식 계란말이",
+      "source_page": "Tavily Extract HTML/visible image alt text",
+      "scope": "EXACT_DB",
+      "body_sha256": "9506c8c84d917549d7ce5631a4409c94d47a30a0861ce703eecb9b5084a0c42f",
+      "retrieved_at": "2026-12-07T01:21:10.021946+00:00"
+    }
+  ],
+  "new_supplement_facts": [],
+  "rejected_facts": [
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "OBSERVABLE_STATE",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=2958&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    }
+  ],
+  "vision_checkpoint_candidates": [
+    {
+      "local_task_id": "step-4",
+      "source_quote": "계란을 풀어 채에 내린 뒤 육수와 미림, 설탕을 넣는다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-2958-v1-step-4",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-2958-v1:step-4"
+        },
+        "target": "Step 4 계란 혼합 상태 확인",
+        "step_goal": "계란이 풀려서 육수와 미림, 설탕이 잘 혼합된 상태이다.",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "계란이 풀려서 육수와 미림, 설탕이 잘 혼합된 상태이다.",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "계란이 충분히 풀리지 않았거나 재료가 섞이지 않았다.",
+              "OBSERVED_TARGET": "계란이 고루 풀려 육수, 미림, 설탕과 잘 섞여 있다.",
+              "OVERCOOK_SIGN": "계란물이 뭉치거나 덩어리진 상태이다.",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "불 조절 여부",
+          "기름량"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-5",
+      "source_quote": "팬에 기름을 둘러 계란물을 한겹 한겹 만다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-2958-v1-step-5",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-2958-v1:step-5"
+        },
+        "target": "Step 5 계란말이 말기 상태 점검",
+        "step_goal": "계란물을 한겹씩 잘 말아 황금빛 노릇노릇한 상태가 되어야 한다.",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "계란물을 한겹씩 잘 말아 황금빛 노릇노릇한 상태가 되어야 한다.",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "계란물이 펼쳐지거나 말리지 않았다.",
+              "OBSERVED_TARGET": "부드럽고 노릇하게 한겹씩 잘 말려있다.",
+              "OVERCOOK_SIGN": "타거나 탄 부분이 있다.",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "안전한 화력 조절",
+          "기름 과다 사용 여부"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-6",
+      "source_quote": "완성된 계란말이는 모양을 잡고 한입크기로 자른다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-2958-v1-step-6",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-2958-v1:step-6"
+        },
+        "target": "Step 6 완성품 모양 및 자르기 상태 점검",
+        "step_goal": "계란말이가 깔끔하게 모양잡히고 적당한 크기로 잘려 있다.",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "계란말이가 깔끔하게 모양잡히고 적당한 크기로 잘려 있다.",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "모양이 흐트러졌거나 크기가 균일하지 않다.",
+              "OBSERVED_TARGET": "깔끔하게 모양 잡혀 있고 크기도 한입 크기이다.",
+              "OVERCOOK_SIGN": "모양이 무너지거나 너무 납작하게 눌린 상태이다.",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "잘린 단면의 완전 익힘 여부"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    }
+  ],
+  "appliance_model": null,
+  "official_applicable_setting": null,
+  "new_missing": [
+    "기본 인분 명시 없음",
+    "조리 시간 구체적 정보 누락",
+    "화력(불 세기) 언급 없음",
+    "기름 양 및 종류 불명확",
+    "내부 익힘 여부 관찰 자료 없음"
+  ],
+  "planning_validation": {
+    "plan_status": "LIMITED",
+    "validation_issues": [
+      {
+        "code": "LLM_EXTRACTED_UNVERIFIED",
+        "location": "FS-2958-v1",
+        "reason": "LLM 데이터는 자동으로 검수 완료가 되지 않습니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "VERIFICATION_INCOMPLETE",
+        "location": "FS-2958-v1",
+        "reason": "검증 상태, 출처 문서, 확인일 및 확인자 근거가 필요합니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "BASE_SERVINGS_UNKNOWN",
+        "location": "FS-2958-v1",
+        "reason": "기준 인분이 없어 정확한 인분 조정 불가",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-2958-v1:ing-1",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-2958-v1:ing-1",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-2958-v1:ing-2",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-2958-v1:ing-2",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-2958-v1:ing-3",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-2958-v1:ing-3",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-2958-v1:ing-4",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-2958-v1:ing-4",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-2958-v1:ing-5",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-2958-v1:ing-5",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      }
+    ],
+    "missing_fields": [
+      {
+        "code": "BASE_SERVINGS_MISSING",
+        "location": "FS-2958-v1",
+        "required_from": "recipe_source_or_review"
+      }
+    ],
+    "execution_ready": false
+  },
+  "human_review_required": [
+    "원본과 보완 출처의 레시피 차이 및 기준 인분",
+    "정량·scale·화력·작업 시간·자원·세척·안전",
+    "Cooking 정책과 체크 지점의 실조리 검수"
+  ],
+  "backend_ingestion_required": [
+    "검수자/확인일/근거/버전 확정",
+    "검수 원본 저장 및 출처별 variant 분리",
+    "운영 검수 로더 경로의 PR/DB 적재 협의"
+  ],
+  "api_usage": {
+    "llm_calls": 2,
+    "recipe_calls": 1,
+    "evidence_calls": 1,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 4394,
+    "output_tokens": 2823,
+    "model": "gpt-4.1-mini-2025-04-14",
+    "token_usage_complete": true,
+    "elapsed_sec": 40.266,
+    "remaining_sec": 19.734,
+    "scope": "single_agent_invocation",
+    "events": [
+      {
+        "operation": "llm",
+        "purpose": "recipe",
+        "status": "completed",
+        "elapsed_ms": 20359.0
+      },
+      {
+        "operation": "llm",
+        "purpose": "evidence",
+        "status": "completed",
+        "elapsed_ms": 19875.0
+      }
+    ]
+  }
+}
