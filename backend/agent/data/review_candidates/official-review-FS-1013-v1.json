@@ -1,0 +1,712 @@
+{
+  "schema_version": "ready-review-candidate/v1",
+  "review_status": "CANDIDATE",
+  "recipe_id": "FS-1013-v1",
+  "recipe_version": 1,
+  "title": "미니 그라탕",
+  "category": "APPLIANCE",
+  "retrieved_at": "2026-12-07T01:24:06.775632+00:00",
+  "extraction_method": "EXISTING_PLANNING_STRUCTURE_PLUS_OFFICIAL_NOTES",
+  "confidence_note": "검수 전이며 다른 레시피 변형의 보완 사실은 원본 DB에 병합하지 않았습니다.",
+  "original": {
+    "recipe_id": "FS-1013-v1",
+    "dish_id": "dish-fs-1013",
+    "version": 1,
+    "title": "미니 그라탕",
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "사과",
+        "group": "재료",
+        "amount_text": "50g"
+      },
+      {
+        "key": "ing-2",
+        "name": "참마",
+        "group": "재료",
+        "amount_text": "25g"
+      },
+      {
+        "key": "ing-3",
+        "name": "레몬주스",
+        "group": "재료",
+        "amount_text": "10g"
+      },
+      {
+        "key": "ing-4",
+        "name": "건포도",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-5",
+        "name": "슬라이스아몬드",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-6",
+        "name": "설탕 6g[소스] 참마",
+        "group": "재료",
+        "amount_text": "25g"
+      },
+      {
+        "key": "ing-7",
+        "name": "두유",
+        "group": "재료",
+        "amount_text": "40g"
+      },
+      {
+        "key": "ing-8",
+        "name": "물엿",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-9",
+        "name": "밀가루",
+        "group": "재료",
+        "amount_text": "3g"
+      },
+      {
+        "key": "ing-10",
+        "name": "올리브오일",
+        "group": "재료",
+        "amount_text": "1g"
+      },
+      {
+        "key": "ing-11",
+        "name": "소금 적당량",
+        "group": "재료",
+        "amount_text": ""
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "껍질을 벗기지 않은 사과와 반을 잘라 껍질을 벗긴 참마를 0.7cm 주사위모양으로 썬다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "사과에 레몬주스, 소금을 넣고 부드러워질 때 까지 익힌 뒤 참마를 넣고 살짝 끓인다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "나머지 참마는 껍질을 벗긴 뒤 토막내 두유, 물엿, 밀가루, 올리브오일과 같이 믹서에 간다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "3이 퓨레 상태가 되면 약 불에서 걸쭉하게 졸인다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "2에 건포도를 섞은 뒤 틀에 담고 4를 펴서 얹고 그 위에 슬라이스 아몬드와 설탕을 뿌린다."
+      },
+      {
+        "seq": 6,
+        "label": "단계 6",
+        "step_key": "step-6",
+        "depends_on": [
+          "step-5"
+        ],
+        "instruction": "200℃로 예열한 오븐에서 표면이 노릇해 질 때 까지 약 10분 간 굽는다."
+      }
+    ],
+    "adjust_rules": {},
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "1013"
+    },
+    "verification": "imported"
+  },
+  "curated_candidate": null,
+  "recipe_analysis": [
+    {
+      "recipe_id": "FS-1013-v1",
+      "verification": "extracted_unverified",
+      "extraction": {
+        "recipe_id": "FS-1013-v1",
+        "recipe_version": 1,
+        "planning": {
+          "base_servings": null,
+          "ingredients": [
+            {
+              "key": "ing-1",
+              "name": "사과",
+              "amount_text": "50g",
+              "quantity": "50.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-2",
+              "name": "참마",
+              "amount_text": "25g",
+              "quantity": "25.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-3",
+              "name": "레몬주스",
+              "amount_text": "10g",
+              "quantity": "10.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-4",
+              "name": "건포도",
+              "amount_text": "5g",
+              "quantity": "5.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-5",
+              "name": "슬라이스아몬드",
+              "amount_text": "5g",
+              "quantity": "5.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-6",
+              "name": "설탕 6g[소스] 참마",
+              "amount_text": "25g",
+              "quantity": "25.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-7",
+              "name": "두유",
+              "amount_text": "40g",
+              "quantity": "40.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-8",
+              "name": "물엿",
+              "amount_text": "5g",
+              "quantity": "5.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-9",
+              "name": "밀가루",
+              "amount_text": "3g",
+              "quantity": "3.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-10",
+              "name": "올리브오일",
+              "amount_text": "1g",
+              "quantity": "1.0",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-11",
+              "name": "소금 적당량",
+              "amount_text": "",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            }
+          ],
+          "required_tools": [],
+          "tasks": [
+            {
+              "task_id": "step-1",
+              "recipe_id": "FS-1013-v1",
+              "seq": 1,
+              "label": "단계 1",
+              "instruction": "껍질을 벗기지 않은 사과와 반을 잘라 껍질을 벗긴 참마를 0.7cm 주사위모양으로 썬다.",
+              "depends_on": [],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-2",
+              "recipe_id": "FS-1013-v1",
+              "seq": 2,
+              "label": "단계 2",
+              "instruction": "사과에 레몬주스, 소금을 넣고 부드러워질 때 까지 익힌 뒤 참마를 넣고 살짝 끓인다.",
+              "depends_on": [
+                "step-1"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-3",
+              "recipe_id": "FS-1013-v1",
+              "seq": 3,
+              "label": "단계 3",
+              "instruction": "나머지 참마는 껍질을 벗긴 뒤 토막내 두유, 물엿, 밀가루, 올리브오일과 같이 믹서에 간다.",
+              "depends_on": [
+                "step-2"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-4",
+              "recipe_id": "FS-1013-v1",
+              "seq": 4,
+              "label": "단계 4",
+              "instruction": "3이 퓨레 상태가 되면 약 불에서 걸쭉하게 졸인다.",
+              "depends_on": [
+                "step-3"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-5",
+              "recipe_id": "FS-1013-v1",
+              "seq": 5,
+              "label": "단계 5",
+              "instruction": "2에 건포도를 섞은 뒤 틀에 담고 4를 펴서 얹고 그 위에 슬라이스 아몬드와 설탕을 뿌린다.",
+              "depends_on": [
+                "step-4"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-6",
+              "recipe_id": "FS-1013-v1",
+              "seq": 6,
+              "label": "단계 6",
+              "instruction": "200℃로 예열한 오븐에서 표면이 노릇해 질 때 까지 약 10분 간 굽는다.",
+              "depends_on": [
+                "step-5"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": 600,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": "appliance-oven-setting-1",
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            }
+          ],
+          "appliance_requirements": [
+            {
+              "requirement_id": "appliance-oven-setting-1",
+              "appliance_type": "oven",
+              "task_ids": [
+                "step-6"
+              ],
+              "source_setting": {},
+              "cooking_condition": {
+                "food_type": "/",
+                "food_state": "/",
+                "weight_g": "0.01",
+                "source_mode": "llm_inferred",
+                "source_model": "llm_inferred",
+                "source_setting": {
+                  "temperature_c": "200.0",
+                  "duration_sec": "600.0",
+                  "power_w": null,
+                  "heat_level": null
+                },
+                "preheat": true,
+                "cookware": [],
+                "burner_id": null,
+                "weight_ingredient_keys": [],
+                "source": {
+                  "kind": "retrieved",
+                  "reference": null,
+                  "excerpt": "200℃로 예열한 오븐에서 표면이 노릇해 질 때 까지 약 10분 간 굽는다.",
+                  "checked_on": null,
+                  "checked_by": null
+                },
+                "verification": {
+                  "verified": false
+                }
+              }
+            }
+          ],
+          "preference_rules": {},
+          "required_safety_tasks": {}
+        },
+        "source_refs": [
+          {
+            "location": "/steps/5",
+            "source_path": "/steps/5/instruction",
+            "quote": "200℃로 예열한 오븐에서 표면이 노릇해 질 때 까지 약 10분 간 굽는다.",
+            "value": "200",
+            "unit": "℃",
+            "origin": "llm_extracted"
+          }
+        ],
+        "missing_fields": [
+          "base_servings"
+        ],
+        "cooking_settings": [
+          {
+            "task_id": "step-6",
+            "values": {
+              "temperature_c": "200.0",
+              "duration_sec": "600.0",
+              "power_w": null,
+              "heat_level": null
+            },
+            "source_mode": "llm_inferred",
+            "food_state": null,
+            "source_model": "llm_inferred",
+            "weight_g": null,
+            "preheat": true,
+            "cookware": []
+          }
+        ]
+      },
+      "validation_codes": [
+        "EXTRACTION_NUMBER_UNGROUNDED",
+        "EXTRACTION_QUOTE_MISMATCH"
+      ],
+      "calculation_previews": [],
+      "missing_fields": [
+        "base_servings"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1013&menu_no=3608&menu_grp=MENU_NEW03",
+      "source_title": "미니 그라탕",
+      "source_page": "Tavily Extract HTML/visible image alt text",
+      "scope": "EXACT_DB",
+      "body_sha256": "1e99b65580b8b5e3f6dff0ac98f880721245609ec43c88d109ab9ec246f19096",
+      "retrieved_at": "2026-12-07T01:21:10.021946+00:00"
+    }
+  ],
+  "new_supplement_facts": [],
+  "rejected_facts": [
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1013&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "TIME",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1013&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1013&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "OBSERVABLE_STATE",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1013&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    }
+  ],
+  "vision_checkpoint_candidates": [
+    {
+      "local_task_id": "step-2",
+      "source_quote": "부드러워질 때 까지 익힌 뒤 참마를 넣고 살짝 끓인다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-1013-v1-step-2",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-1013-v1:step-2"
+        },
+        "target": "step-2",
+        "step_goal": "사과가 부드러워진 상태",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "사과가 부드러워진 상태",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "아직 사과가 단단하거나 익지 않은 상태",
+              "OBSERVED_TARGET": "사과가 부드럽고 익음",
+              "OVERCOOK_SIGN": "사과가 으깨지거나 너무 무를 상태",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "소금 적정 사용",
+          "화력 세기"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-4",
+      "source_quote": "약 불에서 걸쭉하게 졸인다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-1013-v1-step-4",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-1013-v1:step-4"
+        },
+        "target": "step-4",
+        "step_goal": "퓨레가 걸쭉하게 졸여진 상태",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "퓨레가 걸쭉하게 졸여진 상태",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "아직 묽고 전분 덩어리가 남아있는 상태",
+              "OBSERVED_TARGET": "걸쭉하고 균일한 퓨레 상태",
+              "OVERCOOK_SIGN": "태워지거나 너무 진해진 상태",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "약 불 유지"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-6",
+      "source_quote": "200℃로 예열한 오븐에서 표면이 노릇해 질 때 까지 약 10분 간 굽는다.",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-1013-v1-step-6",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-1013-v1:step-6"
+        },
+        "target": "step-6",
+        "step_goal": "표면이 노릇노릇하게 구워진 상태",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "표면이 노릇노릇하게 구워진 상태",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "표면이 노릇하지 않음",
+              "OBSERVED_TARGET": "표면에 고른 갈색 빛깔과 구운 흔적",
+              "OVERCOOK_SIGN": "표면이 너무 많이 검게 타거나 탄 상태",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "오븐 안전 사용"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    }
+  ],
+  "appliance_model": null,
+  "official_applicable_setting": null,
+  "new_missing": [
+    "기본 인분 기준 미정",
+    "실물 제품 사진 미확인",
+    "화력 강도 및 중간 온도 조정 미기재",
+    "소금 적정량 수치 미확인",
+    "내부 안전 절차 및 조리 장비 안전 미기재",
+    "조리 상태 사진 미확인"
+  ],
+  "planning_validation": {
+    "plan_status": "LIMITED",
+    "validation_issues": [
+      {
+        "code": "CURATED_MISSING",
+        "location": "FS-1013-v1",
+        "reason": "검수 데이터 없음: 원본 참고 계획만 제공합니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "REFERENCE_ONLY",
+        "location": "recipes",
+        "reason": "전체 검수 데이터가 없어 원본 참고 결과만 제공합니다.",
+        "severity": "limitation"
+      }
+    ],
+    "missing_fields": [
+      {
+        "code": "BASE_SERVINGS_MISSING",
+        "location": "FS-1013-v1",
+        "required_from": "recipe_source_or_review"
+      }
+    ],
+    "execution_ready": false
+  },
+  "human_review_required": [
+    "원본과 보완 출처의 레시피 차이 및 기준 인분",
+    "정량·scale·화력·작업 시간·자원·세척·안전",
+    "Cooking 정책과 체크 지점의 실조리 검수",
+    "정확 등록 모델·공식 설정/범위·예열/용기/분량·변환 근거"
+  ],
+  "backend_ingestion_required": [
+    "검수자/확인일/근거/버전 확정",
+    "검수 원본 저장 및 출처별 variant 분리",
+    "운영 검수 로더 경로의 PR/DB 적재 협의"
+  ],
+  "api_usage": {
+    "llm_calls": 2,
+    "recipe_calls": 1,
+    "evidence_calls": 1,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 4983,
+    "output_tokens": 2494,
+    "model": "gpt-4.1-mini-2025-04-14",
+    "token_usage_complete": true,
+    "elapsed_sec": 28.141,
+    "remaining_sec": 31.859,
+    "scope": "single_agent_invocation",
+    "events": [
+      {
+        "operation": "llm",
+        "purpose": "recipe",
+        "status": "completed",
+        "elapsed_ms": 17234.0
+      },
+      {
+        "operation": "llm",
+        "purpose": "evidence",
+        "status": "completed",
+        "elapsed_ms": 10891.0
+      }
+    ]
+  }
+}

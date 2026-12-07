@@ -1,0 +1,1183 @@
+{
+  "schema_version": "ready-review-candidate/v1",
+  "review_status": "CANDIDATE",
+  "recipe_id": "FS-1031-v1",
+  "recipe_version": 1,
+  "title": "토마토 야채 오븐구이",
+  "category": "APPLIANCE",
+  "retrieved_at": "2026-12-07T01:23:38.637628+00:00",
+  "extraction_method": "EXISTING_PLANNING_STRUCTURE_PLUS_OFFICIAL_NOTES",
+  "confidence_note": "검수 전이며 다른 레시피 변형의 보완 사실은 원본 DB에 병합하지 않았습니다.",
+  "original": {
+    "recipe_id": "FS-1031-v1",
+    "dish_id": "dish-fs-1031",
+    "version": 1,
+    "title": "토마토 야채 오븐구이",
+    "base_servings": null,
+    "ingredients": [
+      {
+        "key": "ing-1",
+        "name": "감자",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-2",
+        "name": "고구마",
+        "group": "재료",
+        "amount_text": "20g"
+      },
+      {
+        "key": "ing-3",
+        "name": "오릴브오일",
+        "group": "재료",
+        "amount_text": "2g"
+      },
+      {
+        "key": "ing-4",
+        "name": "홍피망",
+        "group": "재료",
+        "amount_text": "15g"
+      },
+      {
+        "key": "ing-5",
+        "name": "당근",
+        "group": "재료",
+        "amount_text": "12g"
+      },
+      {
+        "key": "ing-6",
+        "name": "후추적당량",
+        "group": "재료",
+        "amount_text": ""
+      },
+      {
+        "key": "ing-7",
+        "name": "소금적당량",
+        "group": "재료",
+        "amount_text": ""
+      },
+      {
+        "key": "ing-8",
+        "name": "레드어니언",
+        "group": "재료",
+        "amount_text": "12g"
+      },
+      {
+        "key": "ing-9",
+        "name": "토마토",
+        "group": "재료",
+        "amount_text": "25g"
+      },
+      {
+        "key": "ing-10",
+        "name": "돼지호박",
+        "group": "재료",
+        "amount_text": "12g"
+      },
+      {
+        "key": "ing-11",
+        "name": "파마산치즈",
+        "group": "재료",
+        "amount_text": "2g"
+      },
+      {
+        "key": "ing-12",
+        "name": "빵가루",
+        "group": "재료",
+        "amount_text": "5g"
+      },
+      {
+        "key": "ing-13",
+        "name": "바질약간",
+        "group": "재료",
+        "amount_text": ""
+      }
+    ],
+    "steps": [
+      {
+        "seq": 1,
+        "label": "단계 1",
+        "step_key": "step-1",
+        "depends_on": [],
+        "instruction": "양파는 링으로 자르고 나머지 야채는 0.5cm 주사위모양으로 잘라 볼에 담는다."
+      },
+      {
+        "seq": 2,
+        "label": "단계 2",
+        "step_key": "step-2",
+        "depends_on": [
+          "step-1"
+        ],
+        "instruction": "볼에 담긴 야채에 소금을 뿌려 골고루 간이 베이도록 섞는다."
+      },
+      {
+        "seq": 3,
+        "label": "단계 3",
+        "step_key": "step-3",
+        "depends_on": [
+          "step-2"
+        ],
+        "instruction": "오븐용기에 야채를 가지런히 깔고 올리브 오일을 뿌리뒤 소금과 후추로 간을 한다."
+      },
+      {
+        "seq": 4,
+        "label": "단계 4",
+        "step_key": "step-4",
+        "depends_on": [
+          "step-3"
+        ],
+        "instruction": "그릇에 파마산 치즈와 빵가루를 넣고 잘 섞는다."
+      },
+      {
+        "seq": 5,
+        "label": "단계 5",
+        "step_key": "step-5",
+        "depends_on": [
+          "step-4"
+        ],
+        "instruction": "3의 야채 위에 4를 뿌려 덮는다."
+      },
+      {
+        "seq": 6,
+        "label": "단계 6",
+        "step_key": "step-6",
+        "depends_on": [
+          "step-5"
+        ],
+        "instruction": "180℃로 예열된 오븐에 굽는다."
+      }
+    ],
+    "adjust_rules": {},
+    "source": {
+      "api": "COOKRCP01",
+      "name": "식품안전나라",
+      "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+      "source_recipe_id": "1031"
+    },
+    "verification": "imported"
+  },
+  "curated_candidate": {
+    "recipe_id": "FS-1031-v1",
+    "recipe_version": 1,
+    "schema_version": "1.0",
+    "source": {
+      "kind": "llm_extracted",
+      "reference": null,
+      "checked_on": null,
+      "checked_by": null,
+      "recipe_id": "FS-1031-v1",
+      "version": 1
+    },
+    "verification": {
+      "verified": false,
+      "status": "extracted_unverified"
+    },
+    "planning": {
+      "base_servings": null,
+      "ingredients": [
+        {
+          "key": "ing-1",
+          "name": "감자",
+          "amount_text": "20g",
+          "quantity": "20",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-2",
+          "name": "고구마",
+          "amount_text": "20g",
+          "quantity": "20",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-3",
+          "name": "오릴브오일",
+          "amount_text": "2g",
+          "quantity": "2",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-4",
+          "name": "홍피망",
+          "amount_text": "15g",
+          "quantity": "15",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-5",
+          "name": "당근",
+          "amount_text": "12g",
+          "quantity": "12",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-6",
+          "name": "후추적당량",
+          "amount_text": "",
+          "quantity": null,
+          "unit": null,
+          "scale": null
+        },
+        {
+          "key": "ing-7",
+          "name": "소금적당량",
+          "amount_text": "",
+          "quantity": null,
+          "unit": null,
+          "scale": null
+        },
+        {
+          "key": "ing-8",
+          "name": "레드어니언",
+          "amount_text": "12g",
+          "quantity": "12",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-9",
+          "name": "토마토",
+          "amount_text": "25g",
+          "quantity": "25",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-10",
+          "name": "돼지호박",
+          "amount_text": "12g",
+          "quantity": "12",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-11",
+          "name": "파마산치즈",
+          "amount_text": "2g",
+          "quantity": "2",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-12",
+          "name": "빵가루",
+          "amount_text": "5g",
+          "quantity": "5",
+          "unit": "g",
+          "scale": null
+        },
+        {
+          "key": "ing-13",
+          "name": "바질약간",
+          "amount_text": "",
+          "quantity": null,
+          "unit": null,
+          "scale": null
+        }
+      ],
+      "required_tools": [],
+      "tasks": [
+        {
+          "task_id": "step-1",
+          "recipe_id": "FS-1031-v1",
+          "seq": 1,
+          "label": "단계 1",
+          "instruction": "양파는 링으로 자르고 나머지 야채는 0.5cm 주사위모양으로 잘라 볼에 담는다.",
+          "depends_on": [],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-2",
+          "recipe_id": "FS-1031-v1",
+          "seq": 2,
+          "label": "단계 2",
+          "instruction": "볼에 담긴 야채에 소금을 뿌려 골고루 간이 베이도록 섞는다.",
+          "depends_on": [
+            "step-1"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-3",
+          "recipe_id": "FS-1031-v1",
+          "seq": 3,
+          "label": "단계 3",
+          "instruction": "오븐용기에 야채를 가지런히 깔고 올리브 오일을 뿌리뒤 소금과 후추로 간을 한다.",
+          "depends_on": [
+            "step-2"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-4",
+          "recipe_id": "FS-1031-v1",
+          "seq": 4,
+          "label": "단계 4",
+          "instruction": "그릇에 파마산 치즈와 빵가루를 넣고 잘 섞는다.",
+          "depends_on": [
+            "step-3"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-5",
+          "recipe_id": "FS-1031-v1",
+          "seq": 5,
+          "label": "단계 5",
+          "instruction": "3의 야채 위에 4를 뿌려 덮는다.",
+          "depends_on": [
+            "step-4"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        },
+        {
+          "task_id": "step-6",
+          "recipe_id": "FS-1031-v1",
+          "seq": 6,
+          "label": "단계 6",
+          "instruction": "180℃로 예열된 오븐에 굽는다.",
+          "depends_on": [
+            "step-5"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {},
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false
+        }
+      ],
+      "appliance_requirements": [],
+      "preference_rules": {},
+      "required_safety_tasks": {}
+    }
+  },
+  "recipe_analysis": [
+    {
+      "recipe_id": "FS-1031-v1",
+      "verification": "extracted_unverified",
+      "extraction": {
+        "recipe_id": "FS-1031-v1",
+        "recipe_version": 1,
+        "planning": {
+          "base_servings": null,
+          "ingredients": [
+            {
+              "key": "ing-1",
+              "name": "감자",
+              "amount_text": "20g",
+              "quantity": "20",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-2",
+              "name": "고구마",
+              "amount_text": "20g",
+              "quantity": "20",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-3",
+              "name": "오릴브오일",
+              "amount_text": "2g",
+              "quantity": "2",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-4",
+              "name": "홍피망",
+              "amount_text": "15g",
+              "quantity": "15",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-5",
+              "name": "당근",
+              "amount_text": "12g",
+              "quantity": "12",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-6",
+              "name": "후추적당량",
+              "amount_text": "",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-7",
+              "name": "소금적당량",
+              "amount_text": "",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            },
+            {
+              "key": "ing-8",
+              "name": "레드어니언",
+              "amount_text": "12g",
+              "quantity": "12",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-9",
+              "name": "토마토",
+              "amount_text": "25g",
+              "quantity": "25",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-10",
+              "name": "돼지호박",
+              "amount_text": "12g",
+              "quantity": "12",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-11",
+              "name": "파마산치즈",
+              "amount_text": "2g",
+              "quantity": "2",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-12",
+              "name": "빵가루",
+              "amount_text": "5g",
+              "quantity": "5",
+              "unit": "g",
+              "scale": null
+            },
+            {
+              "key": "ing-13",
+              "name": "바질약간",
+              "amount_text": "",
+              "quantity": null,
+              "unit": null,
+              "scale": null
+            }
+          ],
+          "required_tools": [],
+          "tasks": [
+            {
+              "task_id": "step-1",
+              "recipe_id": "FS-1031-v1",
+              "seq": 1,
+              "label": "단계 1",
+              "instruction": "양파는 링으로 자르고 나머지 야채는 0.5cm 주사위모양으로 잘라 볼에 담는다.",
+              "depends_on": [],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-2",
+              "recipe_id": "FS-1031-v1",
+              "seq": 2,
+              "label": "단계 2",
+              "instruction": "볼에 담긴 야채에 소금을 뿌려 골고루 간이 베이도록 섞는다.",
+              "depends_on": [
+                "step-1"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-3",
+              "recipe_id": "FS-1031-v1",
+              "seq": 3,
+              "label": "단계 3",
+              "instruction": "오븐용기에 야채를 가지런히 깔고 올리브 오일을 뿌리뒤 소금과 후추로 간을 한다.",
+              "depends_on": [
+                "step-2"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-4",
+              "recipe_id": "FS-1031-v1",
+              "seq": 4,
+              "label": "단계 4",
+              "instruction": "그릇에 파마산 치즈와 빵가루를 넣고 잘 섞는다.",
+              "depends_on": [
+                "step-3"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-5",
+              "recipe_id": "FS-1031-v1",
+              "seq": 5,
+              "label": "단계 5",
+              "instruction": "3의 야채 위에 4를 뿌려 덮는다.",
+              "depends_on": [
+                "step-4"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            },
+            {
+              "task_id": "step-6",
+              "recipe_id": "FS-1031-v1",
+              "seq": 6,
+              "label": "단계 6",
+              "instruction": "180℃로 예열된 오븐에 굽는다.",
+              "depends_on": [
+                "step-5"
+              ],
+              "task_type": "ACTIVE",
+              "duration_sec": null,
+              "required_resources": {},
+              "resource_assignments": {},
+              "tool_ids": [],
+              "appliance_setting_ref": null,
+              "allow_parallel_active": false,
+              "parallel_safe": false,
+              "allow_with_monitored": false,
+              "quantity_safe_without_templates": false,
+              "quantity_template_complete": false
+            }
+          ],
+          "appliance_requirements": [],
+          "preference_rules": {},
+          "required_safety_tasks": {}
+        },
+        "source_refs": [
+          {
+            "location": "/planning/base_servings",
+            "source_path": "/recipes/0/base_servings",
+            "quote": "null",
+            "value": null,
+            "unit": null,
+            "origin": "llm_extracted"
+          },
+          {
+            "location": "/planning/ingredients/0/quantity",
+            "source_path": "/recipes/0/ingredients/0/amount_text",
+            "quote": "20g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/1/quantity",
+            "source_path": "/recipes/0/ingredients/1/amount_text",
+            "quote": "20g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/2/quantity",
+            "source_path": "/recipes/0/ingredients/2/amount_text",
+            "quote": "2g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/3/quantity",
+            "source_path": "/recipes/0/ingredients/3/amount_text",
+            "quote": "15g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/4/quantity",
+            "source_path": "/recipes/0/ingredients/4/amount_text",
+            "quote": "12g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/7/quantity",
+            "source_path": "/recipes/0/ingredients/7/amount_text",
+            "quote": "12g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/8/quantity",
+            "source_path": "/recipes/0/ingredients/8/amount_text",
+            "quote": "25g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/9/quantity",
+            "source_path": "/recipes/0/ingredients/9/amount_text",
+            "quote": "12g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/10/quantity",
+            "source_path": "/recipes/0/ingredients/10/amount_text",
+            "quote": "2g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          },
+          {
+            "location": "/planning/ingredients/11/quantity",
+            "source_path": "/recipes/0/ingredients/11/amount_text",
+            "quote": "5g",
+            "value": null,
+            "unit": "g",
+            "origin": "llm_inferred"
+          }
+        ],
+        "missing_fields": [
+          "base_servings"
+        ],
+        "cooking_settings": []
+      },
+      "validation_codes": [],
+      "calculation_previews": [],
+      "missing_fields": [
+        "base_servings"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1031&menu_no=3608&menu_grp=MENU_NEW03",
+      "source_title": "토마토 야채 오븐구이",
+      "source_page": "Tavily Extract HTML/visible image alt text",
+      "scope": "EXACT_DB",
+      "body_sha256": "41e9213d9fe520057133ca6ccb7a2b3a541ec2cde5f4f9c5cbacdc5cfbeb6010",
+      "retrieved_at": "2026-12-07T01:21:10.021946+00:00"
+    }
+  ],
+  "new_supplement_facts": [],
+  "rejected_facts": [
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1031&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "COOKING_SETTING",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1031&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1031&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1031&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    },
+    {
+      "kind": "INGREDIENT",
+      "source_url": "https://www.foodsafetykorea.go.kr/portal/cookrcp/cookrcpInfoDtl.do?rcp_seq=1031&menu_no=3608&menu_grp=MENU_NEW03",
+      "reason": "SOURCE_QUOTE_OR_VALUE_MISMATCH"
+    }
+  ],
+  "vision_checkpoint_candidates": [
+    {
+      "local_task_id": "step-6",
+      "source_quote": "180℃로 예열된 오븐에 굽는다",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-1031-v1-step-6",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-1031-v1:step-6"
+        },
+        "target": "오븐에 180℃에서 골고루 야채가 노릇하게 구워졌는지 확인",
+        "step_goal": "오븐 온도와 중간 이상 조리 상태를 확인해 과조리 방지",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "오븐 온도와 중간 이상 조리 상태를 확인해 과조리 방지",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "야채가 덜 익거나 생감자가 보임",
+              "OBSERVED_TARGET": "야채가 전체적으로 노릇하고 부드러우며 약간의 갈색이 보임",
+              "OVERCOOK_SIGN": "야채가 탄 부분이 있거나 물기가 다 날라 건조함",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [
+          "오븐 문이 제대로 닫혔는지",
+          "화력 세기"
+        ],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-5",
+      "source_quote": "3의 야채 위에 4를 뿌려 덮는다",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-1031-v1-step-5",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-1031-v1:step-5"
+        },
+        "target": "야채 윗면에 파마산+빵가루 섞은 것이 고르게 덮였는지 확인",
+        "step_goal": "파마산 치즈와 빵가루가 균일히 덮여 고르게 구워지도록 함",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "파마산 치즈와 빵가루가 균일히 덮여 고르게 구워지도록 함",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "파마산 치즈와 빵가루가 뭉쳐 있거나 골고루 덮이지 않음",
+              "OBSERVED_TARGET": "파마산과 빵가루 혼합물이 야채 위에 균일하게 펼쳐져 있음",
+              "OVERCOOK_SIGN": "빵가루 쪽만 까맣게 타는 상태",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    },
+    {
+      "local_task_id": "step-3",
+      "source_quote": "오븐용기에 야채를 가지런히 깔고 올리브 오일을 뿌리뒤 소금과 후추로 간을 한다",
+      "review_status": "CANDIDATE",
+      "checkpoint": {
+        "schema_version": "cooking-checkpoint/v1",
+        "checkpoint_id": "candidate-FS-1031-v1-step-3",
+        "source": {
+          "kind": "CANDIDATE",
+          "reference": "FS-1031-v1:step-3"
+        },
+        "target": "오븐용기 속 야채에 올리브오일과 소금, 후추가 고루 섞여 있는지 확인",
+        "step_goal": "재료에 올리브오일과 소금, 후추가 균일하게 분포되어 맛과 굽기 완성도 향상",
+        "items": [
+          {
+            "item_id": "visible_state",
+            "label": "관찰 상태",
+            "look_for": "재료에 올리브오일과 소금, 후추가 균일하게 분포되어 맛과 굽기 완성도 향상",
+            "allowed_values": [
+              "NOT_YET",
+              "OBSERVED_TARGET",
+              "OVERCOOK_SIGN",
+              "UNSURE"
+            ],
+            "expected_values": [
+              "OBSERVED_TARGET"
+            ],
+            "overcook_values": [
+              "OVERCOOK_SIGN"
+            ],
+            "value_descriptions": {
+              "NOT_YET": "오일이 한곳에만 집중되어 있거나 소금, 후추가 뭉침",
+              "OBSERVED_TARGET": "오일과 조미료가 골고루 야채에 부드럽게 코팅됨",
+              "OVERCOOK_SIGN": "해당 없음",
+              "UNSURE": "사진에서 판별하기 어려움"
+            }
+          }
+        ],
+        "allowed_extension": null,
+        "overcook_guidance": "과조리 의심 시 직접 상태와 화력을 확인하세요. 실조리 검수 전 안내 후보입니다.",
+        "not_yet_question": "현재 상태와 화력을 직접 확인해 주세요. 근거 있는 추가 시간은 미확보입니다.",
+        "photo_unverifiable_safety": [],
+        "retake_tips": {}
+      },
+      "promotion_required": "실조리 검수 및 source.kind=REVIEWED_RECIPE의 실제 검수 근거 필요. 자동 변경 금지."
+    }
+  ],
+  "appliance_model": null,
+  "official_applicable_setting": null,
+  "new_missing": [
+    "base servings",
+    "실물 모델",
+    "조리 시간",
+    "화력 관련 정보",
+    "안전 관련 구체 지시",
+    "조리 중 실물 상태 사진"
+  ],
+  "planning_validation": {
+    "plan_status": "LIMITED",
+    "validation_issues": [
+      {
+        "code": "LLM_EXTRACTED_UNVERIFIED",
+        "location": "FS-1031-v1",
+        "reason": "LLM 데이터는 자동으로 검수 완료가 되지 않습니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "VERIFICATION_INCOMPLETE",
+        "location": "FS-1031-v1",
+        "reason": "검증 상태, 출처 문서, 확인일 및 확인자 근거가 필요합니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "BASE_SERVINGS_UNKNOWN",
+        "location": "FS-1031-v1",
+        "reason": "기준 인분이 없어 정확한 인분 조정 불가",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-1",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-1",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-2",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-2",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-3",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-3",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-4",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-4",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-5",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-5",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-6",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-6",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-7",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-7",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-8",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-8",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-9",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-9",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-10",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-10",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-11",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-11",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-12",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-12",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      },
+      {
+        "code": "SCALE_RULE_UNVERIFIED",
+        "location": "FS-1031-v1:ing-13",
+        "reason": "검수된 분량 조정 규칙 없음",
+        "severity": "limitation"
+      },
+      {
+        "code": "QUANTITY_UNKNOWN",
+        "location": "FS-1031-v1:ing-13",
+        "reason": "수량 계산 근거 부족",
+        "severity": "limitation"
+      }
+    ],
+    "missing_fields": [
+      {
+        "code": "BASE_SERVINGS_MISSING",
+        "location": "FS-1031-v1",
+        "required_from": "recipe_source_or_review"
+      }
+    ],
+    "execution_ready": false
+  },
+  "human_review_required": [
+    "원본과 보완 출처의 레시피 차이 및 기준 인분",
+    "정량·scale·화력·작업 시간·자원·세척·안전",
+    "Cooking 정책과 체크 지점의 실조리 검수",
+    "정확 등록 모델·공식 설정/범위·예열/용기/분량·변환 근거"
+  ],
+  "backend_ingestion_required": [
+    "검수자/확인일/근거/버전 확정",
+    "검수 원본 저장 및 출처별 variant 분리",
+    "운영 검수 로더 경로의 PR/DB 적재 협의"
+  ],
+  "api_usage": {
+    "llm_calls": 2,
+    "recipe_calls": 1,
+    "evidence_calls": 1,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 4984,
+    "output_tokens": 2727,
+    "model": "gpt-4.1-mini-2025-04-14",
+    "token_usage_complete": true,
+    "elapsed_sec": 37.156,
+    "remaining_sec": 22.844,
+    "scope": "single_agent_invocation",
+    "events": [
+      {
+        "operation": "llm",
+        "purpose": "recipe",
+        "status": "completed",
+        "elapsed_ms": 21641.0
+      },
+      {
+        "operation": "llm",
+        "purpose": "evidence",
+        "status": "completed",
+        "elapsed_ms": 15469.0
+      }
+    ]
+  }
+}

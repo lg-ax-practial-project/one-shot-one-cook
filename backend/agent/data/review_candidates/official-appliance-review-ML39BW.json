@@ -1,0 +1,68 @@
+{
+  "review_status": "CANDIDATE",
+  "model_code": "ML39BW",
+  "source_url": "https://www.lge.co.kr/microwaves-and-ovens/ml39bw",
+  "source_title": "LG 공식 제품 정보 ML39BW",
+  "source_page": "제품 상세/기본 사양",
+  "retrieved_at": "2026-12-07T01:23:10.033258+00:00",
+  "extraction_method": "STORED_URL_EXTRACT_THEN_SEARCH_FALLBACK_EXISTING_EVIDENCE_EXTRACTOR",
+  "confidence_note": "참조 모델이며 시연 가전 확정 아님. 제품 공통 홍보와 식품별 설정 근거를 구분함.",
+  "representative_model": "ML39BW",
+  "model_identity_db_match": true,
+  "findings": [],
+  "missing_fields": [
+    "EXTRACTION_FAILED"
+  ],
+  "food_specific_setting": null,
+  "registered_appliance": null,
+  "conversion_rule": null,
+  "body_sha256": "b220457bbf9a36ac9c29456b5007a66dc7f9818d58491d12707606c4514745d3",
+  "manual_access": "stored official manual Extract404",
+  "human_review_required": [
+    "정확한 실물/등록 모델 확정",
+    "모드별 온도/시간/출력 범위·간격·예열·용기·식품상태·분량 공식표",
+    "실조리 검수 및 검수자/일시"
+  ],
+  "api_usage_shared": {
+    "llm_calls": 1,
+    "recipe_calls": 0,
+    "evidence_calls": 1,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 4928,
+    "output_tokens": 707,
+    "model": "gpt-4.1-mini-2025-04-14",
+    "token_usage_complete": true,
+    "elapsed_sec": 8.844,
+    "remaining_sec": 51.156,
+    "scope": "single_agent_invocation",
+    "events": [
+      {
+        "operation": "llm",
+        "purpose": "evidence",
+        "status": "completed",
+        "elapsed_ms": 8828.0
+      }
+    ]
+  },
+  "unverified_product_facts": [
+    {
+      "field": "rated_microwave_output_w",
+      "value": 1100,
+      "unit": "W",
+      "source_url": "https://www.lge.co.kr/product/microwaves-and-ovens/ml39bw",
+      "source_page": "기본사양 > 정격 고주파 출력(W)",
+      "quote": "정격 고주파 출력(W)\n  \n  1,100",
+      "review_status": "CANDIDATE",
+      "applicability": "제품 정격 출력이며 조리 설정값/조절 범위/식품별 출력이 아님"
+    }
+  ],
+  "missing_operating_ranges": [
+    "모드별 조절 최소/최대/간격",
+    "시간 설정 범위/간격",
+    "모델별 허용 용기/예열/중량",
+    "대상 레시피 적용 근거 및 실제 등록 모델"
+  ]
+}
