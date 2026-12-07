@@ -1,0 +1,150 @@
+"""Optional reference video UI. Workers perform I/O; fragments only poll snapshots."""
+import os
+
+import streamlit as st
+
+from agent.reference_video.search import VideoError, video_id_from_url
+from playground.video_adapter import (DevelopmentVideoJobs, selected_job_key, recipe_operation,
+    shared_operation, job_key, applicable_result, playback)
+
+
+@st.cache_resource
+def video_jobs():
+    return DevelopmentVideoJobs()
+
+
+@st.cache_resource
+def search_cache():
+    return {}
+
+
+def configured_model():
+    return st.session_state.get("reference_video_model", os.getenv("REFERENCE_VIDEO_MODEL", "")).strip()
+
+
+@st.fragment(run_every=1)
+def poll_recipe(key, recipe_id, version, scope, token):
+    snapshot = video_jobs().snapshot(key)
+    current = st.session_state.get("video_selection_tokens", {}).get(scope)
+    if current != token:
+        st.caption("이전 메뉴의 영상 결과는 적용하지 않습니다.")
+        return
+    st.caption(f"참고 영상 {recipe_id}: {snapshot['status']} · {snapshot.get('phase', '')} · {snapshot.get('elapsed_sec', 0):.1f}초")
+    if snapshot.get("error"):
+        st.info(snapshot["error"] + " · 영상 없이 조리를 계속할 수 있습니다.")
+    result = applicable_result(snapshot, selection_token=token, current_token=current, recipe_id=recipe_id, version=version)
+    if result:
+        st.session_state.setdefault("video_results", {})[(recipe_id, version)] = result
+        st.write(result["video"]["title"])
+        st.link_button("전체 참고 영상", result["video"]["url"])
+    with st.expander("참고 영상 작업·호출·매핑"):
+        st.json(snapshot)
+
+
+def render_selected_videos(ui, recipes, *, scope, selection_token):
+    """Called on menu selection; no initial search/analyze button is required."""
+    st.session_state.setdefault("video_selection_tokens", {})[scope] = selection_token
+    if not recipes:
+        return
+    ui.subheader("참고 영상 · Planning과 독립 처리")
+    model = configured_model()
+    if not model:
+        ui.info("참고 영상 UNAVAILABLE · 사이드바에서 확인된 영상 모델 ID를 지정하세요. 영상 없이 Planning/Cooking을 진행할 수 있습니다.")
+        return
+    for recipe in recipes:
+        rid, version = recipe["recipe_id"], recipe["recipe_version"]
+        if rid.startswith(("fixture", "test-")):
+            ui.caption("TEST_FIXTURE에는 실제 영상 API를 자동 호출하지 않습니다.")
+            continue
+        shared_url = None
+        approved = st.session_state.get("video_shared_source")
+        if scope == "recognition" and approved and approved.get("input_token") == st.session_state.get("recognition_input_token"):
+            shared_url = approved["url"]
+        key = selected_job_key(rid, version, model, shared_url)
+        try:
+            video_jobs().submit(key, recipe_operation(rid, version, model, shared_url=shared_url, search_cache=search_cache()))
+            poll_recipe(key, rid, version, scope, selection_token)
+        except VideoError as exc:
+            ui.info(exc.code + " · 영상 없이 계속할 수 있습니다.")
+
+
+def submit_shared_video(url, input_token):
+    video_id_from_url(url)
+    model = configured_model()
+    if not model:
+        raise VideoError("VIDEO_MODEL_NOT_CONFIGURED")
+    canonical = "https://www.youtube.com/watch?v=" + video_id_from_url(url)
+    key = job_key("shared", canonical, model)
+    video_jobs().submit(key, shared_operation(canonical, model))
+    st.session_state["video_shared_pending"] = {"key": key, "url": canonical, "input_token": input_token}
+
+
+@st.fragment(run_every=1)
+def render_shared_video():
+    pending = st.session_state.get("video_shared_pending")
+    if not pending or pending["input_token"] != st.session_state.get("recognition_input_token"):
+        return
+    snapshot = video_jobs().snapshot(pending["key"])
+    st.info("공유 영상 메뉴 식별: " + snapshot["status"] + " · DB 레시피는 직접 승인해야 합니다.")
+    if snapshot.get("error"):
+        st.warning(snapshot["error"])
+    result = snapshot.get("result")
+    if result:
+        st.write(result["identity"])
+        st.warning("공유 영상과 DB 조리법이 다를 수 있습니다. 아래 DB 메뉴를 선택하고 Planning 실행으로 승인하세요. 영상 원본을 새 조리법으로 쓰지 않습니다.")
+        applied = (pending["key"], pending["input_token"])
+        if st.session_state.get("video_shared_applied") != applied:
+            lookup = result.get("db_lookup", {})
+            st.session_state["recognition_candidates"] = lookup.get("candidates", [])
+            st.session_state["recognition_result"] = lookup
+            st.session_state["video_shared_source"] = {"url": pending["url"], "input_token": pending["input_token"]}
+            st.session_state["video_shared_applied"] = applied
+            st.rerun()
+    with st.expander("공유 영상 실제 미디어 분석·통계"):
+        st.json(snapshot)
+
+
+def render_task_video(ui, adapter, row):
+    """Cooking only reads an existing result; never submits or reanalyzes a video."""
+    plan = adapter.case["plan"]["plan"] if hasattr(adapter, "case") else None
+    if plan is None:
+        return
+    task = next((t for t in plan["cooking_tasks"] if t["task_id"] == row["task_id"]), None)
+    if not task:
+        return
+    recipe = next((r for r in plan["recipes"] if r.get("recipe_id") == task["recipe_id"]), {})
+    rid = task["recipe_id"]
+    version = recipe.get("version", recipe.get("recipe_version", 1))
+    result = st.session_state.get("video_results", {}).get((rid, version))
+    mock = adapter.case["context"]["data_origin"] == "TEST_FIXTURE" and st.session_state.get("cooking_mock_video", False)
+    if mock:
+        # Explicit UI test data, never cached or passed to a live plan / Agent engine.
+        result = {"recipe_id": rid, "recipe_version": version,
+                  "video": {"url": "https://www.youtube.com/watch?v=eIo2BaE6LxI", "title": "MOCK UI 재생 시험", "duration_sec": 745},
+                  "step_map": []}
+        ui.warning("MOCK 영상 매핑 · 10~20초는 UI 시험 값이며 이 작업의 실제 조리 장면이 아닙니다. API 호출 0회.")
+    if not result:
+        ui.caption("참고 영상 미확보/분석 중이어도 조리를 계속할 수 있습니다.")
+        return
+    source_ref = adapter.case["context"].get("task_source_refs", {}).get(row["task_id"], row["task_id"])
+    prefix = rid + ":"
+    source_id = source_ref[len(prefix):] if source_ref.startswith(prefix) else ""
+    original = next((s for s in recipe.get("steps", []) if s.get("step_key") == source_id), {})
+    base = recipe.get("base_servings") or recipe.get("planning", {}).get("base_servings")
+    adapted = (not original or original.get("instruction") != task["instruction"] or
+               base is None or base != plan.get("target_servings") or task.get("appliance_setting_ref") is not None)
+    if mock:
+        result["step_map"] = [{"recipe_step_id": source_id, "video_start_sec": 10, "video_end_sec": 20}]
+        adapted = False
+    item = playback(result, source_id, recipe_id=rid, version=version, adapted=adapted)
+    if item is None:
+        return
+    ui.caption("참고 영상 · 조리 시간/가전 설정/안전 판단의 근거로 사용하지 않습니다.")
+    if item["mode"] == "STEP":
+        with ui.expander("이 단계 참고 영상"):
+            ui.video(item["url"], start_time=item["start_sec"], end_time=item["end_sec"])
+    else:
+        ui.caption("원본 단계 일치 또는 인분·가전 동일성 미확인: 전체 영상 참고만 제공합니다.")
+        with ui.expander("전체 참고 영상 재생"):
+            ui.video(item["url"])
+    ui.link_button("전체 영상 보기", item["url"])

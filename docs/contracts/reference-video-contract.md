@@ -46,3 +46,19 @@ LocalVideoCache 기본 경로는 backend/.local/video_cache/, TTL 7일, 임시 �
 ## 공유 URL 경로
 
 `video_id_from_url`은 HTTPS YouTube watch/youtu.be만 받아 정규 ID를 만든다. 공식 상세 API로 접근 가능성을 확인한 뒤 `identify_shared_video(video, provider)`가 실제 fileData 미디어로 메뉴를 식별한다(최대2회, 스키마 복구 포함). 이후 기존 Recognition 메뉴 검색으로 **DB 후보를 제안하고 사용자 승인**을 받는다. 승인 전 Planning을 실행하거나 공유 영상 자체를 PRIMARY_RECIPE로 전달하지 않는다. 인기도 검색을 하지 않으며, 승인 뒤 DB와 영상의 차이를 안내해야 한다. 메뉴 식별 요청과 승인 후 DB 단계 매핑 요청은 별도 요청으로 각각 통계와 중복 방지 키를 기록한다.
+
+## TASK 4c — 개발용 비동기 및 재생
+
+`playground.video_adapter.DevelopmentVideoJobs.submit(key, operation)`은 daemon thread에서 실행하고 job_id를 즉시 반환한다. 작업 동시 실행2개/보관 최대100개/기본 만료240초, 상태 PENDING/RUNNING/DONE/FAILED/UNAVAILABLE. `snapshot(key)`는 대기하지 않는다. 같은 recipe_id/version/model/요청 유형/공유 URL/prompt/schema 키는 기존 job_id를 돌려주므로 화면 재렌더링이 API를 반복하지 않는다. 실패·시간초과 작업도 자동 재제출하지 않는다. 프로세스 재시작 시 작업 기록은 사라지며, 운영 분산 잠금/큐/영속 상태를 대체하지 않는다.
+
+Streamlit `st.fragment(run_every=1)`는 상태만 확인하고, 네트워크·Gemini 실행은 worker에서 한다. 메뉴 선택 시 자동 예약하며 별도 첫 검색 버튼은 없다. 결과 적용 시 선택 토큰 및 recipe_id/version을 검사한다. 이전 메뉴 작업은 이미 전송된 요청을 취소하지 못할 수 있지만 새 메뉴에 적용하지 않는다. 공유 URL 요청과 메뉴 검색 요청의 키·범위를 구분하며 공유 URL은 Recognition 경로에만 적용한다. Worker에서 Streamlit API를 호출하지 않는다.
+
+Cooking의 `render_task_video`는 세션에 확보된 결과를 읽기만 한다. task_source_refs의 recipe prefix를 확인하고 DB step_key에 연결한다. 인분/원문 지시/가전 변경이 있거나 동일성을 확인하지 못하면 전체 영상만 제공한다. 유효한 연결은 공식 `st.video(url,start_time=초,end_time=초)`로 표시한다. 영상 미확보/실패는 사진 확인·시작·완료 게이트를 추가하지 않는다. 실제 READY/안전/사용자 확인 게이트는 기존 Cooking 규칙을 따른다.
+
+TEST_FIXTURE 전용 'Mock 영상 매핑 UI 시험'은 10~20초를 명시적 Mock 값으로 표시한다. 실제 Gemini 분석·실조리 단계 매핑이 아니며 캐시/운영 Agent에 전달하지 않는다. 실제 LIVE 계획에서는 제공하지 않는다.
+
+## 개발 실행 및 예열
+
+backend에서 `python -m streamlit run playground/main.py --server.address 127.0.0.1`. 기존 requirements-dev.txt를 사용한다. 사이드바의 '참고 영상 모델 ID' 또는 프로세스 REFERENCE_VIDEO_MODEL에 계정에서 검증한 모델을 지정한다. 키는 기존 backend/.env만 읽는다. 모델 미지정이면 UNAVAILABLE이며 기본 기능을 유지한다.
+
+`python -m agent.reference_video.cli warm --recipe-id FS-2958-v1 --model gemini-3.5-flash-lite --output .local/warm-new.json`. 모델명은 이번 계정에서 확인한 실행 예시이며 코드 기본값이 아니다. 최초 캐시 미스는 실제 검색/분석을 실행한다. 재실행은 recipe fingerprint index를 먼저 조회해 외부 호출0으로 재사용한다. --refresh는 명시적으로 캐시를 우회하며 비용이 발생할 수 있다. --output은 새로운 .local 파일만 허용한다. request_elapsed_sec는 이번 요청, elapsed_sec는 캐시에 보존된 분석 시간이다. 로컬 .local/video_cache/의 예열이 EC2 운영 캐시를 준비하지는 않는다. 운영 사전 분석/Redis 계약은 위 항목을 따른다.
