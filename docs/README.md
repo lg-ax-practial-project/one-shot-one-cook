@@ -1,5 +1,7 @@
 # 개발 문서 안내
 
+**Agent 통합 테스트·기획 의도 검증 (2026-12-07, main 0f6eafc)**: [결과 보고](agent/agent-test-summary.md), [기능별 결과 원본 CSV](agent/agent-test-results.csv). 실제 데이터 경로와 Fixture 경로를 분리해 판정했다.
+
 메뉴 추천 `CATALOG_UNAVAILABLE` 수정: [실제 원인·DB/사진/브라우저 검증](agent/catalog-unavailable-fix-report.md), [정식 .venv Playground 실행](../backend/playground/README.md). 기존 임시 `PYTHONPATH=.local/planning-deps` 실행 안내는 이 방법으로 대체한다.
 
 **최종 통합(v1.7)**: Backend·Frontend는 [Agent 최종 통합 계약](contracts/agent-backend-handoff.md)부터 읽는다(실제 Backend 코드 대조·충돌·남은 연동 작업). 검증 기록은 [통합 보고](agent/agent-integration-report.md)(PR 상태, Vision 독립 평가 개선 전·후, 영상 브라우저 확인, 시나리오, 회귀), 평가 원본은 [heldout-v1 결과](evidence/cooking_checks/heldout-v1-after.json).
