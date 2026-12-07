@@ -36,6 +36,7 @@ class VideoCandidate(BaseModel):
     channel: str
     description: str
     view_count: int = Field(ge=0)
+    like_count: int = Field(default=0, ge=0)
     duration_sec: int = Field(gt=0)
     embeddable: bool
     menu_match: bool
@@ -77,12 +78,13 @@ def normalized(value):
 
 
 class YouTubeClient:
-    def __init__(self, *, client=None, api_key=None):
+    def __init__(self, *, client=None, api_key=None, timeout=20):
         self.client = client
         self.api_key = api_key if api_key is not None else os.getenv("YOUTUBE_API_KEY", "")
+        self.timeout = timeout
         self.counts = {"search_calls": 0, "details_calls": 0}
 
-    def get(self, operation, params, *, timeout=20):
+    def get(self, operation, params, *, timeout=None):
         if not self.api_key:
             raise VideoError("YOUTUBE_NOT_CONFIGURED")
         counter = "search_calls" if operation == "search" else "details_calls"
@@ -93,7 +95,8 @@ class YouTubeClient:
         client = self.client or httpx.Client(transport=httpx.HTTPTransport(retries=0))
         try:
             response = client.get("https://www.googleapis.com/youtube/v3/" + operation,
-                                  params=params, headers={"X-Goog-Api-Key": self.api_key}, timeout=timeout)
+                                  params=params, headers={"X-Goog-Api-Key": self.api_key},
+                                  timeout=self.timeout if timeout is None else timeout)
             if response.status_code >= 400:
                 try:
                     reason = response.json().get("error", {}).get("errors", [{}])[0].get("reason", "")
@@ -144,7 +147,7 @@ class SearchService:
                 candidates.append(candidate)
             else:
                 rejected.append({"video_id": item.get("id"), "reason": reason})
-        candidates.sort(key=lambda c: (-c.view_count, c.video_id))
+        candidates.sort(key=lambda c: (-c.view_count, -c.like_count, c.video_id))
         for rank, candidate in enumerate(candidates, 1):
             candidate.rank = rank
         result = {"menu": menu, "candidates": [c.model_dump() for c in candidates], "rejected": rejected,
@@ -174,11 +177,13 @@ def filter_candidate(item, menu, synonyms, config):
         return None, "MENU_MISMATCH"
     if not any(word.casefold() in text for word in config.cooking_terms):
         return None, "COOKING_UNCONFIRMED"
+    statistics = item.get("statistics", {})
     try:
         candidate = VideoCandidate(video_id=item["id"], url="https://www.youtube.com/watch?v=" + item["id"],
                     title=title, channel=snippet.get("channelTitle", ""), description=description,
-                    view_count=max(0, int(item.get("statistics", {}).get("viewCount", 0))), duration_sec=seconds,
-                    embeddable=True, menu_match=True, selection_reason="메뉴·조리·공개 재생 조건 통과 후 조회수순. 안전성 보증 아님.",
+                    view_count=max(0, int(statistics.get("viewCount") or 0)),
+                    like_count=max(0, int(statistics.get("likeCount") or 0)), duration_sec=seconds,
+                    embeddable=True, menu_match=True, selection_reason="메뉴·조리·공개 재생 조건 통과 후 조회수·좋아요순. 안전성 보증 아님.",
                     fetched_at=datetime.now(timezone.utc).isoformat(), rank=1)
     except (ValueError, KeyError, TypeError):
         return None, "INVALID_METADATA"

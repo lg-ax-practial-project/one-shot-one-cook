@@ -29,12 +29,13 @@ from app.schemas.contracts import (
     MenuAccepted,
     MenuLink,
     RecipeSearch,
+    ReferenceVideos,
     Replan,
     Saved,
     Session,
     Version,
 )
-from app.services import catalog_embedding, consents, cooking_speech, guests, menu, sessions
+from app.services import catalog_embedding, consents, cooking_speech, guests, menu, reference_video, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
@@ -481,6 +482,11 @@ def synthesize_cooking_speech(user: Owner, body: CookingSpeech):
 @api.get("/v1/recipes", response_model=RecipeSearch)
 def recipes(user: Owner, q: Annotated[str, Query(max_length=100)] = ""):
     return menu.recipes(q)
+
+
+@api.get("/v1/reference-video", response_model=ReferenceVideos, responses={502: {"model": ErrorResponse}})
+def reference_videos(user: Owner, q: Annotated[str, Query(min_length=1, max_length=200)]):
+    return reference_video.find(q, cache=redis)
 
 
 @api.post("/v1/recipe-recommendations", response_model=Matches)

@@ -3,6 +3,7 @@ import io
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -12,7 +13,7 @@ from app.api import main
 from app.core import config
 from app.repositories.db import initialize, put, read, transaction
 from app.schemas.contracts import PhotoOutput
-from app.services import cooking_speech, fixture_agent, maintenance
+from app.services import cooking_speech, fixture_agent, maintenance, reference_video
 from app.workers.jobs import process
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -51,6 +52,74 @@ def test_reference_recipe_recommendations(api, monkeypatch):
     )
     assert response.json() == {"items": expected}
     assert api.get("/v1/catalog/recipes").status_code == 422
+
+
+def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, monkeypatch):
+    from agent.reference_video.search import YouTubeClient
+
+    cache = Mock()
+    entries = {}
+    cache.get.side_effect = entries.get
+    cache.setex.side_effect = lambda key, ttl, value: entries.update({key: value})
+    monkeypatch.setattr(main, "redis", cache)
+    calls = []
+    rows = [
+        ("a", 300, "1", True),
+        ("b", 200, "1", True),
+        ("c", 200, "20", True),
+        ("d", 100, None, True),
+        ("e", 900, "90", False),
+    ]
+
+    def youtube(request):
+        operation = request.url.path.rsplit("/", 1)[1]
+        calls.append(operation)
+        if operation == "search":
+            assert request.url.params["videoEmbeddable"] == "true"
+            if request.url.params["q"] == "없는 메뉴 만드는 법":
+                return httpx.Response(200, json={"items": []})
+            assert request.url.params["q"] == "감자조림 만드는 법"
+            return httpx.Response(200, json={"items": [
+                {"id": {"videoId": letter * 11}} for letter, *_ in rows
+            ]})
+        return httpx.Response(200, json={"items": [
+            {
+                "id": letter * 11,
+                "snippet": {"title": f"감자조림 만드는 법 {letter}"},
+                "status": {"privacyStatus": "public", "embeddable": embeddable, "uploadStatus": "processed"},
+                "contentDetails": {"duration": "PT5M"},
+                "statistics": {"viewCount": str(views), **({"likeCount": likes} if likes is not None else {})},
+            }
+            for letter, views, likes, embeddable in rows
+        ]})
+
+    path = "/v1/reference-video"
+    with httpx.Client(transport=httpx.MockTransport(youtube)) as client:
+        monkeypatch.setattr(reference_video, "YouTubeClient", lambda **kwargs: YouTubeClient(
+            client=client, api_key="test-only", **kwargs,
+        ))
+        response = api.get(path, params={"q": " 감자조림 "})
+        assert response.status_code == 200
+        assert response.json() == {"videos": [
+            {"title": f"감자조림 만드는 법 {letter}", "url": "https://www.youtube.com/watch?v=" + letter * 11}
+            for letter in ("a", "c", "b")
+        ]}
+        assert api.get(path, params={"q": "감자조림"}).json() == response.json()
+        assert api.get(path, params={"q": "없는 메뉴"}).json() == {"videos": []}
+        assert api.get(path, params={"q": "없는 메뉴"}).json() == {"videos": []}
+        assert api.get(path, params={"q": " "}).status_code == 422
+        assert calls == ["search", "videos", "search"]
+
+
+def test_reference_video_reports_missing_provider_config(api, monkeypatch):
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    cache = Mock()
+    cache.get.return_value = None
+    monkeypatch.setattr(main, "redis", cache)
+    response = api.get("/v1/reference-video", params={"q": "감자조림"})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "YOUTUBE_NOT_CONFIGURED"
+    cache.setex.assert_not_called()
 
 
 def test_cooking_speech_returns_gemini_wav(api, monkeypatch):

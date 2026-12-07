@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 시작 | GET /v1/me | 테스트 사용자와 진행 중인 세션, 보유 가전 ID 조회 |
 | 메뉴 | POST /v1/menu-recognitions | multipart의 kind=ingredients_photo 또는 dish_photo와 photo 파일, 링크는 JSON kind=link와 url. 세션 없이 작업 번호 반환 |
+| 참고 영상 | GET /v1/reference-video?q=메뉴명 | 선택 메뉴의 YouTube 영상 목록. 인증 토큰을 보내고, 후보가 없으면 `{"videos":[]}` |
 | 선택 | POST /v1/recipe-recommendations · GET /v1/recipes?q= | 확정 재료와 시드 레시피 비교 또는 메뉴명 검색 |
 | 기준 레시피 선택 | GET /v1/catalog/recipes?ingredient=감자&ingredient=양파 | 확정 재료 이름과 기준 레시피 재료 이름을 비교해 일치하는 재료가 많은 순서로 반환. 각 항목에 조리 순서와 부족한 재료(`missing`) 포함 |
 | 조리 안내 (음성) | POST /v1/cooking-speech | 인증 토큰과 `{"text":"감자를 썰어요."}`를 보내면 서버에서 Gemini Enya 음성을 생성해 `audio/wav`로 반환. 서버의 `GEMINI_API_KEY` 사용 |
@@ -29,6 +30,8 @@
 인증에는 `Authorization: Bearer <토큰>`을 보내. `DEMO_TOKEN_01`은 기본 테스트 사용자, `DEMO_TOKEN_02`는 소유권 테스트용 사용자야. 상태를 변경하는 POST에는 UUID v4인 `Idempotency-Key`가 필요해. 같은 키와 같은 요청이면 최초 응답을 돌려주고, 내용이 바뀌면 409야. 세션 변경에는 마지막 조회의 `plan_version`이 필요해. 같은 이벤트는 다른 요청 키로 다시 와도 한 번만 반영해.
 
 메뉴 인식 및 조리 사진 처리 전에 `POST /v1/me/consents`에 동의 버전과 `items.privacy`를 제출해. 조리 이력을 새로 저장하려면 `items.history_storage` 동의도 필요해. 두 동의는 `GET /v1/me` 응답에서 확인할 수 있어. `items.test_photo_storage`는 별도로 기록해.
+
+참고 영상 응답은 `{"videos":[{"title":"영상 제목","url":"https://www.youtube.com/watch?v=VIDEO_ID"}]}` 형식이야. 메뉴와 관련 있고 한국에서 공개 임베드 가능한 후보를 조회수, 좋아요 순서로 최대 3개 돌려줘. API 서버에 `YOUTUBE_API_KEY`를 주입해야 해. 유튜브 키나 할당량 문제는 503, 외부 요청 오류는 502이며 조리는 계속 진행할 수 있어.
 
 ### 안지성의 코드를 꽂는 곳
 
