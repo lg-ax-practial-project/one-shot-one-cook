@@ -43,7 +43,7 @@ class CookingPlanApi {
         .timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 202) {
-      throw CookingPlanException(response.statusCode);
+      throw CookingPlanException.fromResponse(response);
     }
 
     final data =
@@ -71,6 +71,73 @@ class CookingPlanApi {
     required String requestKey,
   }) async {
     final endpoint = ApiConfig.endpoint(['sessions', sessionId, 'start']);
+    final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
+
+    final response = await client
+        .post(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+            'Idempotency-Key': requestKey,
+          },
+          body: jsonEncode({'plan_version': planVersion}),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode != 200) {
+      throw CookingPlanException(response.statusCode);
+    }
+
+    final data =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    return CookingSession.fromJson(data);
+  }
+
+  Future<CookingSession> completeTask({
+    required String sessionId,
+    required int planVersion,
+    required String taskId,
+    required String eventId,
+    required String requestKey,
+  }) async {
+    final endpoint = ApiConfig.endpoint(['sessions', sessionId, 'events']);
+    final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
+
+    final response = await client
+        .post(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+            'Idempotency-Key': requestKey,
+          },
+          body: jsonEncode({
+            'type': 'task_completed',
+            'plan_version': planVersion,
+            'task_id': taskId,
+            'event_id': eventId,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode != 200) {
+      throw CookingPlanException.fromResponse(response);
+    }
+
+    final data =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    return CookingSession.fromJson(data);
+  }
+
+  Future<CookingSession> finishSession({
+    required String sessionId,
+    required int planVersion,
+    required String requestKey,
+  }) async {
+    final endpoint = ApiConfig.endpoint(['sessions', sessionId, 'finish']);
     final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
 
     final response = await client
@@ -151,7 +218,26 @@ class CookingSession {
 }
 
 class CookingPlanException implements Exception {
-  const CookingPlanException(this.statusCode);
+  const CookingPlanException(this.statusCode, {this.code});
 
   final int statusCode;
+  final String? code;
+
+  factory CookingPlanException.fromResponse(http.Response response) {
+    String? code;
+
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is Map<String, dynamic>) {
+        final error = body['error'];
+        if (error is Map<String, dynamic> && error['code'] is String) {
+          code = error['code'] as String;
+        }
+      }
+    } on FormatException {
+      // JSON 오류 본문이 없으면 HTTP 상태 코드로 안내한다.
+    }
+
+    return CookingPlanException(response.statusCode, code: code);
+  }
 }
