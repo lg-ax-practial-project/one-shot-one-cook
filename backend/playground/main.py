@@ -1,4 +1,4 @@
-"""Run: python -m streamlit run playground/main.py --server.address 127.0.0.1"""
+"""Run with backend/.venv Python: python playground/launch.py (see playground/README.md)."""
 import json
 import os
 from pathlib import Path
@@ -8,8 +8,13 @@ BACKEND = Path(__file__).resolve().parents[1]
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-from dotenv import load_dotenv
+from playground.bootstrap import prepare_playground
+STARTUP = prepare_playground(BACKEND)
 import streamlit as st
+
+if STARTUP['restart_required']:
+    st.error('이 실행에는 임시 planning-deps DB 드라이버가 이미 로딩되어 있습니다. 서버를 종료한 뒤 .venv Python으로 playground/launch.py를 실행하세요.')
+    st.stop()
 
 from agent.planning import run_planning
 from agent.planning.repository import FixtureRecipeRepository
@@ -22,7 +27,6 @@ from playground.recognition_panel import render_recognition
 from playground.planning_result import render_planning_result
 from playground.cooking_panel import render_cooking
 
-load_dotenv(BACKEND / ".env", override=False)
 st.set_page_config(page_title="Agent Playground", layout="wide")
 st.title("원샷원쿡 Agent Playground")
 with st.sidebar:

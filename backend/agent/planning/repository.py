@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from copy import deepcopy
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Protocol
@@ -14,6 +15,15 @@ FIXTURE_DIR = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "reci
 
 class CatalogUnavailable(RuntimeError):
     pass
+
+
+def _catalog_failure(stage, error, driver=None):
+    # Fixed fields only: never log repr(error), a DSN, SQL parameters, environment
+    # values or exc_info (driver errors can contain credentials/server details).
+    logging.getLogger(__name__).warning(
+        'catalog_unavailable stage=%s exception=%s exception_module=%s sqlstate=%s driver_impl=%s',
+        stage, type(error).__name__, type(error).__module__, getattr(error, 'sqlstate', None),
+        getattr(getattr(driver, 'pq', None), '__impl__', None))
 
 
 class RecipeRepository(Protocol):
@@ -43,26 +53,40 @@ def read_recipe_files(directory: Path) -> dict[str, dict]:
 def read_planning_catalog():
     # Reuse Backend's configured read-only connection whenever available. Import
     # lazily so offline algorithms do not require app runtime tokens or psycopg.
+    stage, driver = 'driver_import', None
     try:
         import psycopg
+        driver = psycopg
         from psycopg.rows import dict_row
+        stage = 'configuration'
         if os.getenv("DATABASE_URL", "").strip():
             from app.repositories.catalog import read_catalog
+            stage = 'connect'
             with read_catalog() as conn:
+                stage = 'query'
                 yield conn
         else:
             required = ["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"]
             if not all(os.getenv(key) for key in required):
                 raise CatalogUnavailable("Catalog connection is not configured")
+            stage = 'connect'
             with psycopg.connect(host=os.environ["DB_HOST"], port=os.getenv("DB_PORT", "5432"),
                                   dbname=os.environ["DB_NAME"], user=os.environ["DB_USER"],
                                   password=os.environ["DB_PASSWORD"], connect_timeout=3,
                                   options="-c default_transaction_read_only=on -c statement_timeout=3000",
                                   row_factory=dict_row) as conn:
+                stage = 'query'
                 yield conn
-    except CatalogUnavailable:
+    except CatalogUnavailable as exc:
+        _catalog_failure(stage, exc, driver)
         raise
-    except Exception:
+    except Exception as exc:
+        database_error = driver is not None and isinstance(exc, driver.Error)
+        if not (database_error or isinstance(exc, (ImportError, OSError)) or getattr(exc, 'code', None) == 'CATALOG_UNAVAILABLE'):
+            # A caller's semantic validation failure is not a DB outage (e.g.
+            # EMBEDDING_INCOMPATIBLE from metadata inside the context manager).
+            raise
+        _catalog_failure(stage, exc, driver)
         # No DSN, driver exception, environment values or credentials escape here.
         raise CatalogUnavailable("Read-only catalog query failed") from None
 
