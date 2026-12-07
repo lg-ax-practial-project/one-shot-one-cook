@@ -1,0 +1,54 @@
+{
+  "date_kst": "2026-12-07",
+  "kind": "explicit-live-db-and-api-validation",
+  "database_writes": 0,
+  "environment_changed_persistently": false,
+  "reproduction": {
+    "input_ingredients": ["감자", "양파", "당근", "미니 파프리카", "달걀"],
+    "psycopg_version_both": "3.3.9",
+    "legacy_overlay": {"driver_impl": "python", "libpq": 170006, "missing_module": "psycopg_binary.pq", "error": "ConnectionTimeout", "stage": "connect-before-embedding", "timeout_3_elapsed_sec": 4.687, "timeout_10_elapsed_sec": 4.641, "embedding_calls": 0},
+    "venv": {"driver_impl": "binary", "libpq": 180004, "timeout_3_elapsed_sec": 0.078, "timeout_10_elapsed_sec": 0.047, "status": "CANDIDATES"}
+  },
+  "read_only_catalog": {
+    "database_url_present": false,
+    "individual_db_variables_supported": true,
+    "transaction_read_only": "on",
+    "schema_usage_and_all_required_select_privileges": true,
+    "counts": {"dishes": 1675, "recipes": 1675, "catalog_embedding_pilot": 1751, "appliance_specs": 76},
+    "vector_schema": "public",
+    "embedding_model": "text-embedding-3-large",
+    "dimensions": 1536
+  },
+  "recommendations": [
+    {"recipe_id": "FS-733-v1", "recipe_version": 1, "menu_name": "옥수수감자샐러드", "matched_ingredients": ["감자", "달걀"], "distance": 0.27603587486024384, "review_status": "UNREVIEWED"},
+    {"recipe_id": "MF-334-v1", "recipe_version": 1, "menu_name": "감자수프", "matched_ingredients": ["감자", "양파"], "distance": 0.27625690008296366, "review_status": "UNREVIEWED"},
+    {"recipe_id": "MF-491-v1", "recipe_version": 1, "menu_name": "채소피클", "matched_ingredients": ["당근"], "distance": 0.26875090011270353, "review_status": "UNREVIEWED"}
+  ],
+  "title_checks": [{"input": "카레라이스", "recipe_id": "MF-8-v1", "recipe_version": 1, "method": "exact_title", "embedding_calls": 0}, {"input": "김치볶음밥", "recipe_id": "MF-320-v1", "method": "exact_title", "embedding_calls": 0}],
+  "browser": {
+    "local_port": 18509,
+    "actual_photo": "multiple_01.jpg",
+    "visually_verified_content": ["양파", "당근", "셀러리"],
+    "vision_model": "gemini-3.5-flash-lite",
+    "vision_status": "SUCCESS",
+    "vision_ingredients": ["양파", "당근", "셀러리"],
+    "vision_elapsed_sec": 3.063,
+    "confirmed_ingredients_edited_to_reproduction_input": true,
+    "recommendation_status": "CANDIDATES",
+    "recommendation_cumulative_elapsed_sec": 4.673,
+    "planning_recipe_id": "FS-733-v1",
+    "planning_recipe_version": 1,
+    "target_servings": 3,
+    "appliance_ids": [],
+    "capacities": {},
+    "planning_status": "LIMITED",
+    "execution_ready": false,
+    "planning_issues": ["CURATED_MISSING", "REFERENCE_ONLY"],
+    "planning_missing_fields": ["BASE_SERVINGS_MISSING"],
+    "planning_elapsed_sec": 0.079,
+    "session_api_counts": {"vision_calls": 1, "embedding_calls": 1, "llm_calls": 0, "search_calls": 0, "extract_calls": 0}
+  },
+  "existing_video_cache": {"recipe_id": "FS-2958-v1", "cache_hit": true, "request_elapsed_sec": 0.656, "stored_original_analysis_elapsed_sec": 12.828, "gemini_calls": 0, "youtube_search_calls": 0, "youtube_details_calls": 0},
+  "task_application_api_counts": {"gemini_vision": 1, "openai_embedding": 3, "openai_planning_llm": 0, "tavily_search": 0, "tavily_extract": 0, "youtube_search": 0, "youtube_details": 0, "gemini_video": 0},
+  "limitations": ["actual READY unavailable", "operating Backend integration not validated", "Flutter and real appliance not validated", "single photo functional check is not a new quantitative Vision evaluation"]
+}

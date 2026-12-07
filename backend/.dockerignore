@@ -7,3 +7,7 @@
 !agent/
 !agent/**
 **/__pycache__
+
+# Never ship secrets, even inside re-included folders (must stay after the ! rules)
+**/.env
+**/.env.*
