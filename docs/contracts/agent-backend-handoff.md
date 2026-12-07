@@ -99,6 +99,8 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, truste
 
 ## 8. 남은 연동 작업 (Backend 소유)
 
+2026-12-07 메뉴 저장소 오류 보완: [원인·실측 보고](../agent/catalog-unavailable-fix-report.md). 로컬 임시 `planning-deps`가 `.venv` 드라이버를 가려 연결 제한을 초과한 문제를 개발 launcher에서 격리했다. Backend 인증/Worker/운영 설정·요청/응답 계약 변경은 없고 C1–C5는 그대로다. C5 의존성 준비 시 `.local` overlay 없이 선언된 requirements로 설치하고 실제 psycopg 구현도 확인해야 한다. 이 개발 환경 수정을 운영 연동 완료로 해석하지 않는다.
+
 1. planning-3.0 상세 계획 저장·조회와 READY/LIMITED/BLOCKED 처리, `run_plan_detailed` 호출 경로(C1).
 2. Cooking 상태 스냅샷·receipt·outbox·CAS 저장과 `handle_cooking_event` 호출(C3), 사진 확인 결과 저장(C2).
 3. 참고 영상 Job·캐시·중복 방지·운영 사전 분석(§5).

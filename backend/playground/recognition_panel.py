@@ -24,6 +24,8 @@ def render_recognition(st):
     st.subheader('STEP 1. 최초 입력')
     provider_name=st.selectbox('사진 분석 Provider',['gemini','mock'],key='recognition_provider')
     model=st.text_input('Vision 모델 ID',value=os.getenv('RECOGNITION_VISION_MODEL',''),key='recognition_model')
+    if provider_name=='gemini' and not model.strip():
+        st.info('사진 분석 전에 Vision 모델 ID를 지정하세요. RECOGNITION_VISION_MODEL 또는 실행기의 --vision-model로 기본 입력값을 설정할 수 있습니다. 모델은 자동 선택하지 않습니다.')
     if provider_name=='mock':st.warning('Mock: 실제 사진 인식 결과가 아닌 계약 시험입니다.')
     kind=st.selectbox('최초 입력 유형',['재료 사진','로컬 샘플','재료 텍스트','메뉴명','메뉴 ID','공유 YouTube URL'],key='recognition_kind')
     raw=None;text='';source=''

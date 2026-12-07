@@ -107,7 +107,7 @@
 
 ## 6. 회귀
 
-`APP_ENV=test DEMO_TOKEN_01=ci-token-01 DEMO_TOKEN_02=ci-token-02 PYTHONPATH=.local/planning-deps python -m pytest -q -p no:cacheprovider agent/tests tests` → **598 passed, 1 skipped, 26.98초**(이번 신규 테스트 4개 포함. TASK 2 보고 시점 593 passed). skip은 기존 Windows symlink 권한 시험. 외부 API 0. 로컬 Python에 psycopg가 없으면 Backend 테스트 수집이 실패하므로 `.local/planning-deps`를 PYTHONPATH에 둔다(CI는 requirements로 설치).
+`APP_ENV=test DEMO_TOKEN_01=ci-token-01 DEMO_TOKEN_02=ci-token-02 PYTHONPATH=.local/planning-deps python -m pytest -q -p no:cacheprovider agent/tests tests` → **598 passed, 1 skipped, 26.98초**(당시 신규 테스트 4개 포함. TASK 2 보고 시점 593 passed). skip은 기존 Windows symlink 권한 시험. 외부 API 0. 이 명령은 당시 실행 기록이다. **현재는 임시 planning-deps를 사용하지 않는다**. 실제 DB 연결에서 드라이버 shadowing을 재현했으며, 선언된 의존성을 `.venv`에 설치하고 [개발 launcher](../../backend/playground/README.md)를 사용한다. [수정·재검증 보고](catalog-unavailable-fix-report.md).
 
 ## 7. 이번 작업 외부 호출
 
