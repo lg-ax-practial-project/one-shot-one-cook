@@ -1,0 +1,210 @@
+{
+  "baseline_sha": "8719da8",
+  "db_sha256": "56ff68c3132e431106ad2f951297f6edde455163e06f8113bdef1c2cc89a36c5",
+  "frozen_before_implementation": true,
+  "menu_cases": [
+    {
+      "text": "카레",
+      "expected_ids": [
+        "MF-8-v1"
+      ]
+    },
+    {
+      "text": "카레라이스",
+      "expected_ids": [
+        "MF-8-v1"
+      ]
+    },
+    {
+      "text": "볶음밥",
+      "expected_ids": [
+        "MF-320-v1"
+      ]
+    },
+    {
+      "text": "김치찌개",
+      "expected_ids": [
+        "MF-56-v1"
+      ]
+    },
+    {
+      "text": "된장찌개",
+      "expected_ids": [
+        "MF-445-v1"
+      ]
+    },
+    {
+      "text": "계란말이",
+      "expected_ids": [
+        "MF-97-v1"
+      ]
+    },
+    {
+      "text": "달걀말이",
+      "expected_ids": [
+        "MF-97-v1"
+      ]
+    },
+    {
+      "text": "카레죽",
+      "expected_ids": [
+        "FS-384-v1"
+      ]
+    },
+    {
+      "text": "감자수프",
+      "expected_ids": [
+        "MF-334-v1"
+      ]
+    },
+    {
+      "text": "연어오븐구이",
+      "expected_ids": [
+        "FS-571-v1"
+      ]
+    }
+  ],
+  "ingredient_cases": [
+    {
+      "ingredients": [
+        "감자",
+        "양파",
+        "당근",
+        "미니 파프리카",
+        "달걀"
+      ],
+      "minimum_top1_matched": 3
+    },
+    {
+      "ingredients": [
+        "달걀"
+      ],
+      "minimum_top1_matched": 1
+    },
+    {
+      "ingredients": [
+        "김치",
+        "돼지고기",
+        "두부",
+        "대파"
+      ],
+      "minimum_top1_matched": 2
+    },
+    {
+      "ingredients": [
+        "양파",
+        "당근",
+        "셀러리",
+        "감자"
+      ],
+      "minimum_top1_matched": 3
+    },
+    {
+      "ingredients": [
+        "미니 파프리카",
+        "당근",
+        "오이",
+        "브로콜리",
+        "양배추"
+      ],
+      "minimum_top1_matched": 3
+    },
+    {
+      "ingredients": [
+        "두부",
+        "간장",
+        "대파",
+        "마늘"
+      ],
+      "minimum_top1_matched": 2
+    },
+    {
+      "ingredients": [
+        "연어",
+        "양파",
+        "토마토",
+        "파프리카",
+        "당근"
+      ],
+      "minimum_top1_matched": 3
+    },
+    {
+      "ingredients": [
+        "우주젤리"
+      ],
+      "minimum_top1_matched": 0
+    }
+  ],
+  "normalization_pairs": [
+    [
+      "셀러리",
+      "샐러리",
+      true
+    ],
+    [
+      "미니 파프리카",
+      "미니파프리카",
+      true
+    ],
+    [
+      "계란",
+      "달걀",
+      true
+    ],
+    [
+      "다진 마늘",
+      "다진마늘",
+      true
+    ],
+    [
+      "돼지고기",
+      "삼겹살",
+      false
+    ],
+    [
+      "우유",
+      "두유",
+      false
+    ],
+    [
+      "달걀",
+      "달걀흰자",
+      false
+    ],
+    [
+      "대파",
+      "쪽파",
+      false
+    ],
+    [
+      "파프리카",
+      "미니 파프리카",
+      false
+    ],
+    [
+      "소금",
+      "설탕",
+      false
+    ]
+  ],
+  "unknown_menus": [
+    "치킨 가라아게",
+    "화성돌가루찜"
+  ],
+  "heldout_menus": [
+    {
+      "text": "두부조림",
+      "expected_ids": [
+        "MF-482-v1"
+      ]
+    },
+    {
+      "text": "김치볶음밥",
+      "expected_ids": [
+        "MF-320-v1"
+      ]
+    }
+  ],
+  "ingredient_label_note": "minimum multi-ingredient utilization locked from DB ingredient overlap; no unique best menu claimed; report output identities and coverage separately",
+  "label_erratum": "Before post-change evaluation: MF-13-v1 was incorrectly listed for fried rice; DB title is 열무김치냉면. Removed invalid label; baseline outputs unaffected. No replacement target added."
+}

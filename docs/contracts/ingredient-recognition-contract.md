@@ -1,5 +1,7 @@
 # Menu Recognition 연동 계약 (R1·R2)
 
+2026-12-07 검색 품질 보완: 기존 후보 필드·enum은 유지한다. 재료 조합 DB 조회 후보는 ID/version 재검증 후 `retrieval_method=exact_id`, 거리=null이며, 조회 경로·활용/부족 설명은 기존 자유형 `statistics.recommendation_details[recipe_id]`에 담는다. 단순 미등록 메뉴는 다른 요리를 벡터로 대체하지 않고 기존 `NO_MATCH`/빈 후보를 반환한다. [점수·별칭·평가·제한](../agent/recognition-search-quality-report.md). Backend C1–C5 및 운영 모듈은 변경하지 않는다.
+
 담당: Agent 안지성 / Backend 김민 협의. 기준 코드: `feat/agent-menu-recognition` (PR 2). 이 문서의 함수·필드·코드는 현재 소스 기준이며, 소스와 다르면 소스가 우선한다. 기존 운영 `run_menu_recognition`(MenuResult)과 `AGENT_MODULE`(현재 fixture)은 변경하지 않았다.
 
 ## 1. 사진 분석 (ingredient-recognition/v1)

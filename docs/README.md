@@ -1,5 +1,7 @@
 # 개발 문서 안내
 
+2026-12-07 추가: [Planning 자동 분석 진단·OFF/ON·개선 옵션](agent/planning-autogen-diagnosis.md)(Planning 소스 수정 없음), [Recognition 정규화·검색·조합 추천 개선과 평가](agent/recognition-search-quality-report.md). 자동 생성 계획의 READY 정책 변경은 사용자 결정 이후 별도 범위다.
+
 메뉴 추천 `CATALOG_UNAVAILABLE` 수정: [실제 원인·DB/사진/브라우저 검증](agent/catalog-unavailable-fix-report.md), [정식 .venv Playground 실행](../backend/playground/README.md). 기존 임시 `PYTHONPATH=.local/planning-deps` 실행 안내는 이 방법으로 대체한다.
 
 **최종 통합(v1.7)**: Backend·Frontend는 [Agent 최종 통합 계약](contracts/agent-backend-handoff.md)부터 읽는다(실제 Backend 코드 대조·충돌·남은 연동 작업). 검증 기록은 [통합 보고](agent/agent-integration-report.md)(PR 상태, Vision 독립 평가 개선 전·후, 영상 브라우저 확인, 시나리오, 회귀), 평가 원본은 [heldout-v1 결과](evidence/cooking_checks/heldout-v1-after.json).
