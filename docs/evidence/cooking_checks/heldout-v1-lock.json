@@ -1,0 +1,21 @@
+{
+  "locked_at": "2026-12-07T01:28:45.650532+00:00",
+  "labels_sha256": "6cc51dd40b670703b56783f9518380c583d94b1647ecfa7ecb70be8dfd437d6a",
+  "checkpoints_sha256": "0802909229d68de505381d9591d38138055c2c80ce13828ad1a417c8f93ad4c2",
+  "count": 19,
+  "quantitative": 15,
+  "target": 30,
+  "shortfall": 11,
+  "composition": {
+    "NORMAL": 3,
+    "NEEDS_MORE": 3,
+    "OVERCOOK": 1,
+    "NORMAL_STEAM_BUBBLES": 4,
+    "QUALITY": 6,
+    "OTHER": 2
+  },
+  "source_originals": 13,
+  "augmented": 6,
+  "development_overlap": 0,
+  "protocol": "No heldout outputs inspected before prompt improvement is frozen; one improvement based only on old development failures; no tuning after heldout results."
+}

@@ -149,3 +149,48 @@ def test_example_labels_file_is_valid_and_has_no_photos():
     assert rows and all(r['source'] in check_cli.SOURCES and r['checkpoint'] in CHECKPOINTS for r in rows)
     assert all(set(r)>= {'file','source','checkpoint','expected_quality','expected_assessment'} for r in rows)
     assert all(r['source']!='PUBLIC_PHOTO' or (r.get('license') and r.get('source_url')) for r in rows)
+
+
+class CountingMock(MockCookingVisionProvider):
+    def __init__(self,*a,**k):super().__init__(*a,**k);self.count=0
+    def observe(self,*a,**k):self.count+=1;return super().observe(*a,**k)
+
+
+def test_evaluation_resume_log_skips_finished_rows_and_records_each_request(tmp_path):
+    rows=[{'file':f'{i}.jpg','source':'PUBLIC_PHOTO','checkpoint':'fixture-prep-a:wait','expected_quality':'GOOD',
+           'expected_assessment':'EXPECTED_STATE','image_type':'NORMAL'} for i in range(3)]
+    path=labels(tmp_path,rows);log=tmp_path/'run.jsonl'
+    log.write_text(json.dumps({'file':'0.jpg','execution':'executed','actual_quality':'GOOD','actual_assessment':'EXPECTED_STATE',
+        'actual_retake_reason':None,'provider_calls':1,'elapsed_sec':1.0})+'\n'
+        +json.dumps({'file':'1.jpg','execution':'failed','error':'PROVIDER_TEMPORARY','retryable':True,'provider_calls':2})+'\n',encoding='utf-8')
+    mock=CountingMock('expected')
+    report=check_cli.evaluate(path,mock,run_label='test',resume_path=log)
+    assert mock.count==2 and report['resumed']==1  # The finished row is reused; the retryable failure is run again.
+    assert [r['execution'] for r in report['samples']]==['executed']*3
+    assert len(log.read_text(encoding='utf-8').splitlines())==4  # Two new real requests appended.
+    assert report['metrics']['by_image_type']['NORMAL']['samples']==3
+
+
+def test_evaluation_counts_safety_errors_and_uses_given_checkpoints(tmp_path):
+    rows=[{'file':'o.jpg','source':'PUBLIC_PHOTO','checkpoint':'fixture-prep-a:wait','expected_quality':'GOOD',
+           'expected_assessment':'POSSIBLE_OVERCOOKING','image_type':'OVERCOOK'},
+          {'file':'s.jpg','source':'PUBLIC_PHOTO','checkpoint':'fixture-prep-a:wait','expected_quality':'GOOD',
+           'expected_assessment':'UNCERTAIN','image_type':'NORMAL_STEAM_BUBBLES','quantitative':False}]
+    path=labels(tmp_path,rows)
+    cps=tmp_path/'cps.json';cps.write_text(json.dumps({'fixture-prep-a:wait':CHECKPOINTS['fixture-prep-a:wait'].model_dump(mode='json')}),encoding='utf-8')
+    m=check_cli.evaluate(path,MockCookingVisionProvider('expected'),run_label='test',checkpoints_path=cps)['metrics']
+    assert m['false_completion']['count']==1 and m['qualitative_completion_proposal']['files']==['s.jpg'] and m['overcook_missed']['files']==['o.jpg']
+    assert m['normal_steam_bubble_retake']=={'count':0,'denominator':1,'files':[]}
+
+
+def test_cli_rejects_resume_log_outside_local(tmp_path,capsys):
+    example=str(check_cli.SAMPLES/'expected.example.json')
+    assert check_cli.main(['--eval',example,'--provider','mock','--resume','../x.jsonl'])==1
+    assert 'IMAGE_REF_INVALID' in capsys.readouterr().out
+
+
+def test_prompt_separates_normal_steam_and_bubbles_from_quality_problems_and_burn_from_browning():
+    prompt=build_prompt(CHECKPOINTS['fixture-prep-a:wait'])
+    assert '김·기포가 있어도' in prompt and '윤곽선이' in prompt  # Normal steam/bubbles are not a retake reason by themselves.
+    assert '캐러멜화' in prompt and '검게 탄' in prompt and 'uncertain=true' in prompt
+    assert '미생물 안전' in prompt and '확정하지 않는다' in prompt

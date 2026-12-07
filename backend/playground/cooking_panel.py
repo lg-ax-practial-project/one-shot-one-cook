@@ -5,6 +5,7 @@ from agent.cooking.schemas import StartInput
 from agent.cooking.validator import fingerprint,CookingContractError,TEST_ENVS
 from playground.cooking_adapter import CookingTestAdapter,TestClock
 from playground.cooking_photo import render_photo_check,render_provider_settings
+from playground.video_panel import render_task_video
 
 
 def existing_plan(st):
@@ -44,6 +45,8 @@ def render_cooking(st):
     case=st.session_state.get('cooking_case')
     if case is None:return
     status=case['plan']['plan_status'];origin=case['context']['data_origin']
+    if origin=='TEST_FIXTURE' and allowed:
+        st.checkbox('Mock 영상 매핑 UI 시험 (실제 분석 아님)',key='cooking_mock_video')
     st.write({'계획 상태':status,'data_origin':origin,'메뉴':[r.get('title',r.get('recipe_id')) for r in case['plan']['plan']['recipes']]})
     with st.expander('이어받은 실제 Planning 계획'):st.json(case['plan'])
     if status!='READY':
@@ -89,6 +92,7 @@ def render_cooking(st):
                     if st.button('가전 종료 상태 시뮬레이션',key='cooking_device_end_'+key):
                         action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='finished');st.rerun()
                 render_photo_check(st,adapter,row,action)
+                render_task_video(st,adapter,row)
         st.subheader('실행 가능한 다음 작업과 가전 승인')
         for row in view['upcoming_steps']:
             key=row['task_id'];progress=adapter.progress(key)

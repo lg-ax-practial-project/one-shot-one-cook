@@ -6,6 +6,7 @@ from hashlib import sha256
 
 from agent.entrypoints import run_ingredient_recognition,run_menu_recognition_detailed,run_selected_menu_planning
 from agent.recognition.errors import RecognitionPermanentError
+from agent.reference_video.search import VideoError
 from agent.recognition.images import DevelopmentImageStore
 from agent.recognition.vision import MockVisionProvider,GeminiVisionProvider
 from agent.planning.appliances import CatalogSelectionProvider
@@ -24,7 +25,7 @@ def render_recognition(st):
     provider_name=st.selectbox('사진 분석 Provider',['gemini','mock'],key='recognition_provider')
     model=st.text_input('Vision 모델 ID',value=os.getenv('RECOGNITION_VISION_MODEL',''),key='recognition_model')
     if provider_name=='mock':st.warning('Mock: 실제 사진 인식 결과가 아닌 계약 시험입니다.')
-    kind=st.selectbox('최초 입력 유형',['재료 사진','로컬 샘플','재료 텍스트','메뉴명','메뉴 ID'],key='recognition_kind')
+    kind=st.selectbox('최초 입력 유형',['재료 사진','로컬 샘플','재료 텍스트','메뉴명','메뉴 ID','공유 YouTube URL'],key='recognition_kind')
     raw=None;text='';source=''
     if kind=='재료 사진':
         upload=st.file_uploader('재료 사진 업로드',type=['jpg','jpeg','png','webp','heic'],key='recognition_upload')
@@ -61,6 +62,9 @@ def render_recognition(st):
                 st.session_state['recognition_vision']=detail
                 st.session_state['recognition_edit']=', '.join(x['name'] for x in detail['result']['ingredients'])
                 add_usage(st.session_state,detail['analysis']['statistics'])
+            elif kind=='공유 YouTube URL':
+                from playground.video_panel import submit_shared_video
+                submit_shared_video(text,token)
             else:
                 request={'kind':'MENU_ID','menu_id':text} if kind=='메뉴 ID' else {'kind':'TEXT','text':text}
                 if kind=='재료 텍스트':
@@ -70,6 +74,7 @@ def render_recognition(st):
                 st.session_state['recognition_candidates']=result['candidates']
                 add_usage(st.session_state,result['statistics'])
         except RecognitionPermanentError as e:st.error(f'{e.code}: {e.message}')
+        except VideoError as e:st.error(e.code)
         except Exception:st.error('실행 설정과 저장소를 확인해 주세요.')
     if 'recognition_vision' in st.session_state:
         detail=st.session_state['recognition_vision'];result=detail['result']
@@ -99,6 +104,9 @@ def render_recognition(st):
         st.write('메뉴 검색 상태: '+result['status'])
         if result['issues']:st.warning(', '.join(result['issues']))
         with st.expander('Recognition 노드·구조화·호출 결과'):st.json(result)
+    from playground.video_panel import render_shared_video,render_selected_videos
+    if kind=='공유 YouTube URL':render_shared_video()
+    selected=[];by_id={};condition_token=token
     candidates=st.session_state.get('recognition_candidates',[])
     if candidates:
         st.subheader('STEP 4. 메뉴 및 조리 조건')
@@ -134,7 +142,8 @@ def render_recognition(st):
         output=st.session_state['recognition_plan'];plan=CookingPlan.model_validate(output['plan'])
         st.subheader('STEP 5. Planning 결과')
         render_planning_result(st,plan,output['execution_trace'],key='recognition_plan')
-        st.info('Cooking은 미구현입니다. LIMITED/BLOCKED 계획은 조리를 시작할 수 없습니다.')
+        st.info('Cooking 탭에서 계획을 이어받습니다. LIMITED/BLOCKED 계획은 조리를 시작할 수 없습니다.')
+    render_selected_videos(st,[{'recipe_id':rid,'recipe_version':by_id[rid]['recipe_version']} for rid in selected],scope='recognition',selection_token=condition_token)
     if st.session_state.get('recognition_totals'):
         st.caption('이 Streamlit 세션의 Recognition·Planning 누적 호출량 (별도 요청 예산)')
         st.json(st.session_state['recognition_totals'])

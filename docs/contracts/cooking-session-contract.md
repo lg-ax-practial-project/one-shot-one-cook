@@ -206,3 +206,7 @@ COOKING_ENGINE 기본값은 graph(LangGraph 유한 그래프, checkpointer 없�
 기존 Session/C0 Task/Job result와 이벤트 schema는 새 상세 상태·가전·체크·DAG/병행·이력 모델을 아직 보존하지 못한다. 공통 계약/OpenAPI·상세 저장/조회·Agent 버전·Worker 또는 동기 이벤트 호출 선택·CAS/receipt/outbox·start/finish/event 실행 게이트·Flutter 복수 active 작업/승인/확인 UI를 함께 연결해야 한다. 기존 plan_version은 전역 낙관적 버전, task_revision은 작업 판단 버전이며 새 plan_id는 기존 Planning Job 저장 참조로 매핑한다.
 
 PR #35의 Fixture 미리보기와 Recognition #41/#43은 이미 반영됐으므로 중복 구현하지 않는다. live 상세 Planning 저장·실제 레시피 허용·Cooking 정책 검수·사용자 소유 자원·동시 트랜잭션/프로세스 재시작 복원은 후속 통합 범위다. Backend 공통 코드·인증·운영 모듈·Docker/CI는 이번 작업에서 변경하지 않는다. 가전 상태 조회는 향후 Adapter, 설정 전송은 Mock, 원격 시작은 미지원이다.
+
+## 10. v1.7 변경
+
+Gemini 관찰 프롬프트만 보강했다(정상 김·기포를 품질 문제로 보지 않음, 갈변과 탄 흔적 구분, 항목별 근거). 입력·출력 스키마, 판단 규칙, 오류 코드, 재시도는 바뀌지 않아 Backend 변경이 필요 없다. 최종 Backend·Frontend 연동 범위와 실제 코드 대조 결과는 [agent-backend-handoff](agent-backend-handoff.md).

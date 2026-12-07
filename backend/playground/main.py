@@ -1,5 +1,6 @@
 """Run: python -m streamlit run playground/main.py --server.address 127.0.0.1"""
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -24,6 +25,9 @@ from playground.cooking_panel import render_cooking
 load_dotenv(BACKEND / ".env", override=False)
 st.set_page_config(page_title="Agent Playground", layout="wide")
 st.title("원샷원쿡 Agent Playground")
+with st.sidebar:
+    st.text_input("참고 영상 모델 ID", value=os.getenv("REFERENCE_VIDEO_MODEL", ""), key="reference_video_model")
+    st.caption("메뉴 선택 후 영상은 별도 개발용 작업으로 처리합니다. 모델 미지정/실패/지연은 조리를 막지 않습니다.")
 menu, planning, cooking = st.tabs(["Menu Recognition", "Planning", "Cooking"])
 with menu:
     render_recognition(st)
@@ -66,6 +70,10 @@ with planning:
     if "planning_result" in st.session_state:
         plan, events = st.session_state["planning_result"]
         render_planning_result(st, plan, events)
+        from playground.video_panel import render_selected_videos
+        from playground.video_adapter import job_key
+        selected = [{"recipe_id": r["recipe_id"], "recipe_version": r.get("version", r.get("recipe_version", 1))} for r in plan.recipes] if mode == "live" else []
+        render_selected_videos(st, selected, scope="planning", selection_token=job_key(selected, plan.target_servings))
     render_appliance_panel(st, mode)
     render_phase3_panel(st, mode)
 with cooking:
