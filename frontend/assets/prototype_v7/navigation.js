@@ -26,6 +26,11 @@ let cookingScreen = 's07';
 let voicePlaying = false;
 let voiceRun = 0;
 let historyItems = [];
+let referenceGuide;
+let referenceSpeech = 0;
+let referenceReady = false;
+let videoReturn = 's07';
+let applianceReturn = 's07';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -98,6 +103,9 @@ function notice(message, duration = 3500) {
 
 function show(id) {
   if (!screens.has(id)) return;
+  if (screenId === 'reference-guide' && id !== screenId) {
+    void stopReferenceVoice().catch(() => {});
+  }
   if (dialog.open) dialog.close();
   flash.classList.remove('on');
   screenRevision++;
@@ -380,19 +388,30 @@ function addIngredient() {
 on('s03k', '추가', addIngredient);
 $('#ingredient-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') addIngredient(); });
 on('s03k', '이 재료로 메뉴 추천받기', () => run(async (current) => {
-  const result = await callFlutter('recommend', { ingredients });
-  if (current()) showRecipes(result.recipes, { source: 'ingredients' });
+  const {items} = await callFlutter('recommend', { ingredients });
+  if (!current()) return;
+  if (!items.length) {
+    notice('이 재료와 일치하는 기준 레시피가 없어요. 재료를 더 입력해 주세요.');
+    return;
+  }
+  showRecipes(items.map((recipe) => ({
+    id: recipe.recipe_id, label: recipe.title, missing: recipe.missing, reference: recipe,
+  })), { source: 'ingredients' });
 }));
 
 const recipeChoices = el('div', 'flow-list');
 $('#s03c .sheet .hd').after(recipeChoices);
-recipeChoices.after(button('기준 레시피 보기', 'btn t', () => {
+const referenceLookup = button('기준 레시피 보기', 'btn t', () => {
   if (selected[0]) referenceRecipes(selected[0].label);
-}));
+});
+recipeChoices.after(referenceLookup);
 const additionalSlot = $('#s03c .sheet .card');
 let candidates = [];
 let recipeSource;
 const acceptRecipe = textButton('s03c', '맞아요');
+const addRecipe = textButton('s03c', '음식 더 추가하기');
+const referenceBackToIngredients = button('재료 수정', 'btn t', () => go('s03k', true));
+acceptRecipe.parentElement.after(referenceBackToIngredients);
 
 function showRecipes(recipes, { source, replace = false }) {
   if (!recipes.length) { notice('메뉴 후보를 찾지 못했어요. 다른 사진이나 메뉴 이름으로 시도해 주세요.'); return; }
@@ -404,12 +423,30 @@ function showRecipes(recipes, { source, replace = false }) {
 }
 
 function renderRecipes() {
+  const recommended = recipeSource === 'ingredients';
+  acceptRecipe.parentElement.hidden = recommended;
+  referenceBackToIngredients.hidden = !recommended;
+  addRecipe.parentElement.hidden = recommended;
+  if (recommended) {
+    $('#s03c .sheet .hd').textContent = '기준 레시피 추천';
+    referenceLookup.hidden = true;
+    recipeChoices.replaceChildren(...candidates.map((item) => {
+      const choice = button(item.label, 'btn g recipe-choice', () =>
+        showReferenceRecipe(item.reference, () => dialog.close(), choice));
+      if (item.missing?.length) {
+        choice.append(el('span', 'mu', `부족한 재료 · ${item.missing.join(', ')}`));
+      }
+      return choice;
+    }));
+    return;
+  }
   const label = selected[0].label;
   const heading = recipeSource === 'dish_photo' ? `${label} 맞나요?`
     : recipeSource === 'name' ? `${label}, 이 메뉴로 할까요?`
     : `${label} 어때요?`;
   $('#s03c .sheet .hd').textContent = heading;
   acceptRecipe.textContent = recipeSource === 'dish_photo' ? '맞아요' : '이 메뉴로 할게요';
+  referenceLookup.hidden = false;
   recipeChoices.replaceChildren(...candidates.filter((item) => item.id !== selected[0].id).map((item) => {
     const choice = button(item.label, 'btn g', () => {
       selected = [item, ...selected.slice(1).filter((recipe) => recipe.id !== item.id)];
@@ -427,7 +464,9 @@ function renderRecipes() {
 }
 
 control(additionalSlot, () => { selected = selected.slice(0, 1); renderRecipes(); }, '추가한 메뉴 빼기');
-control(acceptRecipe, () => { if (selected.length) preferences(); });
+control(acceptRecipe, () => {
+  if (selected.length) preferences();
+});
 on('s03c', '다시 입력', () => go('s03'));
 on('s03c', '음식 더 추가하기', () => run(async (current) => {
   const result = await callFlutter('catalog');
@@ -489,8 +528,37 @@ on('s04', '레시피 만들기', () => {
   }, { loading: 's05', failed: 's04' });
 });
 $('#s05 .scr > .mu').textContent = '서버에서 조리 계획을 만들고 있어요.';
-on('s06', '취향 수정', preferences);
-on('s06', '조리 시작', () => sessionAction('start'));
+const editPlanButton = textButton('s06', '취향 수정');
+control(editPlanButton, () => {
+  if (referenceReady) {
+    referenceReady = false;
+    go(referenceGuide.menuScreen);
+  } else preferences();
+});
+const planStartButton = textButton('s06', '조리 시작');
+control(planStartButton, startFromPlan);
+const timelineMock = $$('#s06 .card').map((card) => [...card.childNodes].map((node) => node.cloneNode(true)));
+
+function isConnectionTestPlan(data) {
+  return Boolean(data?.tasks.length) && data.tasks.every(
+    (task) => task.label.trim() === '연결 테스트용 확인 단계',
+  );
+}
+
+function startFromPlan() {
+  if (referenceReady) {
+    referenceGuide.position = 0;
+    renderReferenceGuide();
+    go('reference-guide');
+    void readReferenceStep();
+    return;
+  }
+  if (!isConnectionTestPlan(session)) return sessionAction('start');
+  const recipes = session.recipes;
+  if (recipes.length === 1) return referenceRecipes(recipes[0].label);
+  openDialog('따라 할 메뉴를 선택해 주세요', recipes.map((recipe) =>
+    button(recipe.label, 'btn g', () => referenceRecipes(recipe.label))));
+}
 
 function groupTasks(data) {
   return data.recipes.map((recipe) => ({
@@ -507,23 +575,38 @@ function meter(value, total) {
   return bar;
 }
 
-function renderTimeline(data) {
+function renderTimeline(data, reference = false) {
   const cards = $$('#s06 .card');
-  $('#s06 .hd').textContent = `${data.recipes.map((recipe) => recipe.label).join(' · ')} 조리 계획`;
-  cards[0].replaceChildren(el('b', '', '요리 순서'), ...groupTasks(data).map((recipe) => {
+  const title = data.recipes.map((recipe) => recipe.label).join(' · ');
+  const heading = $('#s06 .hd');
+  heading.replaceChildren(document.createTextNode(title), document.createElement('br'),
+    document.createTextNode(reference ? '기준 레시피' : '맞춤 레시피 · 타임라인'));
+  const connectionTest = !reference && isConnectionTestPlan(data);
+  planStartButton.textContent = connectionTest ? '기준 레시피로 조리 시작' : '조리 시작';
+  editPlanButton.textContent = reference ? '메뉴 다시 선택' : '취향 수정';
+  editPlanButton.hidden = connectionTest && data.state === 'cooking';
+  if (connectionTest) {
+    cards.forEach((card, index) => card.replaceChildren(...timelineMock[index].map((node) => node.cloneNode(true))));
+    cards[0].append(el('div', 'mu', '시안 예시 · 실제 조리 순서는 기준 레시피를 선택해 확인할 수 있어요.'));
+    return;
+  }
+  const summary = el('div', 'timeline-summary');
+  summary.append(el('b', '', '요리 순서'), el('span', 'mu', reference ? '원본 레시피 순서' : '서버 조리 순서'));
+  const axis = el('div', 'axis');
+  axis.append(el('span', '', '시작'), el('span', '', '완성'));
+  cards[0].replaceChildren(summary, ...groupTasks(data).map((recipe) => {
     const lane = el('div', 'lane', recipe.label);
     const track = el('div', 'trk');
     const label = el('b', 'full-track', `${recipe.tasks.length}단계`);
     track.append(label);
     lane.append(track);
     return lane;
-  }));
+  }), axis);
   cards[1].replaceChildren(...data.tasks.map((task, index) => {
     const row = el('div', 'li');
     row.append(el('span', 'ck off', String(index + 1)), el('span', '', task.label));
     return row;
   }));
-  cards[2].hidden = false;
   cards[2].replaceChildren(...data.recipes.map((recipe) =>
     button(`${recipe.label} 기준 레시피 보기`, 'btn t', () => referenceRecipes(recipe.label))));
 }
@@ -533,33 +616,182 @@ function referenceRecipes(query) {
   run(async (current) => {
     const {items} = await callFlutter('referenceRecipes', {query});
     if (!current()) return;
-    openDialog(`${query} 기준 레시피`, items.length
-      ? items.map((recipe) => button(recipe.title, 'btn g', () => showReferenceRecipe(recipe, query)))
-      : [el('div', 'mu', '검색된 기준 레시피가 없어요.')]);
+    showReferenceChoices(`${query} 기준 레시피`, items, '검색된 기준 레시피가 없어요.');
   });
 }
 
-function showReferenceRecipe(recipe, query) {
+function showReferenceChoices(title, items, empty) {
+  const back = () => showReferenceChoices(title, items, empty);
+  openDialog(title, items.length
+    ? items.map((recipe) => button(recipe.title, 'btn g', () => showReferenceRecipe(recipe, back)))
+    : [el('div', 'mu', empty)]);
+}
+
+function referenceSteps(recipe) {
+  return (recipe.steps ?? []).map((step, index) => ({...step, index}))
+    .filter((step) => typeof step.instruction === 'string' && step.instruction.trim())
+    .sort((a, b) => (a.seq ?? a.index + 1) - (b.seq ?? b.index + 1));
+}
+
+function selectReferenceRecipe(recipe, menuScreen) {
+  const steps = referenceSteps(recipe);
+  if (!recipe.recipe_id || !steps.length) {
+    notice('이 레시피의 조리 단계를 찾지 못했어요.');
+    return;
+  }
+  referenceGuide = { recipe, steps, position: 0, from: 's06', menuScreen };
+  referenceReady = true;
+  renderTimeline({
+    recipes: [{id: recipe.recipe_id, label: recipe.title}],
+    tasks: steps.map((step) => ({recipeId: recipe.recipe_id, label: step.instruction})),
+  }, true);
+  if (dialog.open) dialog.close();
+  go('s06');
+}
+
+function showReferenceRecipe(recipe, back, trigger) {
   const ingredients = (recipe.ingredients ?? []).filter((item) => item.name);
-  const steps = (recipe.steps ?? []).filter((item) => item.instruction)
-    .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+  const steps = referenceSteps(recipe);
   const children = [];
+  if (recipe.recipe_id && steps.length) children.push(button('이 레시피 따라 하기', 'btn', () =>
+    selectReferenceRecipe(recipe, screenId === 's03c' ? 's03c' : 's03')));
+  if (recipe.missing?.length) children.push(
+    el('div', 'mu', `부족한 재료 · ${recipe.missing.join(', ')}`),
+  );
   if (ingredients.length) children.push(el('b', '', '재료'), ...ingredients.map((item) =>
     el('div', 'mu', [item.name, item.amount_text].filter(Boolean).join(' · '))));
   if (steps.length) children.push(el('b', '', '조리 순서'), ...steps.map((item, i) =>
     el('div', 'card', `${i + 1}. ${item.instruction}`)));
   if (recipe.source?.name) children.push(el('div', 'mu', `출처 · ${recipe.source.name}`));
-  children.push(button('목록으로', 'btn t', () => referenceRecipes(query)));
+  children.push(button('목록으로', 'btn t', back));
   openDialog(recipe.title, children);
+  if (trigger) dialog.addEventListener('close', () => {
+    if (screenId === 's03c') trigger.focus({preventScroll: true});
+  }, {once: true});
   dialog.scrollTop = 0;
 }
 
+const referenceScreen = screens.get('reference-guide');
+referenceScreen.append(screens.get('s07').firstElementChild.cloneNode(true));
+const referenceBack = button('←', 'btn t reference-back', () => go(referenceGuide.from, true));
+referenceBack.setAttribute('aria-label', '기준 레시피로 돌아가기');
+$('.sb', referenceScreen).prepend(referenceBack);
+const [referencePrevious, referenceRead, referenceNext] = $$('.ctl button', referenceScreen);
+$('.step', referenceScreen).setAttribute('aria-live', 'polite');
+const referenceSource = el('div', 'mu reference-source');
+$('.step', referenceScreen).after(referenceSource);
+
+function renderReferenceGuide() {
+  const {recipe, steps, position} = referenceGuide;
+  const finished = position === steps.length;
+  const current = steps[position];
+  $('.pic .chip', referenceScreen).textContent = recipe.title;
+  referenceSource.textContent = recipe.source?.name ? `기준 레시피 · ${recipe.source.name}` : '기준 레시피';
+  const row = el('div', 't');
+  row.append(el('span', '', '전체 진행'), el('span', '', `${position} / ${steps.length}`));
+  const mini = el('div', 'mini', recipe.title);
+  mini.append(meter(position, steps.length), el('span', '', finished ? '완료' : `${position + 1}/${steps.length}`));
+  $('.prg', referenceScreen).replaceChildren(row, meter(position, steps.length), mini);
+  $('.step', referenceScreen).textContent = current?.instruction ?? '모든 조리 단계를 완료했어요.';
+  referencePrevious.disabled = position === 0 || finished;
+  referenceRead.disabled = finished;
+  $('.pp', referenceScreen).disabled = finished;
+  referenceNext.textContent = finished ? '돌아가기' : position === steps.length - 1 ? '조리 완료' : '다음';
+  $('.vp .bar i', referenceScreen).style.width = '0%';
+  $$('.vp div > span', referenceScreen)[1].textContent = '';
+  renderVoice(referenceScreen, false, '음성 안내 재생');
+}
+
+let referenceReading = false;
+async function readReferenceStep() {
+  const {recipe, steps, position} = referenceGuide;
+  const current = steps[position];
+  if (!current) return;
+  const revision = ++referenceSpeech;
+  referenceReading = true;
+  renderVoice(referenceScreen, true, '음성 안내 듣는 중');
+  try {
+    const result = await callFlutter('speakReference', {recipeId: recipe.recipe_id, stepIndex: current.index});
+    if (revision === referenceSpeech && result.voice) notice(result.voice);
+  } catch (error) {
+    if (revision === referenceSpeech) notice(error.message);
+  } finally {
+    if (revision === referenceSpeech) {
+      referenceReading = false;
+      renderVoice(referenceScreen, false, '음성 안내 재생');
+    }
+  }
+}
+
+async function stopReferenceVoice() {
+  referenceSpeech++;
+  referenceReading = false;
+  renderVoice(referenceScreen, false, '음성 안내 재생');
+  await callFlutter('stopVoice');
+}
+
+referenceRead.addEventListener('click', readReferenceStep);
+referencePrevious.addEventListener('click', () => {
+  referenceGuide.position--;
+  renderReferenceGuide();
+  void readReferenceStep();
+});
+referenceNext.addEventListener('click', () => {
+  if (referenceGuide.position === referenceGuide.steps.length) {
+    go(referenceGuide.from, true);
+    return;
+  }
+  referenceGuide.position++;
+  renderReferenceGuide();
+  if (referenceGuide.position < referenceGuide.steps.length) void readReferenceStep();
+  else void stopReferenceVoice().catch(() => {});
+});
+control($('.pp', referenceScreen), () => {
+  if (referenceReading) void stopReferenceVoice().catch((error) => notice(error.message));
+  else void readReferenceStep();
+});
+function openReferencePhoto() {
+  return run(async (current) => {
+    await stopReferenceVoice();
+    const data = await callFlutter('referencePhoto');
+    if (current() && data.photo) {
+      const photo = el('img', 'reference-photo');
+      photo.src = data.photo;
+      photo.alt = '방금 촬영한 조리 사진';
+      openDialog('촬영한 사진 확인', [photo, el('p', 'mu', '기준 레시피 모드에서는 촬영한 사진을 화면에서 확인할 수 있어요.')]);
+    }
+  });
+}
+const [referencePhoto, referenceVideo, referenceAppliance] = $$('.sub3 button', referenceScreen);
+control(referencePhoto, openReferencePhoto);
+control(referenceVideo, () => openVideo('reference-guide'));
+control(referenceAppliance, () => openApplianceSettings('reference-guide'));
+control($('.micbar', referenceScreen), async () => {
+  let command;
+  await run(async (current) => {
+    await stopReferenceVoice();
+    const data = await callFlutter('listenReference');
+    if (!current()) return;
+    command = data.command;
+    if (data.voice) notice(data.voice);
+  });
+  if (command === 'next') referenceNext.click();
+  if (command === 'previous') referencePrevious.click();
+  if (command === 'repeat') referenceRead.click();
+  if (command === 'photo') referencePhoto.click();
+});
+
 function renderSession(data, replace = false) {
   const previousStep = session?.shown;
+  referenceReady = false;
   session = data;
   hasActiveSession = !['finished', 'saved', 'cancelled'].includes(data.state);
   if (data.recipes.length) selected = data.recipes;
-  if (data.state === 'ready') { renderTimeline(data); go('s06', replace); return; }
+  if (data.state === 'ready' || (data.state === 'cooking' && isConnectionTestPlan(data))) {
+    renderTimeline(data);
+    go('s06', replace);
+    return;
+  }
   if (data.state === 'finished' || data.state === 'saved') {
     $('#s11 .hd').textContent = `${data.recipes.map((recipe) => recipe.label).join(' · ')} 완성!`;
     const values = $$('#s11 dd');
@@ -625,8 +857,8 @@ function sessionAction(action) {
 
 for (const id of ['s07', 's07t']) {
   on(id, '사진 확인', openCamera);
-  on(id, '영상 보기', () => go('s07v'));
-  on(id, '가전 설정', openApplianceSettings);
+  on(id, '영상 보기', () => openVideo(cookingScreen));
+  on(id, '가전 설정', () => openApplianceSettings(cookingScreen));
   on(id, '이전', () => sessionAction('previous'));
   on(id, '다시 듣기', speak);
   on(id, '다음', () => sessionAction(session?.active ? 'next' : 'finish'));
@@ -677,21 +909,26 @@ control($('#s07 .micbar'), async () => {
   });
   if (camera) openCamera();
 });
-document.addEventListener('oneCookVoice', (event) => { if (screenId === 's07') notice(event.detail); });
+document.addEventListener('oneCookVoice', (event) => {
+  if (['s07', 's07t', 'reference-guide'].includes(screenId)) notice(event.detail);
+});
 
 const videoSheet = $('#s07v .sheet');
 const videoInfo = $('.mu', videoSheet);
-if (videoInfo) videoInfo.textContent = shared ? '처음에 받은 영상 링크를 열 수 있어요.' : '이 조리에는 연결된 참고 영상이 없어요.';
-videoSheet.append(button('닫기', 'btn t', () => go(cookingScreen, true)));
+function openVideo(from) {
+  videoReturn = from;
+  if (videoInfo) videoInfo.textContent = '시안 예시 · 연결된 참고 영상이 없어요.';
+  go('s07v');
+}
+videoSheet.append(button('닫기', 'btn t', () => go(videoReturn, true)));
 $('#s07v .dim').addEventListener('click', (event) => {
-  if (event.target === event.currentTarget) go(cookingScreen, true);
+  if (event.target === event.currentTarget) go(videoReturn, true);
 });
-on('s07b', '광파오븐 설정하기', () => go('s08'));
-function openApplianceSettings() {
+on('s07b', '광파오븐 설정하기', () => openApplianceSettings(cookingScreen));
+function openApplianceSettings(from) {
+  applianceReturn = from;
   const screen = screens.get('s08');
-  $('.hd', screen).textContent = '가전 설정을 확인해 주세요';
-  const cards = $$('.card', screen);
-  for (const card of cards) card.hidden = true;
+  $('.hd', screen).textContent = '가전 설정 · 시안 예시';
   if (!$('#appliance-note')) {
     const note = el('div', 'card', '현재 가전에서 직접 설정할 수 있어요.');
     note.id = 'appliance-note';
@@ -705,7 +942,7 @@ on('s08', '직접 설정할게요', () => {
   $$('#s08s .scr > .mu, #s08s .scr > .card').forEach((node) => { node.hidden = true; });
   go('s08s');
 });
-on('s08s', '시작했어요', () => go(cookingScreen));
+on('s08s', '시작했어요', () => go(applianceReturn));
 
 control($('#s09 .shut'), checkCookingPhoto, '카메라 열기');
 const cameraBack = button('←', 'btn t camera-back', () => { if (!busy) go(cookingScreen, true); });

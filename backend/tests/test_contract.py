@@ -1,15 +1,18 @@
+import base64
 import io
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from uuid import uuid4
 
 import pytest
+import httpx
 from redis.exceptions import ConnectionError
 from app.api import main
 from app.core import config
 from app.repositories.db import initialize, put, read, transaction
 from app.schemas.contracts import PhotoOutput
-from app.services import fixture_agent, maintenance
+from app.services import cooking_speech, fixture_agent, maintenance
 from app.workers.jobs import process
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -32,6 +35,48 @@ def api(tmp_path, monkeypatch):
 
 def post(api, url, body, key=None):
     return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
+
+
+def test_reference_recipe_recommendations(api, monkeypatch):
+    expected = [{"recipe_id": "db-1", "title": "감자조림", "missing": ["간장"]}]
+
+    def recommend(ingredients):
+        assert ingredients == ["감자", "양파"]
+        return expected
+
+    monkeypatch.setattr(main.catalog, "recommend_recipes", recommend)
+    response = api.get(
+        "/v1/catalog/recipes",
+        params=[("ingredient", " 양파 "), ("ingredient", "감자"), ("ingredient", "감자")],
+    )
+    assert response.json() == {"items": expected}
+    assert api.get("/v1/catalog/recipes").status_code == 422
+
+
+def test_cooking_speech_returns_gemini_wav(api, monkeypatch):
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        wav.writeframes(bytes(240))
+
+    def synthesize(url, *, headers, json, timeout):
+        assert headers["x-goog-api-key"] == "test-only"
+        assert json["model"] == "gemini-3.8-flash-tts"
+        assert json["generation_config"]["speech_config"] == [{"voice": "Enya"}]
+        assert json["input"][0]["content"][0]["text"] == "감자를 썰어요."
+        return httpx.Response(
+            200, request=httpx.Request("POST", url),
+            json={"steps": [{"content": [{
+                "type": "audio", "data": base64.b64encode(audio.getvalue()).decode(),
+            }]}]},
+        )
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setattr(cooking_speech.httpx, "post", synthesize)
+    response = api.post("/v1/cooking-speech", json={"text": "감자를 썰어요."})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.content == audio.getvalue()
 
 
 def test_consent_is_required_and_separate_by_user(api):

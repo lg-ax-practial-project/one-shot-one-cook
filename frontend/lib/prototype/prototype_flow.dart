@@ -13,7 +13,8 @@ import '../menu/ingredient_retake_copy.dart';
 import '../plan/cooking_plan_api.dart';
 import '../share/menu_recognition_api.dart';
 import '../voice/stt_service.dart';
-import '../voice/tts_service.dart';
+import '../voice/cooking_speech_service.dart';
+import 'recipe_instruction.dart';
 
 typedef _Data = Map<String, dynamic>;
 typedef _Photo = ({Uint8List bytes, String name, String mime});
@@ -63,9 +64,13 @@ class PrototypeFlow {
   final bool _useProxy;
   final _keys = <String, String>{};
   final _labels = <String, String>{};
+  final _referenceSteps = <String, List<dynamic>>{};
   final _picker = ImagePicker();
   SttService? _stt;
-  TtsService? _tts;
+  CookingSpeechService? _tts;
+
+  CookingSpeechService get _speech =>
+      _tts ??= CookingSpeechService(client: _client, token: () => _token);
   bool _closed = false;
   bool _running = false;
   bool _agreed = false;
@@ -121,10 +126,17 @@ class PrototypeFlow {
       if (error == null) 'data': data else 'error': error,
     };
     if (_agreed &&
-        (decoded['action'] == 'stopVoice' || decoded['action'] == 'speak')) {
+        (decoded['action'] == 'stopVoice' ||
+            decoded['action'] == 'speak' ||
+            decoded['action'] == 'speakReference')) {
       try {
         if (decoded['action'] == 'speak') {
           return jsonEncode(reply(data: await _speak()));
+        }
+        if (decoded['action'] == 'speakReference') {
+          return jsonEncode(
+            reply(data: await _speakReference(decoded['data'] as _Data)),
+          );
         }
         await _tts?.stop();
         return jsonEncode(reply(data: {'voice': '음성 안내 멈춤'}));
@@ -149,8 +161,8 @@ class PrototypeFlow {
   }
 
   String _message(Object error) => switch (error) {
-    GuestAuthException() => error.message,
-    MenuApiException() => error.message,
+    GuestAuthException() => politeRecipeInstruction(error.message),
+    MenuApiException() => politeRecipeInstruction(error.message),
     FormatException() => error.message,
     CookingPlanException(code: 'ACTIVE_SESSION_EXISTS') => '진행 중인 조리가 있어요.',
     CookingPlanException(statusCode: 401) =>
@@ -210,7 +222,8 @@ class PrototypeFlow {
         if (query.isEmpty || query.length > 100) {
           throw const FormatException('레시피 이름을 확인해 주세요.');
         }
-        return {'items': await _menu.getCatalogRecipes(query)};
+        final received = await _menu.getCatalogRecipes(query);
+        return {'items': _storeReferenceRecipes(received)};
       case 'recommend':
         final values = (data['ingredients'] as List)
             .cast<String>()
@@ -223,24 +236,12 @@ class PrototypeFlow {
           throw const FormatException('재료 이름을 하나 이상 확인해 주세요.');
         }
         final scope = 'recommend:${jsonEncode(values)}';
-        final recipes = await _menu.recommendRecipes(
+        final recipes = await _menu.recommendCatalogRecipes(
           ingredients: values,
           requestKey: _key(scope),
         );
         _keys.remove(scope);
-        _labels.addEntries(
-          recipes.map((recipe) => MapEntry(recipe.recipeId, recipe.label)),
-        );
-        return {
-          'recipes': [
-            for (final recipe in recipes)
-              {
-                'id': recipe.recipeId,
-                'label': recipe.label,
-                'missing': recipe.missing,
-              },
-          ],
-        };
+        return {'items': _storeReferenceRecipes(recipes)};
       case 'createPlan':
         return _createPlan(data);
       case 'resume':
@@ -278,6 +279,24 @@ class PrototypeFlow {
         return _progress();
       case 'listen':
         return _listen(updateVoice);
+      case 'listenReference':
+        return _listen(updateVoice, reference: true);
+      case 'referencePhoto':
+        final photo = await captureTaskPhoto?.call();
+        if (photo == null) return {'cancelled': true};
+        final png =
+            photo.length >= 4 &&
+            photo[0] == 0x89 &&
+            photo[1] == 0x50 &&
+            photo[2] == 0x4e &&
+            photo[3] == 0x47;
+        return {
+          'photo': await _preview((
+            bytes: photo,
+            name: 'reference',
+            mime: png ? 'image/png' : 'image/jpeg',
+          )),
+        };
       case 'photoTask':
         return _checkTaskPhoto(data);
       case 'photoAnswer':
@@ -641,7 +660,7 @@ class PrototypeFlow {
         for (final task in session.tasks)
           {
             'id': task.id,
-            'label': task.label,
+            'label': politeRecipeInstruction(task.label),
             'state': task.state,
             'recipeId': session.taskRecipes[task.id],
           },
@@ -687,15 +706,63 @@ class PrototypeFlow {
   Future<_Data> _speak() async {
     final task = _current;
     if (task == null) throw const FormatException('읽을 조리 단계가 없어요.');
-    return {'voice': await (_tts ??= TtsService()).speak(task.label)};
+    return {'voice': await _speech.speak(politeRecipeInstruction(task.label))};
   }
 
-  Future<_Data> _listen(void Function(String)? update) async {
+  List<_Data> _storeReferenceRecipes(List<_Data> recipes) {
+    final items = [for (final item in recipes) _displayRecipe(item)];
+    for (final item in items) {
+      final id = item['recipe_id'];
+      final steps = item['steps'];
+      if (id is String && steps is List) _referenceSteps[id] = steps;
+    }
+    return items;
+  }
+
+  _Data _displayRecipe(_Data recipe) {
+    final steps = recipe['steps'];
+    if (steps is! List) return recipe;
+    return {
+      ...recipe,
+      'steps': [
+        for (final step in steps)
+          if (step is _Data && step['instruction'] is String)
+            {
+              ...step,
+              'instruction': politeRecipeInstruction(
+                step['instruction'] as String,
+              ),
+            }
+          else
+            step,
+      ],
+    };
+  }
+
+  Future<_Data> _speakReference(_Data data) async {
+    final steps = _referenceSteps[data['recipeId']];
+    final index = data['stepIndex'];
+    if (steps == null || index is! int || index < 0 || index >= steps.length) {
+      throw const FormatException('기준 레시피를 다시 열어 주세요.');
+    }
+    final step = steps[index];
+    final instruction = step is _Data ? step['instruction'] : null;
+    if (instruction is! String || instruction.trim().isEmpty) {
+      throw const FormatException('읽을 조리 설명이 없어요.');
+    }
+    return {'voice': await _speech.speak(instruction)};
+  }
+
+  Future<_Data> _listen(
+    void Function(String)? update, {
+    bool reference = false,
+  }) async {
     String? status;
     final words = await (_stt ??= SttService()).listen(
       onStatus: (text) {
-        status = text;
-        update?.call(text);
+        final message = politeRecipeInstruction(text);
+        status = message;
+        update?.call(message);
       },
       onWords: (text) => update?.call('인식한 말 · $text'),
     );
@@ -703,15 +770,19 @@ class PrototypeFlow {
     switch (words.replaceAll(RegExp(r'[\s.,!?]'), '')) {
       case '다음':
       case '다음단계':
+        if (reference) return {'command': 'next'};
         return {'progress': await _next()};
       case '이전':
       case '이전설명':
+        if (reference) return {'command': 'previous'};
         return {'progress': _previous()};
       case '다시듣기':
       case '다시말해줘':
+        if (reference) return {'command': 'repeat'};
         return _speak();
       case '사진확인':
       case '이정도면됐어':
+        if (reference) return {'command': 'photo'};
         return {'camera': true};
       default:
         return {'voice': '“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.'};

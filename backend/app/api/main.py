@@ -16,6 +16,7 @@ from app.schemas.contracts import (
     Cancelled,
     ConsentAccepted,
     ConsentInput,
+    CookingSpeech,
     Created,
     CreateSession,
     ErrorResponse,
@@ -33,13 +34,13 @@ from app.schemas.contracts import (
     Session,
     Version,
 )
-from app.services import catalog_embedding, consents, guests, menu, sessions
+from app.services import catalog_embedding, consents, cooking_speech, guests, menu, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
 from redis import Redis
@@ -137,6 +138,8 @@ def owner(
         )
     )
     limits = [("all", 120)] + ([("photos", 10)] if photo else [])
+    if request.url.path == "/v1/cooking-speech":
+        limits.append(("speech", 20))
     try:
         bucket = int(time.time()) // 60
         with redis.pipeline() as pipe:
@@ -442,11 +445,37 @@ def catalog_appliance(user: Owner, model_code: str):
 
 
 @api.get("/v1/catalog/recipes")
-def catalog_recipes(user: Owner, q: Annotated[str, Query(min_length=1, max_length=100)]):
-    query = q.strip()
+def catalog_recipes(
+    user: Owner,
+    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    ingredient: Annotated[
+        list[Annotated[str, Query(min_length=1, max_length=60)]] | None,
+        Query(max_length=60),
+    ] = None,
+):
+    if ingredient is not None:
+        names = sorted({value.strip().lower() for value in ingredient if value.strip()})
+        demand(names, "INVALID_INPUT", "재료 이름을 입력해 주세요.", 422)
+        return {"items": catalog.recommend_recipes(names)}
+    query = (q or "").strip()
     if not query:
         raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
     return {"items": catalog.recipes(query)}
+
+
+@api.post(
+    "/v1/cooking-speech",
+    response_class=Response,
+    responses={200: {"content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def synthesize_cooking_speech(user: Owner, body: CookingSpeech):
+    text = body.text.strip()
+    demand(text, "INVALID_INPUT", "읽을 조리 설명을 입력해 주세요.", 422)
+    return Response(
+        cooking_speech.synthesize(text),
+        media_type="audio/wav",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @api.get("/v1/recipes", response_model=RecipeSearch)
