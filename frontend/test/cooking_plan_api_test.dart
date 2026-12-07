@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,37 @@ import 'package:onecook/plan/cooking_plan_api.dart';
 
 void main() {
   const requestKey = '12345678-1234-4abc-8abc-123456789abc';
+
+  test('조리 상태 재촬영에 현재 단계, 계획 버전, 이전 작업을 보낸다', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/sessions/ses_test/photos');
+      expect(request.headers['Authorization'], 'Bearer test-token');
+      expect(request.headers['Idempotency-Key'], requestKey);
+      final multipart = latin1.decode(request.bodyBytes);
+      expect(multipart, contains('name="task_id"\r\n\r\ntask_1'));
+      expect(multipart, contains('name="plan_version"\r\n\r\n4'));
+      expect(multipart, contains('name="retake_of_job_id"\r\n\r\njob_before'));
+      expect(multipart, contains('name="photo"; filename="meal.png"'));
+      return http.Response('{"job_id":"job_after"}', 202);
+    });
+    addTearDown(client.close);
+
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    expect(
+      await api.submitPhoto(
+        sessionId: 'ses_test',
+        planVersion: 4,
+        taskId: 'task_1',
+        requestKey: requestKey,
+        bytes: Uint8List.fromList([0x89, 0x50]),
+        name: 'meal.png',
+        mime: 'image/png',
+        retakeOf: 'job_before',
+      ),
+      'job_after',
+    );
+  });
 
   test('선택한 메뉴와 취향을 전송하고 작업 번호를 읽는다', () async {
     const recipeId = 'rcp_curry_v1';

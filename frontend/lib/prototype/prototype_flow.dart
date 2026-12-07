@@ -1,0 +1,853 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../auth/guest_auth_api.dart';
+import '../menu/ingredient_retake_copy.dart';
+import '../plan/cooking_plan_api.dart';
+import '../share/menu_recognition_api.dart';
+import '../voice/stt_service.dart';
+import '../voice/tts_service.dart';
+
+typedef _Data = Map<String, dynamic>;
+typedef _Photo = ({Uint8List bytes, String name, String mime});
+typedef _Query = ({String kind, String value});
+
+const _videoHosts = {
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'youtu.be',
+  'instagram.com',
+  'www.instagram.com',
+};
+
+Uri? findCookingVideo(String value) {
+  for (final match in RegExp(
+    r'https://[^\s<>"“”]+',
+    caseSensitive: false,
+  ).allMatches(value)) {
+    final url = Uri.tryParse(
+      match[0]!.replaceFirst(RegExp(r'[.,!?;)\]}]+$'), ''),
+    );
+    if (url != null &&
+        _videoHosts.contains(url.host) &&
+        url.userInfo.isEmpty &&
+        !url.hasPort &&
+        url.toString().length <= 2048) {
+      return url;
+    }
+  }
+  return null;
+}
+
+class PrototypeFlow {
+  PrototypeFlow({http.Client? client, bool? useProxy, this.captureTaskPhoto})
+    : _client = client ?? http.Client(),
+      _ownsClient = client == null,
+      _useProxy =
+          useProxy ??
+          (kDebugMode &&
+              kIsWeb &&
+              const bool.fromEnvironment('USE_LOCAL_API_PROXY'));
+
+  final http.Client _client;
+  final Future<Uint8List?> Function()? captureTaskPhoto;
+  final bool _ownsClient;
+  final bool _useProxy;
+  final _keys = <String, String>{};
+  final _labels = <String, String>{};
+  final _picker = ImagePicker();
+  SttService? _stt;
+  TtsService? _tts;
+  bool _closed = false;
+  bool _running = false;
+  bool _agreed = false;
+  bool _historyAllowed = false;
+  String? _token;
+  List<String> _appliances = [];
+  String? _activeSessionId;
+  String? _sessionId;
+  String? _planJob;
+  String? _planInput;
+  CookingSession? _session;
+  List<String> _meal = [];
+  String? _reviewId;
+  String? _menuJob;
+  _Query? _menuQuery;
+  _Photo? _menuPhoto;
+  _Photo? _taskPhoto;
+  String? _photoJob;
+  String? _photoTask;
+  String? _retakeOf;
+  _Data? _photoResult;
+  DateTime? _startedAt;
+
+  MenuRecognitionApi get _menu =>
+      MenuRecognitionApi(client: _client, token: _token);
+  CookingPlanApi get _plan => CookingPlanApi(client: _client, token: _token);
+
+  String _key(String operation) =>
+      _keys.putIfAbsent(operation, const Uuid().v4);
+
+  Future<String?> handle(
+    String message, {
+    void Function(String)? updateVoice,
+  }) async {
+    if (_closed || message.length > 7100000) return null;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(message);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! _Data ||
+        decoded['channel'] != 'oneCookRequest' ||
+        decoded['id'] is! int ||
+        decoded['action'] is! String ||
+        decoded['data'] is! _Data) {
+      return null;
+    }
+    final id = decoded['id'];
+    Map<String, Object?> reply({Object? data, String? error}) => {
+      'channel': 'oneCookReply',
+      'id': id,
+      if (error == null) 'data': data else 'error': error,
+    };
+    if (_agreed &&
+        (decoded['action'] == 'stopVoice' || decoded['action'] == 'speak')) {
+      try {
+        if (decoded['action'] == 'speak') {
+          return jsonEncode(reply(data: await _speak()));
+        }
+        await _tts?.stop();
+        return jsonEncode(reply(data: {'voice': '음성 안내 멈춤'}));
+      } catch (error) {
+        return jsonEncode(reply(error: _message(error)));
+      }
+    }
+    if (_running) return jsonEncode(reply(error: '먼저 진행 중인 요청을 기다려 주세요.'));
+    _running = true;
+    try {
+      final result = await _dispatch(
+        decoded['action'],
+        decoded['data'],
+        updateVoice,
+      );
+      return _closed ? null : jsonEncode(reply(data: result));
+    } catch (error) {
+      return _closed ? null : jsonEncode(reply(error: _message(error)));
+    } finally {
+      _running = false;
+    }
+  }
+
+  String _message(Object error) => switch (error) {
+    GuestAuthException() => error.message,
+    MenuApiException() => error.message,
+    FormatException() => error.message,
+    CookingPlanException(code: 'ACTIVE_SESSION_EXISTS') => '진행 중인 조리가 있어요.',
+    CookingPlanException(statusCode: 401) =>
+      '체험 인증이 만료됐어요. 새로고침한 뒤 다시 시작해 주세요.',
+    CookingPlanException(statusCode: 409) => '조리 상태가 바뀌었어요. 상태를 다시 확인해 주세요.',
+    CookingPlanException(statusCode: 403) => '이 작업에 필요한 동의나 권한을 확인해 주세요.',
+    CookingPlanException() => '서버에서 요청을 처리하지 못했어요. (${error.statusCode})',
+    _ => '서버 또는 기기의 응답을 받지 못했어요. 다시 시도해 주세요.',
+  };
+
+  Future<Object?> _dispatch(
+    String action,
+    _Data data,
+    void Function(String)? updateVoice,
+  ) async {
+    if (action == 'consent') return _consent(data);
+    if (!_agreed) throw const FormatException('먼저 개인정보 처리에 동의해 주세요.');
+    switch (action) {
+      case 'photoMenu':
+        final kind = data['kind'];
+        if (kind != 'ingredients_photo' && kind != 'dish_photo') {
+          throw const FormatException('사진 종류를 확인해 주세요.');
+        }
+        if (data['retry'] != true) {
+          final photo = await _readPhoto(data);
+          if (photo == null) return {'cancelled': true};
+          _menuPhoto = photo;
+          _menuQuery = (kind: kind as String, value: '');
+          _menuJob = null;
+          _keys.remove('menu');
+        }
+        return _recognizeMenu(includePhoto: !kIsWeb);
+      case 'link':
+        final uri = findCookingVideo(data['value'] as String? ?? '');
+        if (uri == null) {
+          throw const FormatException('유튜브 또는 인스타그램 영상 링크를 확인해 주세요.');
+        }
+        final query = (kind: 'link', value: '$uri');
+        if (_menuQuery != query) {
+          _menuQuery = query;
+          _menuJob = null;
+          _keys.remove('menu');
+        }
+        return _recognizeMenu();
+      case 'search':
+        final value = (data['value'] as String? ?? '').trim();
+        if (value.isEmpty || value.length > 100) {
+          throw const FormatException('메뉴 이름을 입력해 주세요.');
+        }
+        return {
+          'recipes': _recipeList(await _menu.getRecipeLabels(query: value)),
+        };
+      case 'catalog':
+        return {'recipes': _recipeList(await _menu.getRecipeLabels())};
+      case 'referenceRecipes':
+        final query = (data['query'] as String? ?? '').trim();
+        if (query.isEmpty || query.length > 100) {
+          throw const FormatException('레시피 이름을 확인해 주세요.');
+        }
+        return {'items': await _menu.getCatalogRecipes(query)};
+      case 'recommend':
+        final values = (data['ingredients'] as List)
+            .cast<String>()
+            .map((v) => v.trim())
+            .toSet()
+            .toList();
+        if (values.isEmpty ||
+            values.length > 60 ||
+            values.any((value) => value.isEmpty || value.length > 60)) {
+          throw const FormatException('재료 이름을 하나 이상 확인해 주세요.');
+        }
+        final scope = 'recommend:${jsonEncode(values)}';
+        final recipes = await _menu.recommendRecipes(
+          ingredients: values,
+          requestKey: _key(scope),
+        );
+        _keys.remove(scope);
+        _labels.addEntries(
+          recipes.map((recipe) => MapEntry(recipe.recipeId, recipe.label)),
+        );
+        return {
+          'recipes': [
+            for (final recipe in recipes)
+              {
+                'id': recipe.recipeId,
+                'label': recipe.label,
+                'missing': recipe.missing,
+              },
+          ],
+        };
+      case 'createPlan':
+        return _createPlan(data);
+      case 'resume':
+        return _resume();
+      case 'start':
+        final session = _requireSession();
+        if (session.state == 'ready') {
+          _session = await _versioned(
+            () => _plan.startSession(
+              sessionId: _sessionId!,
+              planVersion: session.planVersion,
+              requestKey: _key('start:$_sessionId:${session.planVersion}'),
+            ),
+          );
+          if (_session!.state == 'cooking') _startedAt ??= DateTime.now();
+        }
+        return _progress();
+      case 'previous':
+        return _previous();
+      case 'next':
+        return _next();
+      case 'finish':
+        final session = _requireSession();
+        if (session.state == 'cooking' &&
+            session.tasks.isNotEmpty &&
+            session.tasks.every((task) => task.state == 'done')) {
+          _session = await _versioned(
+            () => _plan.finishSession(
+              sessionId: _sessionId!,
+              planVersion: session.planVersion,
+              requestKey: _key('finish:$_sessionId:${session.planVersion}'),
+            ),
+          );
+        }
+        return _progress();
+      case 'listen':
+        return _listen(updateVoice);
+      case 'photoTask':
+        return _checkTaskPhoto(data);
+      case 'photoAnswer':
+        return _answerPhoto(data['answer'] == 'yes' ? '예' : '아니요');
+      case 'photoDone':
+        return _closePhotoResult();
+      case 'finishPhoto':
+        final photo = await _readPhoto(data);
+        return photo == null
+            ? {'cancelled': true}
+            : {'photo': await _preview(photo)};
+      case 'save':
+        if (!_historyAllowed) {
+          throw const FormatException('조리 이력 저장에 동의한 경우에 저장할 수 있어요.');
+        }
+        final session = _requireSession();
+        if (session.state == 'finished') {
+          await _plan.saveSession(
+            _sessionId!,
+            session.planVersion,
+            _key('save:$_sessionId:${session.planVersion}'),
+          );
+        }
+        return _history();
+      case 'history':
+        return _history();
+      default:
+        throw const FormatException('이 동작은 아직 연결되지 않았어요.');
+    }
+  }
+
+  Future<_Data> _consent(_Data data) async {
+    if (data['privacy'] != true) {
+      throw const FormatException('개인정보 처리에 동의해 주세요.');
+    }
+    final auth = GuestAuthApi(client: _client);
+    if (!_useProxy) _token ??= await auth.issueToken();
+    final history = data['history'] == true;
+    final testPhoto = data['testPhoto'] == true;
+    final scope = 'consent:$history:$testPhoto';
+    await auth.acceptPhotoConsent(
+      token: _token,
+      requestKey: _key(scope),
+      historyStorage: history,
+      testPhotoStorage: testPhoto,
+    );
+    _keys.remove(scope);
+    final me = await auth.getMe(_token);
+    _agreed = me.privacyAccepted;
+    _historyAllowed = history;
+    _appliances = me.applianceIds;
+    _activeSessionId = me.activeSessionId;
+    if (!_agreed) throw const FormatException('저장된 동의 상태를 확인할 수 없어요.');
+    return {
+      'appliances': _appliances,
+      'hasActiveSession': _activeSessionId != null,
+    };
+  }
+
+  Future<_Photo?> _readPhoto(_Data data) async {
+    final wire = data['bytes'];
+    final Uint8List bytes;
+    final String name;
+    if (wire is String) {
+      bytes = base64Decode(wire);
+      name = data['name'] as String? ?? '';
+    } else {
+      if (kIsWeb) return null;
+      final file = await _picker.pickImage(
+        source: data['source'] == 'camera'
+            ? ImageSource.camera
+            : ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 88,
+      );
+      if (file == null) return null;
+      bytes = await file.readAsBytes();
+      name = file.name;
+    }
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+      throw const FormatException('5MB 이하의 사진을 선택해 주세요.');
+    }
+    final type = switch (name.toLowerCase().split('.').last) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => throw const FormatException('JPG, PNG 또는 WebP 사진을 선택해 주세요.'),
+    };
+    return (bytes: bytes, name: name, mime: type);
+  }
+
+  Future<String?> _preview(_Photo photo) async {
+    if (photo.bytes.length <= 320000) {
+      return 'data:${photo.mime};base64,${base64Encode(photo.bytes)}';
+    }
+    try {
+      final codec = await ui.instantiateImageCodec(
+        photo.bytes,
+        targetWidth: 320,
+      );
+      try {
+        final frame = await codec.getNextFrame();
+        try {
+          final pixels = await frame.image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          return pixels == null || pixels.lengthInBytes > 500000
+              ? null
+              : 'data:image/png;base64,${base64Encode(pixels.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes))}';
+        } finally {
+          frame.image.dispose();
+        }
+      } finally {
+        codec.dispose();
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<_Data> _recognizeMenu({bool includePhoto = false}) async {
+    final query = _menuQuery;
+    if (query == null) throw const FormatException('분석할 사진이나 링크를 선택해 주세요.');
+    final photo = query.kind == 'link' ? null : _menuPhoto;
+    final api = _menu;
+    final key = _key('menu');
+    _menuJob ??= switch (query.kind) {
+      'link' => await api.submitLink(
+        link: Uri.parse(query.value),
+        requestKey: key,
+      ),
+      'dish_photo' => await api.submitDishPhoto(
+        bytes: photo!.bytes,
+        filename: photo.name,
+        mimeType: photo.mime,
+        requestKey: key,
+      ),
+      _ => await api.submitIngredientPhoto(
+        bytes: photo!.bytes,
+        filename: photo.name,
+        mimeType: photo.mime,
+        requestKey: key,
+      ),
+    };
+    final job = await _poll(() => api.getJob(_menuJob!), (job) => job.status);
+    if (job.status != 'completed') {
+      _menuJob = null;
+      _keys.remove('menu');
+      throw FormatException(job.errorMessage ?? '분석을 완료하지 못했어요. 다시 시도해 주세요.');
+    }
+    final catalog = job.recipeIds.isEmpty
+        ? <String, String>{}
+        : await api.getRecipeLabels();
+    final retake = job.retake;
+    final advice = ingredientRetakeCopy[retake?.reasonCode];
+    return {
+      'ingredients': job.detectedIngredients,
+      'uncertain': [
+        for (final item in job.uncertainIngredients)
+          {'name': item.name, 'reason': item.reason},
+      ],
+      'recipes': _recipeList({
+        for (final id in job.recipeIds)
+          if (catalog.containsKey(id)) id: catalog[id]!,
+      }),
+      if (retake != null)
+        'retake': {
+          'code': retake.reasonCode,
+          'reason': retake.reason,
+          'guidance': retake.guidance,
+          if (advice != null) 'title': advice.title,
+          if (advice != null) 'tips': advice.tips,
+        },
+      if (includePhoto && photo != null) 'photo': await _preview(photo),
+    };
+  }
+
+  List<_Data> _recipeList(Map<String, String> labels) {
+    _labels.addAll(labels);
+    return [
+      for (final recipe in labels.entries)
+        {'id': recipe.key, 'label': recipe.value},
+    ];
+  }
+
+  Future<T> _poll<T>(
+    Future<T> Function() read,
+    String Function(T) state,
+  ) async {
+    final end = DateTime.now().add(const Duration(seconds: 80));
+    while (!_closed && DateTime.now().isBefore(end)) {
+      final result = await read();
+      final status = state(result);
+      if (status != 'queued' &&
+          status != 'processing' &&
+          status != 'retrying') {
+        return result;
+      }
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    throw const FormatException('아직 처리 중이에요. 잠시 후 같은 화면에서 다시 확인해 주세요.');
+  }
+
+  Future<_Data> _createPlan(_Data data) async {
+    final recipes = List<String>.from(data['recipes'] as List).toSet().toList();
+    final applianceIds = List<String>.from(
+      data['appliances'] as List? ?? const [],
+    ).where(_appliances.contains).toSet().toList();
+    final servings = data['servings'];
+    final spicy = data['spicy'];
+    final salt = data['salt'];
+    const tastes = {'low', 'normal', 'high'};
+    if (recipes.isEmpty ||
+        recipes.length > 2 ||
+        !recipes.every(_labels.containsKey) ||
+        servings is! int ||
+        servings < 1 ||
+        servings > 4 ||
+        spicy is! String ||
+        salt is! String ||
+        !tastes.contains(spicy) ||
+        !tastes.contains(salt)) {
+      throw const FormatException('메뉴와 인원·취향을 확인해 주세요.');
+    }
+    if (_activeSessionId != null && _sessionId == null) {
+      return _resume();
+    }
+    final old = _session;
+    final input = jsonEncode([recipes, servings, spicy, salt, applianceIds]);
+    if (old?.state == 'cooking' ||
+        old?.state == 'ready' && input == _planInput) {
+      return _progress();
+    }
+    if (_planJob != null && _planInput != input) {
+      throw const FormatException('계획이 진행 중이에요. 기존 설정으로 결과를 먼저 확인해 주세요.');
+    }
+    final key = _key('plan:$input');
+    final api = _plan;
+    _planInput = input;
+    if (_planJob == null && old?.state == 'ready') {
+      if (jsonEncode(recipes) != jsonEncode(_meal)) {
+        throw const FormatException('진행 중인 계획에서는 메뉴를 바꿀 수 없어요.');
+      }
+      _planJob = await api.replan(
+        sessionId: _sessionId!,
+        planVersion: old!.planVersion,
+        servings: servings,
+        requestKey: key,
+        preferences: {
+          for (final id in recipes) id: {'spicy': spicy, 'salt': salt},
+        },
+      );
+    } else if (_planJob == null) {
+      final created = await api.createMeal(
+        recipeIds: recipes,
+        servings: servings,
+        spicy: spicy,
+        salt: salt,
+        requestKey: key,
+        applianceIds: applianceIds,
+      );
+      _sessionId = created.sessionId;
+      _activeSessionId = created.sessionId;
+      _planJob = created.jobId;
+      _reviewId = null;
+      _startedAt = null;
+      _meal = recipes;
+    }
+    final status = await _poll(
+      () => api.getJobStatus(_planJob!),
+      (status) => status,
+    );
+    _session = await api.getSession(_sessionId!);
+    _planJob = null;
+    _keys.remove('plan:$input');
+    if (status != 'completed' ||
+        _session!.state != 'ready' ||
+        _session!.tasks.isEmpty) {
+      if (_session!.state == 'plan_failed') {
+        await api.cancelSession(
+          _sessionId!,
+          _session!.planVersion,
+          _key('cancel:$_sessionId'),
+        );
+        _clearSession();
+      }
+      throw const FormatException('실행 가능한 조리 계획을 받지 못했어요. 메뉴와 취향을 확인해 주세요.');
+    }
+    return _progress();
+  }
+
+  Future<_Data> _resume() async {
+    final id = _activeSessionId ?? _sessionId;
+    if (id == null) throw const FormatException('진행 중인 조리가 없어요.');
+    final latest = await _plan.getSession(id);
+    _sessionId = id;
+    _session = latest;
+    _meal = latest.recipeIds;
+    _labels.addAll(await _menu.getRecipeLabels());
+    if (latest.state == 'plan_failed') {
+      await _plan.cancelSession(id, latest.planVersion, _key('cancel:$id'));
+      _clearSession();
+      throw const FormatException('이전 계획이 실패했어요. 메뉴를 다시 선택해 주세요.');
+    }
+    if (latest.state == 'planning') {
+      throw const FormatException('조리 계획이 아직 준비 중이에요.');
+    }
+    return _progress();
+  }
+
+  void _clearSession() {
+    _sessionId = null;
+    _activeSessionId = null;
+    _session = null;
+    _planInput = null;
+    _planJob = null;
+  }
+
+  CookingSession _requireSession() =>
+      _session ?? (throw const FormatException('조리 계획을 먼저 만들어 주세요.'));
+
+  CookingTask? get _active =>
+      _session?.tasks.where((task) => task.state == 'active').firstOrNull;
+  CookingTask? get _current => _reviewId == null
+      ? _active
+      : _session?.tasks.where((task) => task.id == _reviewId).firstOrNull;
+
+  Future<CookingSession> _versioned(
+    Future<CookingSession> Function() request,
+  ) async {
+    try {
+      final next = await request();
+      if (next.state == 'finished' || next.state == 'saved') {
+        _activeSessionId = null;
+      }
+      return next;
+    } on CookingPlanException catch (error) {
+      if (error.statusCode != 409) rethrow;
+      _session = await _plan.getSession(_sessionId!);
+      _reviewId = null;
+      if (_session!.state == 'finished' || _session!.state == 'saved') {
+        _activeSessionId = null;
+      }
+      return _session!;
+    }
+  }
+
+  _Data _progress() {
+    final session = _requireSession();
+    return {
+      'state': session.state,
+      'hold': session.hold,
+      'active': _active?.id,
+      'shown': _current?.id,
+      'reviewing': _reviewId != null,
+      'recipes': [
+        for (final id in _meal) {'id': id, 'label': _labels[id] ?? id},
+      ],
+      'tasks': [
+        for (final task in session.tasks)
+          {
+            'id': task.id,
+            'label': task.label,
+            'state': task.state,
+            'recipeId': session.taskRecipes[task.id],
+          },
+      ],
+      'elapsedMinutes': _startedAt == null
+          ? null
+          : DateTime.now().difference(_startedAt!).inMinutes,
+      'canSave': _historyAllowed,
+    };
+  }
+
+  _Data _previous() {
+    final session = _requireSession();
+    final index = session.tasks.indexWhere((task) => task.id == _current?.id);
+    if (index > 0) _reviewId = session.tasks[index - 1].id;
+    return _progress();
+  }
+
+  Future<_Data> _next() async {
+    final session = _requireSession();
+    if (_reviewId != null) {
+      _reviewId = null;
+      return _progress();
+    }
+    final task = _active;
+    if (session.state != 'cooking' || task == null) return _progress();
+    if (session.hold != 'none') {
+      throw const FormatException('사진 결과나 안전 안내를 먼저 확인해 주세요.');
+    }
+    final scope = '$_sessionId:${session.planVersion}:${task.id}';
+    _session = await _versioned(
+      () => _plan.completeTask(
+        sessionId: _sessionId!,
+        planVersion: session.planVersion,
+        taskId: task.id,
+        eventId: _key('step-event:$scope'),
+        requestKey: _key('step:$scope'),
+      ),
+    );
+    return _progress();
+  }
+
+  Future<_Data> _speak() async {
+    final task = _current;
+    if (task == null) throw const FormatException('읽을 조리 단계가 없어요.');
+    return {'voice': await (_tts ??= TtsService()).speak(task.label)};
+  }
+
+  Future<_Data> _listen(void Function(String)? update) async {
+    String? status;
+    final words = await (_stt ??= SttService()).listen(
+      onStatus: (text) {
+        status = text;
+        update?.call(text);
+      },
+      onWords: (text) => update?.call('인식한 말 · $text'),
+    );
+    if (words == null) return {'voice': status};
+    switch (words.replaceAll(RegExp(r'[\s.,!?]'), '')) {
+      case '다음':
+      case '다음단계':
+        return {'progress': await _next()};
+      case '이전':
+      case '이전설명':
+        return {'progress': _previous()};
+      case '다시듣기':
+      case '다시말해줘':
+        return _speak();
+      case '사진확인':
+      case '이정도면됐어':
+        return {'camera': true};
+      default:
+        return {'voice': '“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.'};
+    }
+  }
+
+  Future<_Data> _checkTaskPhoto(_Data data) async {
+    final session = _requireSession();
+    final task = _active;
+    if (session.state != 'cooking' || task == null) {
+      throw const FormatException('먼저 조리를 시작해 주세요.');
+    }
+    if (_photoTask != task.id) _retakeOf = null;
+    if (data['retry'] != true) {
+      final capture = captureTaskPhoto;
+      if (capture == null) throw const FormatException('카메라를 열 수 없어요.');
+      final bytes = await capture();
+      if (bytes == null || _closed) return {'cancelled': true};
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        throw const FormatException('찍은 사진을 처리할 수 없어요. 다시 찍어 주세요.');
+      }
+      final png =
+          bytes.length >= 4 &&
+          bytes[0] == 0x89 &&
+          bytes[1] == 0x50 &&
+          bytes[2] == 0x4e &&
+          bytes[3] == 0x47;
+      _taskPhoto = (
+        bytes: bytes,
+        name: png ? 'cooking.png' : 'cooking.jpg',
+        mime: png ? 'image/png' : 'image/jpeg',
+      );
+      _photoTask = task.id;
+      _photoJob = null;
+      _photoResult = null;
+      _keys.remove('task-photo');
+    }
+    final photo = _taskPhoto;
+    if (photo == null || _photoTask != task.id) {
+      throw const FormatException('확인할 사진을 다시 찍어 주세요.');
+    }
+    _photoJob ??= await _plan.submitPhoto(
+      sessionId: _sessionId!,
+      planVersion: session.planVersion,
+      taskId: task.id,
+      requestKey: _key('task-photo'),
+      bytes: photo.bytes,
+      name: photo.name,
+      mime: photo.mime,
+      retakeOf: _retakeOf,
+    );
+    return _waitPhoto();
+  }
+
+  Future<_Data> _waitPhoto() async {
+    final id = _photoJob!;
+    final job = await _poll(
+      () => _plan.photoResult(id),
+      (job) => job['status'] as String,
+    );
+    if (job['status'] != 'completed' && job['status'] != 'waiting_input') {
+      _photoJob = null;
+      _keys.remove('task-photo');
+      throw const FormatException('사진 확인을 완료하지 못했어요.');
+    }
+    _session = await _plan.getSession(_sessionId!);
+    _photoResult = job['result'] as _Data;
+    _retakeOf = _photoResult!['next_action'] == 'RETAKE' ? id : null;
+    return {
+      ..._photoResult!,
+      if (!kIsWeb && _taskPhoto != null) 'photo': await _preview(_taskPhoto!),
+    };
+  }
+
+  Future<_Data> _answerPhoto(String answer) async {
+    final question = _photoResult?['question'] as _Data?;
+    final id = _photoJob;
+    if (question == null || id == null) {
+      throw const FormatException('답할 질문이 없어요.');
+    }
+    final scope = '$id:$answer';
+    _session = await _plan.photoEvent(
+      sessionId: _sessionId!,
+      taskId: _photoTask!,
+      jobId: id,
+      planVersion: _requireSession().planVersion,
+      eventId: _key('answer-event:$scope'),
+      requestKey: _key('answer:$scope'),
+      questionId: question['question_id'] as String,
+      answer: answer,
+    );
+    return _waitPhoto();
+  }
+
+  Future<_Data> _closePhotoResult() async {
+    final id = _photoJob;
+    final action = _photoResult?['next_action'];
+    if (id != null && action != null) {
+      _session = await _plan.photoEvent(
+        sessionId: _sessionId!,
+        taskId: _photoTask!,
+        jobId: id,
+        planVersion: _requireSession().planVersion,
+        eventId: _key('ack-event:$id'),
+        requestKey: _key('ack:$id'),
+      );
+      _photoJob = null;
+      _photoResult = null;
+    }
+    return action == 'GO_NEXT' ? _next() : _progress();
+  }
+
+  Future<_Data> _history() async {
+    final items = await _plan.getHistory();
+    if (items.isEmpty) return {'items': []};
+    final labels = await _menu.getRecipeLabels();
+    final details = await Future.wait(
+      items.map((item) => _plan.getSession(item['session_id'] as String)),
+    );
+    return {
+      'items': [
+        for (var index = 0; index < items.length; index++)
+          {
+            'savedAt': items[index]['saved_at'],
+            'recipes': _recipeList({
+              for (final id in details[index].recipeIds) id: labels[id] ?? id,
+            }),
+          },
+      ],
+    };
+  }
+
+  void dispose() {
+    _closed = true;
+    if (_ownsClient) _client.close();
+    unawaited(_stt?.dispose());
+    unawaited(_tts?.dispose());
+  }
+}

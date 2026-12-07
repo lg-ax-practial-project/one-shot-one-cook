@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +7,28 @@ import 'package:http/testing.dart';
 import 'package:onecook/share/menu_recognition_api.dart';
 
 void main() {
+  test('완성 요리 사진을 별도 사진 유형으로 전송한다', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/menu-recognitions');
+      expect(request.headers['Authorization'], 'Bearer test-only');
+      expect(request.headers['Idempotency-Key'], 'request-1');
+      expect(request.body, contains('name="kind"\r\n\r\ndish_photo'));
+      expect(request.body, contains('name="photo"; filename="dish.png"'));
+      return http.Response('{"job_id":"job-1"}', 202);
+    });
+    addTearDown(client.close);
+
+    final api = MenuRecognitionApi(client: client, token: 'test-only');
+    final jobId = await api.submitDishPhoto(
+      bytes: Uint8List.fromList([1, 2, 3]),
+      filename: 'dish.png',
+      mimeType: 'image/png',
+      requestKey: 'request-1',
+    );
+    expect(jobId, 'job-1');
+  });
+
   Future<MenuRecognitionJob> getJob(Map<String, Object?> result) async {
     final client = MockClient(
       (_) async => http.Response.bytes(
@@ -45,13 +68,21 @@ void main() {
         'status': status,
         'ingredients': [],
         'uncertain_ingredients': [],
-        'retake': {'reason': '재료를 확인할 수 없어요.', 'guidance': '다시 찍어 주세요.'},
+        'retake': {
+          if (status == 'RETAKE_REQUIRED') 'reason_code': 'BLUR',
+          'reason': '재료를 확인할 수 없어요.',
+          'guidance': '다시 찍어 주세요.',
+        },
       });
 
       expect(job.status, 'completed');
       expect(job.detectedIngredients, isEmpty);
       expect(job.retake?.reason, '재료를 확인할 수 없어요.');
       expect(job.retake?.guidance, '다시 찍어 주세요.');
+      expect(
+        job.retake?.reasonCode,
+        status == 'RETAKE_REQUIRED' ? 'BLUR' : null,
+      );
     });
   }
 }

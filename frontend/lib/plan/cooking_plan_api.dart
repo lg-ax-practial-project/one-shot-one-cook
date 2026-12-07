@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
@@ -11,6 +11,16 @@ class CookingPlanApi {
   final http.Client client;
   final String? token;
 
+  Uri _uri(List<String> segments) {
+    final endpoint = ApiConfig.endpoint(segments);
+    return kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
+  }
+
+  Map<String, String> get _headers => {
+    'Accept': 'application/json',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
+
   Future<({String sessionId, String jobId})> createSession({
     required String recipeId,
     required int servings,
@@ -18,13 +28,26 @@ class CookingPlanApi {
     required String salt,
     required String requestKey,
     List<String> applianceIds = const [],
-  }) async {
-    final endpoint = ApiConfig.endpoint(['sessions']);
-    final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
+  }) => createMeal(
+    recipeIds: [recipeId],
+    servings: servings,
+    spicy: spicy,
+    salt: salt,
+    requestKey: requestKey,
+    applianceIds: applianceIds,
+  );
 
+  Future<({String sessionId, String jobId})> createMeal({
+    required List<String> recipeIds,
+    required int servings,
+    required String spicy,
+    required String salt,
+    required String requestKey,
+    required List<String> applianceIds,
+  }) async {
     final response = await client
         .post(
-          uri,
+          _uri(['sessions']),
           headers: {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
@@ -32,10 +55,11 @@ class CookingPlanApi {
             'Idempotency-Key': requestKey,
           },
           body: jsonEncode({
-            'recipe_ids': [recipeId],
+            'recipe_ids': recipeIds,
             'servings': servings,
             'preferences': {
-              recipeId: {'spicy': spicy, 'salt': salt},
+              for (final recipeId in recipeIds)
+                recipeId: {'spicy': spicy, 'salt': salt},
             },
             'appliance_ids': applianceIds,
           }),
@@ -63,6 +87,143 @@ class CookingPlanApi {
   Future<CookingSession> getSession(String sessionId) async {
     final data = await _get(['sessions', sessionId]);
     return CookingSession.fromJson(data);
+  }
+
+  Future<String> replan({
+    required String sessionId,
+    required int planVersion,
+    required int servings,
+    required Map<String, Map<String, String>> preferences,
+    required String requestKey,
+  }) async {
+    final data = await _post(
+      ['sessions', sessionId, 'replan'],
+      requestKey,
+      {
+        'plan_version': planVersion,
+        'servings': servings,
+        'preferences': preferences,
+      },
+      const {202},
+    );
+    return data['job_id'] as String;
+  }
+
+  Future<String> submitPhoto({
+    required String sessionId,
+    required int planVersion,
+    required String taskId,
+    required String requestKey,
+    required Uint8List bytes,
+    required String name,
+    required String mime,
+    String? retakeOf,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      _uri(['sessions', sessionId, 'photos']),
+    );
+    request.headers.addAll({..._headers, 'Idempotency-Key': requestKey});
+    request.fields.addAll({
+      'plan_version': '$planVersion',
+      'task_id': taskId,
+      'retake_of_job_id': ?retakeOf,
+    });
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'photo',
+        bytes,
+        filename: name,
+        contentType: http.MediaType.parse(mime),
+      ),
+    );
+    final response = await client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 30));
+    return _body(response, const {202})['job_id'] as String;
+  }
+
+  Future<Map<String, dynamic>> photoResult(String jobId) =>
+      _get(['jobs', jobId]);
+
+  Future<CookingSession> photoEvent({
+    required String sessionId,
+    required String taskId,
+    required String jobId,
+    required int planVersion,
+    required String eventId,
+    required String requestKey,
+    String? questionId,
+    String? answer,
+  }) async {
+    final data = await _post(
+      ['sessions', sessionId, 'events'],
+      requestKey,
+      {
+        'type': questionId == null
+            ? 'photo_result_acknowledged'
+            : 'answer_submitted',
+        'task_id': taskId,
+        'job_id': jobId,
+        'plan_version': planVersion,
+        'event_id': eventId,
+        'question_id': ?questionId,
+        'answer': ?answer,
+      },
+      const {200},
+    );
+    return CookingSession.fromJson(data);
+  }
+
+  Future<void> saveSession(String id, int version, String requestKey) async {
+    await _post(
+      ['sessions', id, 'save'],
+      requestKey,
+      {'plan_version': version},
+      const {200, 201},
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getHistory() async {
+    final data = await _get(['sessions']);
+    return (data['items'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> cancelSession(String id, int version, String requestKey) async {
+    await _post(
+      ['sessions', id, 'cancel'],
+      requestKey,
+      {'plan_version': version, 'reason': 'user_stop'},
+      const {200},
+    );
+  }
+
+  Future<Map<String, dynamic>> _post(
+    List<String> path,
+    String key,
+    Map<String, Object?> body,
+    Set<int> statuses,
+  ) async {
+    final response = await client
+        .post(
+          _uri(path),
+          headers: {
+            ..._headers,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': key,
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 15));
+    return _body(response, statuses);
+  }
+
+  Map<String, dynamic> _body(http.Response response, Set<int> statuses) {
+    if (!statuses.contains(response.statusCode)) {
+      throw CookingPlanException.fromResponse(response);
+    }
+    return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
   }
 
   Future<CookingSession> startSession({
@@ -191,11 +352,17 @@ class CookingSession {
     required this.state,
     required this.planVersion,
     required this.tasks,
+    this.recipeIds = const [],
+    this.taskRecipes = const {},
+    this.hold = 'none',
   });
 
   final String state;
   final int planVersion;
   final List<CookingTask> tasks;
+  final List<String> recipeIds;
+  final Map<String, String> taskRecipes;
+  final String hold;
 
   List<String> get taskLabels => [for (final task in tasks) task.label];
 
@@ -205,6 +372,13 @@ class CookingSession {
     return CookingSession(
       state: data['state'] as String,
       planVersion: data['plan_version'] as int,
+      recipeIds: List<String>.from(data['recipe_ids'] as List? ?? const []),
+      hold: data['hold'] as String? ?? 'none',
+      taskRecipes: {
+        for (final task in tasks)
+          if (task['recipe_id'] is String)
+            task['task_id'] as String: task['recipe_id'] as String,
+      },
       tasks: [
         for (final task in tasks)
           (

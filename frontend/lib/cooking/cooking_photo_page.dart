@@ -4,10 +4,28 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class CookingPhotoPage extends StatefulWidget {
-  const CookingPhotoPage({super.key, required this.guideText});
+  const CookingPhotoPage({
+    super.key,
+    required this.guideText,
+    this.returnPhoto = false,
+  });
 
   final String guideText;
+  final bool returnPhoto;
+
+  static Future<Uint8List?> capture(BuildContext context) {
+    return Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (_) => const CookingPhotoPage(
+          guideText: '음식이나 조리 도구가 화면 가운데에 오도록 찍어 주세요.',
+          returnPhoto: true,
+        ),
+      ),
+    );
+  }
 
   @override
   State<CookingPhotoPage> createState() => _CookingPhotoPageState();
@@ -174,32 +192,62 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
     final cameraReady = controller != null && controller.value.isInitialized;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('상태 확인 촬영')),
+      backgroundColor: AppColors.dark,
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => Navigator.of(context).pop()),
+        backgroundColor: AppColors.dark,
+        foregroundColor: AppColors.onDark,
+        title: Text(
+          '상태 확인 촬영',
+          style: AppText.bodyBold.copyWith(color: AppColors.onDark),
+        ),
+      ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSizes.pagePadding),
           children: [
-            Text(widget.guideText),
+            Text(
+              widget.guideText,
+              style: AppText.body.copyWith(color: AppColors.onDark),
+            ),
             const SizedBox(height: 16),
             if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (photo != null)
-              Image.memory(
-                photo,
-                height: 360,
-                fit: BoxFit.contain,
-                semanticLabel: '촬영한 조리 상태 사진',
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+                child: Image.memory(
+                  photo,
+                  height: 360,
+                  fit: BoxFit.contain,
+                  semanticLabel: '촬영한 조리 상태 사진',
+                ),
               )
             else if (cameraReady)
               SizedBox(
                 height: 360,
-                child: Center(child: CameraPreview(controller)),
+                child: Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+                    child: CameraPreview(controller),
+                  ),
+                ),
               ),
             if (_message case final message?) ...[
               const SizedBox(height: 12),
-              Text(message),
+              Text(
+                message,
+                style: AppText.body.copyWith(color: AppColors.onDark),
+              ),
             ],
             const SizedBox(height: 16),
+            if (photo != null && widget.returnPhoto)
+              FilledButton(
+                onPressed: _takingPhoto
+                    ? null
+                    : () => Navigator.of(context).pop(photo),
+                child: const Text('이 사진으로 확인'),
+              ),
             if (photo != null)
               OutlinedButton(
                 onPressed: _takingPhoto ? null : _openCamera,

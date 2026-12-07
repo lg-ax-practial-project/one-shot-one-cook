@@ -7,7 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../share/menu_recognition_api.dart';
+import '../theme/app_theme.dart';
 
+import 'ingredient_retake_copy.dart';
 import 'meal_preferences_page.dart';
 
 class IngredientPhotoPage extends StatefulWidget {
@@ -154,9 +156,9 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
               _uncertainIngredients = List.of(job.uncertainIngredients);
               _retake = job.retake;
               _hasAnalysisResult = _retake == null;
-              _analysisMessage =
-                  _retake?.reason ??
-                  (_ingredients.isEmpty ? '인식된 재료가 없어.' : '인식된 재료');
+              _analysisMessage = _retake != null
+                  ? null
+                  : '재료 ${_ingredients.length}개를 찾았어요';
               _requestKey = null;
               _jobId = null;
             });
@@ -188,16 +190,17 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     }
   }
 
-  Future<void> _pickPhoto() async {
+  Future<void> _pickPhoto({ImageSource source = ImageSource.gallery}) async {
     if (_busy) return;
 
+    final replacingRetake = _retake != null;
     setState(() {
       _picking = true;
       _error = null;
     });
 
     try {
-      final photo = await _picker.pickImage(source: ImageSource.gallery);
+      final photo = await _picker.pickImage(source: source);
       if (photo == null || !mounted) return;
 
       final bytes = await photo.readAsBytes();
@@ -231,6 +234,49 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     } finally {
       if (mounted) setState(() => _picking = false);
     }
+
+    if (mounted && replacingRetake && _retake == null) {
+      await _analyzePhoto();
+    }
+  }
+
+  Future<void> _chooseReplacementPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('새 사진 선택', style: AppText.title),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('지금 다시 찍기'),
+              onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('앨범에서 고르기'),
+              onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(sheetContext),
+              child: const Text('취소'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && source != null) await _pickPhoto(source: source);
+  }
+
+  void _enterIngredientsManually() {
+    setState(() {
+      _retake = null;
+      _photo = null;
+      _photoBytes = null;
+      _hasAnalysisResult = true;
+      _analysisMessage = '재료 이름을 입력해 주세요.';
+    });
   }
 
   @override
@@ -244,6 +290,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   Widget build(BuildContext context) {
     final photoBytes = _photoBytes;
     final retake = _retake;
+    final retakeCopy = ingredientRetakeCopy[retake?.reasonCode];
 
     RecommendedRecipe? selectedRecipe;
     for (final recipe in _recommendations) {
@@ -257,24 +304,42 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('재료 사진')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
         children: [
+          Text(
+            _analyzing ? '사진 속 재료를\n찾고 있어요' : '있는 재료를 알려주세요',
+            style: AppText.step,
+          ),
+          const SizedBox(height: AppSizes.gap),
+          if (_analyzing) ...[
+            const StatusChip('분석 중'),
+            const SizedBox(height: AppSizes.gap),
+            const LinearProgressIndicator(),
+            const SizedBox(height: AppSizes.gap),
+          ],
           if (photoBytes != null)
-            Image.memory(
-              photoBytes,
-              height: 240,
-              fit: BoxFit.contain,
-              semanticLabel: '선택한 재료 사진',
-              errorBuilder: (_, _, _) =>
-                  const Text('미리볼 수 없는 사진이야. 다른 사진을 선택해줘.'),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+              child: Image.memory(
+                photoBytes,
+                height: 240,
+                fit: BoxFit.contain,
+                semanticLabel: '선택한 재료 사진',
+                errorBuilder: (_, _, _) =>
+                    const Text('미리볼 수 없는 사진이야. 다른 사진을 선택해줘.'),
+              ),
             ),
           if (_error != null) Text(_error!),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _busy ? null : _pickPhoto,
+            onPressed: _busy
+                ? null
+                : retake == null
+                ? () => _pickPhoto()
+                : _chooseReplacementPhoto,
             child: Text(
               retake != null
-                  ? '다시 찍은 사진 선택'
+                  ? '새 사진 선택'
                   : (photoBytes == null ? '사진 선택' : '다른 사진 선택'),
             ),
           ),
@@ -284,8 +349,43 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
               child: Text(_jobId == null ? '재료 분석하기' : '결과 다시 확인'),
             ),
           if (_analysisMessage != null) Text(_analysisMessage!),
-          if (retake != null) Text(retake.guidance),
+          if (retake != null) ...[
+            const SizedBox(height: AppSizes.gap),
+            Card(
+              color: AppColors.primarySoft,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const StatusChip('다시 찍어 주세요'),
+                    const SizedBox(height: 8),
+                    Text(
+                      retakeCopy?.title ?? retake.reason,
+                      style: AppText.title,
+                    ),
+                    if (retakeCopy != null) Text(retake.reason),
+                    const SizedBox(height: 8),
+                    if (retakeCopy == null)
+                      Text(retake.guidance, style: AppText.sub)
+                    else ...[
+                      const Text('이렇게 찍어 주세요', style: AppText.bodyBold),
+                      for (final tip in retakeCopy.tips)
+                        Text('• $tip', style: AppText.sub),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (!_hasAnalysisResult && !_analyzing)
+            TextButton(
+              onPressed: _busy ? null : _enterIngredientsManually,
+              child: const Text('사진 없이 재료 직접 입력'),
+            ),
           if (_hasAnalysisResult) ...[
+            if (_ingredients.isNotEmpty)
+              const StatusChip('찾은 재료', kind: StatusChipKind.ok),
             for (final ingredient in _ingredients)
               ListTile(
                 title: Text(ingredient),
@@ -300,20 +400,46 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
                         }),
                 ),
               ),
-            if (_uncertainIngredients.isNotEmpty) const Text('사진에서 확실하지 않은 재료'),
+            if (_uncertainIngredients.isNotEmpty) const StatusChip('확실하지 않아요'),
             for (final candidate in _uncertainIngredients)
-              ListTile(
-                title: Text(candidate.name),
-                subtitle: Text(candidate.reason),
-                trailing: TextButton(
-                  onPressed: _busy || _ingredients.length >= 60
-                      ? null
-                      : () => setState(() {
-                          _ingredients.add(candidate.name);
-                          _uncertainIngredients.remove(candidate);
-                          _clearRecommendations();
-                        }),
-                  child: const Text('있어요'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(candidate.name, style: AppText.bodyBold),
+                      Text(candidate.reason, style: AppText.sub),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          TextButton(
+                            onPressed: _busy || _ingredients.length >= 60
+                                ? null
+                                : () => setState(() {
+                                    if (!_ingredients.contains(
+                                      candidate.name,
+                                    )) {
+                                      _ingredients.add(candidate.name);
+                                    }
+                                    _uncertainIngredients.remove(candidate);
+                                    _clearRecommendations();
+                                  }),
+                            child: const Text('있어요'),
+                          ),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(
+                                    () =>
+                                        _uncertainIngredients.remove(candidate),
+                                  ),
+                            child: const Text('없어요'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             TextField(

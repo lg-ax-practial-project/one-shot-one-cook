@@ -10,6 +10,40 @@ import 'package:onecook/share/share_page.dart';
 void main() {
   const video = 'https://youtu.be/DEMOCOOK001';
 
+  testWidgets('메뉴 이름으로 검색하고 선택한 메뉴의 설정을 연다', (tester) async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/v1/recipes');
+      expect(request.url.queryParameters['q'], '카레');
+      expect(request.headers['Authorization'], 'Bearer test-only');
+      return http.Response.bytes(
+        utf8.encode('{"items":[{"recipe_id":"rcp_curry_v1","label":"카레"}]}'),
+        200,
+      );
+    });
+    addTearDown(client.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SharePage(
+          pageUri: Uri(),
+          input: MenuInput.recipeName,
+          api: MenuRecognitionApi(client: client, token: 'test-only'),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '카레');
+    await tester.pump();
+    await tester.tap(find.text('메뉴 검색'));
+    await tester.pumpAndSettle();
+    expect(find.text('찾은 메뉴'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ListTile, '카레'));
+    await tester.pumpAndSettle();
+    expect(find.text('인원·취향 설정'), findsOneWidget);
+  });
+
   for (final outcome in ['success', 'empty', 'failed']) {
     testWidgets('공유 링크 분석 · $outcome', (tester) async {
       var submissions = 0;

@@ -1,11 +1,15 @@
-import 'package:flutter/material.dart';
-
-import 'package:uuid/uuid.dart';
-
-import 'menu_recognition_api.dart';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../auth/guest_photo_entry_page.dart';
+import '../menu/meal_preferences_page.dart';
+import '../theme/app_theme.dart';
+import 'menu_recognition_api.dart';
 
 Uri? findSharedYouTubeUrl(Uri pageUri) {
   final params = pageUri.queryParameters;
@@ -33,19 +37,34 @@ Uri? findSharedYouTubeUrl(Uri pageUri) {
   return null;
 }
 
+enum MenuInput { video, dishPhoto, recipeName }
+
 class SharePage extends StatefulWidget {
-  const SharePage({super.key, required this.pageUri, this.api});
+  const SharePage({
+    super.key,
+    required this.pageUri,
+    this.api,
+    this.token,
+    this.input = MenuInput.video,
+  });
 
   final Uri pageUri;
   final MenuRecognitionApi? api;
+  final String? token;
+  final MenuInput input;
 
   @override
   State<SharePage> createState() => _SharePageState();
 }
 
 class _SharePageState extends State<SharePage> {
+  final _input = TextEditingController();
+  final _picker = ImagePicker();
   http.Client? _localClient;
   MenuRecognitionApi? _localApi;
+  XFile? _photo;
+  Uint8List? _photoBytes;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -53,47 +72,111 @@ class _SharePageState extends State<SharePage> {
 
     const useLocalProxy = bool.fromEnvironment('USE_LOCAL_API_PROXY');
 
-    if (widget.api == null && kIsWeb && kDebugMode && useLocalProxy) {
+    if (widget.api == null &&
+        (widget.token != null || (kIsWeb && kDebugMode && useLocalProxy))) {
       final client = http.Client();
       _localClient = client;
-      _localApi = MenuRecognitionApi(client: client);
+      _localApi = MenuRecognitionApi(client: client, token: widget.token);
     }
   }
 
   @override
   void dispose() {
+    _input.dispose();
     _localClient?.close();
     super.dispose();
   }
 
   bool _loading = false;
   String? _message;
-  List<String> _labels = [];
+  Map<String, String> _recipes = {};
 
   String? _requestKey;
   String? _jobId;
 
-  Future<void> _analyze(Uri link) async {
+  void _resetResults() {
+    _message = null;
+    _recipes = {};
+    _requestKey = null;
+    _jobId = null;
+  }
+
+  Future<void> _pickDishPhoto(ImageSource source) async {
+    if (_picking || _loading) return;
+    setState(() => _picking = true);
+    try {
+      final photo = await _picker.pickImage(source: source);
+      if (photo == null || !mounted) return;
+      final name = photo.name.toLowerCase();
+      if (!name.endsWith('.jpg') &&
+          !name.endsWith('.jpeg') &&
+          !name.endsWith('.png')) {
+        setState(() => _message = 'JPG 또는 PNG 사진을 선택해 주세요.');
+        return;
+      }
+      final bytes = await photo.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photo = photo;
+        _photoBytes = bytes;
+        _resetResults();
+      });
+    } catch (_) {
+      if (mounted) setState(() => _message = '사진을 열지 못했어요.');
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  Future<void> _analyze({Uri? link}) async {
     if (_loading) return;
 
     final api = widget.api ?? _localApi;
     if (api == null) {
-      setState(() => _message = '분석 서버 연결 전이야.');
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => GuestPhotoEntryPage(
+            destination: (token) => SharePage(
+              pageUri: link == null
+                  ? widget.pageUri
+                  : Uri(path: '/share', queryParameters: {'url': '$link'}),
+              token: token,
+              input: widget.input,
+            ),
+          ),
+        ),
+      );
       return;
     }
 
     setState(() {
       _loading = true;
-      _message = '분석 중…';
-      _labels = [];
+      _message = widget.input == MenuInput.recipeName ? '찾는 중…' : '분석 중…';
+      _recipes = {};
     });
 
     try {
+      if (widget.input == MenuInput.recipeName) {
+        final recipes = await api.getRecipeLabels(query: _input.text.trim());
+        if (!mounted) return;
+        setState(() {
+          _recipes = recipes;
+          _message = recipes.isEmpty ? '메뉴를 찾지 못했어요.' : '찾은 메뉴';
+        });
+        return;
+      }
+
       final key = _requestKey ??= const Uuid().v4();
-      final jobId = _jobId ??= await api.submitLink(
-        link: link,
-        requestKey: key,
-      );
+      final jobId = _jobId ??= link != null
+          ? await api.submitLink(link: link, requestKey: key)
+          : await api.submitDishPhoto(
+              bytes: _photoBytes!,
+              filename: _photo!.name,
+              mimeType: _photo!.name.toLowerCase().endsWith('.png')
+                  ? 'image/png'
+                  : 'image/jpeg',
+              requestKey: key,
+            );
 
       for (var attempt = 0; attempt < 60; attempt++) {
         if (!mounted) return;
@@ -107,7 +190,7 @@ class _SharePageState extends State<SharePage> {
             continue;
 
           case 'completed':
-            final labels = <String>[];
+            final recipes = <String, String>{};
 
             if (job.recipeIds.isNotEmpty) {
               final catalog = await api.getRecipeLabels();
@@ -115,13 +198,13 @@ class _SharePageState extends State<SharePage> {
 
               for (final id in job.recipeIds) {
                 final label = catalog[id];
-                if (label != null) labels.add(label);
+                if (label != null) recipes[id] = label;
               }
             }
 
             setState(() {
-              _labels = labels;
-              _message = labels.isNotEmpty
+              _recipes = recipes;
+              _message = recipes.isNotEmpty
                   ? '메뉴 후보'
                   : job.recipeIds.isEmpty
                   ? '메뉴 후보를 찾지 못했어.'
@@ -156,27 +239,126 @@ class _SharePageState extends State<SharePage> {
 
   @override
   Widget build(BuildContext context) {
-    final link = findSharedYouTubeUrl(widget.pageUri);
+    final input = widget.input;
+    final link = input == MenuInput.video
+        ? findSharedYouTubeUrl(widget.pageUri)
+        : null;
+
+    final (title, heading) = switch (input) {
+      MenuInput.video => ('공유받은 영상', '영상에서 메뉴 찾기'),
+      MenuInput.dishPhoto => ('완성 요리 사진', '사진에서 메뉴 찾기'),
+      MenuInput.recipeName => ('메뉴 직접 입력', '어떤 요리를 만들까요?'),
+    };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('공유받은 영상')),
+      appBar: AppBar(title: Text(title)),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
         children: [
-          SelectableText(link?.toString() ?? '공유 내용에서 유튜브 링크를 찾지 못했어.'),
-          if (link != null) ...[
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _loading ? null : () => _analyze(link),
-              child: Text(_jobId != null && !_loading ? '결과 다시 확인' : '메뉴 분석하기'),
+          Text(heading, style: AppText.step),
+          const SizedBox(height: 16),
+          if (link != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SelectableText(link.toString()),
+              ),
+            )
+          else if (input == MenuInput.dishPhoto)
+            ..._dishPhotoInput()
+          else ...[
+            if (input == MenuInput.video && widget.pageUri.path == '/share')
+              const Text('공유 내용에서 유튜브 링크를 찾지 못했어요.'),
+            TextField(
+              controller: _input,
+              enabled: !_loading,
+              keyboardType: input == MenuInput.video ? TextInputType.url : null,
+              maxLength: input == MenuInput.recipeName ? 100 : null,
+              decoration: InputDecoration(
+                labelText: input == MenuInput.video ? '유튜브 링크' : '메뉴 이름',
+              ),
+              onChanged: (_) => setState(_resetResults),
             ),
           ],
+          _submitButton(link),
           if (_message != null) ...[
             const SizedBox(height: 16),
             Text(_message!),
           ],
-          for (final label in _labels) ListTile(title: Text(label)),
+          for (final recipe in _recipes.entries)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.restaurant_outlined),
+                title: Text(recipe.value),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MealPreferencesPage(
+                      recipe: (
+                        recipeId: recipe.key,
+                        label: recipe.value,
+                        missing: const <String>[],
+                      ),
+                      token: widget.token ?? widget.api?.token,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _dishPhotoInput() => [
+    if (_photoBytes != null)
+      ClipRRect(
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+        child: Image.memory(_photoBytes!, height: 200, fit: BoxFit.cover),
+      ),
+    Wrap(
+      spacing: AppSizes.gap,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _loading || _picking
+              ? null
+              : () => _pickDishPhoto(ImageSource.camera),
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: const Text('촬영하기'),
+        ),
+        OutlinedButton.icon(
+          onPressed: _loading || _picking
+              ? null
+              : () => _pickDishPhoto(ImageSource.gallery),
+          icon: const Icon(Icons.photo_library_outlined),
+          label: const Text('앨범에서 선택'),
+        ),
+      ],
+    ),
+  ];
+
+  Widget _submitButton(Uri? sharedLink) {
+    final input = widget.input;
+    final link = input == MenuInput.video
+        ? sharedLink ??
+              findSharedYouTubeUrl(Uri(queryParameters: {'url': _input.text}))
+        : null;
+    final canSubmit = switch (input) {
+      MenuInput.video => link != null,
+      MenuInput.dishPhoto => _photoBytes != null && !_picking,
+      MenuInput.recipeName => _input.text.trim().isNotEmpty,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: FilledButton(
+        onPressed: _loading || !canSubmit ? null : () => _analyze(link: link),
+        child: Text(
+          input == MenuInput.recipeName
+              ? '메뉴 검색'
+              : _jobId != null && !_loading
+              ? '결과 다시 확인'
+              : '메뉴 분석하기',
+        ),
       ),
     );
   }
