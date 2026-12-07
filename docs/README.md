@@ -1,5 +1,7 @@
 # 개발 문서 안내
 
+**최종 통합(v1.7)**: Backend·Frontend는 [Agent 최종 통합 계약](contracts/agent-backend-handoff.md)부터 읽는다(실제 Backend 코드 대조·충돌·남은 연동 작업). 검증 기록은 [통합 보고](agent/agent-integration-report.md)(PR 상태, Vision 독립 평가 개선 전·후, 영상 브라우저 확인, 시나리오, 회귀), 평가 원본은 [heldout-v1 결과](evidence/cooking_checks/heldout-v1-after.json).
+
 참고 영상 TASK 4a~4c: [검색·실제 미디어·캐시·비동기·재생 계약](contracts/reference-video-contract.md), [실제 API/회귀/브라우저 기록](agent/reference-video-report.md), [Backend 공유 요약](agent/reference-video-backend-handoff.md). Streamlit 개발 Adapter와 운영 Celery/Redis 연결은 구분하며, 로컬 캐시는 EC2로 자동 전달되지 않는다.
 
 READY 검수 자료: [신규 공식 출처 후보와 부족 조건](agent/ready-data-gap.md), [실조리 체크리스트](agent/ready-cooking-checklist.md), [후보별 실제 Planning 판정](evidence/ready/candidate-validation.json). CANDIDATE와 운영 검수 데이터·실제 READY를 구분한다.

@@ -62,3 +62,7 @@ TEST_FIXTURE 전용 'Mock 영상 매핑 UI 시험'은 10~20초를 명시적 Mock
 backend에서 `python -m streamlit run playground/main.py --server.address 127.0.0.1`. 기존 requirements-dev.txt를 사용한다. 사이드바의 '참고 영상 모델 ID' 또는 프로세스 REFERENCE_VIDEO_MODEL에 계정에서 검증한 모델을 지정한다. 키는 기존 backend/.env만 읽는다. 모델 미지정이면 UNAVAILABLE이며 기본 기능을 유지한다.
 
 `python -m agent.reference_video.cli warm --recipe-id FS-2958-v1 --model gemini-3.5-flash-lite --output .local/warm-new.json`. 모델명은 이번 계정에서 확인한 실행 예시이며 코드 기본값이 아니다. 최초 캐시 미스는 실제 검색/분석을 실행한다. 재실행은 recipe fingerprint index를 먼저 조회해 외부 호출0으로 재사용한다. --refresh는 명시적으로 캐시를 우회하며 비용이 발생할 수 있다. --output은 새로운 .local 파일만 허용한다. request_elapsed_sec는 이번 요청, elapsed_sec는 캐시에 보존된 분석 시간이다. 로컬 .local/video_cache/의 예열이 EC2 운영 캐시를 준비하지는 않는다. 운영 사전 분석/Redis 계약은 위 항목을 따른다.
+
+## 재생 조건 (v1.7 확인)
+
+공식 iframe `https://www.youtube.com/embed/<video_id>?start=<s>&end=<e>`를 웹 페이지 안에 넣으면 재생된다(Streamlit에서 확인). Referer 없이 embed URL을 최상위로 열면 YouTube 오류 153이 난다. Flutter는 origin이 있는 WebView iframe 또는 공식 플레이어 SDK를 쓴다. start/end가 null이면 전체 영상만 제공한다.

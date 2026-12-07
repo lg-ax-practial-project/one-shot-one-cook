@@ -65,20 +65,42 @@ def ratio(n, d):
     return {'numerator': n, 'denominator': d, 'value': round(n / d, 4) if d else None}
 
 
-def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progress=None):
+def load_resume(path):
+    """Rows already finished in an interrupted run (one JSON object per line), keyed by file name.
+
+    Executed rows and non-retryable failures are final; retryable failures and not-executed rows are run again.
+    """
+    done = {}
+    if path and Path(path).is_file():
+        for line in Path(path).read_text(encoding='utf-8').splitlines():
+            if line.strip():
+                row = json.loads(line)
+                if row.get('execution') == 'executed' or (row.get('execution') == 'failed' and not row.get('retryable')):
+                    done[row['file']] = row
+    return done
+
+
+def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progress=None, checkpoints_path=None, resume_path=None):
     labels = json.loads(Path(labels_path).read_text(encoding='utf-8'))
     if not isinstance(labels, list) or len(labels) > 60 or not 0 <= delay <= 60:
         raise RecognitionPermanentError('INVALID_INPUT')
-    checkpoints = load_checkpoints();rows = [];halted = False
+    checkpoints = load_checkpoints(checkpoints_path or CHECKPOINTS);rows = [];halted = False
+    finished = load_resume(resume_path)
     for index, label in enumerate(labels):
         row = {'index': index, 'file': Path(label['file']).name, 'source': label['source'], 'checkpoint': label['checkpoint'],
+               'image_type': label.get('image_type'), 'parent_file': label.get('parent_file'),
                'expected_quality': label['expected_quality'], 'expected_assessment': label['expected_assessment'],
                'expected_retake_reason': label.get('expected_retake_reason'), 'quantitative': label.get('quantitative', True)}
         if label['source'] not in SOURCES:
             raise RecognitionPermanentError('INVALID_INPUT')
+        if row['file'] in finished:  # Resumed: reuse the stored result, no new provider call.
+            rows.append({**finished[row['file']], **row, 'resumed': True})
+            continue
+        called = False
         try:
             if halted:
                 rows.append({**row, 'execution': 'not_executed', 'reason': 'PROVIDER_STOP'});continue
+            called = True
             result, observation, seconds = check_image(inside(label['file'], Path(labels_path).parent), checkpoints[label['checkpoint']],
                 elapsed_sec=label.get('elapsed_sec', 600), min_elapsed_sec=label.get('min_elapsed_sec', 0),
                 planned_duration_sec=label.get('planned_duration_sec'), provider=provider)
@@ -87,7 +109,8 @@ def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progre
                 'actual_action': result.recommended_action, 'actual_retake_reason': result.retake_reason,
                 'observed': {o.item_id: o.value for o in result.observed_state},
                 'uncertain': [o.item_id for o in result.uncertain_observations],
-                'target_matches_step': observation['target_matches_step'], 'provider_calls': result.provider.calls,
+                'target_matches_step': observation['target_matches_step'], 'target_description': observation.get('target_description'),
+                'notes': {i['item_id']: i.get('note') for i in observation.get('items', [])}, 'provider_calls': result.provider.calls,
                 'elapsed_sec': seconds})
         except (RecognitionPermanentError, CookingRejected) as e:
             code = e.code
@@ -95,9 +118,12 @@ def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progre
                          'provider_calls': getattr(e, 'external_calls', 0)})
             if code in STOP_CODES:
                 halted = True
+        if resume_path and called:  # Persist each real request before the next one, so a stop never repeats it.
+            with Path(resume_path).open('a', encoding='utf-8') as f:
+                f.write(json.dumps(rows[-1], ensure_ascii=False) + '\n')
         if progress:
             progress(rows[-1])
-        if delay and index + 1 < len(labels) and not halted:
+        if delay and called and index + 1 < len(labels) and not halted:
             time.sleep(delay)
     executed = [r for r in rows if r['execution'] == 'executed']
     quant = [r for r in executed if r['quantitative']]
@@ -110,6 +136,16 @@ def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progre
     by_source = {s: metrics([r for r in quant if r['source'] == s]) for s in sorted({r['source'] for r in quant})}
     by_expected = {a: metrics([r for r in quant if r['expected_assessment'] == a]) for a in sorted({r['expected_assessment'] for r in quant})}
     retakes = [r for r in quant if r['expected_assessment'] == 'RETAKE_REQUIRED']
+    by_type = {t: metrics([r for r in executed if r.get('image_type') == t]) for t in sorted({r.get('image_type') or '' for r in executed}) if t}
+    # Safety-relevant counts over every executed row (quantitative or not).
+    wrong_done = [r for r in executed if r['actual_assessment'] == 'EXPECTED_STATE' and r['expected_assessment'] != 'EXPECTED_STATE']
+    false_completion = [r['file'] for r in wrong_done if r['quantitative']]
+    qualitative_completion = [r['file'] for r in wrong_done if not r['quantitative']]
+    overcook_missed = [r['file'] for r in executed if r['expected_assessment'] == 'POSSIBLE_OVERCOOKING' and r['actual_assessment'] != 'POSSIBLE_OVERCOOKING']
+    steam_rows = [r for r in executed if r.get('image_type') == 'NORMAL_STEAM_BUBBLES']
+    steam_retake = [r['file'] for r in steam_rows if r['actual_assessment'] == 'RETAKE_REQUIRED']
+    good_retake = [r['file'] for r in executed if r['expected_quality'] == 'GOOD' and r['actual_quality'] != 'GOOD'
+                   and r['expected_retake_reason'] in (None, 'TARGET_NOT_VISIBLE')]
     modes = sorted({getattr(provider, 'provider', None) or os.getenv('COOKING_VISION_PROVIDER', 'gemini')})
     return {'schema_version': 'cooking-check-eval/v1', 'run_label': run_label,
             'run_at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'provider_modes': modes,
@@ -118,7 +154,14 @@ def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progre
             'samples': rows, 'executed': len(executed), 'failed': sum(r['execution'] == 'failed' for r in rows),
             'not_executed': sum(r['execution'] == 'not_executed' for r in rows),
             'provider_calls': sum(r.get('provider_calls', 0) for r in rows),
-            'metrics': {**metrics(quant), 'by_source': by_source, 'by_expected_assessment': by_expected,
+            'resumed': sum(bool(r.get('resumed')) for r in rows),
+            'metrics': {**metrics(quant), 'by_source': by_source, 'by_expected_assessment': by_expected, 'by_image_type': by_type,
+                        'false_completion': {'count': len(false_completion), 'files': false_completion},
+                        'qualitative_completion_proposal': {'count': len(qualitative_completion), 'files': qualitative_completion},
+                        'overcook_missed': {'count': len(overcook_missed), 'files': overcook_missed},
+                        'normal_steam_bubble_retake': {'count': len(steam_retake), 'denominator': len(steam_rows), 'files': steam_retake},
+                        'good_photo_marked_poor': {'count': len(good_retake), 'files': good_retake},
+                        'errors': sum(r['execution'] == 'failed' for r in rows),
                         'retake_reason_match': ratio(sum(r['actual_retake_reason'] == r['expected_retake_reason'] for r in retakes), len(retakes)),
                         'mean_sec': round(mean(times), 3) if times else None, 'median_sec': round(median(times), 3) if times else None,
                         'max_sec': max(times) if times else None}}
@@ -134,6 +177,8 @@ def main(argv=None):
     parser.add_argument('--provider', choices=['gemini', 'mock']);parser.add_argument('--model')
     parser.add_argument('--scenario', default='expected');parser.add_argument('--run-label', default='initial')
     parser.add_argument('--eval-delay', type=float, default=4)
+    parser.add_argument('--checkpoints', help='Checkpoint JSON under playground/samples/cooking_checks (default: TEST_FIXTURE checkpoints)')
+    parser.add_argument('--resume', help='JSONL under backend/.local: each real request is appended; finished rows are reused')
     parser.add_argument('--output', help='New JSON file under backend/.local or docs/evidence/cooking_checks')
     args = parser.parse_args(argv)
     if args.provider:
@@ -153,7 +198,14 @@ def main(argv=None):
             labels = inside(args.eval, BACKEND)
             if not labels.is_relative_to(SAMPLES.resolve()):
                 raise RecognitionPermanentError('IMAGE_REF_INVALID')
+            checkpoints_path = inside(args.checkpoints, BACKEND) if args.checkpoints else None
+            if checkpoints_path and not checkpoints_path.is_relative_to(SAMPLES.resolve()):
+                raise RecognitionPermanentError('IMAGE_REF_INVALID')
+            resume_path = (BACKEND / args.resume).resolve() if args.resume else None
+            if resume_path and not resume_path.is_relative_to((BACKEND / '.local').resolve()):
+                raise RecognitionPermanentError('IMAGE_REF_INVALID')
             output = evaluate(labels, provider, delay=args.eval_delay, run_label=args.run_label,
+                              checkpoints_path=checkpoints_path, resume_path=resume_path,
                               progress=lambda r: print(json.dumps({k: r.get(k) for k in ['index', 'file', 'execution', 'expected_assessment', 'actual_assessment', 'error']}, ensure_ascii=False), flush=True))
         if args.output:
             target = (BACKEND / args.output).resolve()

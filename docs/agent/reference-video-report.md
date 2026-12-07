@@ -47,3 +47,7 @@ v1.6 재개 전체 회귀584 passed, 1 skipped(30.91초). 이후 Mock 재생/재
 4c 최종 전체 회귀: **585 passed, 1 skipped, 30.58초**. Agent+Backend 계약 및 Streamlit AppTest 포함, 외부 API0. 남은 skip은 기존 Windows symlink 권한 시험이다.
 
 PR #64 / c079b903a811b5ce14dd5097192488bd87c2e496 squash 병합. PR/merge-group/main CI 및 ecr-push 성공: [47727983772](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/runs/47727983772). 최신 main 동기화 후 TASK 2 브랜치에서 이어갔다.
+
+## TASK 5 (v1.7): 최종 브라우저 확인
+
+Streamlit :8540에서 FS-2958-v1 live Planning LIMITED, 영상 자동 작업 DONE 0.2초(캐시 적중, search/details/Gemini 0). 실제 LIMITED Cooking 시작 비활성. TEST_FIXTURE F1 Cooking에서 Mock 매핑 iframe(start=10&end=20) 공식 플레이어 실제 재생·종료 확인(UI 시험값). 실제 매핑 step-5 HIGH 0:12~0:14를 진단용 iframe으로 재생해 계란 말기 장면을 육안 확인했으나 1구간 표본이며 예고 장면일 수 있다. 사람 검수 영상 정답이 없어 매핑 정확도는 정량 미검증이다. Referer 없는 embed 직접 열기는 YouTube 오류 153. 누적 호출 변동 없음(search4/details6/Gemini 영상13). 상세: [통합 보고](agent-integration-report.md) §3.

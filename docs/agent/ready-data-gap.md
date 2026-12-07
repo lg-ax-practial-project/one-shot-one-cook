@@ -77,3 +77,7 @@ PostgreSQL transaction_read_only=on으로 레시피 1,675/가전 76/등록 가�
 이 결과를 검수 파일·가전 규칙·cooking-policy/v1에 연결하기 전에는 실제 시연 READY나 안전한 조리 완료를 주장할 수 없다.
 
 TASK2 검증: 신규 테스트8개(공식 인용·변형 분리·운영 체크 출처 게이트·후보5개 실제 Planning 재실행), 전체 Agent+Backend 계약 **593 passed, 1 skipped, 32.54초**. 단위/회귀 외부 API0.
+
+## 2026-12-07 v1.7 최종 확인
+
+PR #66 자료(레시피 패키지 5, 참조 가전 2, 체크 후보 13)가 main dc4993e에 있음을 확인했다. 새 수집·DB 쓰기·자동 승격은 없다. 실제 READY 시연 계획은 여전히 0건이며 5개 모두 LIMITED다. Backend 적재에 필요한 스키마·작업은 [agent-backend-handoff](../contracts/agent-backend-handoff.md) §8.
