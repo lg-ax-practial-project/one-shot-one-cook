@@ -121,6 +121,15 @@ class Matches(Model):
     items: list[Match]
 
 
+class ReferenceVideo(Model):
+    title: str = Field(min_length=1)
+    url: str
+
+
+class ReferenceVideos(Model):
+    videos: list[ReferenceVideo] = Field(max_length=3)
+
+
 class CookingSpeech(Model):
     text: Annotated[str, Field(min_length=1, max_length=600)]
 

@@ -19,6 +19,7 @@ x-ec2-runtime: &ec2-runtime
     RECOGNITION_VISION_PROVIDER: gemini
     RECOGNITION_VISION_MODEL: gemini-3.5-flash-lite
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
 
 services:
   redis:
