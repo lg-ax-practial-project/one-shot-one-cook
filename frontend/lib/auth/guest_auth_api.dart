@@ -40,13 +40,21 @@ class GuestAuthApi {
     return token;
   }
 
-  Future<({String userId, bool privacyAccepted})> getMe(String token) async {
+  Future<
+    ({
+      String userId,
+      bool privacyAccepted,
+      List<String> applianceIds,
+      String? activeSessionId,
+    })
+  >
+  getMe(String? token) async {
     final response = await client
         .get(
           _uri(['me']),
           headers: {
             'Accept': 'application/json',
-            'Authorization': 'Bearer $token',
+            if (token != null) 'Authorization': 'Bearer $token',
           },
         )
         .timeout(const Duration(seconds: 15));
@@ -66,12 +74,18 @@ class GuestAuthApi {
     return (
       userId: data['user_id'] as String,
       privacyAccepted: items?['privacy'] == true,
+      applianceIds: List<String>.from(
+        data['appliance_ids'] as List? ?? const [],
+      ),
+      activeSessionId: data['active_session_id'] as String?,
     );
   }
 
   Future<void> acceptPhotoConsent({
-    required String token,
+    required String? token,
     required String requestKey,
+    bool historyStorage = false,
+    bool testPhotoStorage = false,
   }) async {
     final response = await client
         .post(
@@ -79,15 +93,15 @@ class GuestAuthApi {
           headers: {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
+            if (token != null) 'Authorization': 'Bearer $token',
             'Idempotency-Key': requestKey,
           },
           body: jsonEncode({
             'version': 'v1',
             'items': {
               'privacy': true,
-              'history_storage': false,
-              'test_photo_storage': false,
+              'history_storage': historyStorage,
+              'test_photo_storage': testPhotoStorage,
             },
           }),
         )

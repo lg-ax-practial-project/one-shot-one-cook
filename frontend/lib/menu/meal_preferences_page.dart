@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
+import '../cooking/cooking_photo_page.dart';
 import '../plan/cooking_plan_api.dart';
 import '../share/menu_recognition_api.dart';
+import '../theme/app_theme.dart';
+import '../theme/cooking_tip.dart';
+import '../voice/stt_service.dart';
+import '../voice/tts_service.dart';
 
 class MealPreferencesPage extends StatefulWidget {
   const MealPreferencesPage({
@@ -52,6 +59,80 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
   bool _finishing = false;
   String? _finishRequestKey;
   String? _finishError;
+  final _stt = SttService();
+  TtsService? _tts;
+  bool _voiceBusy = false;
+  String? _voiceMessage;
+  String? _reviewTaskId;
+
+  bool get _cookingBusy => _completingTask || _finishing || _voiceBusy;
+
+  void _showVoiceMessage(String message) {
+    if (mounted) setState(() => _voiceMessage = message);
+  }
+
+  Future<void> _readTask(CookingTask task) async {
+    _showVoiceMessage('안내를 읽고 있어요…');
+    _showVoiceMessage(await (_tts ??= TtsService()).speak(task.label));
+  }
+
+  Future<void> _openTaskCamera() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const CookingPhotoPage(
+          guideText: '확인할 음식이나 냄비가 화면 가운데에 오도록 맞춰 주세요.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _runVoiceAction(Future<void> Function() action) async {
+    if (_cookingBusy) return;
+    setState(() => _voiceBusy = true);
+    try {
+      await action();
+    } catch (_) {
+      _showVoiceMessage('음성 기능을 사용할 수 없어요. 화면의 버튼을 사용해 주세요.');
+    } finally {
+      if (mounted) setState(() => _voiceBusy = false);
+    }
+  }
+
+  Future<void> _nextTask(CookingTask active) async {
+    if (_reviewTaskId != null) {
+      setState(() => _reviewTaskId = null);
+      return;
+    }
+    await _completeCurrentTask(active);
+  }
+
+  Future<void> _listenToTask(
+    CookingTask active,
+    CookingTask displayed,
+    CookingTask? previous,
+  ) async {
+    final words = await _stt.listen(
+      onStatus: _showVoiceMessage,
+      onWords: (text) => _showVoiceMessage('인식한 말 · $text'),
+    );
+    if (!mounted || words == null) return;
+
+    switch (words.replaceAll(RegExp(r'[\s.,!?]'), '')) {
+      case '다음':
+        await _nextTask(active);
+      case '이전':
+      case '이전설명':
+        if (previous != null) setState(() => _reviewTaskId = previous.id);
+      case '다시듣기':
+      case '다시말해줘':
+        await _readTask(displayed);
+      case '사진확인':
+      case '이정도면됐어':
+        await _openTaskCamera();
+      default:
+        _showVoiceMessage('“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.');
+    }
+  }
 
   Future<void> _finishCooking() async {
     final session = _session;
@@ -133,6 +214,7 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
 
       setState(() {
         _session = updated;
+        _reviewTaskId = null;
         _completeEventId = null;
         _completeRequestKey = null;
       });
@@ -147,6 +229,7 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
 
           setState(() {
             _session = latest;
+            _reviewTaskId = null;
             _taskLabels = latest.taskLabels;
             _planMessage = switch (latest.state) {
               'cooking' => '조리 진행 중',
@@ -314,6 +397,8 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
   @override
   void dispose() {
     if (widget.client == null) _client.close();
+    unawaited(_stt.dispose());
+    unawaited(_tts?.dispose());
     super.dispose();
   }
 
@@ -337,11 +422,20 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
   Widget build(BuildContext context) {
     final session = _session;
 
+    if (session != null && session.state == 'cooking') {
+      return _buildCooking(session);
+    }
+    if (session != null && session.state == 'finished') {
+      return _buildSummary(session);
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('인원·취향 설정')),
+      appBar: AppBar(title: Text(_planReady ? '맞춤 레시피' : '인원·취향 설정')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
         children: [
+          Text(_planReady ? '요리 순서를 확인해요' : '입맛에 맞춰 볼게요', style: AppText.step),
+          const SizedBox(height: AppSizes.gap),
           Text(
             widget.recipe.label,
             style: Theme.of(context).textTheme.headlineSmall,
@@ -392,36 +486,187 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
             child: Text(_accepted == null ? '조리 계획 만들기' : '계획 결과 다시 확인'),
           ),
           if (_planMessage != null) Text(_planMessage!),
-          if (session != null && session.state == 'cooking') ...[
-            for (final task in session.tasks)
-              if (task.state == 'active') ...[
-                ListTile(title: Text('현재 단계 · ${task.label}')),
-                FilledButton(
-                  onPressed: _completingTask
-                      ? null
-                      : () => _completeCurrentTask(task),
-                  child: Text(_completingTask ? '처리 중…' : '다음'),
+          if (_planning) const LinearProgressIndicator(),
+          for (final (index, label) in _taskLabels.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primarySoft,
+                    child: Text('${index + 1}'),
+                  ),
+                  title: Text(label),
                 ),
-              ],
-            if (session.tasks.isNotEmpty &&
-                session.tasks.every((task) => task.state == 'done')) ...[
-              const Text('모든 조리 단계를 완료했어.'),
-              FilledButton(
-                onPressed: _finishing ? null : _finishCooking,
-                child: Text(_finishing ? '완료 처리 중…' : '조리 완료'),
               ),
-              if (_finishError != null) Text(_finishError!),
-            ],
-            if (_completeError != null) Text(_completeError!),
-          ] else ...[
-            for (final label in _taskLabels) ListTile(title: Text(label)),
-          ],
+            ),
           if (session?.state == 'ready')
             FilledButton(
               onPressed: _starting ? null : _startCooking,
               child: Text(_starting ? '조리 시작 중…' : '조리 시작'),
             ),
           if (_startError != null) Text(_startError!),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCooking(CookingSession session) {
+    final completed = session.tasks
+        .where((task) => task.state == 'done')
+        .length;
+    final active = session.tasks
+        .where((task) => task.state == 'active')
+        .firstOrNull;
+    final displayed =
+        session.tasks.where((task) => task.id == _reviewTaskId).firstOrNull ??
+        active;
+    final index = session.tasks.indexWhere((task) => task.id == displayed?.id);
+    final previous = index > 0 && session.tasks[index - 1].state == 'done'
+        ? session.tasks[index - 1]
+        : null;
+    final isComplete =
+        session.tasks.isNotEmpty && completed == session.tasks.length;
+    final hasTip =
+        displayed != null &&
+        widget.recipe.recipeId == 'rcp_curry_v1' &&
+        displayed.label.contains('카레') &&
+        (displayed.label.contains('풀어') || displayed.label.contains('저어'));
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('조리 진행 중')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
+        children: [
+          Text(
+            '전체 진행 · $completed / ${session.tasks.length}',
+            style: AppText.bodyBold,
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            value: session.tasks.isEmpty ? 0 : completed / session.tasks.length,
+          ),
+          const SizedBox(height: AppSizes.gap),
+          Text(widget.recipe.label, style: AppText.sub),
+          if (active != null && displayed != null) ...[
+            const SizedBox(height: AppSizes.gap),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text('현재 단계 · ${displayed.label}', style: AppText.step),
+              ),
+            ),
+            if (_reviewTaskId != null)
+              const Text('이전 설명을 보고 있어요. 조리 진행은 유지돼요.', style: AppText.sub),
+            if (hasTip) ...[
+              const SizedBox(height: AppSizes.gap),
+              const CookingTip(
+                title: '바닥이 눌어붙기 쉬워요',
+                message: '카레가 걸쭉해지면 바닥까지 긁듯이 자주 저어 주세요.',
+              ),
+            ],
+            const SizedBox(height: AppSizes.gap),
+            OutlinedButton.icon(
+              onPressed: _cookingBusy ? null : _openTaskCamera,
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: const Text('사진 확인'),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _cookingBusy || previous == null
+                        ? null
+                        : () => setState(() => _reviewTaskId = previous.id),
+                    child: const Text('이전'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _cookingBusy
+                        ? null
+                        : () => _runVoiceAction(() => _readTask(displayed)),
+                    child: const Text('다시 듣기'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _cookingBusy ? null : () => _nextTask(active),
+                    child: Text(_completingTask ? '처리 중…' : '다음'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: _cookingBusy
+                  ? null
+                  : () => _runVoiceAction(
+                      () => _listenToTask(active, displayed, previous),
+                    ),
+              icon: const Icon(Icons.mic_none),
+              label: const Text('눌러서 말하기'),
+            ),
+          ],
+          if (_voiceMessage != null) Text(_voiceMessage!, style: AppText.sub),
+          if (_completeError != null) Text(_completeError!),
+          if (isComplete) ...[
+            const SizedBox(height: AppSizes.gap),
+            const Text('모든 조리 단계를 완료했어.'),
+            FilledButton(
+              onPressed: _cookingBusy ? null : _finishCooking,
+              child: Text(_finishing ? '완료 처리 중…' : '조리 완료'),
+            ),
+            if (_finishError != null) Text(_finishError!),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummary(CookingSession session) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('조리 완료')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
+        children: [
+          const Icon(
+            Icons.check_circle_outline,
+            size: 80,
+            color: AppColors.okText,
+          ),
+          const SizedBox(height: 24),
+          Text('${widget.recipe.label} 완성!', style: AppText.step),
+          const SizedBox(height: 8),
+          Text(_planMessage ?? '조리를 완료했어.'),
+          const SizedBox(height: 20),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  title: const Text('완료한 단계'),
+                  trailing: Text(
+                    '${session.tasks.where((task) => task.state == 'done').length}개',
+                  ),
+                ),
+                ListTile(
+                  title: const Text('적용 취향'),
+                  subtitle: Text(
+                    '$_servings인분 · 맵기 ${_tasteLabels[_spicy]} · 짠맛 ${_tasteLabels[_salt]}',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context).popUntil((route) => route.isFirst),
+            child: const Text('홈으로'),
+          ),
         ],
       ),
     );

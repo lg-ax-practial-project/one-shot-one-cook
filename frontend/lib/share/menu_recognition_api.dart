@@ -13,7 +13,11 @@ typedef RecommendedRecipe = ({
 
 typedef UncertainIngredient = ({String name, String reason});
 
-typedef IngredientRetake = ({String reason, String guidance});
+typedef IngredientRetake = ({
+  String? reasonCode,
+  String reason,
+  String guidance,
+});
 
 typedef MenuRecognitionJob = ({
   String status,
@@ -65,11 +69,38 @@ class MenuRecognitionApi {
     required String filename,
     required String mimeType,
     required String requestKey,
+  }) => _submitPhoto(
+    kind: 'ingredients_photo',
+    bytes: bytes,
+    filename: filename,
+    mimeType: mimeType,
+    requestKey: requestKey,
+  );
+
+  Future<String> submitDishPhoto({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+    required String requestKey,
+  }) => _submitPhoto(
+    kind: 'dish_photo',
+    bytes: bytes,
+    filename: filename,
+    mimeType: mimeType,
+    requestKey: requestKey,
+  );
+
+  Future<String> _submitPhoto({
+    required String kind,
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+    required String requestKey,
   }) async {
     final request = http.MultipartRequest('POST', _uri(['menu-recognitions']));
 
     request.headers.addAll({..._headers, 'Idempotency-Key': requestKey});
-    request.fields['kind'] = 'ingredients_photo';
+    request.fields['kind'] = kind;
     request.files.add(
       http.MultipartFile.fromBytes(
         'photo',
@@ -127,6 +158,7 @@ class MenuRecognitionApi {
         retake: retake == null
             ? null
             : (
+                reasonCode: retake['reason_code'] as String?,
                 reason: retake['reason'] as String,
                 guidance: retake['guidance'] as String,
               ),
@@ -174,9 +206,23 @@ class MenuRecognitionApi {
     ];
   }
 
-  Future<Map<String, String>> getRecipeLabels() async {
+  Future<List<Map<String, dynamic>>> getCatalogRecipes(String query) async {
+    final uri = _uri(['catalog', 'recipes'])
+        .replace(queryParameters: {'q': query});
     final response = await client
-        .get(_uri(['recipes']), headers: _headers)
+        .get(uri, headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    final data = _readResponse(response, expectedStatus: 200);
+    return (data['items'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, String>> getRecipeLabels({String? query}) async {
+    final uri = _uri(['recipes']);
+    final response = await client
+        .get(
+          query == null ? uri : uri.replace(queryParameters: {'q': query}),
+          headers: _headers,
+        )
         .timeout(const Duration(seconds: 15));
 
     final data = _readResponse(response, expectedStatus: 200);

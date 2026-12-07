@@ -3,12 +3,14 @@ import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../menu/ingredient_photo_page.dart';
+import '../theme/app_theme.dart';
 import 'guest_auth_api.dart';
 
 class GuestPhotoEntryPage extends StatefulWidget {
-  const GuestPhotoEntryPage({super.key, this.authApi});
+  const GuestPhotoEntryPage({super.key, this.authApi, this.destination});
 
   final GuestAuthApi? authApi;
+  final Widget Function(String token)? destination;
 
   @override
   State<GuestPhotoEntryPage> createState() => _GuestPhotoEntryPageState();
@@ -53,10 +55,12 @@ class _GuestPhotoEntryPageState extends State<GuestPhotoEntryPage> {
 
       if (!mounted) return;
       final token = _token!;
+      final destination = widget.destination;
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => IngredientPhotoPage(token: token),
+          builder: (_) =>
+              destination?.call(token) ?? IngredientPhotoPage(token: token),
         ),
       );
     } on GuestAuthException catch (error) {
@@ -81,10 +85,23 @@ class _GuestPhotoEntryPageState extends State<GuestPhotoEntryPage> {
     return Scaffold(
       appBar: AppBar(title: Text(_needsConsent ? '사진 처리 동의' : '체험 시작')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
         children: [
+          const SizedBox(height: 16),
+          Text(
+            _needsConsent ? '같이 요리하기 전에\n몇 가지만 확인할게요' : '오늘의 요리를 준비해 볼까요?',
+            style: AppText.step,
+          ),
+          const SizedBox(height: 18),
           if (_needsConsent)
-            const Text('재료 사진 분석과 메뉴 추천을 위해 업로드한 사진을 처리하는 데 동의합니다.'),
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.privacy_tip_outlined),
+                title: Text('개인정보 처리 동의'),
+                subtitle: Text('재료 사진 분석과 메뉴 추천을 위해 업로드한 사진을 처리하는 데 동의합니다.'),
+                trailing: StatusChip('필수'),
+              ),
+            ),
           if (_error != null) Text(_error!),
           const SizedBox(height: 16),
           FilledButton(

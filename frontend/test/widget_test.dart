@@ -1,64 +1,53 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onecook/main.dart';
-import 'package:onecook/voice/tts_service.dart';
-
-class RecordingTts implements TtsService {
-  final spoken = <String>[];
-
-  @override
-  Future<String> speak(String text) async {
-    spoken.add(text);
-    return '재생 완료';
-  }
-
-  @override
-  Future<void> dispose() async {}
-}
+import 'package:onecook/prototype/prototype_asset.dart';
+import 'package:onecook/prototype/prototype_surface.dart';
 
 void main() {
-  testWidgets('이전과 다시 듣기는 실제 조리 진행을 유지한다', (tester) async {
-    final tts = RecordingTts();
-    await tester.pumpWidget(MaterialApp(home: CookingPage(tts: tts)));
+  testWidgets('앱 시작점은 v7 시안을 연다', (tester) async {
+    await tester.pumpWidget(const MyApp());
 
-    Future<void> tap(String label) async {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-    }
+    expect(find.byType(PrototypeSurface), findsOneWidget);
+  });
 
-    const reviewing = '이전 설명 보는 중 · 실제 조리는 2단계 진행 중';
+  test('v7의 화면과 분기 상태 29개를 앱에 포함한다', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final html = await rootBundle.loadString(prototypeAsset);
+    final screens = RegExp(r'class="scrn(?: on)?" id="([^"]+)"')
+        .allMatches(html)
+        .map((match) => match.group(1));
 
-    await tap('이전');
-    expect(find.text('첫 단계야.'), findsOneWidget);
-    expect(tts.spoken, isEmpty);
-
-    await tap('다음');
-    expect(find.text('2 / 3 단계'), findsOneWidget);
-    expect(find.text('양파를 썰어줘.'), findsOneWidget);
-
-    await tap('이전');
-    expect(find.text('1 / 3 단계'), findsOneWidget);
-    expect(find.text('양파를 씻어줘.'), findsOneWidget);
-    expect(find.text(reviewing), findsOneWidget);
-
-    await tap('다시 듣기');
-    expect(find.text('1 / 3 단계'), findsOneWidget);
-    expect(find.text(reviewing), findsOneWidget);
-
-    await tap('다음');
-    expect(find.text('2 / 3 단계'), findsOneWidget);
-    expect(find.text(reviewing), findsNothing);
-
-    await tap('다음');
-    await tap('다음');
-    expect(find.text('3 / 3 단계'), findsOneWidget);
-    expect(find.text('마지막 단계야.'), findsOneWidget);
-    expect(tts.spoken, [
-      '양파를 썰어줘.',
-      '양파를 씻어줘.',
-      '양파를 씻어줘.',
-      '양파를 썰어줘.',
-      '양파를 그릇에 담아줘.',
+    expect(screens, [
+      's00',
+      's00w',
+      's01',
+      's02',
+      's02f',
+      's03',
+      's03i',
+      's03r',
+      's03rs',
+      's03k',
+      's03c',
+      's04',
+      's05',
+      's06',
+      's07',
+      's07t',
+      's07b',
+      's07v',
+      's08',
+      's08s',
+      's09',
+      's10ok',
+      's10adj',
+      's10re',
+      's10q',
+      's10temp',
+      's11',
+      's12',
+      's12e',
     ]);
   });
 }

@@ -1,0 +1,105 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
+
+import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
+
+import '../theme/app_theme.dart';
+import '../cooking/cooking_photo_page.dart';
+import 'prototype_asset.dart';
+import 'prototype_flow.dart';
+
+class PrototypeSurface extends StatefulWidget {
+  const PrototypeSurface({super.key});
+
+  @override
+  State<PrototypeSurface> createState() => _PrototypeSurfaceState();
+}
+
+class _PrototypeSurfaceState extends State<PrototypeSurface> {
+  late final _flow = PrototypeFlow(
+    captureTaskPhoto: () => CookingPhotoPage.capture(context),
+  );
+  web.HTMLIFrameElement? _iframe;
+  late final JSFunction _listener = ((web.Event event) {
+    unawaited(_handle(event as web.MessageEvent));
+  }).toJS;
+
+  @override
+  void initState() {
+    super.initState();
+    web.window.addEventListener('message', _listener);
+  }
+
+  Future<void> _handle(web.MessageEvent event) async {
+    final source = _iframe?.contentWindow;
+    final data = event.data;
+    if (source == null ||
+        !source.strictEquals(event.source).toDart ||
+        event.origin != 'null' ||
+        data == null ||
+        !data.isA<JSString>()) {
+      return;
+    }
+    void reply(String value) {
+      if (mounted && source.strictEquals(_iframe?.contentWindow).toDart) {
+        source.postMessage(value.toJS, '*'.toJS);
+      }
+    }
+
+    final result = await _flow.handle(
+      (data as JSString).toDart,
+      updateVoice: (text) {
+        reply(jsonEncode({'channel': 'oneCookVoice', 'text': text}));
+      },
+    );
+    if (result != null) reply(result);
+  }
+
+  @override
+  void dispose() {
+    web.window.removeEventListener('message', _listener);
+    _flow.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = Uri.parse(ui_web.assetManager.getAssetUrl(prototypeAsset));
+    final shared = Uri.base.path == '/share'
+        ? findCookingVideo(
+            [
+              Uri.base.queryParameters['url'],
+              Uri.base.queryParameters['text'],
+            ].whereType<String>().join(' '),
+          )
+        : null;
+    final source = asset.replace(
+      queryParameters: {
+        'origin': web.window.location.origin,
+        if (shared != null) 'shared': '$shared',
+      },
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: HtmlElementView.fromTagName(
+        tagName: 'iframe',
+        onElementCreated: (element) {
+          final iframe = element as web.HTMLIFrameElement;
+          _iframe = iframe;
+          iframe
+            ..title = '원샷원쿡'
+            ..setAttribute('sandbox', 'allow-scripts')
+            ..src = source.toString();
+          iframe.style
+            ..border = '0'
+            ..width = '100%'
+            ..height = '100%';
+        },
+      ),
+    );
+  }
+}
