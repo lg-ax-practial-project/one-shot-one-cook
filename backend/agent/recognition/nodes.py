@@ -4,6 +4,7 @@ from agent.planning.runtime import ExternalFailure,cache_key
 from .schemas import MenuRecognitionInput, MenuRecognitionOutput, TextIntent
 from .retrieval import validate_candidates
 from .service import recognize_ingredients
+from .quality import ingredient_score, ingredient_key
 
 
 def validate_input(state):
@@ -15,6 +16,11 @@ def inspect_text(state, repository, runtime):
     text=state['request'].text.strip()
     if re.search(r'날씨|주식|비트코인|코딩|프로그래밍|선거|정치|축구',text):
         return {'route':'finalize','issues':['UNRELATED_INPUT']}
+    if hasattr(repository, 'search_titles') and len(text) <= 40 and not re.search(r'[,，]|추천|만들|요리해|먹을|뭐|무엇|어떤|있어|있는데|해줘|주세요|싶어', text):
+        rows = repository.search_titles(text)
+        # A menu name without lexical/alias evidence must not be silently
+        # replaced by a semantically nearby dish (e.g. beef karaage for chicken).
+        return {'rows': rows, 'method': 'title', 'query': text, 'route': 'validate_candidates'}
     rows=repository.by_title(text,exact=True)
     if rows:
         return {'rows':rows,'method':'exact_title','route':'validate_candidates'}
@@ -72,6 +78,18 @@ def retrieve_candidates(state,repository,runtime):
     if state['request'].kind=='INGREDIENTS':
         names=list(dict.fromkeys(x.name for x in state['request'].ingredients))
     query=state.get('query') or '요리: . 재료: '+', '.join(names)
+    if names and hasattr(repository, 'ingredient_search'):
+        names = list({ingredient_key(name): name for name in names}.values())
+        rows = repository.ingredient_search(names)
+        for row in rows:
+            # Preserve the existing wire enum: IDs found by ingredient lookup
+            # are resolved/revalidated by exact DB identity, never fake vectors.
+            row['_retrieval_method'] = 'exact_id'
+        if len(rows) < 3:
+            extra = repository.vector_search(query, runtime)
+            known = {row['recipe_id'] for row in rows}
+            rows += [{**row, '_retrieval_method': 'vector'} for row in extra if row['recipe_id'] not in known]
+        return {'ingredients': names, 'rows': rows, 'method': 'exact_id'}
     return {'ingredients':names,'rows':repository.vector_search(query,runtime),'method':'vector'}
 
 
@@ -85,7 +103,16 @@ def validate_vision(state):
 
 
 def candidate_validation(state,repository):
-    return {'candidates':validate_candidates(repository,state.get('rows',[]),state.get('method','exact_id'),state.get('ingredients',[]))}
+    names = state.get('ingredients', [])
+    candidates = validate_candidates(repository,state.get('rows',[]),state.get('method','exact_id'),names)
+    details = {}
+    if names:
+        for candidate in candidates:
+            original = repository.get_original(candidate.recipe_id)
+            if original and original.get('version') == candidate.recipe_version:
+                details[candidate.recipe_id] = ingredient_score({**original, 'cosine_distance': candidate.cosine_distance}, names)[3]
+                details[candidate.recipe_id]['candidate_source'] = 'db_ingredient_match' if candidate.retrieval_method == 'exact_id' else 'vector_supplement'
+    return {'candidates': candidates, 'ranking_details': details}
 
 
 def finalize(state,runtime):
@@ -93,6 +120,8 @@ def finalize(state,runtime):
     image=state.get('ingredient_result')
     status='INGREDIENT_RESULT' if image else 'CANDIDATES' if candidates else 'LIMITED' if state.get('issues') else 'NO_MATCH'
     statistics=runtime.stats()
+    if state.get('ranking_details'):
+        statistics['recommendation_details'] = state['ranking_details']
     if state.get('image_analysis'):
         statistics['image_analysis']=state['image_analysis']
     result=MenuRecognitionOutput(status=status,ingredient_result=image,candidates=candidates,

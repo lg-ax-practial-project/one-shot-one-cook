@@ -1,0 +1,2969 @@
+{
+  "mode": "after",
+  "baseline_sha": "8719da8",
+  "cases": [
+    {
+      "category": "menu",
+      "input": "카레",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-8",
+            "recipe_id": "MF-8-v1",
+            "recipe_version": 1,
+            "menu_name": "카레라이스",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "쇠고기",
+              "감자",
+              "양파",
+              "당근",
+              "완두콩",
+              "카레",
+              "우유",
+              "밥",
+              "소금",
+              "통후추"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "sample-fs-411",
+            "recipe_id": "FS-411-v1",
+            "recipe_version": 1,
+            "menu_name": "카레감자전",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "감자",
+              "유기농 밀가루",
+              "카레가루",
+              "양파",
+              "루콜라",
+              "마늘기름",
+              "발사믹식초",
+              "저염간장",
+              "설탕"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-260",
+            "recipe_id": "FS-260-v1",
+            "recipe_version": 1,
+            "menu_name": "카레가자미조림",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "고구마",
+              "당근",
+              "양파",
+              "파프리카",
+              "양송이버섯",
+              "브로콜리",
+              "가자미",
+              "밀가루",
+              "달걀",
+              "버터",
+              "치킨스톡",
+              "코코넛 밀크",
+              "생크림",
+              "청양고추",
+              "다진 마늘",
+              "토마토페이스트",
+              "카레가루",
+              "강황가루"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.984,
+          "remaining_sec": 28.016,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.087,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 305.816,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 296.908,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.147,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.984
+    },
+    {
+      "category": "menu",
+      "input": "카레라이스",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-8",
+            "recipe_id": "MF-8-v1",
+            "recipe_version": 1,
+            "menu_name": "카레라이스",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "쇠고기",
+              "감자",
+              "양파",
+              "당근",
+              "완두콩",
+              "카레",
+              "우유",
+              "밥",
+              "소금",
+              "통후추"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.188,
+          "remaining_sec": 29.812,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.159,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 110.541,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 64.802,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.093,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.188
+    },
+    {
+      "category": "menu",
+      "input": "볶음밥",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-fs-215",
+            "recipe_id": "FS-215-v1",
+            "recipe_version": 1,
+            "menu_name": "가지볶음밥",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "단호박",
+              "양파",
+              "석박지",
+              "파프리카",
+              "가지",
+              "두부",
+              "밥",
+              "세발나물",
+              "다진 마늘",
+              "저염된장",
+              "후춧가루",
+              "들기름"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-217",
+            "recipe_id": "FS-217-v1",
+            "recipe_version": 1,
+            "menu_name": "미역볶음밥",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "쌀",
+              "완두콩",
+              "닭고기",
+              "대추",
+              "수삼",
+              "양파",
+              "당근",
+              "강황가루",
+              "맛술"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-219",
+            "recipe_id": "FS-219-v1",
+            "recipe_version": 1,
+            "menu_name": "해물볶음밥",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "볶음밥 쌀",
+              "아스파라거스",
+              "새송이버섯",
+              "달걀",
+              "문어",
+              "새우살",
+              "주꾸미",
+              "미나리볶음고추장 무",
+              "우엉",
+              "미나리"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.453,
+          "remaining_sec": 29.547,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.026,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 132.887,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 306.595,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.064,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.453
+    },
+    {
+      "category": "menu",
+      "input": "김치찌개",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-56",
+            "recipe_id": "MF-56-v1",
+            "recipe_version": 1,
+            "menu_name": "김치찌개",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "배추김치",
+              "돼기고기",
+              "가래떡",
+              "대파",
+              "다진마늘",
+              "참기름",
+              "육수",
+              "고춧가루",
+              "생강즙"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-272",
+            "recipe_id": "FS-272-v1",
+            "recipe_version": 1,
+            "menu_name": "완자김치찌개",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "콩나물",
+              "김치",
+              "두부",
+              "붉은 고추",
+              "다진 돼지고기",
+              "새우젓",
+              "대파",
+              "마늘",
+              "쇠고기"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-275",
+            "recipe_id": "FS-275-v1",
+            "recipe_version": 1,
+            "menu_name": "해물김치찌개",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "주꾸미",
+              "김치",
+              "무",
+              "마늘",
+              "대파",
+              "양파",
+              "두부",
+              "참기름",
+              "배즙",
+              "팽이버섯",
+              "다시마",
+              "멸치",
+              "물"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.453,
+          "remaining_sec": 29.547,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.022,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 119.607,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 332.002,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.06,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.453
+    },
+    {
+      "category": "menu",
+      "input": "된장찌개",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-445",
+            "recipe_id": "MF-445-v1",
+            "recipe_version": 1,
+            "menu_name": "된장찌개",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "멸치",
+              "다시마",
+              "표고버섯",
+              "애호박",
+              "청고추",
+              "홍고추",
+              "두부",
+              "순창콩된장",
+              "고춧가루",
+              "다진마늘",
+              "대파",
+              "참기름"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-138",
+            "recipe_id": "FS-138-v1",
+            "recipe_version": 1,
+            "menu_name": "부대된장찌개",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "스팸",
+              "소시지 10g",
+              "우민찌 5g",
+              "저염된장 15g"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-181",
+            "recipe_id": "MF-181-v1",
+            "recipe_version": 1,
+            "menu_name": "달래된장찌개",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "달래",
+              "두부",
+              "말린표고버섯",
+              "홍고추",
+              "청양고추",
+              "다진마늘",
+              "대파",
+              "된장",
+              "육수용멸치",
+              "물",
+              "바지락"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.375,
+          "remaining_sec": 29.625,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.027,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 124.203,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 240.717,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.052,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.375
+    },
+    {
+      "category": "menu",
+      "input": "계란말이",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-97",
+            "recipe_id": "MF-97-v1",
+            "recipe_version": 1,
+            "menu_name": "계란말이",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "계란",
+              "다진파",
+              "다진마늘",
+              "소금",
+              "후춧가루",
+              "물",
+              "식용유",
+              "다시마"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-194",
+            "recipe_id": "MF-194-v1",
+            "recipe_version": 1,
+            "menu_name": "계란말이주먹밥",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "밥",
+              "계란",
+              "말린 표고버섯",
+              "당근",
+              "미나리",
+              "소금",
+              "식용유",
+              "오이",
+              "식초",
+              "설탕",
+              "다시마"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-120",
+            "recipe_id": "MF-120-v1",
+            "recipe_version": 1,
+            "menu_name": "국수계란말이",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "계란",
+              "국수",
+              "새우",
+              "게맛살",
+              "치커리",
+              "미나리",
+              "다시물",
+              "간장",
+              "맛술",
+              "와사비",
+              "무",
+              "소금"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.422,
+          "remaining_sec": 29.578,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.022,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 117.855,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 299.429,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.053,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.422
+    },
+    {
+      "category": "menu",
+      "input": "달걀말이",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-97",
+            "recipe_id": "MF-97-v1",
+            "recipe_version": 1,
+            "menu_name": "계란말이",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "계란",
+              "다진파",
+              "다진마늘",
+              "소금",
+              "후춧가루",
+              "물",
+              "식용유",
+              "다시마"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-700",
+            "recipe_id": "FS-700-v1",
+            "recipe_version": 1,
+            "menu_name": "쑥호두달걀말이",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "달걀",
+              "쑥",
+              "당근",
+              "호두",
+              "현미유",
+              "소금"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-1073",
+            "recipe_id": "FS-1073-v1",
+            "recipe_version": 1,
+            "menu_name": "바나나를 감싼 일본식 달걀말이",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "달걀",
+              "바나나",
+              "전분",
+              "소금"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.578,
+          "remaining_sec": 29.422,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.04,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 245.201,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 315.04,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.073,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.578
+    },
+    {
+      "category": "menu",
+      "input": "카레죽",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-fs-384",
+            "recipe_id": "FS-384-v1",
+            "recipe_version": 1,
+            "menu_name": "웰빙카레죽",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "카레가루",
+              "귀리밥",
+              "닭가슴살",
+              "애호박",
+              "감자",
+              "양파",
+              "방울토마토",
+              "마늘",
+              "버터",
+              "칵테일새우"
+            ],
+            "retrieval_method": "title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.203,
+          "remaining_sec": 29.797,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.036,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 86.116,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 107.331,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.098,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.203
+    },
+    {
+      "category": "menu",
+      "input": "감자수프",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-334",
+            "recipe_id": "MF-334-v1",
+            "recipe_version": 1,
+            "menu_name": "감자수프",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "감자",
+              "양파",
+              "대파",
+              "버터",
+              "육수",
+              "계란노른자",
+              "생크림",
+              "소금",
+              "후춧가루"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.25,
+          "remaining_sec": 29.75,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.039,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 123.549,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 104.795,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.271,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.25
+    },
+    {
+      "category": "menu",
+      "input": "연어오븐구이",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-fs-571",
+            "recipe_id": "FS-571-v1",
+            "recipe_version": 1,
+            "menu_name": "연어오븐구이",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "연어",
+              "양파",
+              "토마토",
+              "파프리카",
+              "당근",
+              "마늘",
+              "청피망",
+              "레몬",
+              "소금",
+              "후춧가루",
+              "생크림",
+              "화이트크림",
+              "버터"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.25,
+          "remaining_sec": 29.75,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.043,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 120.046,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 104.739,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.117,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.25
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "감자",
+        "양파",
+        "당근",
+        "미니 파프리카",
+        "달걀"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-fs-441",
+            "recipe_id": "FS-441-v1",
+            "recipe_version": 1,
+            "menu_name": "삼색샌드위치",
+            "matched_ingredients": [
+              "감자",
+              "달걀",
+              "당근",
+              "양파"
+            ],
+            "additional_ingredients": [
+              "식빵",
+              "토마토",
+              "어린이치즈",
+              "양상추",
+              "올리고당",
+              "오이",
+              "소금"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-502",
+            "recipe_id": "FS-502-v1",
+            "recipe_version": 1,
+            "menu_name": "치즈감자크로켓",
+            "matched_ingredients": [
+              "감자",
+              "당근",
+              "양파",
+              "달걀"
+            ],
+            "additional_ingredients": [
+              "생크림",
+              "오이",
+              "소금",
+              "모짜렐라치즈",
+              "밀가루",
+              "빵가루",
+              "튀김기름"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-304",
+            "recipe_id": "FS-304-v1",
+            "recipe_version": 1,
+            "menu_name": "황태포당면국수",
+            "matched_ingredients": [
+              "감자",
+              "양파",
+              "당근",
+              "달걀"
+            ],
+            "additional_ingredients": [
+              "대파",
+              "청양고추",
+              "팽이버섯",
+              "당면",
+              "쑥갓",
+              "멸치",
+              "황태포",
+              "다진 마늘",
+              "저염간장",
+              "소금",
+              "후춧가루"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.454,
+          "remaining_sec": 28.546,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "FS-441-v1": {
+              "score": 0.48,
+              "matched_count": 4,
+              "utilization": 0.8,
+              "listed_coverage": 0.4,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/10종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-502-v1": {
+              "score": 0.48,
+              "matched_count": 4,
+              "utilization": 0.8,
+              "listed_coverage": 0.4,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/10종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-304-v1": {
+              "score": 0.443077,
+              "matched_count": 4,
+              "utilization": 0.8,
+              "listed_coverage": 0.3077,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/13종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.064,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 702.035,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 755.036,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.136,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.469
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "달걀"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-115",
+            "recipe_id": "MF-115-v1",
+            "recipe_version": 1,
+            "menu_name": "오믈렛",
+            "matched_ingredients": [
+              "계란"
+            ],
+            "additional_ingredients": [
+              "우유",
+              "소금",
+              "후춧가루",
+              "식용유",
+              "버터",
+              "토마토케첩"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-97",
+            "recipe_id": "MF-97-v1",
+            "recipe_version": 1,
+            "menu_name": "계란말이",
+            "matched_ingredients": [
+              "계란"
+            ],
+            "additional_ingredients": [
+              "다진파",
+              "다진마늘",
+              "소금",
+              "후춧가루",
+              "물",
+              "식용유",
+              "다시마"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-337",
+            "recipe_id": "MF-337-v1",
+            "recipe_version": 1,
+            "menu_name": "계란찜",
+            "matched_ingredients": [
+              "계란"
+            ],
+            "additional_ingredients": [
+              "시금치",
+              "당근",
+              "옥수수통조림",
+              "다진파",
+              "소금",
+              "후춧가루",
+              "설탕",
+              "물",
+              "청정원맛선생"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.328,
+          "remaining_sec": 28.672,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "MF-115-v1": {
+              "score": 0.575,
+              "matched_count": 1,
+              "utilization": 1.0,
+              "listed_coverage": 0.25,
+              "explicit_core_coverage": 1.0,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루",
+                "식용유"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 1종 활용 · 기본 조미료 제외 등록 재료 충족 1/4종",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "MF-97-v1": {
+              "score": 0.575,
+              "matched_count": 1,
+              "utilization": 1.0,
+              "listed_coverage": 0.25,
+              "explicit_core_coverage": 1.0,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루",
+                "물",
+                "식용유"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 1종 활용 · 기본 조미료 제외 등록 재료 충족 1/4종",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "MF-337-v1": {
+              "score": 0.542857,
+              "matched_count": 1,
+              "utilization": 1.0,
+              "listed_coverage": 0.1429,
+              "explicit_core_coverage": 1.0,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루",
+                "물"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 1종 활용 · 기본 조미료 제외 등록 재료 충족 1/7종",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.054,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 628.921,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 682.035,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.147,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.328
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "김치",
+        "돼지고기",
+        "두부",
+        "대파"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-273",
+            "recipe_id": "MF-273-v1",
+            "recipe_version": 1,
+            "menu_name": "김치두부쌈",
+            "matched_ingredients": [
+              "두부",
+              "돼지고기",
+              "대파"
+            ],
+            "additional_ingredients": [
+              "신김치",
+              "청고추",
+              "깻잎",
+              "생강",
+              "소금"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-237",
+            "recipe_id": "MF-237-v1",
+            "recipe_version": 1,
+            "menu_name": "버섯두부찌개",
+            "matched_ingredients": [
+              "두부",
+              "돼지고기",
+              "김치",
+              "대파"
+            ],
+            "additional_ingredients": [
+              "느타리버섯",
+              "표고버섯",
+              "팽이버섯",
+              "양파",
+              "청고추",
+              "고춧가루",
+              "간장",
+              "다진양파",
+              "다진파",
+              "다진마늘",
+              "물",
+              "깨소금",
+              "후춧가루",
+              "참기름"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-272",
+            "recipe_id": "FS-272-v1",
+            "recipe_version": 1,
+            "menu_name": "완자김치찌개",
+            "matched_ingredients": [
+              "김치",
+              "두부",
+              "대파"
+            ],
+            "additional_ingredients": [
+              "콩나물",
+              "붉은 고추",
+              "다진 돼지고기",
+              "새우젓",
+              "마늘",
+              "쇠고기"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.344,
+          "remaining_sec": 28.656,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "MF-273-v1": {
+              "score": 0.486905,
+              "matched_count": 3,
+              "utilization": 0.75,
+              "listed_coverage": 0.4286,
+              "explicit_core_coverage": 0.6667,
+              "missing_basic_seasonings": [
+                "소금"
+              ],
+              "missing_explicit_core": [
+                "신김치"
+              ],
+              "reviewed_representative": false,
+              "reason": "보유 재료 3종 활용 · 기본 조미료 제외 등록 재료 충족 3/7종 · 핵심 재료 추가 필요",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "MF-237-v1": {
+              "score": 0.455,
+              "matched_count": 4,
+              "utilization": 1.0,
+              "listed_coverage": 0.25,
+              "explicit_core_coverage": 0.4,
+              "missing_basic_seasonings": [
+                "물",
+                "후춧가루"
+              ],
+              "missing_explicit_core": [
+                "느타리버섯",
+                "표고버섯",
+                "팽이버섯"
+              ],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/16종 · 핵심 재료 추가 필요",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-272-v1": {
+              "score": 0.433333,
+              "matched_count": 3,
+              "utilization": 0.75,
+              "listed_coverage": 0.3333,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 3종 활용 · 기본 조미료 제외 등록 재료 충족 3/9종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.222,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 621.142,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 690.219,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.074,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.344
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "양파",
+        "당근",
+        "셀러리",
+        "감자"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-fs-608",
+            "recipe_id": "FS-608-v1",
+            "recipe_version": 1,
+            "menu_name": "카레닭 룰라이드",
+            "matched_ingredients": [
+              "당근",
+              "양파",
+              "샐러리",
+              "감자"
+            ],
+            "additional_ingredients": [
+              "닭고기",
+              "카레가루",
+              "아스파라거스",
+              "토마토",
+              "생크림",
+              "소금",
+              "후춧가루"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-144",
+            "recipe_id": "MF-144-v1",
+            "recipe_version": 1,
+            "menu_name": "채소수프",
+            "matched_ingredients": [
+              "감자",
+              "당근",
+              "양파",
+              "샐러리"
+            ],
+            "additional_ingredients": [
+              "양송이버섯",
+              "홀토마토",
+              "물",
+              "월계수잎",
+              "버터",
+              "소금",
+              "후춧가루"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-579",
+            "recipe_id": "FS-579-v1",
+            "recipe_version": 1,
+            "menu_name": "콩나물부추볶음",
+            "matched_ingredients": [
+              "양파",
+              "당근",
+              "감자"
+            ],
+            "additional_ingredients": [
+              "콩나물",
+              "부추",
+              "파",
+              "소금",
+              "식용유"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.328,
+          "remaining_sec": 28.672,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "FS-608-v1": {
+              "score": 0.577778,
+              "matched_count": 4,
+              "utilization": 1.0,
+              "listed_coverage": 0.4444,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/9종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "MF-144-v1": {
+              "score": 0.55,
+              "matched_count": 4,
+              "utilization": 1.0,
+              "listed_coverage": 0.5,
+              "explicit_core_coverage": 0.5,
+              "missing_basic_seasonings": [
+                "물",
+                "소금",
+                "후춧가루"
+              ],
+              "missing_explicit_core": [
+                "홀토마토"
+              ],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/8종 · 핵심 재료 추가 필요",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-579-v1": {
+              "score": 0.5,
+              "matched_count": 3,
+              "utilization": 0.75,
+              "listed_coverage": 0.5,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금",
+                "식용유"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 3종 활용 · 기본 조미료 제외 등록 재료 충족 3/6종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.037,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 592.363,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 728.415,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.138,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.328
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "미니 파프리카",
+        "당근",
+        "오이",
+        "브로콜리",
+        "양배추"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-491",
+            "recipe_id": "MF-491-v1",
+            "recipe_version": 1,
+            "menu_name": "채소피클",
+            "matched_ingredients": [
+              "미니파프리카",
+              "오이",
+              "당근",
+              "브로콜리",
+              "양배추"
+            ],
+            "additional_ingredients": [
+              "물",
+              "발효초",
+              "설탕",
+              "소금",
+              "통후추",
+              "식초"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-2961",
+            "recipe_id": "FS-2961-v1",
+            "recipe_version": 1,
+            "menu_name": "유부초절임",
+            "matched_ingredients": [
+              "양배추",
+              "당근",
+              "오이"
+            ],
+            "additional_ingredients": [
+              "사과",
+              "유부",
+              "설탕",
+              "식초",
+              "다시마"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-3242",
+            "recipe_id": "FS-3242-v1",
+            "recipe_version": 1,
+            "menu_name": "양배추말이 김치",
+            "matched_ingredients": [
+              "양배추",
+              "오이",
+              "당근"
+            ],
+            "additional_ingredients": [
+              "시금치",
+              "고춧가루",
+              "간장",
+              "사과식초",
+              "사과즙"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.234,
+          "remaining_sec": 28.766,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "MF-491-v1": {
+              "score": 0.6875,
+              "matched_count": 5,
+              "utilization": 1.0,
+              "listed_coverage": 0.625,
+              "explicit_core_coverage": 1.0,
+              "missing_basic_seasonings": [
+                "물",
+                "소금",
+                "통후추"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 5종 활용 · 기본 조미료 제외 등록 재료 충족 5/8종",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-2961-v1": {
+              "score": 0.39,
+              "matched_count": 3,
+              "utilization": 0.6,
+              "listed_coverage": 0.375,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 3종 활용 · 기본 조미료 제외 등록 재료 충족 3/8종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-3242-v1": {
+              "score": 0.39,
+              "matched_count": 3,
+              "utilization": 0.6,
+              "listed_coverage": 0.375,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 3종 활용 · 기본 조미료 제외 등록 재료 충족 3/8종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.043,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 553.543,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 669.754,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.109,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.234
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "두부",
+        "간장",
+        "대파",
+        "마늘"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-45",
+            "recipe_id": "MF-45-v1",
+            "recipe_version": 1,
+            "menu_name": "마늘장아찌",
+            "matched_ingredients": [
+              "마늘",
+              "간장"
+            ],
+            "additional_ingredients": [
+              "물",
+              "소금",
+              "식초"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-294",
+            "recipe_id": "FS-294-v1",
+            "recipe_version": 1,
+            "menu_name": "굴림만두된장국",
+            "matched_ingredients": [
+              "두부",
+              "마늘",
+              "간장",
+              "대파"
+            ],
+            "additional_ingredients": [
+              "풋고추",
+              "붉은 고추",
+              "애호박",
+              "팽이버섯",
+              "굴림만두 새송이버섯",
+              "닭가슴살",
+              "양파",
+              "부추",
+              "녹말가루",
+              "밀가루",
+              "돼지고기",
+              "무",
+              "저염된장",
+              "물"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-mf-494",
+            "recipe_id": "MF-494-v1",
+            "recipe_version": 1,
+            "menu_name": "미소된장국",
+            "matched_ingredients": [
+              "두부",
+              "간장"
+            ],
+            "additional_ingredients": [
+              "미소",
+              "다시마",
+              "팽이버섯",
+              "실파"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.25,
+          "remaining_sec": 28.75,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "MF-45-v1": {
+              "score": 0.55,
+              "matched_count": 2,
+              "utilization": 0.5,
+              "listed_coverage": 0.6667,
+              "explicit_core_coverage": 1.0,
+              "missing_basic_seasonings": [
+                "물",
+                "소금"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 2종 활용 · 기본 조미료 제외 등록 재료 충족 2/3종",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-294-v1": {
+              "score": 0.494118,
+              "matched_count": 4,
+              "utilization": 1.0,
+              "listed_coverage": 0.2353,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "물"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/17종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "MF-494-v1": {
+              "score": 0.45,
+              "matched_count": 2,
+              "utilization": 0.5,
+              "listed_coverage": 0.3333,
+              "explicit_core_coverage": 1.0,
+              "missing_basic_seasonings": [],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 2종 활용 · 기본 조미료 제외 등록 재료 충족 2/6종",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.035,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 582.613,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 653.436,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.196,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.266
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "연어",
+        "양파",
+        "토마토",
+        "파프리카",
+        "당근"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-fs-571",
+            "recipe_id": "FS-571-v1",
+            "recipe_version": 1,
+            "menu_name": "연어오븐구이",
+            "matched_ingredients": [
+              "연어",
+              "양파",
+              "토마토",
+              "파프리카",
+              "당근"
+            ],
+            "additional_ingredients": [
+              "마늘",
+              "청피망",
+              "레몬",
+              "소금",
+              "후춧가루",
+              "생크림",
+              "화이트크림",
+              "버터"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-3243",
+            "recipe_id": "FS-3243-v1",
+            "recipe_version": 1,
+            "menu_name": "토마토채소스프와 연어소바찜",
+            "matched_ingredients": [
+              "토마토",
+              "당근",
+              "양파",
+              "연어"
+            ],
+            "additional_ingredients": [
+              "무",
+              "마늘",
+              "메밀면",
+              "월계수잎",
+              "소금"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          },
+          {
+            "dish_id": "dish-fs-458",
+            "recipe_id": "FS-458-v1",
+            "recipe_version": 1,
+            "menu_name": "소고기채소볶음",
+            "matched_ingredients": [
+              "양파",
+              "당근",
+              "토마토",
+              "파프리카"
+            ],
+            "additional_ingredients": [
+              "소고기등심",
+              "소금",
+              "후춧가루",
+              "올리브오일",
+              "브로컬리",
+              "식용유",
+              "포도주스",
+              "올리고당",
+              "칠리소스"
+            ],
+            "retrieval_method": "exact_id",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.375,
+          "remaining_sec": 28.625,
+          "scope": "single_agent_invocation",
+          "events": [],
+          "recommendation_details": {
+            "FS-571-v1": {
+              "score": 0.581818,
+              "matched_count": 5,
+              "utilization": 1.0,
+              "listed_coverage": 0.4545,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 5종 활용 · 기본 조미료 제외 등록 재료 충족 5/11종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-3243-v1": {
+              "score": 0.52,
+              "matched_count": 4,
+              "utilization": 0.8,
+              "listed_coverage": 0.5,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/8종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            },
+            "FS-458-v1": {
+              "score": 0.48,
+              "matched_count": 4,
+              "utilization": 0.8,
+              "listed_coverage": 0.4,
+              "explicit_core_coverage": null,
+              "missing_basic_seasonings": [
+                "소금",
+                "후춧가루",
+                "식용유"
+              ],
+              "missing_explicit_core": [],
+              "reviewed_representative": false,
+              "reason": "보유 재료 4종 활용 · 기본 조미료 제외 등록 재료 충족 4/10종 · 주재료 분류 미확인",
+              "ready_to_cook_claimed": false,
+              "candidate_source": "db_ingredient_match"
+            }
+          }
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.097,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 659.195,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 708.388,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.101,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.375
+    },
+    {
+      "category": "ingredients",
+      "input": [
+        "우주젤리"
+      ],
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "NO_MATCH",
+        "ingredient_result": null,
+        "candidates": [],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 1,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 1.141,
+          "remaining_sec": 28.859,
+          "scope": "single_agent_invocation",
+          "events": [
+            {
+              "operation": "embedding",
+              "purpose": null,
+              "status": "completed",
+              "elapsed_ms": 0.0
+            }
+          ]
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.052,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "retrieve_candidates",
+            "elapsed_ms": 805.1,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 1
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 339.275,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 1
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.129,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 1
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 1.141
+    },
+    {
+      "category": "unknown",
+      "input": "치킨 가라아게",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "NO_MATCH",
+        "ingredient_result": null,
+        "candidates": [],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.14,
+          "remaining_sec": 29.86,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.02,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 130.921,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 0.005,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.051,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.14
+    },
+    {
+      "category": "unknown",
+      "input": "화성돌가루찜",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "NO_MATCH",
+        "ingredient_result": null,
+        "candidates": [],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.125,
+          "remaining_sec": 29.875,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.126,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 121.553,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 0.011,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.114,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.125
+    },
+    {
+      "category": "heldout",
+      "input": "두부조림",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-482",
+            "recipe_id": "MF-482-v1",
+            "recipe_version": 1,
+            "menu_name": "두부조림",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "두부",
+              "청고추",
+              "홍고추",
+              "다진마늘",
+              "굴소스",
+              "물",
+              "참기름",
+              "소금"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.25,
+          "remaining_sec": 29.75,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.022,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 124.636,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 113.957,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.119,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.25
+    },
+    {
+      "category": "heldout",
+      "input": "김치볶음밥",
+      "output": {
+        "schema_version": "menu-recognition/v1",
+        "status": "CANDIDATES",
+        "ingredient_result": null,
+        "candidates": [
+          {
+            "dish_id": "dish-mf-320",
+            "recipe_id": "MF-320-v1",
+            "recipe_version": 1,
+            "menu_name": "김치볶음밥",
+            "matched_ingredients": [],
+            "additional_ingredients": [
+              "김치",
+              "밥",
+              "감자",
+              "양파",
+              "햄",
+              "식용유",
+              "소금",
+              "후춧가루",
+              "계란"
+            ],
+            "retrieval_method": "exact_title",
+            "cosine_distance": null,
+            "review_status": "UNREVIEWED"
+          }
+        ],
+        "issues": [],
+        "statistics": {
+          "llm_calls": 0,
+          "recipe_calls": 0,
+          "evidence_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0,
+          "documents": 0,
+          "retries": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "vision_calls": 0,
+          "embedding_calls": 0,
+          "model": null,
+          "token_usage_complete": true,
+          "elapsed_sec": 0.172,
+          "remaining_sec": 29.828,
+          "scope": "single_agent_invocation",
+          "events": []
+        },
+        "execution_trace": [
+          {
+            "node": "validate_input",
+            "elapsed_ms": 0.019,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "inspect_text",
+            "elapsed_ms": 92.597,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "validate_candidates",
+            "elapsed_ms": 66.112,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          },
+          {
+            "node": "finalize",
+            "elapsed_ms": 0.089,
+            "api_calls": {
+              "vision_calls": 0,
+              "llm_calls": 0,
+              "embedding_calls": 0
+            }
+          }
+        ]
+      },
+      "elapsed_sec": 0.172
+    }
+  ],
+  "actual_embedding_calls": 0,
+  "metrics": {
+    "menu_top1_hits": 9,
+    "menu_top3_hits": 9,
+    "menu_count": 10,
+    "normalization_correct": 10,
+    "normalization_count": 10,
+    "false_merges": 0,
+    "missing_owned_ingredient_errors": 0,
+    "unknown_menu_false_matches": 0,
+    "unknown_menu_count": 2,
+    "mean_reported_matched_per_recommendation": 3.2381,
+    "mean_actual_normalized_matched_per_recommendation": 3.2381,
+    "mean_listed_nonbasic_coverage": 0.3891,
+    "mean_explicit_core_coverage_where_labeled": 0.8407,
+    "ingredient_minimum_utilization_passes": 8,
+    "ingredient_count": 8,
+    "mean_elapsed_sec": 0.7422,
+    "heldout_menu_hits": 2,
+    "representative_popularity_metric": "NOT_MEASURED: no reviewed representatives or usage data"
+  }
+}

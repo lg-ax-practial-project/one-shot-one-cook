@@ -12,6 +12,7 @@ class RecognitionState(TypedDict, total=False):
     ingredient_result: dict
     image_analysis: dict
     candidates: list
+    ranking_details: dict
     issues: list[str]
     trace: list[dict]
     output: dict

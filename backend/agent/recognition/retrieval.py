@@ -6,6 +6,7 @@ from agent.planning.repository import LiveRecipeRepository, curated_projection
 from .errors import RecognitionPermanentError
 from .runtime import safe_external_call, cache_key
 from .schemas import MenuCandidate, normalize_name
+from .quality import compact, ingredient_key, ingredient_order, ingredient_score, title_order, title_targets
 
 
 class CatalogRepository(LiveRecipeRepository):
@@ -31,9 +32,40 @@ class CatalogRepository(LiveRecipeRepository):
         return self._rows(sql.SQL("r.recipe_id=%s OR d.dish_id=%s"), (identifier, identifier))
 
     def by_title(self, text, *, exact=True):
-        condition = sql.SQL("lower(r.title)=lower(%s) OR lower(d.name)=lower(%s)") if exact else sql.SQL(
-            "strpos(lower(r.title),lower(%s))>0 OR strpos(lower(d.name),lower(%s))>0")
-        return self._rows(condition, (text, text))
+        # Rank before limiting: ID order used to cut MF-8 off the curry results.
+        query = compact(text)
+        with self.connection_factory() as conn:
+            rows = conn.execute("""SELECT r.recipe_id,r.dish_id,r.version,r.title,r.verification,r.ingredients
+                FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id=r.dish_id
+                WHERE r.verification IN ('imported','verified') AND
+                ((%(exact)s AND (regexp_replace(lower(r.title),'[[:space:]]','','g')=%(q)s
+                                  OR regexp_replace(lower(d.name),'[[:space:]]','','g')=%(q)s))
+                 OR (NOT %(exact)s AND (strpos(regexp_replace(lower(r.title),'[[:space:]]','','g'),%(q)s)>0
+                                       OR strpos(regexp_replace(lower(d.name),'[[:space:]]','','g'),%(q)s)>0)))
+                ORDER BY CASE WHEN regexp_replace(lower(r.title),'[[:space:]]','','g')=%(q)s THEN 0
+                              WHEN starts_with(regexp_replace(lower(r.title),'[[:space:]]','','g'),%(q)s) THEN 1 ELSE 2 END,
+                         length(r.title),r.recipe_id LIMIT 80""", {'q': query, 'exact': exact}).fetchall()
+        return rows
+
+    def search_titles(self, text):
+        rows = self.by_title(text, exact=False)
+        for target in title_targets(text):
+            rows += self.by_title(target, exact=True)
+        unique = {row['recipe_id']: row for row in rows}
+        for row in unique.values():
+            row['_retrieval_method'] = 'exact_title' if compact(row['title']) == compact(text) else 'title'
+            row['_title_order'] = title_order(row, text)
+        return sorted(unique.values(), key=lambda row: row['_title_order'])
+
+    def ingredient_search(self, ingredients):
+        # Existing catalog is small (1,675 rows); compare aliases in Python so
+        # both sides use exactly one policy without changing the DB schema.
+        with self.connection_factory() as conn:
+            rows = conn.execute("""SELECT r.recipe_id,r.dish_id,r.version,r.title,r.verification,r.ingredients
+                FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id=r.dish_id
+                WHERE r.verification IN ('imported','verified') ORDER BY r.recipe_id""").fetchall()
+        return sorted([row for row in rows if ingredient_score(row, ingredients)[1]],
+                      key=lambda row: ingredient_order(row, ingredients))
 
     def metadata(self):
         with self.connection_factory() as conn:
@@ -92,8 +124,12 @@ def review_status(repository, original):
 
 
 def validate_candidates(repository, rows, method, ingredients):
-    have = {normalize_name(x).casefold() for x in ingredients}
+    have = {ingredient_key(x) for x in ingredients}
     result, seen = [], set()
+    if ingredients:
+        rows = sorted(rows, key=lambda row: ingredient_order(row, ingredients))
+    elif any('_title_order' in row for row in rows):
+        rows = sorted(rows, key=lambda row: row.get('_title_order', (9,)))
     for row in rows:
         rid = row.get('recipe_id')
         if not rid or rid in seen:
@@ -102,18 +138,18 @@ def validate_candidates(repository, rows, method, ingredients):
         if not original or original.get('recipe_id') != rid or original.get('version') != row.get('version') or original.get('dish_id') != row.get('dish_id'):
             continue
         distance = row.get('cosine_distance')
-        if method == 'vector' and (distance is None or not math.isfinite(float(distance)) or not 0 <= float(distance) <= repository.max_distance):
+        row_method = row.get('_retrieval_method', method)
+        if row_method == 'vector' and (distance is None or not math.isfinite(float(distance)) or not 0 <= float(distance) <= repository.max_distance):
             continue
-        names = list(dict.fromkeys(normalize_name(x['name']) for x in original.get('ingredients',[]) if isinstance(x,dict) and isinstance(x.get('name'),str) and x['name'].strip()))
-        matched = [n for n in names if n.casefold() in have]
+        _, matched, missing, _ = ingredient_score(original, ingredients)
         if have and not matched:
             continue
         seen.add(rid)
         result.append(MenuCandidate(dish_id=row['dish_id'],recipe_id=rid,recipe_version=row['version'],
             menu_name=original.get('title') or row['title'], matched_ingredients=matched,
-            additional_ingredients=[n for n in names if n.casefold() not in have],
-            retrieval_method=method,cosine_distance=float(distance) if method=='vector' else None,
+            additional_ingredients=missing,
+            retrieval_method=row_method,cosine_distance=float(distance) if row_method=='vector' else None,
             review_status=review_status(repository,original)))
-    result.sort(key=lambda x: (-len(x.matched_ingredients), x.cosine_distance if x.cosine_distance is not None else 0,
-                               x.review_status != 'REVIEWED',x.recipe_id))
+        if len(result) == 3:
+            break
     return result[:3]

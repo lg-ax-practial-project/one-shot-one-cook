@@ -113,6 +113,14 @@ def render_recognition(st):
     if candidates:
         st.subheader('STEP 4. 메뉴 및 조리 조건')
         st.json(candidates)
+        details=st.session_state.get('recognition_result',{}).get('statistics',{}).get('recommendation_details',{})
+        for candidate in candidates:
+            detail=details.get(candidate['recipe_id'])
+            if detail:
+                st.caption(candidate['menu_name']+' · '+detail['reason'])
+                if detail['missing_basic_seasonings']:
+                    st.caption('보유 미확인 기본 조미료: '+', '.join(detail['missing_basic_seasonings']))
+                st.caption('추가 재료와 조리 조건을 확인하세요. 바로 조리 가능하다는 판정은 아닙니다.')
         by_id={x['recipe_id']:x for x in candidates}
         selected=st.multiselect('선택할 메뉴 (최대 2개)',list(by_id),max_selections=2,key='recognition_selected_ids',
             format_func=lambda x:by_id[x]['menu_name']+' · '+by_id[x]['review_status'])
