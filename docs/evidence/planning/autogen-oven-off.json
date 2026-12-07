@@ -1,0 +1,468 @@
+{
+  "recipe_id": "FS-571-v1",
+  "mode": "OFF",
+  "base_servings": null,
+  "human_base_not_provided": true,
+  "plan": {
+    "plan_schema_version": "1.0",
+    "recipes": [
+      {
+        "recipe_id": "FS-571-v1",
+        "dish_id": "dish-fs-571",
+        "version": 1,
+        "title": "연어오븐구이",
+        "base_servings": null,
+        "ingredients": [
+          {
+            "key": "ing-1",
+            "name": "연어",
+            "group": "재료",
+            "amount_text": "150g"
+          },
+          {
+            "key": "ing-2",
+            "name": "양파",
+            "group": "재료",
+            "amount_text": "50g"
+          },
+          {
+            "key": "ing-3",
+            "name": "토마토",
+            "group": "재료",
+            "amount_text": "100g"
+          },
+          {
+            "key": "ing-4",
+            "name": "파프리카",
+            "group": "재료",
+            "amount_text": "50g"
+          },
+          {
+            "key": "ing-5",
+            "name": "당근",
+            "group": "재료",
+            "amount_text": "30g"
+          },
+          {
+            "key": "ing-6",
+            "name": "마늘",
+            "group": "재료",
+            "amount_text": "20g"
+          },
+          {
+            "key": "ing-7",
+            "name": "청피망",
+            "group": "재료",
+            "amount_text": "30g"
+          },
+          {
+            "key": "ing-8",
+            "name": "레몬",
+            "group": "재료",
+            "amount_text": "1/4개"
+          },
+          {
+            "key": "ing-9",
+            "name": "소금",
+            "group": "재료",
+            "amount_text": "0.3g"
+          },
+          {
+            "key": "ing-10",
+            "name": "후춧가루",
+            "group": "재료",
+            "amount_text": "0.01g"
+          },
+          {
+            "key": "ing-11",
+            "name": "생크림",
+            "group": "재료",
+            "amount_text": "20g"
+          },
+          {
+            "key": "ing-12",
+            "name": "화이트크림",
+            "group": "재료",
+            "amount_text": "50g"
+          },
+          {
+            "key": "ing-13",
+            "name": "버터",
+            "group": "재료",
+            "amount_text": "20g"
+          }
+        ],
+        "steps": [
+          {
+            "seq": 1,
+            "label": "단계 1",
+            "step_key": "step-1",
+            "depends_on": [],
+            "instruction": "연어는 소금, 후춧가루, 레몬으로 마리네이드 한다."
+          },
+          {
+            "seq": 2,
+            "label": "단계 2",
+            "step_key": "step-2",
+            "depends_on": [
+              "step-1"
+            ],
+            "instruction": "양파, 마늘은 입자있게 다진다."
+          },
+          {
+            "seq": 3,
+            "label": "단계 3",
+            "step_key": "step-3",
+            "depends_on": [
+              "step-2"
+            ],
+            "instruction": "토마토는 씨를 제거하고 입자있게 썰고, 파프리카, 피망은 채 썬 뒤 볶는다."
+          },
+          {
+            "seq": 4,
+            "label": "단계 4",
+            "step_key": "step-4",
+            "depends_on": [
+              "step-3"
+            ],
+            "instruction": "화이트크림, 생크림을 골고루 섞어 크림소스를 만든다."
+          },
+          {
+            "seq": 5,
+            "label": "단계 5",
+            "step_key": "step-5",
+            "depends_on": [
+              "step-4"
+            ],
+            "instruction": "팬에 버터를 넣고 양파, 마늘을 볶다가 만들어 놓은 크림소스를 넣고 졸인다."
+          },
+          {
+            "seq": 6,
+            "label": "단계 6",
+            "step_key": "step-6",
+            "depends_on": [
+              "step-5"
+            ],
+            "instruction": "접시에 볶은 야채를 담고, 200℃ 오븐에서 10분 정도 구운 연어를 담은 뒤 크림소스를 올린다."
+          }
+        ],
+        "adjust_rules": {},
+        "source": {
+          "api": "COOKRCP01",
+          "name": "식품안전나라",
+          "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+          "source_recipe_id": "571"
+        },
+        "verification": "imported"
+      }
+    ],
+    "target_servings": 4,
+    "ingredients": [
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-1",
+        "name": "연어",
+        "amount_text": "150g",
+        "original_quantity": "150",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "150g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-2",
+        "name": "양파",
+        "amount_text": "50g",
+        "original_quantity": "50",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "50g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-3",
+        "name": "토마토",
+        "amount_text": "100g",
+        "original_quantity": "100",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "100g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-4",
+        "name": "파프리카",
+        "amount_text": "50g",
+        "original_quantity": "50",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "50g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-5",
+        "name": "당근",
+        "amount_text": "30g",
+        "original_quantity": "30",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "30g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-6",
+        "name": "마늘",
+        "amount_text": "20g",
+        "original_quantity": "20",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "20g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-7",
+        "name": "청피망",
+        "amount_text": "30g",
+        "original_quantity": "30",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "30g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-8",
+        "name": "레몬",
+        "amount_text": "1/4개",
+        "original_quantity": "0.25",
+        "adjusted_quantity": null,
+        "unit": "개",
+        "display": "1/4개",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-9",
+        "name": "소금",
+        "amount_text": "0.3g",
+        "original_quantity": "0.3",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "0.3g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-10",
+        "name": "후춧가루",
+        "amount_text": "0.01g",
+        "original_quantity": "0.01",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "0.01g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-11",
+        "name": "생크림",
+        "amount_text": "20g",
+        "original_quantity": "20",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "20g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-12",
+        "name": "화이트크림",
+        "amount_text": "50g",
+        "original_quantity": "50",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "50g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      },
+      {
+        "recipe_id": "FS-571-v1",
+        "key": "ing-13",
+        "name": "버터",
+        "amount_text": "20g",
+        "original_quantity": "20",
+        "adjusted_quantity": null,
+        "unit": "g",
+        "display": "20g",
+        "scale": null,
+        "calculable": false,
+        "reference_only": true
+      }
+    ],
+    "required_tools": [],
+    "appliance_settings": [],
+    "appliance_specs": [],
+    "cooking_tasks": [],
+    "dependencies": [],
+    "stages": [],
+    "calculation_trace": [],
+    "sources": [],
+    "validation_issues": [
+      {
+        "code": "CURATED_MISSING",
+        "location": "FS-571-v1",
+        "reason": "검수 데이터 없음: 원본 참고 계획만 제공합니다.",
+        "severity": "limitation"
+      },
+      {
+        "code": "REFERENCE_ONLY",
+        "location": "recipes",
+        "reason": "전체 검수 데이터가 없어 원본 참고 결과만 제공합니다.",
+        "severity": "limitation"
+      }
+    ],
+    "recipe_analysis": [],
+    "evidence": [],
+    "evidence_events": [],
+    "spec_supplements": [],
+    "web_calculation_previews": [],
+    "missing_fields": [
+      {
+        "code": "BASE_SERVINGS_MISSING",
+        "location": "FS-571-v1",
+        "required_from": "recipe_source_or_review"
+      }
+    ],
+    "api_usage": {
+      "llm_calls": 0,
+      "recipe_calls": 0,
+      "evidence_calls": 0,
+      "search_calls": 0,
+      "extract_calls": 0,
+      "documents": 0,
+      "retries": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "model": null,
+      "token_usage_complete": true,
+      "elapsed_sec": 0.25,
+      "remaining_sec": 59.75,
+      "scope": "single_agent_invocation",
+      "events": []
+    },
+    "execution_ready": false,
+    "plan_status": "LIMITED",
+    "data_mode": "live"
+  },
+  "trace": [
+    {
+      "node": "load_context",
+      "elapsed_ms": 0.066,
+      "changed_fields": [
+        "input_valid",
+        "request",
+        "user_context",
+        "validation_issues"
+      ],
+      "counts": {
+        "validation_issues": 0
+      },
+      "branch": "resolve_recipes",
+      "api_calls": {
+        "llm_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0
+      }
+    },
+    {
+      "node": "resolve_recipes",
+      "elapsed_ms": 224.608,
+      "changed_fields": [
+        "curated_complete",
+        "normalized_recipes",
+        "original_recipes",
+        "validation_issues"
+      ],
+      "counts": {
+        "original_recipes": 1,
+        "normalized_recipes": 0,
+        "validation_issues": 1
+      },
+      "branch": "limited",
+      "api_calls": {
+        "llm_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0
+      }
+    },
+    {
+      "node": "limited",
+      "elapsed_ms": 1.886,
+      "changed_fields": [
+        "calculation_trace",
+        "cooking_tasks",
+        "ingredients",
+        "stages",
+        "validation_issues"
+      ],
+      "counts": {
+        "cooking_tasks": 0,
+        "stages": 0,
+        "calculation_trace": 0,
+        "ingredients": 13,
+        "validation_issues": 2
+      },
+      "api_calls": {
+        "llm_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0
+      }
+    },
+    {
+      "node": "validate_plan",
+      "elapsed_ms": 0.159,
+      "changed_fields": [
+        "result",
+        "validation_issues"
+      ],
+      "counts": {
+        "validation_issues": 2
+      },
+      "api_calls": {
+        "llm_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0
+      }
+    }
+  ],
+  "ON": "NOT_RUN: no human base servings for this optional additional recipe; no inferred base used"
+}
