@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from time import monotonic, time
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class VideoError(RuntimeError):
@@ -43,6 +43,12 @@ class VideoCandidate(BaseModel):
     fetched_at: str
     rank: int = Field(ge=1)
 
+    @model_validator(mode="after")
+    def canonical_url(self):
+        if self.url != "https://www.youtube.com/watch?v=" + self.video_id:
+            raise ValueError("video URL and ID mismatch")
+        return self
+
 
 def duration_seconds(value):
     match = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", value or "")
@@ -52,7 +58,11 @@ def duration_seconds(value):
 def video_id_from_url(value):
     from urllib.parse import urlparse, parse_qs
     parsed = urlparse(value)
-    if parsed.scheme != "https" or parsed.username or parsed.password or parsed.port:
+    try:
+        port = parsed.port
+    except ValueError:
+        raise VideoError("INVALID_VIDEO_URL") from None
+    if parsed.scheme != "https" or parsed.username or parsed.password or port:
         raise VideoError("INVALID_VIDEO_URL")
     host = (parsed.hostname or "").lower()
     candidate = (parsed.path.strip("/") if host == "youtu.be" else
