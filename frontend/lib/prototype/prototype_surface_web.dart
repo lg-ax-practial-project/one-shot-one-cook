@@ -9,6 +9,7 @@ import 'package:web/web.dart' as web;
 import '../theme/app_theme.dart';
 import '../cooking/cooking_photo_page.dart';
 import 'prototype_asset.dart';
+import 'cooking_video_sheet.dart';
 import 'prototype_flow.dart';
 
 class PrototypeSurface extends StatefulWidget {
@@ -21,6 +22,7 @@ class PrototypeSurface extends StatefulWidget {
 class _PrototypeSurfaceState extends State<PrototypeSurface> {
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
+    showCookingVideo: (url) => showCookingVideoSheet(context, url),
   );
   web.HTMLIFrameElement? _iframe;
   late final JSFunction _listener = ((web.Event event) {

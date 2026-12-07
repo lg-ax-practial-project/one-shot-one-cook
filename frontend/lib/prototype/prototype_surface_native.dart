@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../theme/app_theme.dart';
 import '../cooking/cooking_photo_page.dart';
 import 'prototype_asset.dart';
+import 'cooking_video_sheet.dart';
 import 'prototype_flow.dart';
 
 class PrototypeSurface extends StatefulWidget {
@@ -21,6 +22,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
   WebViewController? _controller;
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
+    showCookingVideo: (url) => showCookingVideoSheet(context, url),
   );
   bool _failed = false;
 

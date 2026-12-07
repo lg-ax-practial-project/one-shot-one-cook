@@ -189,17 +189,13 @@
    </div>
    <div class="ft"><button class="btn">이 재료로 메뉴 추천받기</button></div>
   </div></div>
-<div class="scrn" id="s03c" data-cap="S03 메뉴 확인 · 같이 만들 음식"><div class="ph"><div class="sb">18:33<em><i></i></em></div>
+<div class="scrn" id="s03c" data-cap="S03 메뉴 추천"><div class="ph"><div class="sb">18:33<em><i></i></em></div>
    <div class="scr"><div class="pic" style="height:220px"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></div></div>
    <div class="dim" style="top:auto;position:absolute;inset:auto 0 0 0;background:none">
     <div class="sheet" style="box-shadow:0 -10px 24px -12px rgba(80,40,10,.35)"><div class="grab"></div>
-     <div class="hd">카레 맞나요?</div>
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn">맞아요</button><button class="btn g">다시 입력</button></div>
-     <div style="border-top:1px dashed #E3CFB4;padding-top:12px;display:grid;gap:8px">
-      <b style="font-size:14px">같이 만들 음식</b>
-      <div class="card li" style="padding:10px 12px"><svg style="width:44px;height:30px;flex:none"><use href="#kara"/></svg><div><b>치킨 가라아게</b><div class="mu">냉동 · 광파오븐</div></div><span class="chip ok" style="margin-left:auto">추가됨</span></div>
-      <button class="btn t">+ 음식 더 추가하기</button>
-     </div>
+     <div class="hd" id="recommended-menu"></div>
+     <div id="recipe-choices" class="recommendation-actions"></div>
+     <button id="choose-menu-again" class="btn t">다시 입력</button>
     </div>
    </div>
   </div></div>
@@ -318,9 +314,8 @@
    <div class="dim" style="background:rgba(46,34,25,.25)">
     <div class="sheet" style="box-shadow:0 -10px 24px -12px rgba(80,40,10,.4)"><div class="grab"></div>
      <div style="display:flex;justify-content:space-between;align-items:center"><b>참고 영상</b><span class="mu">닫아도 조리는 그대로예요</span></div>
-     <div style="aspect-ratio:16/9;border-radius:14px;background:linear-gradient(135deg,#4A3A2E,#2A211A);display:grid;place-items:center;color:#FFF7EC"><svg style="width:44px;height:44px"><use href="#i-play"/></svg></div>
-     <div style="display:flex;gap:3px;height:8px"><i style="flex:2;background:#E3CFB4;border-radius:4px"></i><i style="flex:3;background:#E3CFB4;border-radius:4px"></i><i style="flex:2;background:#F0A030;border-radius:4px"></i><i style="flex:4;background:#E3CFB4;border-radius:4px"></i></div>
-     <div class="mu">지금 단계 구간(3:12~4:05)부터 재생해요</div>
+     <div class="mu" id="video-info" aria-live="polite"></div>
+     <div id="video-choices" class="flow-list"></div>
     </div>
    </div>
   </div></div>
