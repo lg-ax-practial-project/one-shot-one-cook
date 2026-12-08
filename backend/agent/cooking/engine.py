@@ -16,6 +16,8 @@ from .check_flow import message as recognition_message
 
 def code_message(code):
     return {
+      'SESSION_STARTED':'조리를 시작했습니다. 시작할 수 있는 단계부터 진행해 주세요.',
+      'EVENT_ACCEPTED':'요청을 반영했습니다. 현재 단계와 다음 단계를 확인해 주세요.',
       'PLAN_NOT_READY':'검증된 READY 계획만 시작할 수 있습니다.',
       'SAFETY_MINIMUM_UNMET':'서버 시각 기준 안전 최소 시간이 아직 지나지 않았습니다.',
       'CHECK_NOT_AVAILABLE':'이 단계에는 검수된 사진 확인 기준이 없어 사진 분석을 실행하지 않았습니다. 일반 진행은 그대로 가능합니다.',

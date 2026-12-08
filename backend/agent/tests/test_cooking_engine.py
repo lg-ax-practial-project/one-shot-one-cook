@@ -60,7 +60,10 @@ def finish(a):
 
 @pytest.mark.parametrize('scenario',['F1','F2','F3','F4','F5','F6'])
 def test_actual_planning_to_graph_all_scenarios_complete(scenario):
-    a=adapter(scenario);original=deepcopy(a.case['plan']);maximum=finish(a)
+    a=adapter(scenario);original=deepcopy(a.case['plan'])
+    assert not a.last_response['event_result']['message'].startswith('처리 결과 코드')
+    maximum=finish(a)
+    assert not a.last_response['event_result']['message'].startswith('처리 결과 코드')
     assert a.case['plan']==original and a.last_response['external_api_calls']==0
     assert all(t['state']=='done' for t in a.state['tasks'])
     assert a.state['completion_reason']=='ALL_REQUIRED_TASKS_CONFIRMED'
