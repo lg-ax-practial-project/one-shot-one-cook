@@ -95,3 +95,13 @@ until the owners implement and validate the adapter. No messages to team members
   parallel capacities. Nothing is rescheduled during cooking (`policy.reschedule_during_cooking = false`).
 - Stovetop guidance in a shared stage adds `concurrent_with` and may downgrade to manual guidance with
   `CONCURRENT_BURNERS`, `TURBO_UNAVAILABLE_CONCURRENT` or `THREE_BURNER_POWER_LIMIT`.
+
+### PR-5 (2026-12-08, passive rest split and reference video diagnostics)
+
+- A generated task whose instruction carries a rest verb (재우·밑간·숙성·절이·휴지·불리·담그) and whose source step states a time
+  directly before that verb, with no heating in that step, is split: the hands-on task keeps `duration_sec = null`, and a
+  new `<task>-rest` task follows with `label = WAIT`, `task_type = PASSIVE`, `parallel_safe = true`, the source time as
+  `duration_sec`, and `recipe_analysis[].tasks[...]` `time.origin = SOURCE` with the quote. No user resources are required.
+- Reference video search (separate endpoint, not part of Planning) now returns an additional `diagnostics` object from the
+  Agent search service; the Backend `ReferenceVideos` response shape is unchanged.
+

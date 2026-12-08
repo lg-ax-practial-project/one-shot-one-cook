@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import unicodedata
 from datetime import datetime, timezone
 from time import monotonic, time
 
@@ -21,11 +22,14 @@ class SearchConfig(BaseModel):
     language: str = "ko"
     region: str = "KR"
     max_results: int = Field(default=15, ge=10, le=15)
-    min_seconds: int = Field(default=120, ge=1)
+    # Many real recipe videos are 1-2 minute edits; under 60 s is usually a Short
+    # that is too fast to follow as a step reference (PR-5 diagnosis).
+    min_seconds: int = Field(default=60, ge=1)
     max_seconds: int = Field(default=1200, ge=1)
     ttl_seconds: int = Field(default=86400, ge=1)
     excluded_terms: tuple[str, ...] = ("먹방", "mukbang", "asmr", "리뷰", "review", "모음", "compilation")
-    cooking_terms: tuple[str, ...] = ("만드는", "만들기", "레시피", "요리", "recipe", "cook")
+    cooking_terms: tuple[str, ...] = ("만드는", "만들기", "레시피", "요리", "recipe", "cook", "끓이", "끓여", "볶는", "볶아",
+                                      "굽는", "구워", "튀기", "튀겨", "무치", "조리법", "how to")
 
 
 class VideoCandidate(BaseModel):
@@ -75,6 +79,43 @@ def video_id_from_url(value):
 
 def normalized(value):
     return re.sub(r"[\W_]+", "", value).casefold()
+
+
+SPELLING_VARIANTS = (("뭇국", "무국"),)
+
+
+def video_terms(value):
+    """Spacing/punctuation-free text with general spelling and ingredient aliases folded the same way on
+    both sides (뭇국/무국, 소고기/쇠고기, 계란/달걀). Not a per-menu rule."""
+    from agent.recognition.quality import POLICY
+    text = normalized(unicodedata.normalize("NFKC", value or ""))
+    for variant, standard in SPELLING_VARIANTS:
+        text = text.replace(variant, standard)
+    for source, target in POLICY.get("ingredient_aliases", {}).items():
+        source, target = normalized(source), normalized(target)
+        if source and source != target:
+            text = text.replace(source, target)
+    return text
+
+
+def menu_title_match(menu, title, description="", synonyms=()):
+    """Title must name the dish: the whole menu or a listed alias, or the head noun with every modifier
+    (e.g. protein) shown in the title or description. Same generic rule as external recipe matching."""
+    from agent.recognition.quality import POLICY, compact
+    key = compact(menu)
+    aliases = [menu, *synonyms, *POLICY.get("menu_aliases", {}).get(key, []),
+               *POLICY.get("reference_video", {}).get("title_aliases", {}).get(key, [])]
+    text = video_terms(title)
+    if any(video_terms(alias) and video_terms(alias) in text for alias in aliases):
+        return "TITLE_CONTAINS_MENU"
+    tokens = unicodedata.normalize("NFKC", menu).split()
+    if len(tokens) < 2 or not video_terms(tokens[-1]) or video_terms(tokens[-1]) not in text:
+        return None
+    pool = text + "|" + video_terms(description)
+    modifiers = POLICY.get("external_recipe", {}).get("modifier_aliases", {})
+    if all(any(video_terms(x) and video_terms(x) in pool for x in [m, *modifiers.get(compact(m), [])]) for m in tokens[:-1]):
+        return "HEAD_IN_TITLE_MODIFIER_SUPPORTED"
+    return None
 
 
 class YouTubeClient:
@@ -134,7 +175,8 @@ class SearchService:
         if not refresh and cached and self.clock() - cached[0] < config.ttl_seconds:
             return {**cached[1], "cache_hit": True, "api_counts": {"search_calls": 0, "details_calls": 0}}
         started = monotonic()
-        items = self.client.get("search", {"part": "snippet", "q": menu.strip() + " 만드는 법", "type": "video",
+        query = menu.strip() + " 만드는 법"
+        items = self.client.get("search", {"part": "snippet", "q": query, "type": "video",
                     "order": "relevance", "maxResults": config.max_results, "videoEmbeddable": "true",
                     "relevanceLanguage": config.language, "regionCode": config.region})
         ids = list(dict.fromkeys(item.get("id", {}).get("videoId") for item in items
@@ -150,7 +192,13 @@ class SearchService:
         candidates.sort(key=lambda c: (-c.view_count, -c.like_count, c.video_id))
         for rank, candidate in enumerate(candidates, 1):
             candidate.rank = rank
-        result = {"menu": menu, "candidates": [c.model_dump() for c in candidates], "rejected": rejected,
+        reasons = {}
+        for item in rejected:
+            reasons[item["reason"]] = reasons.get(item["reason"], 0) + 1
+        diagnostics = {"query": query, "search_results": len(items), "unique_video_ids": len(ids),
+                       "details_returned": len(details), "rejected_by_reason": reasons, "final_candidates": len(candidates),
+                       "basis": "YOUTUBE_METADATA_ONLY"}
+        result = {"menu": menu, "candidates": [c.model_dump() for c in candidates], "rejected": rejected, "diagnostics": diagnostics,
                   "cache_hit": False, "api_counts": dict(self.client.counts), "elapsed_sec": round(monotonic() - started, 3)}
         self.cache[key] = (self.clock(), result)
         return result
@@ -173,7 +221,8 @@ def filter_candidate(item, menu, synonyms, config):
     if any(word.casefold() in text for word in config.excluded_terms):
         return None, "EXCLUDED_TOPIC"
     # Title must name the dish; description-only matches are too broad.
-    if not any(normalized(alias) in normalized(title) for alias in (menu, *synonyms) if normalized(alias)):
+    match = menu_title_match(menu, title, description, synonyms)
+    if not match:
         return None, "MENU_MISMATCH"
     if not any(word.casefold() in text for word in config.cooking_terms):
         return None, "COOKING_UNCONFIRMED"
@@ -183,7 +232,7 @@ def filter_candidate(item, menu, synonyms, config):
                     title=title, channel=snippet.get("channelTitle", ""), description=description,
                     view_count=max(0, int(statistics.get("viewCount") or 0)),
                     like_count=max(0, int(statistics.get("likeCount") or 0)), duration_sec=seconds,
-                    embeddable=True, menu_match=True, selection_reason="메뉴·조리·공개 재생 조건 통과 후 조회수·좋아요순. 안전성 보증 아님.",
+                    embeddable=True, menu_match=True, selection_reason=f"메뉴({match})·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님.",
                     fetched_at=datetime.now(timezone.utc).isoformat(), rank=1)
     except (ValueError, KeyError, TypeError):
         return None, "INVALID_METADATA"

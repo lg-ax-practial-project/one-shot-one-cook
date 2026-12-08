@@ -1,0 +1,581 @@
+{
+ "schema": "final-performance-pr5-evidence/v1",
+ "basis": "YOUTUBE_METADATA_ONLY (영상 내용 분석 아님, Gemini 0회)",
+ "api_calls": {
+  "youtube_search": 4,
+  "youtube_details": 4,
+  "gemini": 0,
+  "note": "진단 3회(원자료 저장) + 개선 후 실제 경로 확인 1회(카레라이스)"
+ },
+ "method": "같은 원자료(검색 3회)에 개선 전·후 필터를 각각 적용해 비교. 개선 후 실제 SearchService 경로를 카레라이스로 1회 추가 확인.",
+ "menus": {
+  "카레라이스": {
+   "query": "카레라이스 만드는 법",
+   "search_results": 15,
+   "details_requested": 15,
+   "details_returned": 15,
+   "search_sec": 0.531,
+   "details_sec": 0.234,
+   "before": {
+    "DURATION": 9,
+    "MENU_MISMATCH": 6
+   },
+   "after": {
+    "PASS": 7,
+    "MENU_MISMATCH": 1,
+    "DURATION": 6,
+    "COOKING_UNCONFIRMED": 1
+   },
+   "videos": [
+    {
+     "video_id": "AtGAVBl1vrQ",
+     "title": "가족들이 또 해달라고 한 '맛있는카레' 레시피!",
+     "channel": "추추의 한끼식사",
+     "duration_sec": 70,
+     "views": 6426525,
+     "before": "DURATION",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "2vwJStfVBC0",
+     "title": "매일 먹어도 질리지않는 [카레] 만들기. '이거' 꼭 넣어주세요",
+     "channel": "딸을 위한 레시피 Recipes for daughters",
+     "duration_sec": 367,
+     "views": 649878,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "TE6DPu-hxag",
+     "title": "백종원이 알려주는 뒷다리살 황금 카레 레시피! ㅣ맛남의 광장(A Palatial Residence)ㅣSBS ENTER.",
+     "channel": "SBS Entertainment",
+     "duration_sec": 196,
+     "views": 432511,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "AXSmELgip5Q",
+     "title": "아들이 자꾸 입맛 없다 해서 만들어줬더니 순식간에 밥 한 공기 뚝딱 비웠습니다👍",
+     "channel": "엄마의손맛",
+     "duration_sec": 248,
+     "views": 335632,
+     "before": "MENU_MISMATCH",
+     "after": "MENU_MISMATCH",
+     "after_match": null
+    },
+    {
+     "video_id": "C6Jdro9NUws",
+     "title": "카레 초보도 성공! 맛보장 기본 카레 레시피",
+     "channel": "탱주네 - 맛있는이야기",
+     "duration_sec": 55,
+     "views": 1263057,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "cnuOYJDGceA",
+     "title": "쉽게 봤던 카레 알고보면 순서가 매우 중요합니다!",
+     "channel": "뚝딱Tooktak",
+     "duration_sec": 459,
+     "views": 800191,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "IOFAp292m-o",
+     "title": "카레만들기 카레하나면 반찬걱정 끝! #카레만들기 #카레",
+     "channel": "수박cooking",
+     "duration_sec": 38,
+     "views": 1895291,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "tOh_-jITebM",
+     "title": "요리 초보도 만드는 카레 만들기 / 카레 레시피 / 카레 맛있게 만드는 법",
+     "channel": "초보용리사",
+     "duration_sec": 58,
+     "views": 809537,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "n9BfZVSufGs",
+     "title": "카레는 진즉 이렇게 해 먹을 걸ㅠ",
+     "channel": "\b고기남자",
+     "duration_sec": 83,
+     "views": 565900,
+     "before": "DURATION",
+     "after": "COOKING_UNCONFIRMED",
+     "after_match": null
+    },
+    {
+     "video_id": "LTVxirHWvh8",
+     "title": "이 카레의 주인공은 '고기'입니다. 고기 듬뿍 뒷다리살 카레",
+     "channel": "백종원 PAIK JONG WON",
+     "duration_sec": 683,
+     "views": 4115227,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "3V7YkD7W7gg",
+     "title": "가족들이 또 해달라고 한 '맛있는카레' 레시피!",
+     "channel": "킴서울KIMSEOUL",
+     "duration_sec": 31,
+     "views": 359663,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "ij_abXOmAdY",
+     "title": "진작 이렇게 해먹을걸! 식당보다 맛있는 일본식카레 레시피",
+     "channel": "희원홈",
+     "duration_sec": 59,
+     "views": 4459607,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "vdMFNE7OlP0",
+     "title": "카레 이렇게 안하면 못먹어요~! \"집카레\" 맛있게 만드는법,황금레시피! (집밥)",
+     "channel": "보상데이(엄마손맛,살림고수) KOREAN K-FOOD TV",
+     "duration_sec": 61,
+     "views": 267552,
+     "before": "DURATION",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "GR1weS1QPXc",
+     "title": "[ENG SUB]EP262-소고기 사과카레) 사과를 넣어 새콤 달콤 풍미를 더한 소고기 사과카레",
+     "channel": "이종임 스타일 채널",
+     "duration_sec": 500,
+     "views": 91996,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "J4RH0fYwRZQ",
+     "title": "압도적인 맛! 정승제 카레 레시피",
+     "channel": "먹스타선장 맛고양",
+     "duration_sec": 41,
+     "views": 2192152,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    }
+   ]
+  },
+  "치킨 가라아게": {
+   "query": "치킨 가라아게 만드는 법",
+   "search_results": 15,
+   "details_requested": 15,
+   "details_returned": 15,
+   "search_sec": 0.344,
+   "details_sec": 0.25,
+   "before": {
+    "DURATION": 8,
+    "PASS": 4,
+    "COOKING_UNCONFIRMED": 1,
+    "MENU_MISMATCH": 2
+   },
+   "after": {
+    "DURATION": 7,
+    "MENU_MISMATCH": 1,
+    "PASS": 7
+   },
+   "videos": [
+    {
+     "video_id": "7K728Wb0Rm0",
+     "title": "일본가정집 맛이 나는 일본식 치킨 가라아게 만드는 비법 3가지🌟",
+     "channel": "냐미의 일본탐구생활",
+     "duration_sec": 31,
+     "views": 169896,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "ZsHzNydNu3E",
+     "title": "일본에서 직접 배운 진짜 가라아게 @flyhojoon",
+     "channel": "은수저",
+     "duration_sec": 110,
+     "views": 1673363,
+     "before": "DURATION",
+     "after": "MENU_MISMATCH",
+     "after_match": null
+    },
+    {
+     "video_id": "CB65iFGgqhw",
+     "title": "3744원으로 일본식, 치킨 가라아게 만들기 からあげ",
+     "channel": "일식(食)예보",
+     "duration_sec": 315,
+     "views": 244761,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "jtdxQXfSYDo",
+     "title": "아이들이 환장할 치킨 가라아게! 맛이 그냥... 미쳤어요!!!",
+     "channel": "정호영의 오늘도 요리 Kitchen Caden",
+     "duration_sec": 433,
+     "views": 134522,
+     "before": "COOKING_UNCONFIRMED",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "jCASd72mA6w",
+     "title": "치킨 가라아게 | 심야식당 치킨 가라아게 만들기 | 일본식 닭튀김 치킨 가라아게 만드는법 | Chicken Karaage |  からあげ",
+     "channel": "쿠키키친CookyKitchen",
+     "duration_sec": 254,
+     "views": 119124,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "r7-r_LZJDzo",
+     "title": "닭다리살로 만든 치킨 가라아게 [Chicken Karaage] | 정호영의 오늘도 요리",
+     "channel": "정호영의 오늘도 요리 Kitchen Caden",
+     "duration_sec": 318,
+     "views": 199338,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "7L5Tr2ijKYQ",
+     "title": "일본식 순살 닭튀김이라지요~ 가라아게 [만개의레시피]",
+     "channel": "만개의레시피 10K Recipe",
+     "duration_sec": 51,
+     "views": 118547,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "LFFx6irnwlM",
+     "title": "겁나 빠삭❗️치킨 가라아게 만들기 성시경 레시피",
+     "channel": "갱스홈쿡",
+     "duration_sec": 50,
+     "views": 43556,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "ukdXYBBs80o",
+     "title": "집에서 해 먹는 홋카이도 닭튀김, 잔기 스타일 가라아게",
+     "channel": "이자카야입니다",
+     "duration_sec": 768,
+     "views": 27412,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "HEAD_IN_TITLE_MODIFIER_SUPPORTED"
+    },
+    {
+     "video_id": "rgIquuYjXj8",
+     "title": "일본식 닭튀김 치킨 가라아게 레시피",
+     "channel": "반이짝이 간단 레시피",
+     "duration_sec": 15,
+     "views": 24145,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "88fG314cSAk",
+     "title": "심야식당 치킨 가라아게 만들기 / Japanese fried chicken l からあげ ::",
+     "channel": "셰프의 가정식 Chef's Meal",
+     "duration_sec": 236,
+     "views": 2210,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "nhIR-QsZG2Q",
+     "title": "[성시경 레시피] 가라아게 Sung Si Kyung Recipe - Karaage (Japanese Fried Chicken)",
+     "channel": "성시경 SUNG SI KYUNG",
+     "duration_sec": 592,
+     "views": 131068,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "HEAD_IN_TITLE_MODIFIER_SUPPORTED"
+    },
+    {
+     "video_id": "YobFcojkZzQ",
+     "title": "가라아게는 쉽게 만드는 방법! #간단레시피 #food #cooking #chicken",
+     "channel": "그럼에도홀리키(Holi.ky)",
+     "duration_sec": 35,
+     "views": 22480,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "CjDoyPUy7nA",
+     "title": "성시경이 3번 실패한 후 깨달은 가라아게 진실",
+     "channel": "모트리",
+     "duration_sec": 53,
+     "views": 107025,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "FNYcSgGB5k0",
+     "title": "가라아게 밑간편 / 열심히 했는데... 그냥 닭튀김",
+     "channel": "최강록 Ultra Taste Diary",
+     "duration_sec": 1207,
+     "views": 153278,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    }
+   ]
+  },
+  "소고기무국": {
+   "query": "소고기무국 만드는 법",
+   "search_results": 14,
+   "details_requested": 14,
+   "details_returned": 14,
+   "search_sec": 0.5,
+   "details_sec": 0.281,
+   "before": {
+    "DURATION": 7,
+    "PASS": 5,
+    "MENU_MISMATCH": 2
+   },
+   "after": {
+    "PASS": 10,
+    "DURATION": 3,
+    "MENU_MISMATCH": 1
+   },
+   "videos": [
+    {
+     "video_id": "FKTHO15QutU",
+     "title": "소고기무국 100% 완벽하게 끓이는법#소고기무국맛있게끓이는법#소고기무국",
+     "channel": "김진옥요리가좋다",
+     "duration_sec": 90,
+     "views": 165415,
+     "before": "DURATION",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "ZMdYi7wG6JA",
+     "title": "절대 소고기 볶지 마세요. 물을 2번 넣으세요. 시원하고 맛있는 소고기무국 맛있게 드세요~!",
+     "channel": "요리왕비룡 셰프TV ",
+     "duration_sec": 652,
+     "views": 4949078,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "6kd3lqpP1J4",
+     "title": "깔끔하고 맛있는 소고기무국 끓이는 법 [엄마의손맛]",
+     "channel": "엄마의손맛",
+     "duration_sec": 341,
+     "views": 2811733,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "MGdLIMc0h3Q",
+     "title": "칼칼한 경상도식 '얼큰 소고기 뭇국' 레시피!",
+     "channel": "추추의 한끼식사",
+     "duration_sec": 66,
+     "views": 1565582,
+     "before": "DURATION",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "EubhbI6_8M0",
+     "title": "소고기뭇국, 핏물 우러날 때 그냥 끓이지 마세요! 국물 맛 2배 살리는 한 끗 차이",
+     "channel": "토깽이 아줌마의 살림일기",
+     "duration_sec": 226,
+     "views": 92224,
+     "before": "MENU_MISMATCH",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "016PppocDDk",
+     "title": "소고기무국 끓이기 담백하고 시원한 맛 조미료는 절대금지",
+     "channel": "김대석 셰프TV",
+     "duration_sec": 498,
+     "views": 3280569,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "EaS2PnNFtXw",
+     "title": "소고기 절대 볶지마세요! 모두가 극찬하는 인생 [소고기뭇국] 끓이기 깔끔하고 시원한 국물이 기가 막힙니다👍",
+     "channel": "소소황 Cook & Eat",
+     "duration_sec": 106,
+     "views": 122336,
+     "before": "DURATION",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "RehnPcoEIJ0",
+     "title": "소고기무국 끓일 때 제발 물부터 붓지 마세요! 설탕 없이 달큰한 기사식당 무국 비법",
+     "channel": "노후꽃길",
+     "duration_sec": 64,
+     "views": 356672,
+     "before": "DURATION",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "qT3HhAPWdPE",
+     "title": "갈비탕 맛이나는 소고기 뭇국",
+     "channel": "킴서울KIMSEOUL",
+     "duration_sec": 38,
+     "views": 4351386,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "3nznK77UX90",
+     "title": "무조건 성공하는 소고기무국 감칠맛 터지고 시원하게 끓이는 비법",
+     "channel": "딜리팟dillypot",
+     "duration_sec": 22,
+     "views": 1493451,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "j1VVP9VWYBU",
+     "title": "명절에 절대 빠질수 없는 소고기무국 만들기✔️ 이 방법은 맛있는 소고기무국 만들기 1등 레시피입니다",
+     "channel": "엄마의손맛",
+     "duration_sec": 323,
+     "views": 324887,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    },
+    {
+     "video_id": "vG07DHeNH9c",
+     "title": "찬바람 불면 생각나는 최고의 국물 요리",
+     "channel": "백종원 PAIK JONG WON",
+     "duration_sec": 894,
+     "views": 6624624,
+     "before": "MENU_MISMATCH",
+     "after": "MENU_MISMATCH",
+     "after_match": null
+    },
+    {
+     "video_id": "-nz5SOTjXyQ",
+     "title": "소고기무국 황금 레시피! 소고기 절대 볶지 않고, 국물 내는 특급 노하우!",
+     "channel": "건강10초",
+     "duration_sec": 17,
+     "views": 8246484,
+     "before": "DURATION",
+     "after": "DURATION",
+     "after_match": null
+    },
+    {
+     "video_id": "i2X4_bBo7As",
+     "title": "맑고 깊은 맛의 소고기무국 맛있게 끓이는 비법 :: 사위도 푹 빠져버린 맛🙂❤️국고기도 부드럽게 끓이는 방법",
+     "channel": "딸을 위한 레시피 Recipes for daughters",
+     "duration_sec": 586,
+     "views": 936648,
+     "before": "PASS",
+     "after": "PASS",
+     "after_match": "TITLE_CONTAINS_MENU"
+    }
+   ]
+  }
+ },
+ "live_after_curry": {
+  "diagnostics": {
+   "query": "카레라이스 만드는 법",
+   "search_results": 15,
+   "unique_video_ids": 15,
+   "details_returned": 15,
+   "rejected_by_reason": {
+    "MENU_MISMATCH": 1,
+    "DURATION": 4,
+    "COOKING_UNCONFIRMED": 1
+   },
+   "final_candidates": 9,
+   "basis": "YOUTUBE_METADATA_ONLY"
+  },
+  "api_counts": {
+   "search_calls": 1,
+   "details_calls": 1
+  },
+  "elapsed_sec": 0.75,
+  "top": [
+   {
+    "rank": 1,
+    "title": "이 카레의 주인공은 '고기'입니다. 고기 듬뿍 뒷다리살 카레",
+    "channel": "백종원 PAIK JONG WON",
+    "duration_sec": 683,
+    "view_count": 4115227,
+    "url": "https://www.youtube.com/watch?v=LTVxirHWvh8",
+    "selection_reason": "메뉴(TITLE_CONTAINS_MENU)·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님."
+   },
+   {
+    "rank": 2,
+    "title": "일본 카레의 비밀, 찐맛 카레 레시피 알려드립니다.🍛(+보관법, 응용 메뉴 4개) | 전국집밥자랑 ep.2",
+    "channel": "전국집밥자랑",
+    "duration_sec": 943,
+    "view_count": 1180861,
+    "url": "https://www.youtube.com/watch?v=RaNwEJwYU_k",
+    "selection_reason": "메뉴(TITLE_CONTAINS_MENU)·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님."
+   },
+   {
+    "rank": 3,
+    "title": "쉽게 봤던 카레 알고보면 순서가 매우 중요합니다!",
+    "channel": "뚝딱Tooktak",
+    "duration_sec": 459,
+    "view_count": 800191,
+    "url": "https://www.youtube.com/watch?v=cnuOYJDGceA",
+    "selection_reason": "메뉴(TITLE_CONTAINS_MENU)·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님."
+   },
+   {
+    "rank": 4,
+    "title": "매일 먹어도 질리지않는 [카레] 만들기. '이거' 꼭 넣어주세요",
+    "channel": "딸을 위한 레시피 Recipes for daughters",
+    "duration_sec": 367,
+    "view_count": 649878,
+    "url": "https://www.youtube.com/watch?v=2vwJStfVBC0",
+    "selection_reason": "메뉴(TITLE_CONTAINS_MENU)·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님."
+   },
+   {
+    "rank": 5,
+    "title": "지금까지 먹었던 카레는 잊어주세요",
+    "channel": "김대석 셰프TV",
+    "duration_sec": 391,
+    "view_count": 542477,
+    "url": "https://www.youtube.com/watch?v=En9VlXfLFko",
+    "selection_reason": "메뉴(TITLE_CONTAINS_MENU)·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님."
+   }
+  ]
+ }
+}

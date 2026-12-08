@@ -155,3 +155,46 @@ def test_selected_sources_repository_routes_each_recipe():
             return None
     routed = SelectedSourcesRepository({'a': Fixed({'recipe_id': 'a'}), 'b': Fixed({'recipe_id': 'b'})})
     assert routed.get_original('a')['recipe_id'] == 'a' and routed.get_original('b')['recipe_id'] == 'b'
+
+
+def test_rest_time_is_split_only_when_the_source_gives_it_next_to_a_rest_verb():
+    from agent.planning.autogen import rest_time
+    assert rest_time('간장을 넣고 조물조물 약 30분 밑간해둡니다', '섞어 30분간 밑간해둡니다', 'OTHER')['max_sec'] == 1800
+    assert rest_time('찬물에 담가 핏물을 뺀다', '찬물에 담가 핏물을 뺀다', 'PREP') is None
+    assert rest_time('30분 재운 뒤 굽는다', '재운다', 'OTHER') is None
+    assert rest_time('양념에 30분 재운다', '양념을 버무린다', 'OTHER') is None
+    assert rest_time('양념에 30분 재운다', '양념에 재운다', 'COOK') is None
+
+
+def test_marinating_becomes_passive_and_overlaps_the_other_menu():
+    marinated = source('stir', ['돼지고기와 양파를 썬다.', '돼지고기에 간장을 넣고 30분 재운다.', '팬에 볶는다.', '접시에 담는다.'],
+                       [{'key': 'pork', 'name': '돼지고기', 'amount_text': '200g'}, {'key': 'onion', 'name': '양파', 'amount_text': '1개'},
+                        {'key': 'soy', 'name': '간장', 'amount_text': '1큰술'}])
+    stir = deepcopy(proposals()['stir'])
+    stir['tasks'] = [stir['tasks'][0],
+                     task('marinate', 2, 'OTHER', '돼지고기에 간장을 넣고 버무려 30분 재우세요.', ['pork', 'soy'], ['볼'], ['prep']),
+                     {**stir['tasks'][1], 'source_step': 3, 'depends_on': ['marinate']}, {**stir['tasks'][2], 'source_step': 4}]
+
+    class Marinated(Provider):
+        def structured(self, system, data, schema, timeout):
+            self.calls += 1
+            return {'recipes': [deepcopy(stir if '"stir"' in str(data) or "'stir'" in str(data) else proposals()['stew'])]}, {}
+
+    class Repo(Repository):
+        def get_original(self, rid):
+            return deepcopy(marinated) if rid == 'stir' else super().get_original(rid)
+    request = {'recipe_ids': ['stir', 'stew'], 'servings': 2, 'preferences': {}, 'appliance_ids': [],
+               'auto_generate': True, 'base_servings': {'stew': 2, 'stir': 2}}
+    result, _ = run_planning(request, repository=Repo(),
+                             runtime=RequestRuntime(llm=Marinated(), limits=BudgetLimits(recipe_calls=2)))
+    assert result.plan_status == 'READY', result.validation_issues
+    tasks = by_id(result)
+    rest = tasks['stir:marinate-rest']
+    assert rest.task_type == 'PASSIVE' and rest.duration_sec == 1800 and not rest.required_resources.get(HANDS)
+    assert tasks['stir:marinate'].duration_sec is None
+    assert 'stir:marinate-rest' in tasks['stir:cook'].depends_on or any(
+        'stir:marinate-rest' in tasks[d].depends_on for d in tasks['stir:cook'].depends_on)
+    stage = next(s for s in result.stages if 'stir:marinate-rest' in s.task_ids)
+    assert any(tasks[t].recipe_id == 'stew' for t in stage.task_ids)
+    analysis = result.recipe_analysis[0]['tasks']['stir:marinate-rest']
+    assert analysis['time']['origin'] == 'SOURCE' and analysis['time']['quote'] == '30분 재운'
