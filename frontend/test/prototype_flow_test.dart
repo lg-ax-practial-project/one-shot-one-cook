@@ -119,7 +119,120 @@ void main() {
     expect(resumed['reviewing'], isFalse);
 
     state = 'finished';
-    expect(await request('resume'), {'canResumeCooking': false});
+    expect((await request('resume'))['activeSessionState'], isNull);
+  });
+
+  test('새로 하기는 취소 실패 시 조리를 유지하고 성공 후 새 계획을 만들 수 있다', () async {
+    var state = 'cooking';
+    final cancelKeys = <String>[];
+    final client = MockClient((request) async {
+      expect(request.headers['Authorization'], 'Bearer guest_test');
+      http.Response json(Object body, [int status = 200]) =>
+          http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+      switch ((request.method, request.url.path)) {
+        case ('GET', '/v1/me'):
+          return json({
+            'user_id': 'guest_test',
+            'active_session_id': 'old-session',
+            'consent': {
+              'items': {'privacy': true},
+            },
+          });
+        case ('GET', '/v1/sessions/old-session'):
+          return json({
+            'state': state,
+            'plan_version': 3,
+            'guide_mode': 'reference',
+            'recipe_ids': ['reference-curry'],
+            'tasks': [
+              {'task_id': 'cook', 'label': '카레를 끓여요.', 'state': 'active'},
+            ],
+          });
+        case ('POST', '/v1/sessions/old-session/cancel'):
+          expect(jsonDecode(request.body), {
+            'plan_version': 3,
+            'reason': 'user_stop',
+          });
+          cancelKeys.add(request.headers['Idempotency-Key']!);
+          if (cancelKeys.length == 1) return json({}, 503);
+          state = 'cancelled';
+          return json({'state': state});
+        case ('GET', '/v1/catalog/recipes'):
+          return json({
+            'items': [
+              {
+                'recipe_id': 'reference-curry',
+                'title': '카레',
+                'steps': [
+                  {'instruction': '끓여요.'},
+                ],
+              },
+            ],
+          });
+        case ('POST', '/v1/sessions'):
+          expect(state, 'cancelled');
+          return json({'session_id': 'new-session', 'job_id': 'new-job'}, 202);
+        case ('GET', '/v1/jobs/new-job'):
+          return json({'status': 'completed'});
+        case ('GET', '/v1/sessions/new-session'):
+          return json({
+            'state': 'ready',
+            'plan_version': 1,
+            'guide_mode': 'reference',
+            'recipe_ids': ['reference-curry'],
+            'tasks': [
+              {'task_id': 'prep', 'label': '채소를 썰어요.', 'state': 'pending'},
+            ],
+          });
+        default:
+          throw StateError('Unexpected request to $request');
+      }
+    });
+    addTearDown(client.close);
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'guest_test',
+    );
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> request(
+      String action, [
+      Map<String, Object?> data = const {},
+    ]) async {
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': action,
+          'data': data,
+        }),
+      );
+      return jsonDecode(reply!) as Map<String, dynamic>;
+    }
+
+    expect(
+      (await request('restoreGuest'))['data']['activeSessionState'],
+      'cooking',
+    );
+    await request('referenceRecipes', {'query': '카레'});
+    const selection = {'recipeId': 'reference-curry'};
+    expect(
+      (await request(
+        'createReferencePlan',
+        selection,
+      ))['data']['activeSessionState'],
+      'cooking',
+    );
+    expect(cancelKeys, isEmpty);
+    expect((await request('restartCooking'))['error'], contains('503'));
+    expect((await request('resume'))['data']['shown'], 'cook');
+    expect((await request('restartCooking'))['data']['cancelled'], isTrue);
+    expect(cancelKeys, hasLength(2));
+    expect(cancelKeys.first, cancelKeys.last);
+    expect(
+      (await request('createReferencePlan', selection))['data']['sessionId'],
+      'new-session',
+    );
   });
 
   test('계획 생성 실패에서 서버 오류 코드와 작업 ID를 안내한다', () async {

@@ -11,6 +11,7 @@ let noticeTimer;
 let busy = false;
 let appliances = [];
 let canResumeCooking = false;
+let activeSessionState;
 let chosenAppliances = new Set();
 let photoKind = 'ingredients_photo';
 let photoReturn = 's03';
@@ -204,7 +205,7 @@ on('s00w', '시작하기', () => run(async (current) => {
   else {
     showKitchen(result);
     go('s03');
-    if (sharedPending) { sharedPending = false; askVideo(shared); }
+    openSharedVideo();
   }
 }));
 on('s01', '동의하고 시작', () => {
@@ -221,7 +222,7 @@ on('s01', '동의하고 시작', () => {
 
 function showKitchen(result) {
   appliances = result.appliances;
-  updateResumeButton(result.canResumeCooking);
+  updateActiveSession(result.activeSessionState);
   chosenAppliances = new Set(appliances);
   renderKitchen();
 }
@@ -259,29 +260,63 @@ $$('#s02 .card.li').forEach((card, index) => control(card, () => {
 }));
 control($('#s02 .ft .btn'), () => {
   go('s03');
-  if (sharedPending) { sharedPending = false; askVideo(shared); }
+  openSharedVideo();
 });
 on('s02f', '다시 불러오기', () => go('s02'));
 on('s02f', 'ThinQ 앱 열기', () => notice('ThinQ 앱을 직접 열어 연결 상태를 확인해 주세요.'));
 
 const menuCards = $$('#s03 .card');
-const resumeButton = button('', 'card resume-cooking', () => sessionAction('resume'));
+const resumeButton = button('', 'card resume-cooking', () => offerNewCooking(() => go('s03', true)));
 const resumeIcon = el('span', 'ico');
 resumeIcon.innerHTML = '<svg aria-hidden="true"><use href="#i-play"/></svg>';
 const resumeArrow = el('span', 'resume-arrow', '›');
 resumeArrow.setAttribute('aria-hidden', 'true');
-resumeButton.append(resumeIcon, el('b', '', '진행 중인 조리 이어 하기'), resumeArrow);
+resumeButton.append(resumeIcon, el('b', '', '진행 중인 조리가 있어요'), resumeArrow);
 resumeButton.hidden = true;
 menuCards[0].parentElement.before(resumeButton);
 
-function updateResumeButton(cooking) {
-  canResumeCooking = cooking === true;
+function updateActiveSession(state) {
+  activeSessionState = state;
+  canResumeCooking = state === 'cooking';
   resumeButton.hidden = !canResumeCooking;
 }
-control(menuCards[0], () => askVideo(''));
-control(menuCards[1], () => photoSources('dish_photo', 's03'));
-control(menuCards[2], () => photoSources('ingredients_photo', 's03'));
-control(menuCards[3], askName);
+
+function offerNewCooking(proceed) {
+  if (!activeSessionState) { proceed(); return; }
+  const choices = [];
+  if (['cooking', 'ready', 'planning'].includes(activeSessionState)) {
+    choices.push(button('이어하기', 'btn', () => { dialog.close(); sessionAction('resume'); }));
+  }
+  choices.push(button('새로 하기', 'btn g', async () => {
+    dialog.close();
+    let restarted;
+    await run(async (current) => {
+      const result = await callFlutter('restartCooking');
+      updateActiveSession(result.activeSessionState);
+      session = null;
+      sessionVideos.clear();
+      if (current()) restarted = result;
+    });
+    if (!restarted) return;
+    proceed();
+    if (restarted.cancelled) notice('사용 중인 가전은 직접 꺼 주세요.');
+  }));
+  openDialog('진행 중인 요리가 있어요. 새로 시작하시겠어요?', [
+    el('p', 'mu', '새로 하면 진행 중인 조리가 종료돼요.'),
+    ...choices,
+  ]);
+}
+
+function openSharedVideo() {
+  if (!sharedPending) return;
+  sharedPending = false;
+  offerNewCooking(() => askVideo(shared));
+}
+
+control(menuCards[0], () => offerNewCooking(() => askVideo('')));
+control(menuCards[1], () => offerNewCooking(() => photoSources('dish_photo', 's03')));
+control(menuCards[2], () => offerNewCooking(() => photoSources('ingredients_photo', 's03')));
+control(menuCards[3], () => offerNewCooking(askName));
 $('b', menuCards[4]).textContent = '조리 이력';
 $('.mu', menuCards[4]).textContent = '저장한 요리 보기';
 $('.chip', menuCards[4]).textContent = '보기';
@@ -597,6 +632,11 @@ function requestPlan(action, payload, summary, from, guide) {
     });
     loading.remove();
     if (current()) {
+      if (result.activeSessionState) {
+        updateActiveSession(result.activeSessionState);
+        go(from, true);
+        return offerNewCooking(() => requestPlan(action, payload, summary, from, guide));
+      }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
       referenceGuide = guide;
       renderSession(result, true);
@@ -839,7 +879,7 @@ function renderCookingAction(viewport, instruction = '') {
 function renderSession(data, replace = false) {
   const previousStep = session?.shown;
   session = data;
-  updateResumeButton(data.state === 'cooking');
+  updateActiveSession(['ready', 'cooking'].includes(data.state) ? data.state : null);
   if (data.recipes.length) selected = data.recipes;
   if (data.state === 'ready') {
     renderTimeline(data);
@@ -898,9 +938,11 @@ function sessionAction(action) {
   return run(async (current) => {
     const data = await callFlutter(action);
     if (!current()) return;
-    if (action === 'resume' && data.canResumeCooking === false) {
-      updateResumeButton(false);
-      notice('진행 중인 조리가 없어요.');
+    if (action === 'resume' && !data.sessionId) {
+      updateActiveSession(data.activeSessionState);
+      notice(data.activeSessionState === 'planning'
+        ? '이전 조리 계획을 준비 중이에요. 잠시 후 다시 시도해 주세요.'
+        : '이어 할 수 있는 조리가 없어요.');
       return;
     }
     renderSession(data);

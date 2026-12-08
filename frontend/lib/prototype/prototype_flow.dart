@@ -330,6 +330,8 @@ class PrototypeFlow {
         );
       case 'resume':
         return _resume();
+      case 'restartCooking':
+        return _restartCooking();
       case 'start':
         final session = _requireSession();
         if (session.state == 'ready') {
@@ -462,20 +464,33 @@ class PrototypeFlow {
     return {
       'appliances': _appliances,
       'hasActiveSession': active != null,
-      'canResumeCooking': active?.state == 'cooking',
+      ..._activeChoice(active),
     };
   }
+
+  _Data _activeChoice(CookingSession? session) => {
+    'activeSessionState': session?.state,
+    'canResumeCooking': session?.state == 'cooking',
+  };
 
   Future<CookingSession?> _readActiveSession() async {
     final id = _activeSessionId;
     if (id == null) return null;
     try {
-      return await _plan.getSession(id);
+      final session = await _plan.getSession(id);
+      if (const {
+        'planning',
+        'plan_failed',
+        'ready',
+        'cooking',
+      }.contains(session.state)) {
+        return session;
+      }
     } on CookingPlanException catch (error) {
       if (error.statusCode != 404) rethrow;
-      _activeSessionId = null;
-      return null;
     }
+    _activeSessionId = null;
+    return null;
   }
 
   Future<_Photo?> _readPhoto(_Data data) async {
@@ -680,11 +695,9 @@ class PrototypeFlow {
       }
     }
     var old = _session;
-    if (old?.state == 'cooking') {
-      throw const FormatException('진행 중인 조리가 있어요. 메뉴 화면에서 이어 하기를 선택해 주세요.');
-    }
-    if (old?.state == 'planning' && _planJob == null) {
-      throw const FormatException('이전 조리 계획이 준비 중이에요. 잠시 후 다시 시도해 주세요.');
+    if (old?.state == 'cooking' ||
+        old?.state == 'planning' && _planJob == null) {
+      return _activeChoice(old);
     }
     final input = jsonEncode([
       recipes,
@@ -716,7 +729,7 @@ class PrototypeFlow {
     _planInput = input;
     if (_planJob == null && old?.state == 'ready') {
       if (jsonEncode(recipes) != jsonEncode(_meal)) {
-        throw const FormatException('진행 중인 계획에서는 메뉴를 바꿀 수 없어요.');
+        return _activeChoice(old);
       }
       _planJob = await api.replan(
         sessionId: _sessionId!,
@@ -728,15 +741,25 @@ class PrototypeFlow {
         },
       );
     } else if (_planJob == null) {
-      final created = await api.createMeal(
-        recipeIds: recipes,
-        servings: servings,
-        spicy: spicy,
-        salt: salt,
-        requestKey: key,
-        applianceIds: applianceIds,
-        reference: reference,
-      );
+      final ({String sessionId, String jobId}) created;
+      try {
+        created = await api.createMeal(
+          recipeIds: recipes,
+          servings: servings,
+          spicy: spicy,
+          salt: salt,
+          requestKey: key,
+          applianceIds: applianceIds,
+          reference: reference,
+        );
+      } on CookingPlanException catch (error) {
+        if (error.code != 'ACTIVE_SESSION_EXISTS') rethrow;
+        final me = await GuestAuthApi(client: _client).getMe(_token);
+        _activeSessionId = me.activeSessionId;
+        final active = await _readActiveSession();
+        if (active == null) rethrow;
+        return _activeChoice(active);
+      }
       _sessionId = created.sessionId;
       _activeSessionId = created.sessionId;
       _planJob = created.jobId;
@@ -776,26 +799,49 @@ class PrototypeFlow {
 
   Future<_Data> _resume() async {
     final latest = await _readActiveSession();
-    if (latest == null ||
-        const {'finished', 'saved', 'cancelled'}.contains(latest.state)) {
+    if (latest == null) {
       _clearSession();
-      return {'canResumeCooking': false};
+      return _activeChoice(null);
+    }
+    if (latest.state != 'cooking' && latest.state != 'ready') {
+      return _activeChoice(latest);
     }
     _sessionId = _activeSessionId;
     _session = latest;
     _meal = latest.recipeIds;
     _reviewId = null;
-    if (latest.state != 'cooking') return {'canResumeCooking': false};
     if (!latest.reference) _labels.addAll(await _menu.getRecipeLabels());
     return _progress();
   }
 
+  Future<_Data> _restartCooking() async {
+    final session = await _readActiveSession();
+    if (session != null) {
+      final id = _activeSessionId!;
+      final scope = 'cancel:$id:${session.planVersion}';
+      await _plan.cancelSession(id, session.planVersion, _key(scope));
+      _keys.remove(scope);
+    }
+    _clearSession();
+    return {'cancelled': session != null, ..._activeChoice(null)};
+  }
+
   void _clearSession() {
+    _keys.remove('plan:$_planInput');
     _sessionId = null;
     _activeSessionId = null;
     _session = null;
     _planInput = null;
     _planJob = null;
+    _reviewId = null;
+    _meal = [];
+    _startedAt = null;
+    _taskPhoto = null;
+    _photoTask = null;
+    _photoJob = null;
+    _retakeOf = null;
+    _photoRetakes = 0;
+    _photoResult = null;
   }
 
   CookingSession _requireSession() =>
