@@ -170,8 +170,6 @@ button:disabled { opacity: .48; cursor: default; }
   .request-loading-spinner { animation: none; }
 }
 
-.cooking-camera-group[hidden] { display: none; }
-.ctl.without-camera { grid-template-columns: 1fr 1fr; }
 
 .sub3 .cooking-mic { background: #2e2219; border-color: #2e2219; color: #fff7ec; padding-inline: 4px; }
 .sub3 .cooking-mic:disabled { opacity: .68; }

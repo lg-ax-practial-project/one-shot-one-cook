@@ -925,8 +925,6 @@ function renderSession(data, replace = false) {
   textButton(cookingScreen, '다시 듣기').disabled = !task;
   $('.ctl button:last-child', viewport).textContent = readyToFinish ? '조리 완료' : '다음';
   $('.cooking-camera', viewport).disabled = !data.active || data.reviewing;
-  $('.cooking-camera-group', viewport).hidden = data.reference === true;
-  $('.ctl', viewport).classList.toggle('without-camera', data.reference === true);
   renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
   const player = $('.vp', viewport);
   if (player) {
@@ -1375,8 +1373,8 @@ const cameraBack = button('←', 'btn t camera-back', () => { if (!busy) go(cook
 cameraBack.setAttribute('aria-label', '조리 화면으로 돌아가기');
 $('#s09 .ph > div').prepend(cameraBack);
 function openCamera() {
-  if (session?.reference) {
-    notice('기준 레시피의 사진 판정은 아직 준비 중이에요.');
+  if (!session?.active || session.reviewing) {
+    notice('현재 조리 단계에서 상태를 확인해 주세요.');
     return;
   }
   setPhoto($('#s09 .vf'), null);
@@ -1437,7 +1435,9 @@ function renderPhotoResult(data) {
     GO_NEXT: ['정상', '좋아요! 잘 되고 있어요', 'ok', '✓'],
     KEEP_COOKING: ['조금 더', '조금만 더 익혀요', '', '+'],
     RETAKE: ['다시 찍기 ' + Math.min((data.retakeCount ?? 0) + 1, 2) + '/2', retake?.title ?? '사진으로 판단하기 어려워요', '', '↻'],
-    MEASURE: ['안전 확인', '속까지 익었는지 재 볼까요?', 'lg', '!'],
+    MEASURE: session?.reference
+      ? ['사진 확인', '사진에서 보이는 상태예요', '', '•']
+      : ['안전 확인', '속까지 익었는지 재 볼까요?', 'lg', '!'],
     ANSWER_QUESTION: ['추가 확인', '확인할 게 하나 있어요', '', '?'],
   }[action] ?? ['결과 확인', '조리 상태를 확인해 주세요', '', '•'];
   const [label, title, tone, icon] = presentation;
