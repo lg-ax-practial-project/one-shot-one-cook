@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../theme/app_theme.dart';
 import 'cooking_video_view_native.dart'
     if (dart.library.js_interop) 'cooking_video_view_web.dart';
 
-Future<void> showCookingVideoSheet(BuildContext context, Uri watchUrl) async {
+Future<void> showCookingVideoSheet(
+  BuildContext context,
+  Uri watchUrl, {
+  String? stepLabel,
+}) async {
   final id = watchUrl.queryParameters['v']!;
   final start = int.tryParse(
     watchUrl.queryParameters['t']?.replaceAll('s', '') ?? '',
@@ -26,6 +31,7 @@ Future<void> showCookingVideoSheet(BuildContext context, Uri watchUrl) async {
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
@@ -44,27 +50,57 @@ Future<void> showCookingVideoSheet(BuildContext context, Uri watchUrl) async {
                 ),
               ],
             ),
-            SizedBox(
-              height: (MediaQuery.sizeOf(context).width * 9 / 16).clamp(
-                200.0,
-                362.0,
+            if (stepLabel != null && stepLabel.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const StatusChip('지금 단계'),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(stepLabel, style: AppText.bodyBold)),
+                  ],
+                ),
               ),
-              width: double.infinity,
-              child: CookingVideoView(url: embedUrl),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: (MediaQuery.sizeOf(context).width * 9 / 16).clamp(
+                  200.0,
+                  362.0,
+                ),
+                child: CookingVideoView(url: embedUrl),
+              ),
             ),
-            TextButton(
-              onPressed: () async {
-                final opened = await launchUrl(
-                  watchUrl,
-                  mode: LaunchMode.externalApplication,
-                );
-                if (!opened && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('YouTube를 열지 못했어요.')),
+            const SizedBox(height: 8),
+            const Text('닫아도 조리는 그대로예요.', style: AppText.sub),
+            const SizedBox(height: 12),
+            PointerInterceptor(
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('조리로 돌아가기'),
+              ),
+            ),
+            PointerInterceptor(
+              child: TextButton(
+                onPressed: () async {
+                  final opened = await launchUrl(
+                    watchUrl,
+                    mode: LaunchMode.externalApplication,
                   );
-                }
-              },
-              child: const Text('YouTube에서 열기'),
+                  if (!opened && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('YouTube를 열지 못했어요.')),
+                    );
+                  }
+                },
+                child: const Text('YouTube에서 열기'),
+              ),
             ),
           ],
         ),

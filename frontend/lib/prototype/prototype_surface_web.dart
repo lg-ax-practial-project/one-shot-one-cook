@@ -23,7 +23,8 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
   static const _guestKey = 'oneshotcook.guest';
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
-    showCookingVideo: (url) => showCookingVideoSheet(context, url),
+    showCookingVideo: (url, step) =>
+        showCookingVideoSheet(context, url, stepLabel: step),
     readGuestToken: () {
       try {
         return web.window.sessionStorage.getItem(_guestKey);
@@ -72,6 +73,14 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
 
     final result = await _flow.handle(
       (data as JSString).toDart,
+      updateProgress: (id, stage) {
+        final progress = jsonEncode({
+          'channel': 'oneCookProgress',
+          'id': id,
+          'stage': stage,
+        });
+        reply(progress);
+      },
       updateVoice: (text) {
         reply(jsonEncode({'channel': 'oneCookVoice', 'text': text}));
       },

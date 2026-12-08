@@ -22,7 +22,8 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
   WebViewController? _controller;
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
-    showCookingVideo: (url) => showCookingVideoSheet(context, url),
+    showCookingVideo: (url, step) =>
+        showCookingVideoSheet(context, url, stepLabel: step),
   );
   bool _failed = false;
 
@@ -79,6 +80,14 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
 
     final result = await _flow.handle(
       message,
+      updateProgress: (id, stage) {
+        final progress = jsonEncode({
+          'channel': 'oneCookProgress',
+          'id': id,
+          'stage': stage,
+        });
+        unawaited(reply(progress));
+      },
       updateVoice: (text) {
         unawaited(reply(jsonEncode({'channel': 'oneCookVoice', 'text': text})));
       },

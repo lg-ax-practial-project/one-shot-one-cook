@@ -86,7 +86,8 @@ class PrototypeFlow {
 
   final http.Client _client;
   final Future<Uint8List?> Function()? captureTaskPhoto;
-  final Future<void> Function(Uri watchUrl)? showCookingVideo;
+  final Future<void> Function(Uri watchUrl, String? stepLabel)?
+  showCookingVideo;
   final String? Function()? readGuestToken;
   final void Function(String?)? writeGuestToken;
   final bool _ownsClient;
@@ -103,6 +104,7 @@ class PrototypeFlow {
       _tts ??= CookingSpeechService(client: _client, token: () => _token);
   bool _closed = false;
   bool _running = false;
+  Completer<void>? _pollWake;
   bool _agreed = false;
   bool _historyAllowed = false;
   String? _token;
@@ -121,6 +123,7 @@ class PrototypeFlow {
   String? _photoJob;
   String? _photoTask;
   String? _retakeOf;
+  int _photoRetakes = 0;
   _Data? _photoResult;
   DateTime? _startedAt;
 
@@ -134,6 +137,7 @@ class PrototypeFlow {
   Future<String?> handle(
     String message, {
     void Function(String)? updateVoice,
+    void Function(int requestId, String stage)? updateProgress,
   }) async {
     if (_closed || message.length > 7100000) return null;
     final Object? decoded;
@@ -188,6 +192,11 @@ class PrototypeFlow {
         return jsonEncode(reply(error: _message(error)));
       }
     }
+    if (_agreed && decoded['action'] == 'recheck') {
+      final wake = _pollWake;
+      if (wake != null && !wake.isCompleted) wake.complete();
+      return jsonEncode(reply(data: <String, Object?>{}));
+    }
     if (_running) return jsonEncode(reply(error: '먼저 진행 중인 요청을 기다려 주세요.'));
     _running = true;
     try {
@@ -195,6 +204,7 @@ class PrototypeFlow {
         decoded['action'],
         decoded['data'],
         updateVoice,
+        (stage) => updateProgress?.call(id as int, stage),
       );
       return _closed ? null : jsonEncode(reply(data: result));
     } catch (error) {
@@ -221,6 +231,7 @@ class PrototypeFlow {
     String action,
     _Data data,
     void Function(String)? updateVoice,
+    void Function(String) updateProgress,
   ) async {
     if (action == 'consent') return _consent(data);
     if (action == 'restoreGuest') return _restoreGuest();
@@ -259,7 +270,8 @@ class PrototypeFlow {
         if (watchUrl == null || showVideo == null) {
           throw const FormatException('재생할 YouTube 영상 링크를 확인해 주세요.');
         }
-        await showVideo(watchUrl);
+        final label = data['stepLabel'];
+        await showVideo(watchUrl, label is String ? label.trim() : null);
         return <String, Object?>{};
       case 'openVideoSearch':
         final menu = (data['menu'] as String? ?? '').trim();
@@ -299,18 +311,22 @@ class PrototypeFlow {
         _keys.remove(scope);
         return {'items': _storeReferenceRecipes(recipes)};
       case 'createPlan':
-        return _createPlan(data);
+        return _createPlan(data, updateProgress);
       case 'createReferencePlan':
         final id = data['recipeId'];
         if (id is! String || !_referenceTitles.containsKey(id)) {
           throw const FormatException('기준 레시피를 다시 선택해 주세요.');
         }
-        return _createPlan({
-          'recipes': [id],
-          'servings': 1,
-          'spicy': 'normal',
-          'salt': 'normal',
-        }, reference: true);
+        return _createPlan(
+          {
+            'recipes': [id],
+            'servings': 1,
+            'spicy': 'normal',
+            'salt': 'normal',
+          },
+          updateProgress,
+          reference: true,
+        );
       case 'resume':
         return _resume();
       case 'start':
@@ -365,7 +381,7 @@ class PrototypeFlow {
           )),
         };
       case 'photoTask':
-        return _checkTaskPhoto(data);
+        return _checkTaskPhoto(data, updateProgress);
       case 'photoAnswer':
         return _answerPhoto(data['answer'] == 'yes' ? '예' : '아니요');
       case 'photoDone':
@@ -596,12 +612,25 @@ class PrototypeFlow {
           status != 'retrying') {
         return result;
       }
-      await Future<void>.delayed(const Duration(seconds: 1));
+      final wake = Completer<void>();
+      _pollWake = wake;
+      try {
+        await Future.any([
+          wake.future,
+          Future<void>.delayed(const Duration(seconds: 1)),
+        ]);
+      } finally {
+        _pollWake = null;
+      }
     }
     throw const FormatException('아직 처리 중이에요. 잠시 후 같은 화면에서 다시 확인해 주세요.');
   }
 
-  Future<_Data> _createPlan(_Data data, {bool reference = false}) async {
+  Future<_Data> _createPlan(
+    _Data data,
+    void Function(String) updateProgress, {
+    bool reference = false,
+  }) async {
     final recipes = List<String>.from(data['recipes'] as List).toSet().toList();
     final applianceIds = List<String>.from(
       data['appliances'] as List? ?? const [],
@@ -689,6 +718,7 @@ class PrototypeFlow {
       _startedAt = null;
       _meal = recipes;
     }
+    updateProgress('planning');
     final status = await _poll(
       () => api.getJobStatus(_planJob!),
       (status) => status,
@@ -771,6 +801,7 @@ class PrototypeFlow {
   _Data _progress() {
     final session = _requireSession();
     return {
+      'sessionId': _sessionId,
       'state': session.state,
       'reference': session.reference,
       'hold': session.hold,
@@ -917,7 +948,8 @@ class PrototypeFlow {
       case '다시듣기':
       case '다시말해줘':
         if (reference) return {'command': 'repeat'};
-        return _speak();
+        final result = await _speak();
+        return {'voiceStatus': result['voice']};
       case '사진확인':
       case '이정도면됐어':
         if (reference) return {'command': 'photo'};
@@ -927,7 +959,10 @@ class PrototypeFlow {
     }
   }
 
-  Future<_Data> _checkTaskPhoto(_Data data) async {
+  Future<_Data> _checkTaskPhoto(
+    _Data data,
+    void Function(String) updateProgress,
+  ) async {
     final session = _requireSession();
     final task = _active;
     if (session.state != 'cooking' || task == null) {
@@ -962,16 +997,21 @@ class PrototypeFlow {
     if (photo == null || _photoTask != task.id) {
       throw const FormatException('확인할 사진을 다시 찍어 주세요.');
     }
-    _photoJob ??= await _plan.submitPhoto(
-      sessionId: _sessionId!,
-      planVersion: session.planVersion,
-      taskId: task.id,
-      requestKey: _key('task-photo'),
-      bytes: photo.bytes,
-      name: photo.name,
-      mime: photo.mime,
-      retakeOf: _retakeOf,
-    );
+    updateProgress(_photoJob == null ? 'uploading' : 'checking');
+    if (_photoJob == null) {
+      _photoJob = await _plan.submitPhoto(
+        sessionId: _sessionId!,
+        planVersion: session.planVersion,
+        taskId: task.id,
+        requestKey: _key('task-photo'),
+        bytes: photo.bytes,
+        name: photo.name,
+        mime: photo.mime,
+        retakeOf: _retakeOf,
+      );
+      _photoRetakes = _retakeOf == null ? 0 : _photoRetakes + 1;
+    }
+    updateProgress('checking');
     return _waitPhoto();
   }
 
@@ -991,6 +1031,7 @@ class PrototypeFlow {
     _retakeOf = _photoResult!['next_action'] == 'RETAKE' ? id : null;
     return {
       ..._photoResult!,
+      'retakeCount': _photoRetakes,
       if (!kIsWeb && _taskPhoto != null) 'photo': await _preview(_taskPhoto!),
     };
   }
