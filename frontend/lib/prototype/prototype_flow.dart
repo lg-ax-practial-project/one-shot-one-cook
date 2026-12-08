@@ -370,13 +370,18 @@ class PrototypeFlow {
         return _listen(updateVoice);
       case 'wakeCommand':
         final words = data['text'];
-        if (_session?.state != 'cooking' ||
+        final reference = data['reference'] == true;
+        if ((!reference && _session?.state != 'cooking') ||
             words is! String ||
             words.trim().isEmpty ||
             words.length > 300) {
           throw const FormatException('조리 중에 짧은 음성 명령을 말해 주세요.');
         }
-        return _handleCookingVoice(words.trim(), updateVoice);
+        return _handleCookingVoice(
+          words.trim(),
+          updateVoice,
+          reference: reference,
+        );
       case 'listenReference':
         return _listen(updateVoice, reference: true);
       case 'referencePhoto':
@@ -1088,7 +1093,9 @@ class PrototypeFlow {
     final command = await resolveCookingVoiceCommand(
       words,
       classifyOnServer: (text) async {
-        if (sessionId == null || _session?.state != 'cooking') return null;
+        if (reference || sessionId == null || _session?.state != 'cooking') {
+          return null;
+        }
         update?.call('음성 명령을 확인하고 있어요…');
         return _plan.getVoiceIntent(sessionId: sessionId, text: text);
       },

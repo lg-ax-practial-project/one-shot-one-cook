@@ -67,10 +67,19 @@ button:disabled { opacity: .48; cursor: default; }
 }
 .recipe-choice.btn { text-align: left; }
 .recommendation-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.recommendation-actions.dish-recipe-groups { grid-template-columns: minmax(0, 1fr); }
-.dish-recipe-group { display: grid; gap: 8px; }
-.dish-recipe-group h2 { margin: 0; font-size: 16px; }
-.dish-recipe-group p { margin: 0; }
+#dish-photo-results, #dish-photo-candidates, #ingredient-photo-results { display: grid; gap: 12px; }
+#dish-photo-results .hd, #ingredient-photo-results .hd { margin: 0; }
+#ingredient-photo-results .hd { font-size: 28px; }
+#s03c .pic:has(.actual-photo) { background: transparent; }
+#s03c .actual-photo { object-fit: contain; }
+.recommendation-ingredients h2 { margin: 0; font-size: 16px; }
+.recommendation-ingredients p { margin: 6px 0 0; }
+.dish-photo-candidate { display: grid; gap: 8px; }
+.dish-photo-candidate h2 { margin: 0; font-size: 21px; }
+.dish-photo-candidate p { margin: 0; }
+.dish-photo-option { display: flex; align-items: center; gap: 10px; font-size: 21px; }
+.dish-photo-option input { width: 20px; height: 20px; margin: 0; accent-color: #925014; }
+.ctl.combined-cooking-controls { grid-template-columns: 1fr 1fr; }
 .plan-ingredients { width: 100%; }
 .ingredient-list {
   display: grid;

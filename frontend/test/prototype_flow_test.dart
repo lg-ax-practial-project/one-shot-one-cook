@@ -796,6 +796,7 @@ void main() {
     expect(result['error'], isNull);
     final item = (result['data']['items'] as List).single;
     expect(item['recipe_id'], 'FS-384-v1');
+    expect(item['used'], ['감자']);
     expect(item['missing'], ['양파']);
     expect(item['steps'][0]['instruction'], '감자를 썰어요.');
   });

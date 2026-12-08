@@ -278,7 +278,13 @@ class MenuRecognitionApi {
       final matched = names.length - missing.length;
       if (matched > 0) {
         matches[id] = (
-          recipe: {...recipe, 'missing': missing},
+          recipe: {
+            ...recipe,
+            'used': names
+                .where((name) => available.contains(name.toLowerCase()))
+                .toList(),
+            'missing': missing,
+          },
           matched: matched,
         );
       }
