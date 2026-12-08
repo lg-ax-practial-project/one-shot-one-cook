@@ -130,3 +130,41 @@
 - **구조화 결과의 출처**. 일반 결과를 구조화하여 저장하거나 재적용하려면 공통 계약·Backend 담당자가 일반 작업을 뜻하는 새 `checkpoint_source` 값을 추가할지 결정해야 한다. 승인 후 이벤트·응답 스키마와 소비처를 함께 검토한다. 현재 일반 안내는 작업별 사진 이력이나 연속 재촬영 횟수로 저장되지 않는다.
 - **`optional_vision` 의미**. 정책·계약 담당자가 검수된 지점과 일반 분석에 적용되는 사진 분석 비활성화 의미를 확인해야 한다. 현재 `false`이면 `CHECK_NOT_AVAILABLE`이다.
 - **가전 수동 시작 대기**. 가전을 실제로 시작하기 전에도 사진이 필요하다면 계약 담당자가 `started_at` 전제와 경과 시간 규칙을 정의해야 한다. 현재는 실제 시작 확인 후 분석할 수 있다.
+
+## 6. 가전 승인과 조리 안전 (TASK 6, Fixture·Mock)
+
+검증 범위: `agent/tests/test_cooking_appliance_safety.py` (F2·F4·F5 READY Fixture 및 Mock 전송·시계 사용, 외부 네트워크 호출 0회). 기존 연동 범위는 그대로 유지하며, **실제 ThinQ 연동은 미검증**이다.
+- ThinQ 상태 조회: 실제 연동 범위(본 검증에서는 신뢰된 `appliance_status` 이벤트 입력으로 엔진 상태 전이만 확인, 실제 ThinQ API 미검증)
+- 가전 설정 전송: Mock (`MockSettingsTransport`, `transport='MOCK'`)
+- 원격 가열 시작: 미지원 (`remote_start=False`, `appliance_started(user_confirmed=True)` 수동 시작 확인 필수)
+
+### 결과
+
+| 검증 항목 | 입력 | 기대 결과 | 실제 결과 | 판정 |
+|---|---|---|---|---|
+| 1. 가전 설정 유지 | F4(오븐+전자레인지) 승인, F2 `appliance_settings` 변조 | `pending_approvals`와 `APPLY_SETTINGS` 명령의 설정값이 Planning `final_setting`과 일치, 사후 변조 시 `PLAN_SNAPSHOT_CHANGED` | 기대와 같음(테스트 통과) | PASS |
+| 2. 명시적 승인·거절 및 승인/가열 시작 구분 | F2 `appliance_approved` → `settings_applied` → `task_started` → `appliance_started(false/true)`, F2 `appliance_rejected`(수동 대안 유무) | `task_started` 후에도 `started_at=None`·`awaiting_manual_start=True`·승인≠시작 안내, `user_confirmed=false` 시 `USER_START_CONFIRMATION_REQUIRED`, 거절 시 `APPLIANCE_REJECTED_REPLAN_REQUIRED` 및 수동 대안/재계획 안내·재승인 차단 | 기대와 같음(테스트 통과) | PASS |
+| 3. 승인 전 시작 차단 | F2 승인 전 `task_started`·`appliance_started`, `settings_status='requested'` 상태 `task_started` | `can_start=False`, 각각 `SETTINGS_NOT_APPLIED`·`TASK_NOT_ACTIVE`로 차단, 상태 `pending` 유지 | 기대와 같음(테스트 통과) | PASS |
+| 4. Mock 설정 전송 | F2 `appliance_approved`·Outbox 전송·중복 이벤트, `Command` 변조 검증 | `type='APPLY_SETTINGS'`, `transport='MOCK'`, `remote_start=False`, Outbox 1회 전달, 중복 이벤트 `DUPLICATE`·재승인 `APPROVAL_ALREADY_DECIDED` | 기대와 같음(테스트 통과) | PASS |
+| 5. 가전 상태 보고와 실제 ThinQ 조회 구분 | 네트워크 차단(`httpx.Client.request` 실패) 상태에서 F4 `running`·`finished`·비신뢰·`command_id` 불일치 보고 | `DEVICE_EVENT_UNTRUSTED`·`COMMAND_ID_MISMATCH` 거부, 정상 보고 시 비확정 안내 출력 후 작업 `active` 유지(자동 완료 안 함) | 기대와 같음(테스트 통과) | PASS |
+| 6a. 비정상 상태: `settings_failed` | F2(수동 대안 없음)·F4(검증된 수동 대안 있음) `appliance_status='settings_failed'` | `settings_status='failed'`, 미적용·가열 미시작·수동 대안(또는 재계획) 안내, `blocked_by='SETTINGS_FAILED'`, 재승인 차단, F2·F4의 동일 가전 후속 작업 `heat-b`는 Planning이 공유 가전 작업 순서를 직렬화하므로 `DEPENDENCY_UNMET` 유지(`can_start`의 점유 해제는 방어적 처리) | 기대와 같음(테스트 통과) | PASS |
+| 6b. 비정상 상태: `stopped` | F2 `appliance_status='stopped'`(기본 F2 및 `min_elapsed_sec=30`·`USER_CONFIRMATION` 조건 F2) | 비확정 안내 + 기기 정지·직접 확인 안내 출력, `user_confirmed=false` 시 `USER_COMPLETION_REQUIRED`, 안전 최소 시간·필수 확인 충족 후 사용자 확인 시 완료 허용 | 기대와 같음(테스트 통과) | PASS |
+| 6c. 비정상 상태: `unknown` | F2 `running` → `appliance_status='unknown'` | 비확정 안내 + 상태 미확인·기기 직접 확인 안내 출력, `appliance_finish_required=True`일 때 `APPLIANCE_END_UNCONFIRMED`로 완료 차단 | 기대와 같음(테스트 통과) | PASS |
+| 7. 필수 안전 조건 미충족 차단 | F5(`min_elapsed_sec=30`, `SAFETY_REQUIRED`), F2 가열 시작 확인 전 완료 요청 | `SAFETY_MINIMUM_UNMET`, `CONFIRMATION_REQUIRED`, `REQUIRED_CHECK_CANNOT_CANCEL`, `USER_COMPLETION_REQUIRED`, `APPLIANCE_START_UNCONFIRMED` 차단 | 기대와 같음(테스트 통과) | PASS |
+| 8. 완료 후 다음 작업 안내 및 대화 문구 | F2 `heat-a` 완료 전·후 응답 및 "다음에는 뭐 해?" 질의 | 완료 후 `completed_steps`에 `heat-a` 반영, `heat-b` `DEPENDENCY_UNMET` 해제 후 가전 승인 대기(`can_start=false`) 및 `pending_approvals` 노출, 대화 `NEXT_STEP`이 가전 승인/적용 확인/실패 상태에 맞춰 안내 | 기대와 같음(테스트 통과) | PASS |
+
+회귀: `test_cooking_appliance_safety.py` 16 passed, 백엔드 전체 726 passed·1 skipped·3 xfailed(2026-12-08, Mock·Fixture만, 실제 ThinQ·Gemini 호출 0회).
+
+### 개선 사항
+
+- **`settings_failed` 안내·차단 사유·방어적 공유 가전 점유 해제 (`engine.py`)**: `settings_status='failed'`는 유지하면서 설정 미적용·가열 미시작·검증된 수동 대안(`policy.manual_alternative`, 없으면 재계획) 안내를 `notices`에 추가했다. `compute_actions`에서 `blocked_by='SETTINGS_FAILED'`를 표시하고 `code_message`에 한국어 문구를 추가했으며, `can_start`에서 설정 실패 작업이 공유 가전을 계속 점유하지 않도록 방어적으로 해제했다(단, F2·F4에서는 Planning이 동일 가전을 공유하는 작업들을 선행 의존성으로 순서화하므로 `heat-a` 설정 실패 후에도 `heat-b`는 `DEPENDENCY_UNMET` 상태를 유지한다). 재승인 차단(`APPROVAL_ALREADY_DECIDED`)은 유지했다.
+- **`stopped` 비정상 정지 안내 보강 (`engine.py`)**: 사용자 확인 완료 허용·안전 최소 시간·필수 확인 규칙은 그대로 유지하면서, 기기가 정지했으므로 완료를 단정하지 말고 음식과 기기를 직접 확인하라는 안내를 `notices`에 추가했다.
+- **`unknown` 상태 미확인 안내 보강 (`engine.py`)**: 가전 상태를 확인할 수 없어 기기를 직접 확인하라는 안내를 `notices`에 추가했다(`APPLIANCE_END_UNCONFIRMED` 완료 차단은 기존대로 유지).
+- **`NEXT_STEP` 가전 승인/설정 안내 (`dialogue.py`)**: 첫 대기 단계가 선행 작업이나 자원 충돌 때문이 아니라 가전 승인·설정 적용 대기 때문에 시작할 수 없을 때 "지금 하는 단계를 먼저 끝내야" 대신 가전 설정 승인/적용 확인/실패 안내를 반환하도록 수정했다.
+
+## 7. 제출 범위와 검증 상태
+
+- 제외(담당자 결정): TASK 5(Vision 성능, 팀원 실사진 필요), TASK 7(통합, 검수 레시피 0개), Backend 연결(`entrypoints.py`는 LangGraph 담당자 소유).
+- PR은 기능별로 나눈다(TASK 3 질문, TASK 4 사진, TASK 6 가전·안전).
+- 실제 외부 API 사용량: Gemini 0회, ThinQ 0회. TASK 3 자유 질문과 TASK 4 실사진 분석은 실호출 **미검증**이다(담당자 결정, 2026-12-08).
+- 공통 영역 요청: `entrypoints.py`에 `answer_cooking_question`(→ `agent.cooking.dialogue.answer_question`) 추가, `cooking-question/v1`·`blocked_by=SETTINGS_FAILED`의 Backend·Flutter 반영, TASK 4 공개 전환 조건(4절).
