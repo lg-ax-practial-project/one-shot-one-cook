@@ -362,6 +362,13 @@ def generate(state,runtime):
         'cooking_handoff':{'contract_version':'generated-cooking-policy/v1','status':'ADAPTER_REQUIRED',
             'task_policies':policies,'safety_rules_version':SAFETY['version'],'photo_safety_limitation':SAFETY['photo_limitation'],
             'backward_compatible_with_reviewed_policy':False}}
+    if state['request'].get('appliance_ids'):
+        # Manual/AI-suggested guidance from pre-captured official guides only. It never
+        # changes tasks, quantities or safety gates, and never starts a device.
+        from .appliance.guidance import plan_appliance_guidance
+        guidance=plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids'])
+        analysis['appliance_guidance']=guidance
+        for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
     analysis['tool_inventory']={'required':[{ 'resource_id':t.resource_id,'quantity':t.quantity,'name':t.name} for t in tools],
         'confirmed_capacities':state.get('capacities',{}),'confirmation_task_id':prepare_id,'default_capacity_is_not_ownership':True}
     return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,

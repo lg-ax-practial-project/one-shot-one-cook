@@ -67,3 +67,17 @@ until the owners implement and validate the adapter. No messages to team members
   safety requirements are unchanged.
 - Generated task text may now contain time/cut-length spans copied verbatim from the cited source step and ordinals 1~5
   (e.g. "1차로 튀긴다", "10cm 길이로"). Ingredient amounts in task text remain code-appended only.
+
+### PR-3 (2026-12-08, appliance guidance)
+
+- With `appliance_ids` such as `catalog:BEF3WWQT` or `catalog:MLJ39KR`, generated plans add
+  `recipe_analysis[].appliance_guidance` (`schema_version: appliance-guidance/v1`) and the same per-task object at
+  `recipe_analysis[].tasks[<task_id>].appliance_guidance`. Tasks, quantities, safety gates and `appliance_settings` (still
+  empty on the generated path) are unchanged.
+- Each guidance has `status` in `AI_SUGGESTED | VALIDATED | MANUAL_GUIDANCE | BLOCKED`, reason codes with Korean messages,
+  and official manual evidence (URL + short excerpt). Stovetop guidance has `heat.phases[]` (official usage label and
+  level range or `TURBO`), `source_heat_words`, `ai_added_heat_words`, optional `timer` and `execution.type = MANUAL`.
+- Oven guidance has `temperature`, `time` (source value only, never scaled), `preheat`, accessories/containers and an
+  optional `mock_command` with `transport = MOCK` and `start_heating = false`. A user confirmation of
+  `requires_user_confirmation` fields is consent to the setting, not proof that any safety condition was met.
+- Unsupported models return `UNSUPPORTED_MODEL` and manual guidance without numbers. No runtime appliance search.
