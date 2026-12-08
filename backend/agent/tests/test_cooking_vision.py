@@ -487,8 +487,9 @@ def test_rules_never_use_model_confidence_and_are_deterministic():
 
 def test_generic_photo_stays_off_without_local_flag(monkeypatch):
     from agent.cooking.check_flow import generic_photo_enabled
-    monkeypatch.setenv('APP_ENV','production')
-    assert not generic_photo_enabled()  # the flag alone never opens it outside local/test
+    for env in ['production','dev','development']:  # dev is the deployed server
+        monkeypatch.setenv('APP_ENV',env)
+        assert not generic_photo_enabled()  # the flag alone never opens it outside local/test
     monkeypatch.setenv('APP_ENV','test');monkeypatch.setenv('COOKING_GENERIC_PHOTO','0')
     a=adapter();key=a.state['tasks'][0]['task_id'];start_manual(a,key)
     assert not a.view()['current_actions'][0]['photo_check_available']

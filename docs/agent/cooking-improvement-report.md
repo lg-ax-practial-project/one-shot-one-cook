@@ -54,7 +54,7 @@
 
 ### 설계
 
-- **기본값은 꺼짐.** 공개 계약 `docs/contracts/cooking-session-contract.md` §7.2(체크 지점 없는 단계 = `CHECK_NOT_AVAILABLE`, 호출 0)와 Backend CAS 재적용 규칙이 일반 사진을 다루기 전까지, 일반 경로는 `COOKING_GENERIC_PHOTO=1`이고 `APP_ENV`가 local·dev·development·test일 때만 동작한다(`check_flow.generic_photo_enabled`). 꺼져 있으면 공개 경로는 기존과 같다(`photo_check_available`도 기존 식, 테스트 `test_generic_photo_stays_off_without_local_flag`).
+- **기본값은 꺼짐.** 공개 계약 `docs/contracts/cooking-session-contract.md` §7.2(체크 지점 없는 단계 = `CHECK_NOT_AVAILABLE`, 호출 0)와 Backend CAS 재적용 규칙이 일반 사진을 다루기 전까지, 일반 경로는 `COOKING_GENERIC_PHOTO=1`이고 `APP_ENV`가 local·test일 때만 동작한다(dev 서버는 `APP_ENV=dev`라 제외)(`check_flow.generic_photo_enabled`). 꺼져 있으면 공개 경로는 기존과 같다(`photo_check_available`도 기존 식, 테스트 `test_generic_photo_stays_off_without_local_flag`).
 - 실제 시작 시각이 있는 진행 중 작업에서 `optional_vision=true`이고 `vision_checkpoint`가 없으면 일반 사진 분석을 사용한다. 병행 중에는 이벤트의 작업 ID로 대상을 고른다.
 - 작업 이름·설명·유형과 확인 문구를 관찰 자료로 넘긴다. 사진 품질과 대상 일치 여부를 먼저 확인하고, 단계의 시각적 기준을 확인할 수 있을 때만 보이는 진행 상태를 안내한다. 내부 익힘·온도·식품 안전은 사용자가 직접 확인한다.
 - 일반 결과는 기존 응답의 `notices`와 결과 메시지로 전달한다. `check_result`는 `null`이며 작업 확인 기록이나 연장 기록은 생성하지 않는다. 작업 revision은 응답의 적용 전제에 포함되며 일반 결과를 `check_confirmed`로 적용할 수 없다.

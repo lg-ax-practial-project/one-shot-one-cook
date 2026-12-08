@@ -15,7 +15,7 @@ from agent.recognition.runtime import RecognitionLimits, recognition_runtime, sa
 from .check_rules import ObservationInvalid, decide_generic, decide as decide_rules
 from .check_schemas import GenericPhotoCheckpoint, GenericPhotoGuidance, ObservationItemSpec, ProviderStats
 from .schemas import TaskCheck, ExtensionRecord
-from .validator import CookingRejected, TEST_ENVS
+from .validator import CookingRejected
 
 
 @dataclass
@@ -61,7 +61,8 @@ def consecutive_retakes(task):
 
 def generic_photo_enabled():
     # shortcut: local/test-only until the public contract (section 7.2) and Backend CAS replay cover generic photos.
-    return os.getenv('COOKING_GENERIC_PHOTO', '').strip() == '1' and os.getenv('APP_ENV', 'local') in TEST_ENVS
+    # Narrower than TEST_ENVS on purpose: the dev server runs with APP_ENV=dev.
+    return os.getenv('COOKING_GENERIC_PHOTO', '').strip() == '1' and os.getenv('APP_ENV', 'local') in {'local', 'test'}
 
 
 def photo_check_available(task, policy):
