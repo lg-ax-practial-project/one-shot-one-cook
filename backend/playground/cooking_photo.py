@@ -4,6 +4,8 @@ from hashlib import sha256
 import os
 from pathlib import Path
 
+from agent.cooking.schemas import StartInput
+from agent.cooking.validator import validate_plan
 from agent.recognition.images import DevelopmentImageStore
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -89,7 +91,11 @@ def render_photo_check(st, adapter, row, action):
     if not row.get('photo_check_available'):
         st.caption('이 단계는 사진 확인 기준이 없습니다. 사진 없이 진행하세요.')
         return
-    st.caption('선택 기능 · TEST_FIXTURE 체크 지점 (실제 레시피 검수 데이터 아님). 사진 없이도 단계 완료가 가능합니다.')
+    policies = validate_plan(StartInput.model_validate(adapter.case), adapter.test_fixture)
+    if policies[key].vision_checkpoint is None:
+        st.caption('선택 기능 · 사진으로 현재 단계의 겉모습을 확인할 수 있습니다.')
+    else:
+        st.caption('선택 기능 · TEST_FIXTURE 체크 지점 (실제 레시피 검수 데이터 아님). 사진 없이도 단계 완료가 가능합니다.')
     uploaded = st.file_uploader('조리 중 사진', type=['jpg', 'jpeg', 'png', 'webp'], key='cooking_photo_upload_' + key)
     samples = sample_files()
     sample = st.selectbox('또는 평가 샘플', ['(선택 안 함)'] + samples, key='cooking_photo_sample_' + key) if samples else None
@@ -97,7 +103,8 @@ def render_photo_check(st, adapter, row, action):
     cache = st.session_state.setdefault('cooking_photo_cache', {})
     if st.button('사진 확인 요청', key='cooking_check_' + key, disabled=raw is None):
         digest = sha256(raw).hexdigest()
-        cache_key = (key, progress['task_revision'], digest)
+        cache_key = (adapter.state['started_at'], adapter.state['plan_hash'], adapter.state['policy_hash'],
+                     key, progress['task_revision'], digest)
         if cache_key in cache:
             st.session_state['cooking_response'] = deepcopy(cache[cache_key])
             st.session_state['cooking_photo_reused'] = True

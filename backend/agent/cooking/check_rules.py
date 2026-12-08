@@ -1,6 +1,6 @@
 """Pure decision rules for cooking photo checks. No I/O, no model call, no confidence-as-probability."""
 import os
-from .check_schemas import CookingCheckResult, CookingVisionObservation, ExpectedItem, ExtensionProposal, ImageQuality, ObservedItem
+from .check_schemas import CookingCheckResult, CookingVisionObservation, ExpectedItem, ExtensionProposal, GenericPhotoGuidance, ImageQuality, ObservedItem
 
 RETAKE_GUIDANCE = {
     'BLUR': '휴대폰을 고정하고 초점을 맞춘 뒤 다시 찍어 주세요.',
@@ -40,6 +40,48 @@ def validate_observation(checkpoint, observation):
     return observation
 
 
+def retake_reason(observation, issues):
+    if issues or not observation.quality_usable:
+        return issues[0] if issues else 'BLUR'
+    if not observation.target_visible:
+        return 'TARGET_NOT_VISIBLE'
+    if observation.target_matches_step == 'NO':
+        return 'WRONG_TARGET'
+    return None
+
+
+def decide_generic(checkpoint, observation, *, elapsed_sec, min_elapsed_sec, safety_confirmation_pending):
+    observation = validate_observation(checkpoint, observation)
+    issues = [issue for issue in ISSUE_ORDER if issue in observation.quality_issues]
+    reason = retake_reason(observation, issues)
+    item = next(iter(observation.items), None)
+    safety = []
+    if elapsed_sec < min_elapsed_sec:
+        safety.append(f'안전 최소 시간({min_elapsed_sec}초)이 아직 지나지 않았습니다. 최소 시간을 지켜 주세요.')
+    if safety_confirmation_pending:
+        safety.append('필수 안전 확인이 남아 있습니다. 안내에 따라 직접 확인해 주세요.')
+
+    if reason:
+        assessment, guidance = 'RETAKE_REQUIRED', RETAKE_GUIDANCE[reason]
+    elif observation.target_matches_step == 'UNSURE':
+        assessment, guidance = 'UNCERTAIN', '현재 단계의 음식인지 확실하지 않습니다. 사진 속 대상이 지금 조리 중인 음식인가요?'
+    elif item is None or item.uncertain or item.value is None or not item.note.strip():
+        assessment, guidance = 'UNCERTAIN', '사진만으로 진행 상태를 판단하기 어렵습니다. 단계 안내에 나온 상태와 직접 비교해 주세요.'
+    elif item.value == 'OVERCOOKING_SIGNS':
+        assessment = 'POSSIBLE_OVERCOOKING'
+        guidance = '검게 탄 흔적이 보입니다. 실제로 타고 있다면 안전한 상태에서 화력을 줄이거나 끄고 음식 상태를 확인해 주세요.'
+    elif item.value == 'NOT_YET':
+        assessment = 'NOT_YET'
+        guidance = '사진 속 상태가 단계 안내의 모습과 다릅니다. 직접 상태를 확인한 뒤 필요하면 조금 더 진행하고 다시 확인해 주세요.'
+    else:
+        assessment = 'SAFETY_NOTICE' if safety else 'EXPECTED_STATE'
+        guidance = '겉모습은 단계 안내의 상태와 비슷해 보입니다.'
+
+    notice = ('일반 사진 확인 · 보이는 상태에 대한 참고 안내입니다. ' + guidance
+              + ' 내부 익힘·온도·식품 안전은 직접 확인해 주세요. 단계 완료도 사용자가 직접 확인해야 합니다.')
+    return GenericPhotoGuidance('CHECK_' + assessment, (notice, *safety))
+
+
 def decide(*, checkpoint, observation, context, elapsed_sec, min_elapsed_sec, planned_duration_sec,
            confirmed_extra_sec, prior_consecutive_retakes, safety_confirmation_pending, limit=None):
     """Return a CookingCheckResult. All branches are deterministic functions of the inputs."""
@@ -73,14 +115,13 @@ def decide(*, checkpoint, observation, context, elapsed_sec, min_elapsed_sec, pl
             evidence=[*evidence, *notes, '모델은 관찰만 했고 판단은 규칙으로 했습니다. 모델 확신도를 정답 확률로 쓰지 않습니다.'])
 
     # 1. Photo quality / target. External API failures never reach here (they are errors, not quality).
-    reason = None
+    reason = retake_reason(observation, issues)
     if issues or not observation.quality_usable:
-        reason = issues[0] if issues else 'BLUR'
         evidence.append('사진 품질 문제: ' + (', '.join(issues) or '판독 불가'))
-    elif not observation.target_visible:
-        reason = 'TARGET_NOT_VISIBLE';evidence.append('현재 단계의 음식이 보이지 않습니다.')
-    elif observation.target_matches_step == 'NO':
-        reason = 'WRONG_TARGET';evidence.append('보이는 대상: ' + (observation.target_description or '다른 음식'))
+    elif reason == 'TARGET_NOT_VISIBLE':
+        evidence.append('현재 단계의 음식이 보이지 않습니다.')
+    elif reason == 'WRONG_TARGET':
+        evidence.append('보이는 대상: ' + (observation.target_description or '다른 음식'))
     if reason:
         if prior_consecutive_retakes + 1 >= limit:
             return result('UNCERTAIN', 'ASK_USER', confirm=True,

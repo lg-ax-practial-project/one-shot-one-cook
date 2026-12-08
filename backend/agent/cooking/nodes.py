@@ -69,7 +69,11 @@ def decide_check(state):
 
 
 def apply_check(state):
-    return finish(state,check_flow.apply(state['request'],state['now'],state['check_result']))
+    result=state['check_result']
+    update=finish(state,check_flow.apply(state['request'],state['now'],result))
+    if isinstance(result,check_flow.GenericPhotoGuidance):
+        update['check_result']=None
+    return update
 
 
 def compute_actions(state):
