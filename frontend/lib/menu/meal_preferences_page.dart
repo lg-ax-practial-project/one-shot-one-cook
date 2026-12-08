@@ -127,6 +127,23 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
         await _readTask(displayed);
       case CookingVoiceCommand.photoCheck:
         await _openTaskCamera();
+      case CookingVoiceCommand.stepQuestion:
+        final sessionId = _accepted?.sessionId;
+        if (sessionId == null || _session?.state != 'cooking') return;
+        _showVoiceMessage('조리 단계 질문을 확인하고 있어요…');
+        final answer =
+            await CookingPlanApi(
+              client: _client,
+              token: widget.token,
+            ).askQuestion(
+              sessionId: sessionId,
+              question: words,
+              taskId: displayed.id,
+            );
+        if (!mounted) return;
+        _showVoiceMessage(answer);
+        final status = await (_tts ??= TtsService()).speak(answer);
+        if (status.isNotEmpty) _showVoiceMessage('$answer\n$status');
       case CookingVoiceCommand.unknown:
         _showVoiceMessage('“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.');
     }

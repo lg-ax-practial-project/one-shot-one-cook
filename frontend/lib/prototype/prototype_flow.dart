@@ -979,6 +979,23 @@ class PrototypeFlow {
       case CookingVoiceCommand.photoCheck:
         if (reference) return {'command': 'photo'};
         return {'camera': true};
+      case CookingVoiceCommand.stepQuestion:
+        final sessionId = _sessionId;
+        if (sessionId == null || _session?.state != 'cooking') {
+          return {'voice': '조리를 시작한 뒤 현재 단계나 다음 단계를 물어봐 주세요.'};
+        }
+        update?.call('조리 단계 질문을 확인하고 있어요…');
+        final answer = politeRecipeInstruction(
+          await _plan.askQuestion(
+            sessionId: sessionId,
+            question: words,
+            taskId: _current?.id,
+          ),
+        );
+        if (_closed) return {};
+        update?.call(answer);
+        final status = await _speech.speak(answer);
+        return {'answer': answer, 'voiceStatus': status};
       case CookingVoiceCommand.unknown:
         return {'voice': '“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.'};
     }

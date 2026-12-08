@@ -210,9 +210,29 @@ class CookingPlanApi {
     );
   }
 
+  Future<String> askQuestion({
+    required String sessionId,
+    required String question,
+    String? taskId,
+  }) async {
+    final data = await _post(
+      ['sessions', sessionId, 'questions'],
+      null,
+      {'question': question, 'task_id': ?taskId},
+      const {200},
+    );
+    final answer = data['answer'];
+    if (data['state_changed'] != false ||
+        answer is! String ||
+        answer.trim().isEmpty) {
+      throw const FormatException('조리 질문에 대한 답을 받지 못했어요.');
+    }
+    return answer.trim();
+  }
+
   Future<Map<String, dynamic>> _post(
     List<String> path,
-    String key,
+    String? key,
     Map<String, Object?> body,
     Set<int> statuses,
   ) async {
@@ -222,7 +242,7 @@ class CookingPlanApi {
           headers: {
             ..._headers,
             'Content-Type': 'application/json',
-            'Idempotency-Key': key,
+            'Idempotency-Key': ?key,
           },
           body: jsonEncode(body),
         )
