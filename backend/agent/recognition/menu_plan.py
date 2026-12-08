@@ -42,7 +42,7 @@ def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_e
     return found
 
 
-def plan_menu(menu, servings, *, base_servings=None, preferences=None, repository=None,
+def plan_menu(menu, servings, *, base_servings=None, preferences=None, appliance_ids=None, repository=None,
               external_runtime=None, planning_runtime=None, allow_external=True, now=None):
     from agent.entrypoints import run_plan_detailed
     resolved = resolve_menu_source(menu, repository=repository, external_runtime=external_runtime,
@@ -51,7 +51,7 @@ def plan_menu(menu, servings, *, base_servings=None, preferences=None, repositor
     if resolved['status'] != 'FOUND':
         return {'menu_source': summary, 'planning': None}
     rid = resolved['recipe_id']
-    request = {'recipe_ids': [rid], 'servings': servings, 'appliance_ids': [], 'auto_generate': True,
+    request = {'recipe_ids': [rid], 'servings': servings, 'appliance_ids': list(appliance_ids or []), 'auto_generate': True,
                'preferences': {rid: preferences} if preferences else {},
                'base_servings': {rid: Decimal(str(base_servings))} if base_servings is not None else {}}
     # The Planning request budget (60s) starts after source resolution, not before search.

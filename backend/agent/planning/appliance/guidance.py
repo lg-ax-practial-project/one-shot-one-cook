@@ -1,0 +1,335 @@
+"""Model-specific appliance guidance for generated tasks.
+
+Facts come only from hand-checked official guide files captured at development
+time (agent/appliance_guides). Nothing is searched at service time. Heat
+levels are official usage ranges, never derived from burner power, and cooking
+times are never scaled from heat data. Induction is manual guidance only; oven
+settings may be packaged for a MOCK transport that never starts heating.
+"""
+from functools import lru_cache
+import json
+from pathlib import Path
+import re
+
+GUIDE_DIR = Path(__file__).resolve().parents[2] / 'appliance_guides'
+SCHEMA_VERSION = 'appliance-guidance/v1'
+STATUSES = ('AI_SUGGESTED', 'VALIDATED', 'MANUAL_GUIDANCE', 'BLOCKED')
+
+# Usage categories of the official guide, matched on the task instruction. Completed
+# participles (볶은 재료, 구운 연어, 녹인 버터) describe earlier results, not this task's action.
+CATEGORY_PATTERNS = [
+    ('BOIL_BLANCH', re.compile(r'데치|데쳐|데친(?=다|\s*(?:뒤|후|다음))|끓는\s*물|물(?:을|이)?\s*끓')),
+    ('STEW_FRY', re.compile(r'튀기|튀겨|튀긴(?=다|\s*(?:뒤|후|다음))|튀김(?!옷|가루)|찌개|전골')),
+    ('STIR_GRILL_PAN', re.compile(r'볶(?!은)|굽|구워|구이|부치|부쳐|지지|지져|후라이|프라이(?!팬)')),
+    ('PORRIDGE_SOUP', re.compile(r'(?<!반)죽(?!순)|스프|수프')),
+    ('MELT', re.compile(r'녹이|녹여|녹인(?=다|\s*(?:뒤|후|다음))')),
+    ('KEEP_WARM', re.compile(r'보온|온도\s*유지')),
+]
+# Heating verbs that the official usage table does not classify (simmer, reduce, cook through).
+GENERIC_HEAT = re.compile(r'끓|졸|익히|익혀|익을|가열|데우|데워')
+HEAT_WORD = re.compile(r'(?:아주\s*)?(?:센|강한|약한|중간|중간\s*정도의)\s*불|중강불|중약불|강불|중불|약불|불(?:을|의)?\s*세기를?\s*(?:줄|낮|올|높)\S*|불을\s*(?:줄|낮|올|높)\S*')
+HEAT_CHANGE = re.compile(r'(?:줄|낮|올|높)(?:여|이|춰|추|려|게|고)|(?:으로|로)\s*(?:줄|낮|올|높)')
+EXPLICIT_LEVEL = re.compile(r'(?:화력|출력|불\s*세기|인덕션)\D{0,4}?(\d{1,2})\s*단')
+LOW_WORD = re.compile(r'약')
+MID_WORD = re.compile(r'중')
+HIGH_WORD = re.compile(r'센|강')
+TURBO = re.compile(r'터보|부스터')
+OVEN = re.compile(r'오븐|에어\s*프라이|광파')
+TEMPERATURE = re.compile(r'(\d{2,3})\s*(?:℃|°C|도(?![록가착]))')
+DURATION = re.compile(r'(약\s*)?(\d+(?:\.\d+)?)\s*(분|시간)(\s*(?:정도|내외|가량|쯤))?')
+PREHEAT = re.compile(r'예열')
+UNSUPPORTED_OVEN_WORDS = {'슬로우쿡': '슬로우쿡', '스팀': '스팀요리', '토스트': '토스트', '수비드': '에어수비드'}
+
+REASONS = {
+    'OFFICIAL_USAGE_RANGE': '모델 공식 사용 가이드의 요리 종류별 출력 범위입니다. 매뉴얼에 참고용이라고 명시되어 있어 사용자가 직접 설정합니다.',
+    'USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE': '이 가열 동작(졸이기·푹 끓이기 등)은 모델 공식 가이드에 대응 항목이 없어 숫자를 제안하지 않습니다.',
+    'SOURCE_HEAT_CHANGE_NOT_MAPPED': '원문이 불 세기를 바꾸라고 하지만, 원문 표현(강불·중불·약불)과 모델 단계의 공식 대응표가 없어 단계를 정하지 않습니다.',
+    'SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE': '원문 불 세기 표현과 공식 요리 종류별 범위가 어긋날 수 있어 원문을 우선 확인하고 직접 조절합니다.',
+    'AI_HEAT_WORD_NOT_IN_SOURCE': '작업 문장의 불 세기 표현이 원문에 없는 AI 추가 표현이라 설정 근거로 쓰지 않습니다.',
+    'AI_PREHEAT_NOT_IN_SOURCE': '작업 문장의 예열 표현은 원문에 없는 AI 추가 표현입니다. 예열 여부는 사용자가 정합니다.',
+    'SOURCE_HEAT_WORD_RECORDED': '원문 불 세기 표현은 그대로 보여 주며 단계 범위를 좁히는 데 쓰지 않습니다.',
+    'SOURCE_LEVEL_WITHIN_MODEL_RANGE': '원문이 지정한 단계가 이 모델의 설정 범위 안에 있습니다.',
+    'LEVEL_OUT_OF_RANGE': '원문 단계가 이 모델의 설정 범위를 벗어나 설정할 수 없습니다.',
+    'TURBO_FORBIDDEN_FOR_STIR_GRILL': '제조사 매뉴얼이 볶음·구이에 터보 사용을 금지합니다.',
+    'TURBO_SINGLE_BURNER_ONLY': '터보는 단독 버너에서만 쓰이고 최대 7분 뒤 이전 단계로 돌아갑니다.',
+    'TIMER_EXCEEDS_LEVEL_MAX': '원문 시간이 이 단계의 타이머 최대 설정 시간을 넘어 타이머로 설정할 수 없습니다.',
+    'TIMER_WITHIN_LEVEL_MAX': '원문 시간이 단계별 타이머 최대 설정 시간 안에 있습니다.',
+    'STOVETOP_APPLIANCE_NOT_SELECTED': '선택한 가전 중 이 작업에 쓸 가열 기기 가이드가 없어 수동으로 조절합니다.',
+    'OVEN_NOT_SELECTED': '선택한 가전 중 오븐 가이드가 없어 오븐 설정을 확인할 수 없습니다.',
+    'SOURCE_TEMPERATURE_MISSING': '원문에 오븐 온도가 없어 설정을 제안하지 않습니다.',
+    'SOURCE_VALUES_AMBIGUOUS': '원문 단계에 온도나 시간이 둘 이상 있어 이 작업의 값을 정하지 않습니다.',
+    'TEMPERATURE_CONFIRMED_FOR_MODEL': '원문 온도가 이 모델 매뉴얼에서 설정 가능한 값으로 확인됩니다.',
+    'TEMPERATURE_NOT_CONFIRMED_FOR_MODEL': '원문 온도가 이 모델 매뉴얼에서 설정 가능한 값으로 확인되지 않아 직접 확인이 필요합니다.',
+    'OVEN_TIME_STEP_UNCONFIRMED': '오븐 기능의 시간 설정 단위를 매뉴얼에서 확인하지 못해 원문 시간을 그대로 안내합니다.',
+    'MODE_UNSUPPORTED': '이 모델이 지원하지 않는 조리 모드입니다.',
+    'PREHEAT_SOURCE_UNSPECIFIED': '원문에 예열 여부가 없습니다. 이 모델은 예열 후 조리와 예열 없이 조리를 모두 지원합니다.',
+    'MODEL_GUIDE_UNAVAILABLE': '이 모델은 검수한 공식 가이드가 없어 자동 설정을 만들지 않습니다.',
+}
+
+
+@lru_cache(maxsize=1)
+def load_guides():
+    guides = {}
+    for path in sorted(GUIDE_DIR.glob('*.json')):
+        raw = json.loads(path.read_text(encoding='utf-8'))
+        if raw.get('schema_version') != 'appliance-guide/v1':
+            continue
+        if raw.get('source', {}).get('kind') != 'manufacturer':
+            raise ValueError('appliance guide must be manufacturer evidence')
+        for model in raw['models']:
+            if model in guides:
+                raise ValueError('duplicate model guide')
+            guides[model] = raw
+    return guides
+
+
+def model_code(appliance_id):
+    value = str(appliance_id).strip()
+    for prefix in ('catalog:', 'model:'):
+        value = value.removeprefix(prefix)
+    return value.upper()
+
+
+def resolve_appliances(appliance_ids):
+    guides, rows = load_guides(), []
+    for appliance_id in dict.fromkeys(appliance_ids or []):
+        code = model_code(appliance_id)
+        guide = guides.get(code)
+        rows.append({'appliance_id': appliance_id, 'model_code': code,
+                     'appliance_type': guide['appliance_type'] if guide else None,
+                     'guide_id': guide['guide_id'] if guide else None,
+                     'guide_version': guide['guide_version'] if guide else None,
+                     'status': 'SUPPORTED' if guide else 'UNSUPPORTED_MODEL',
+                     'reason': None if guide else REASONS['MODEL_GUIDE_UNAVAILABLE']})
+    return rows
+
+
+def _reason(code):
+    return {'code': code, 'message': REASONS[code]}
+
+
+def _overall(fields):
+    statuses = [f['status'] for f in fields if f]
+    if 'BLOCKED' in statuses:
+        return 'BLOCKED'
+    if statuses and all(s == 'VALIDATED' for s in statuses):
+        return 'VALIDATED'
+    if 'MANUAL_GUIDANCE' in statuses or not statuses:
+        return 'MANUAL_GUIDANCE'
+    return 'AI_SUGGESTED'
+
+
+def phases(text):
+    """Official usage categories in text order, plus heating verbs the guide does not classify."""
+    found, covered = [], []
+    for category, pattern in CATEGORY_PATTERNS:
+        for match in pattern.finditer(text):
+            found.append((match.start(), category, match[0]))
+            covered.append(match.span())
+    unmapped = [m for m in GENERIC_HEAT.finditer(text) if not any(a <= m.start() < b for a, b in covered)]
+    ordered, seen = [], set()
+    for _, category, word in sorted(found):
+        if category not in seen:
+            seen.add(category)
+            ordered.append({'category_id': category, 'matched': word})
+    return ordered, [m[0] for m in unmapped]
+
+
+def single_duration(text):
+    values = [m for m in DURATION.finditer(text)]
+    if len(values) != 1:
+        return None, len(values) > 1
+    match = values[0]
+    minutes = float(match[2]) * (60 if match[3] == '시간' else 1)
+    return {'minutes': minutes, 'text': match[0].strip(), 'approximate': bool(match[1] or match[4])}, False
+
+
+def stovetop_guidance(instruction, guide, source_step=''):
+    category_rows = {row['category_id']: row for row in guide['usage_guide']}
+    ordered, unmapped = phases(instruction)
+    # Heat words count only when the source step itself says them; generated wording is flagged.
+    source_words = [m[0] for m in HEAT_WORD.finditer(source_step or '')]
+    key = lambda w: re.sub(r'\s+', '', w)
+    words = [w for w in source_words if key(w) in key(instruction)] if source_step else []
+    ai_added = [m[0] for m in HEAT_WORD.finditer(instruction) if key(m[0]) not in {key(w) for w in source_words}]
+    if not ordered and not unmapped and not words and not ai_added:
+        return None
+    reasons, items = [], []
+    for phase in ordered:
+        row = category_rows[phase['category_id']]
+        item = {'category_id': row['category_id'], 'official_label': row['label'], 'official_example': row['example'],
+                'matched_text': phase['matched']}
+        if row.get('level') == 'TURBO':
+            item.update(level='TURBO', fallback_level=guide['turbo']['first_use_level_after'],
+                        conditions=[REASONS['TURBO_SINGLE_BURNER_ONLY']])
+        else:
+            item.update(level_min=row['level_min'], level_max=row['level_max'])
+        items.append(item)
+    heat = {'status': 'AI_SUGGESTED', 'phases': items, 'source_heat_words': words,
+            'basis': guide['usage_guide_evidence']}
+    if ai_added:
+        heat['ai_added_heat_words'] = ai_added
+    if items:
+        reasons.append(_reason('OFFICIAL_USAGE_RANGE'))
+    if words:
+        reasons.append(_reason('SOURCE_HEAT_WORD_RECORDED'))
+    if ai_added:
+        reasons.append(_reason('AI_HEAT_WORD_NOT_IN_SOURCE'))
+    if unmapped or not items:
+        heat['status'] = 'MANUAL_GUIDANCE'
+        heat['unmapped_heat_verbs'] = unmapped
+        reasons.append(_reason('USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE'))
+    if len(set(words)) > 1 or any(HEAT_CHANGE.search(w) for w in words):
+        heat['status'] = 'MANUAL_GUIDANCE'
+        reasons.append(_reason('SOURCE_HEAT_CHANGE_NOT_MAPPED'))
+    ranged = [item for item in items if 'level_min' in item]
+    for word in words:
+        # Only used to downgrade to manual guidance, never to produce a number.
+        low, mid = bool(LOW_WORD.search(word)) and not HIGH_WORD.search(word), bool(MID_WORD.search(word))
+        high = bool(HIGH_WORD.search(word)) and not low and not mid
+        if any(((low or mid) and item['level_min'] >= 8) or (high and item['level_max'] <= 3) for item in ranged) or (
+                (low or mid) and any(item.get('level') == 'TURBO' for item in items)):
+            heat['status'] = 'MANUAL_GUIDANCE'
+            reasons.append(_reason('SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE'))
+            break
+    levels = [int(m[1]) for m in EXPLICIT_LEVEL.finditer(instruction)]
+    if levels:
+        low, high = guide['levels']['minimum'], guide['levels']['maximum']
+        if all(low <= level <= high for level in levels) and len(set(levels)) == 1:
+            heat.update(status='VALIDATED', source_level=levels[0])
+            reasons.append(_reason('SOURCE_LEVEL_WITHIN_MODEL_RANGE'))
+        elif any(not low <= level <= high for level in levels):
+            heat.update(status='BLOCKED', source_level=levels)
+            reasons.append(_reason('LEVEL_OUT_OF_RANGE'))
+    if TURBO.search(instruction) and any(p['category_id'] in guide['turbo']['forbidden_categories'] for p in items):
+        heat['status'] = 'BLOCKED'
+        heat['turbo_evidence'] = guide['turbo']['evidence']
+        reasons.append(_reason('TURBO_FORBIDDEN_FOR_STIR_GRILL'))
+    heat['reasons'] = reasons
+    timer = None
+    duration, _ = single_duration(instruction)
+    if duration:
+        if heat.get('source_level') and isinstance(heat['source_level'], int):
+            top = [heat['source_level']]
+        else:
+            top = [item['level_max'] if 'level_max' in item else guide['turbo']['first_use_level_after'] for item in items]
+        if top:
+            limit = min(guide['timer']['max_minutes_by_level'][str(level)] for level in top)
+            exceeds = duration['minutes'] > limit
+            timer = {'status': 'BLOCKED' if exceeds else 'AI_SUGGESTED', 'source_time': duration,
+                     'max_minutes_at_level': limit, 'levels_checked': top, 'basis': guide['timer']['evidence'],
+                     'reasons': [_reason('TIMER_EXCEEDS_LEVEL_MAX' if exceeds else 'TIMER_WITHIN_LEVEL_MAX')]}
+    safety = [note for note in guide.get('safety_notes', [])
+              if note['code'] == 'OIL_UNATTENDED' and any(p['category_id'] == 'STEW_FRY' and '튀' in p['matched_text'] for p in items)]
+    return {'kind': 'STOVETOP', 'heat': heat, 'timer': timer, 'safety_notes': safety,
+            'execution': {'type': 'MANUAL', 'device_command': None,
+                          'note': '사용자가 조작부에서 직접 설정합니다. 원격 가열 시작은 지원하지 않습니다.'},
+            'status': _overall([heat, timer])}
+
+
+def oven_guidance(instruction, source_step, guide, model):
+    text = source_step or instruction
+    lowered = instruction + ' ' + text
+    for word, label in UNSUPPORTED_OVEN_WORDS.items():
+        if word in lowered and label in guide.get('unsupported_modes', []):
+            return {'kind': 'OVEN', 'mode': label, 'status': 'BLOCKED', 'reasons': [_reason('MODE_UNSUPPORTED')],
+                    'mock_command': None}
+    mode_id = 'AIR_FRY' if re.search(r'에어\s*프라이', lowered) else 'OVEN_BAKE'
+    mode = guide['modes'][mode_id]
+    temperatures = sorted({int(m[1]) for m in TEMPERATURE.finditer(text)})
+    duration, ambiguous_time = single_duration(text)
+    result = {'kind': 'OVEN', 'mode': mode_id, 'mode_label': mode['label'], 'model_code': model,
+              'source_text': text, 'accessories': mode.get('accessories'), 'containers': mode.get('containers'),
+              'safety_notes': guide.get('safety_notes', []), 'mock_command': None}
+    if len(temperatures) > 1 or ambiguous_time:
+        result.update(status='MANUAL_GUIDANCE', reasons=[_reason('SOURCE_VALUES_AMBIGUOUS')])
+        return result
+    if not temperatures:
+        result.update(status='MANUAL_GUIDANCE', reasons=[_reason('SOURCE_TEMPERATURE_MISSING')])
+        return result
+    value = temperatures[0]
+    confirmed = value in mode['confirmed_temperatures_c']
+    temperature = {'value_c': value, 'status': 'VALIDATED' if confirmed else 'MANUAL_GUIDANCE',
+                   'reasons': [_reason('TEMPERATURE_CONFIRMED_FOR_MODEL' if confirmed else 'TEMPERATURE_NOT_CONFIRMED_FOR_MODEL')],
+                   'basis': [e for e in mode['evidence'] if '℃' in e['excerpt']]}
+    time = None
+    if duration:
+        time = {'source_time': duration, 'duration_sec': int(duration['minutes'] * 60),
+                'status': 'VALIDATED' if mode['time_step_confirmed'] else 'MANUAL_GUIDANCE',
+                'reasons': [] if mode['time_step_confirmed'] else [_reason('OVEN_TIME_STEP_UNCONFIRMED')]}
+    preheat = {'source_says_preheat': bool(PREHEAT.search(text)), 'model_support': mode['preheat'],
+               'reasons': [] if PREHEAT.search(text) else [_reason('PREHEAT_SOURCE_UNSPECIFIED')]}
+    if PREHEAT.search(instruction) and not PREHEAT.search(text):
+        preheat['reasons'].append(_reason('AI_PREHEAT_NOT_IN_SOURCE'))
+    result.update(temperature=temperature, time=time, preheat=preheat, status=_overall([temperature, time]))
+    if confirmed:
+        pending = [name for name, field in [('duration_sec', time)] if field and field['status'] != 'VALIDATED']
+        if not preheat['source_says_preheat']:
+            pending.append('preheat')
+        result['mock_command'] = {'transport': 'MOCK', 'model_code': model, 'mode': mode_id,
+                                  'temperature_c': value, 'duration_sec': time['duration_sec'] if time else None,
+                                  'preheat': True if preheat['source_says_preheat'] else None,
+                                  'start_heating': False, 'requires_user_confirmation': pending}
+    return result
+
+
+def is_oven_task(instruction, source_step):
+    return bool(OVEN.search(instruction)) or (bool(OVEN.search(source_step or '')) and bool(re.search(r'굽|구워|구운|구이', instruction)))
+
+
+def plan_appliance_guidance(tasks, details, originals, appliance_ids):
+    """Attach guidance to heating tasks. Never changes task order, quantities or safety gates."""
+    appliances = resolve_appliances(appliance_ids)
+    guides = load_guides()
+    by_type = {}
+    for row in appliances:
+        if row['status'] == 'SUPPORTED':
+            by_type.setdefault(row['appliance_type'], (row['model_code'], guides[row['model_code']]))
+    unsupported = [row['model_code'] for row in appliances if row['status'] != 'SUPPORTED']
+    missing = 'MODEL_GUIDE_UNAVAILABLE' if unsupported else None
+    steps = {raw['recipe_id']: [s.get('instruction', '') for s in raw.get('steps', [])] for raw in originals}
+    per_task = {}
+    for task in tasks:
+        detail = details.get(task.task_id, {})
+        if detail.get('action') != 'COOK':
+            continue
+        number = detail.get('source_step')
+        recipe_steps = steps.get(task.recipe_id, [])
+        source = recipe_steps[number - 1] if isinstance(number, int) and 1 <= number <= len(recipe_steps) else ''
+        if is_oven_task(task.instruction, source):
+            if 'oven' in by_type:
+                model, guide = by_type['oven']
+                guidance = oven_guidance(task.instruction, source, guide, model)
+            else:
+                guidance = {'kind': 'OVEN', 'status': 'MANUAL_GUIDANCE', 'reasons': [_reason(missing or 'OVEN_NOT_SELECTED')], 'mock_command': None}
+        elif 'induction' in by_type:
+            model, guide = by_type['induction']
+            guidance = stovetop_guidance(task.instruction, guide, source)
+            if guidance:
+                guidance['model_code'] = model
+        else:
+            guidance = {'kind': 'STOVETOP', 'status': 'MANUAL_GUIDANCE', 'reasons': [_reason(missing or 'STOVETOP_APPLIANCE_NOT_SELECTED')],
+                        'execution': {'type': 'MANUAL', 'device_command': None}}
+        if guidance:
+            if 'model_code' not in guidance and unsupported:
+                guidance['unsupported_models'] = unsupported
+            guidance['task_id'] = task.task_id
+            per_task[task.task_id] = guidance
+    counts = {status: sum(1 for g in per_task.values() if g['status'] == status) for status in STATUSES}
+    return {'schema_version': SCHEMA_VERSION, 'appliances': appliances, 'tasks': per_task, 'status_counts': counts,
+            'policy': {'runtime_search': False, 'time_scaled_from_power': False, 'remote_heat_start': False,
+                       'oven_transport': 'MOCK', 'induction_execution': 'MANUAL',
+                       'team_experiment_data_used': False}}
+
+
+def mock_send(command, confirmed_fields=()):
+    """MOCK transport only: validates confirmations, never contacts a device or starts heating."""
+    if not command or command.get('transport') != 'MOCK' or command.get('start_heating') is not False:
+        return {'accepted': False, 'reason': 'INVALID_MOCK_COMMAND', 'device_contacted': False, 'heating_started': False}
+    missing = [field for field in command.get('requires_user_confirmation', []) if field not in set(confirmed_fields)]
+    if missing:
+        return {'accepted': False, 'reason': 'USER_CONFIRMATION_REQUIRED', 'missing': missing,
+                'device_contacted': False, 'heating_started': False}
+    return {'accepted': True, 'transport': 'MOCK', 'payload': {k: v for k, v in command.items() if k != 'requires_user_confirmation'},
+            'device_contacted': False, 'heating_started': False,
+            'note': '사용자 확인은 설정값 전달 동의일 뿐 조리 안전 조건 충족을 뜻하지 않습니다.'}

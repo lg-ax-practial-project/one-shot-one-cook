@@ -1,0 +1,541 @@
+{
+ "schema": "final-performance-pr3-evidence/v1",
+ "csv_summary": {
+  "burner_rows": 24,
+  "guide_rows": 87,
+  "burner_tiers": {
+   "OFFICIAL": 19,
+   "OFFICIAL_RESELLER": 3,
+   "UNOFFICIAL": 2
+  },
+  "guide_tiers": {
+   "OFFICIAL": 73,
+   "UNOFFICIAL": 11,
+   "TEAM_EXPERIMENT": 3
+  },
+  "guide_scales": {
+   "LEVEL_1_9": 54,
+   "LEVEL_1_15": 7,
+   "GAS_DIAL": 1,
+   "LEVEL_LO_HI_HALF": 14,
+   "INDICATOR_1_10": 10,
+   "OTHER": 1
+  },
+  "expression_rows_official": 15,
+  "expression_rows_unofficial": 11
+ },
+ "api_new_calls_for_pr3": {
+  "planning_llm": 2,
+  "tavily": 0,
+  "note": "연어오븐구이 자동 생성 1회+보정 1회. 나머지는 캐시 재생"
+ },
+ "cases": {
+  "curry-induction": {
+   "recipe_id": "MF-8-v1",
+   "title": "카레라이스",
+   "plan_status": "READY",
+   "appliances": [
+    [
+     "BEF3WWQT",
+     "SUPPORTED"
+    ],
+    [
+     "MLJ39KR",
+     "SUPPORTED"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 1,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 2,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-2",
+     "instruction": "팬에 버터를 녹이고 준비한 쇠고기와 감자, 양파, 당근을 볶는다. 사용량: 버터 원문량 미기재",
+     "kind": "STOVETOP",
+     "status": "AI_SUGGESTED",
+     "phases": [
+      {
+       "category": "버터, 초콜릿 녹이기",
+       "level": "2~3"
+      },
+      {
+       "category": "볶음, 구이, 전",
+       "level": "6~8"
+      }
+     ],
+     "source_heat_words": [],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE"
+     ]
+    },
+    {
+     "task": "task-4",
+     "instruction": "볶은 재료가 담긴 냄비에 완두콩을 넣고 물을 재료가 잠길 정도로 부은 후 끓인다. 끓으면 ②에서 풀어놓은 카레물을 부어 계속 끓인다. 사용량: 완두콩 2큰술",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": [],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE"
+     ]
+    },
+    {
+     "task": "task-5",
+     "instruction": "국물이 걸쭉해질 때까지 끓여 농도를 조절한다. 농도가 진해지면 우유를 넣고, 소금과 통후추로 간을 맞춘다. 사용량: 우유 ¼컵, 소금 약간, 통후추 약간",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": [],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE"
+     ]
+    }
+   ]
+  },
+  "salmon-oven": {
+   "recipe_id": "FS-571-v1",
+   "title": "연어오븐구이",
+   "plan_status": "LIMITED",
+   "appliances": [
+    [
+     "BEF3WWQT",
+     "SUPPORTED"
+    ],
+    [
+     "MLJ39KR",
+     "SUPPORTED"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 1,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 2,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-4",
+     "instruction": "팬을 중간불로 올리고 버터를 녹인 뒤 파프리카, 청피망, 당근을 볶는다. 사용량: 버터 20g",
+     "kind": "STOVETOP",
+     "status": "AI_SUGGESTED",
+     "phases": [
+      {
+       "category": "버터, 초콜릿 녹이기",
+       "level": "2~3"
+      },
+      {
+       "category": "볶음, 구이, 전",
+       "level": "6~8"
+      }
+     ],
+     "source_heat_words": [],
+     "ai_added_heat_words": [
+      "중간불"
+     ],
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "AI_HEAT_WORD_NOT_IN_SOURCE"
+     ]
+    },
+    {
+     "task": "task-6",
+     "instruction": "팬에 버터를 넣고 중간불에서 녹인 다음, 다진 양파와 마늘을 넣고 볶는다. 볶다가 크림소스를 넣고 중약불로 줄여 농도가 줄어들 때까지 졸인다.",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [
+      {
+       "category": "버터, 초콜릿 녹이기",
+       "level": "2~3"
+      },
+      {
+       "category": "볶음, 구이, 전",
+       "level": "6~8"
+      }
+     ],
+     "source_heat_words": [],
+     "ai_added_heat_words": [
+      "중간불",
+      "중약불"
+     ],
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "AI_HEAT_WORD_NOT_IN_SOURCE",
+      "USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE"
+     ]
+    },
+    {
+     "task": "task-7",
+     "instruction": "접시에 볶은 야채를 담는다. 연어를 오븐용 그릇에 넣고 예열된 오븐에 넣어 굽는다.",
+     "kind": "OVEN",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": null,
+     "ai_added_heat_words": null,
+     "reasons": [],
+     "temperature": 200,
+     "temperature_status": "VALIDATED",
+     "time": "10분 정도",
+     "time_status": "MANUAL_GUIDANCE",
+     "preheat_reasons": [
+      "PREHEAT_SOURCE_UNSPECIFIED",
+      "AI_PREHEAT_NOT_IN_SOURCE"
+     ],
+     "mock_command": {
+      "transport": "MOCK",
+      "model_code": "MLJ39KR",
+      "mode": "OVEN_BAKE",
+      "temperature_c": 200,
+      "duration_sec": 600,
+      "preheat": null,
+      "start_heating": false,
+      "requires_user_confirmation": [
+       "duration_sec",
+       "preheat"
+      ]
+     },
+     "mock_send_unconfirmed": {
+      "accepted": false,
+      "reason": "USER_CONFIRMATION_REQUIRED",
+      "missing": [
+       "duration_sec",
+       "preheat"
+      ],
+      "device_contacted": false,
+      "heating_started": false
+     },
+     "mock_send_confirmed": {
+      "accepted": true,
+      "transport": "MOCK",
+      "payload": {
+       "transport": "MOCK",
+       "model_code": "MLJ39KR",
+       "mode": "OVEN_BAKE",
+       "temperature_c": 200,
+       "duration_sec": 600,
+       "preheat": null,
+       "start_heating": false
+      },
+      "device_contacted": false,
+      "heating_started": false,
+      "note": "사용자 확인은 설정값 전달 동의일 뿐 조리 안전 조건 충족을 뜻하지 않습니다."
+     }
+    }
+   ]
+  },
+  "karaage-induction": {
+   "recipe_id": "ext-b474ad2f3d840b82",
+   "title": "치킨 가라아게",
+   "plan_status": "READY",
+   "appliances": [
+    [
+     "BEF3WWQT",
+     "SUPPORTED"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 0,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 2,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-6",
+     "instruction": "튀김용 기름을 강한 불에 달군 뒤, 튀김옷 묻힌 닭을 넣고 튀기기 시작하면 중불로 줄여 1차로 튀기고 꺼낸 후 한김 식힙니다. 사용량: 튀김용 기름 원문량 미기재",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [
+      {
+       "category": "전골, 찌개, 튀김",
+       "level": "8~9"
+      }
+     ],
+     "source_heat_words": [
+      "중불"
+     ],
+     "ai_added_heat_words": [
+      "강한 불"
+     ],
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "SOURCE_HEAT_WORD_RECORDED",
+      "AI_HEAT_WORD_NOT_IN_SOURCE",
+      "SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE"
+     ]
+    },
+    {
+     "task": "task-7",
+     "instruction": "1차로 튀긴 닭을 다시 중불로 달군 기름에 넣고 2차로 튀겨 바삭하게 만듭니다.",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [
+      {
+       "category": "전골, 찌개, 튀김",
+       "level": "8~9"
+      }
+     ],
+     "source_heat_words": [
+      "중불"
+     ],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "SOURCE_HEAT_WORD_RECORDED",
+      "SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE"
+     ]
+    }
+   ]
+  },
+  "beef-radish-soup-induction": {
+   "recipe_id": "MF-202-v1",
+   "title": "쇠고기무국",
+   "plan_status": "READY",
+   "appliances": [
+    [
+     "BEF3WWQT",
+     "SUPPORTED"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 0,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 2,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-7",
+     "instruction": "냄비에 쇠고기, 대파, 마늘, 물을 넣고 끓인다. 사용량: 물 3컵",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": [],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE"
+     ]
+    },
+    {
+     "task": "task-8",
+     "instruction": "물이 끓으면 무를 넣고 불을 줄여 끓이면서 떠오르는 거품을 걷어 낸다.",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [
+      {
+       "category": "끓이기, 데치기",
+       "level": "TURBO"
+      }
+     ],
+     "source_heat_words": [
+      "불을 줄여"
+     ],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "SOURCE_HEAT_WORD_RECORDED",
+      "USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE",
+      "SOURCE_HEAT_CHANGE_NOT_MAPPED"
+     ]
+    }
+   ]
+  },
+  "nakji-induction": {
+   "recipe_id": "MF-113-v1",
+   "title": "낙지볶음",
+   "plan_status": "READY",
+   "appliances": [
+    [
+     "BEF3WWQT",
+     "SUPPORTED"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 2,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 0,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-2",
+     "instruction": "냄비에 끓는 물을 준비하고 낙지를 넣어 살짝 데친다. 사용량: 물 원문량 미기재",
+     "kind": "STOVETOP",
+     "status": "AI_SUGGESTED",
+     "phases": [
+      {
+       "category": "끓이기, 데치기",
+       "level": "TURBO"
+      }
+     ],
+     "source_heat_words": [],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE"
+     ]
+    },
+    {
+     "task": "task-6",
+     "instruction": "달군 프라이팬에 채썬 양파, 고추, 대파, 호박과 양념에 버무린 낙지를 넣고 센 불에서 재빨리 볶는다.",
+     "kind": "STOVETOP",
+     "status": "AI_SUGGESTED",
+     "phases": [
+      {
+       "category": "볶음, 구이, 전",
+       "level": "6~8"
+      }
+     ],
+     "source_heat_words": [
+      "센불"
+     ],
+     "ai_added_heat_words": null,
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "SOURCE_HEAT_WORD_RECORDED"
+     ]
+    }
+   ]
+  },
+  "curry-unsupported-model": {
+   "recipe_id": "MF-8-v1",
+   "title": "카레라이스",
+   "plan_status": "READY",
+   "appliances": [
+    [
+     "BEI3MQT",
+     "UNSUPPORTED_MODEL"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 0,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 3,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-2",
+     "instruction": "팬에 버터를 녹이고 준비한 쇠고기와 감자, 양파, 당근을 볶는다. 사용량: 버터 원문량 미기재",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": null,
+     "ai_added_heat_words": null,
+     "reasons": [
+      "MODEL_GUIDE_UNAVAILABLE"
+     ]
+    },
+    {
+     "task": "task-4",
+     "instruction": "볶은 재료가 담긴 냄비에 완두콩을 넣고 물을 재료가 잠길 정도로 부은 후 끓인다. 끓으면 ②에서 풀어놓은 카레물을 부어 계속 끓인다. 사용량: 완두콩 2큰술",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": null,
+     "ai_added_heat_words": null,
+     "reasons": [
+      "MODEL_GUIDE_UNAVAILABLE"
+     ]
+    },
+    {
+     "task": "task-5",
+     "instruction": "국물이 걸쭉해질 때까지 끓여 농도를 조절한다. 농도가 진해지면 우유를 넣고, 소금과 통후추로 간을 맞춘다. 사용량: 우유 ¼컵, 소금 약간, 통후추 약간",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": null,
+     "ai_added_heat_words": null,
+     "reasons": [
+      "MODEL_GUIDE_UNAVAILABLE"
+     ]
+    }
+   ]
+  },
+  "salmon-no-oven": {
+   "recipe_id": "FS-571-v1",
+   "title": "연어오븐구이",
+   "plan_status": "LIMITED",
+   "appliances": [
+    [
+     "BEF3WWQT",
+     "SUPPORTED"
+    ]
+   ],
+   "status_counts": {
+    "AI_SUGGESTED": 1,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 2,
+    "BLOCKED": 0
+   },
+   "tasks": [
+    {
+     "task": "task-4",
+     "instruction": "팬을 중간불로 올리고 버터를 녹인 뒤 파프리카, 청피망, 당근을 볶는다. 사용량: 버터 20g",
+     "kind": "STOVETOP",
+     "status": "AI_SUGGESTED",
+     "phases": [
+      {
+       "category": "버터, 초콜릿 녹이기",
+       "level": "2~3"
+      },
+      {
+       "category": "볶음, 구이, 전",
+       "level": "6~8"
+      }
+     ],
+     "source_heat_words": [],
+     "ai_added_heat_words": [
+      "중간불"
+     ],
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "AI_HEAT_WORD_NOT_IN_SOURCE"
+     ]
+    },
+    {
+     "task": "task-6",
+     "instruction": "팬에 버터를 넣고 중간불에서 녹인 다음, 다진 양파와 마늘을 넣고 볶는다. 볶다가 크림소스를 넣고 중약불로 줄여 농도가 줄어들 때까지 졸인다.",
+     "kind": "STOVETOP",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [
+      {
+       "category": "버터, 초콜릿 녹이기",
+       "level": "2~3"
+      },
+      {
+       "category": "볶음, 구이, 전",
+       "level": "6~8"
+      }
+     ],
+     "source_heat_words": [],
+     "ai_added_heat_words": [
+      "중간불",
+      "중약불"
+     ],
+     "reasons": [
+      "OFFICIAL_USAGE_RANGE",
+      "AI_HEAT_WORD_NOT_IN_SOURCE",
+      "USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE"
+     ]
+    },
+    {
+     "task": "task-7",
+     "instruction": "접시에 볶은 야채를 담는다. 연어를 오븐용 그릇에 넣고 예열된 오븐에 넣어 굽는다.",
+     "kind": "OVEN",
+     "status": "MANUAL_GUIDANCE",
+     "phases": [],
+     "source_heat_words": null,
+     "ai_added_heat_words": null,
+     "reasons": [
+      "OVEN_NOT_SELECTED"
+     ]
+    }
+   ]
+  }
+ }
+}

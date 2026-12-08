@@ -1,0 +1,71 @@
+{
+  "schema_version": "appliance-guide/v1",
+  "guide_id": "lg-induction-bef3w-qt",
+  "guide_version": 1,
+  "appliance_type": "induction",
+  "brand": "LG",
+  "models": ["BEF3WWQT", "BEF3WBQT"],
+  "model_note": "매뉴얼 표기는 BEF3W*QT. BEF3WWQLO는 출력·터보 조건이 달라 범위에서 제외한다.",
+  "source": {
+    "kind": "manufacturer",
+    "document": "LG 전기레인지 사용설명서 MFL71922906",
+    "document_version": "MFL71922906/05",
+    "checked_on": "2026-12-08",
+    "checked_by": "agent-dev-time-review",
+    "retrieval": "개발 시점 1회 열람한 공식 온라인 매뉴얼. 서비스 실행 중 재검색하지 않는다."
+  },
+  "levels": {"minimum": 1, "maximum": 9, "step": 1, "turbo": true,
+    "evidence": {"url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_24",
+      "excerpt": "레벨이 높을수록 출력이 높으며, 터보 기능이 가장 강합니다."}},
+  "burners": [
+    {"burner_id": "right", "name": "우측 버너", "size": "직경 18 cm", "power_w": 2000, "turbo_w": 3400},
+    {"burner_id": "wide-front", "name": "WIDE 전면 버너", "size": "22 cm × 18 cm", "power_w": 1400, "turbo_w": 2200},
+    {"burner_id": "wide-rear", "name": "WIDE 후면 버너", "size": "22 cm × 18 cm", "power_w": 1400, "turbo_w": 2200},
+    {"burner_id": "wide-zone", "name": "WIDE ZONE(전면+후면)", "size": "22 cm × 36 cm", "power_w": 2800, "turbo_w": 3400,
+      "occupies": ["wide-front", "wide-rear"]}
+  ],
+  "burner_evidence": {"url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_17",
+    "excerpt": "BEF3W*QT: 1400 W / 2200 W(터보)"},
+  "usage_guide": [
+    {"category_id": "BOIL_BLANCH", "label": "끓이기, 데치기", "example": "물 끓이기", "level": "TURBO"},
+    {"category_id": "STEW_FRY", "label": "전골, 찌개, 튀김", "example": "된장찌개, 두부전골, 감자튀김", "level_min": 8, "level_max": 9},
+    {"category_id": "STIR_GRILL_PAN", "label": "볶음, 구이, 전", "example": "야채볶음, 생선구이, 파전, 계란후라이", "level_min": 6, "level_max": 8},
+    {"category_id": "PORRIDGE_SOUP", "label": "죽, 스프", "example": "호박죽, 스프", "level_min": 4, "level_max": 7},
+    {"category_id": "MELT", "label": "버터, 초콜릿 녹이기", "example": "버터 녹이기", "level_min": 2, "level_max": 3},
+    {"category_id": "KEEP_WARM", "label": "보온", "example": "온도 유지", "level_min": 1, "level_max": 1}
+  ],
+  "usage_guide_evidence": {"url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_25",
+    "excerpt": "위 차트는 참고용으로 음식종류, 조리용기 등 조리환경에 따라 달라질 수 있습니다."},
+  "usage_guide_absent": ["조림", "찜", "스튜", "카레처럼 걸쭉하게 졸이기"],
+  "turbo": {"single_burner_only": true, "max_minutes": 7, "first_use_level_after": 9,
+    "forbidden_categories": ["STIR_GRILL_PAN"],
+    "evidence": {"url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_24",
+      "excerpt": "터보 기능으로 볶음, 구이 요리를 하지 마세요."}},
+  "timer": {"minimum_minutes": 1, "minute_units_up_to": 90, "hour_units": [2, 3, 4, 5, 6],
+    "max_minutes_by_level": {"1": 360, "2": 300, "3": 300, "4": 240, "5": 180, "6": 90, "7": 90, "8": 60, "9": 60},
+    "evidence": {"url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_24",
+      "excerpt": "출력 레벨별로 타이머 최대 설정 시간이 다릅니다."}},
+  "simultaneous_max_levels": {
+    "note": "16 A 출력 제어. 3개 버너 동시 사용 시 최대 출력 설정이 달라진다.",
+    "combinations": [
+      {"right": "9", "wide-front": "9", "wide-rear": "OFF"},
+      {"right": "9", "wide-front": "OFF", "wide-rear": "9"},
+      {"right": "8", "wide-front": "7", "wide-rear": "7"},
+      {"right": "7", "wide-front": "8", "wide-rear": "7"},
+      {"right": "7", "wide-front": "7", "wide-rear": "8"}
+    ],
+    "evidence": {"url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_25",
+      "excerpt": "3개 버너를 동시에 사용하면 최대 출력 설정이 달라집니다."}},
+  "safety_notes": [
+    {"code": "OIL_UNATTENDED", "text": "식용유 등 기름 요리를 할 때는 자리를 비우지 말고, 기름의 양을 적게 하거나 높은 출력으로 장시간 가열하지 마세요.",
+      "url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_25"}
+  ],
+  "thinq": {"remote_heat_start": "NOT_SUPPORTED_IN_THIS_PROJECT",
+    "listed_features": "UP 가전, 상태 모니터링, 에너지 모니터링 (카탈로그 BEF3WBQT 홈페이지 기재)",
+    "policy": "인덕션은 사용자가 조작부에서 직접 설정하는 수동 안내가 기본이다. 원격 가열 시작은 구현하지 않는다."},
+  "team_observations": [
+    {"tier": "TEAM_EXPERIMENT", "burner_id": "right", "date": "2026-12-03", "runs": 1,
+      "observation": "양파+버터 캐러멜라이징: 4단 5분 덜 노릇, 5단 4~5분 적당, 6단 2분에 급격히 탐",
+      "policy": "공식 가이드와 분리 보관. 설정값 산출에 쓰지 않는다."}
+  ]
+}
