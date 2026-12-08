@@ -63,6 +63,9 @@ REASONS = {
     'OVEN_TIME_STEP_UNCONFIRMED': '오븐 기능의 시간 설정 단위를 매뉴얼에서 확인하지 못해 원문 시간을 그대로 안내합니다.',
     'MODE_UNSUPPORTED': '이 모델이 지원하지 않는 조리 모드입니다.',
     'PREHEAT_SOURCE_UNSPECIFIED': '원문에 예열 여부가 없습니다. 이 모델은 예열 후 조리와 예열 없이 조리를 모두 지원합니다.',
+    'CONCURRENT_BURNERS': '병렬 조리 계획에서 다른 화구 작업과 동시에 진행됩니다.',
+    'TURBO_UNAVAILABLE_CONCURRENT': '다른 화구를 함께 쓰는 동안에는 터보를 쓸 수 없어(단독 버너 전용) 직접 조절합니다.',
+    'THREE_BURNER_POWER_LIMIT': '3개 화구를 동시에 쓰면 출력 제어로 최대 단계가 낮아져(예: 8·7·7) 공식 범위 상단을 쓸 수 없을 수 있습니다.',
     'MODEL_GUIDE_UNAVAILABLE': '이 모델은 검수한 공식 가이드가 없어 자동 설정을 만들지 않습니다.',
 }
 
@@ -277,7 +280,7 @@ def is_oven_task(instruction, source_step):
     return bool(OVEN.search(instruction)) or (bool(OVEN.search(source_step or '')) and bool(re.search(r'굽|구워|구운|구이', instruction)))
 
 
-def plan_appliance_guidance(tasks, details, originals, appliance_ids):
+def plan_appliance_guidance(tasks, details, originals, appliance_ids, stages=None):
     """Attach guidance to heating tasks. Never changes task order, quantities or safety gates."""
     appliances = resolve_appliances(appliance_ids)
     guides = load_guides()
@@ -315,6 +318,24 @@ def plan_appliance_guidance(tasks, details, originals, appliance_ids):
                 guidance['unsupported_models'] = unsupported
             guidance['task_id'] = task.task_id
             per_task[task.task_id] = guidance
+    for stage in stages or []:
+        burners = [per_task[t] for t in stage.task_ids if t in per_task and per_task[t].get('kind') == 'STOVETOP' and per_task[t].get('heat')]
+        if len(burners) < 2:
+            continue
+        guide = by_type.get('induction', (None, None))[1]
+        for item in burners:
+            heat = item['heat']
+            heat['concurrent_with'] = [x['task_id'] for x in burners if x is not item]
+            heat['reasons'].append(_reason('CONCURRENT_BURNERS'))
+            if any(p.get('level') == 'TURBO' for p in heat['phases']):
+                heat['status'] = 'MANUAL_GUIDANCE'
+                heat['reasons'].append(_reason('TURBO_UNAVAILABLE_CONCURRENT'))
+            if len(burners) >= 3 and any(p.get('level_max', 0) > 8 for p in heat['phases']):
+                heat['status'] = 'MANUAL_GUIDANCE'
+                heat['reasons'].append(_reason('THREE_BURNER_POWER_LIMIT'))
+                if guide:
+                    heat['power_limit_evidence'] = guide['simultaneous_max_levels']['evidence']
+            item['status'] = _overall([heat, item.get('timer')])
     counts = {status: sum(1 for g in per_task.values() if g['status'] == status) for status in STATUSES}
     return {'schema_version': SCHEMA_VERSION, 'appliances': appliances, 'tasks': per_task, 'status_counts': counts,
             'policy': {'runtime_search': False, 'time_scaled_from_power': False, 'remote_heat_start': False,

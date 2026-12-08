@@ -20,7 +20,7 @@ from .utensils import prepare_tools
 SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
 HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|졸|찐다|찌는|녹이|녹여|녹인다')
 CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
-TOOL_NAMES = {'칼':'knife','도마':'board','냄비':'pot','팬':'pan','프라이팬':'pan','프라이팬/팬':'pan',
+TOOL_NAMES = {'칼':'knife','식칼':'knife','부엌칼':'knife','조리용 칼':'knife','조리용주걱':'spatula','조리용 주걱':'spatula','도마':'board','냄비':'pot','팬':'pan','프라이팬':'pan','프라이팬/팬':'pan',
               '볼':'bowl','그릇':'bowl','주걱':'spatula','숟가락':'spoon','체':'strainer','온도계':'thermometer'}
 
 
@@ -28,6 +28,7 @@ def automatic_runtime():
     from .llm.provider import OpenAIProvider
     # No service-time appliance web search. One semantic repair can use the
     # second recipe call, inside the same total 3-call/60-second request budget.
+    # A two-menu request spends one proposal call per menu and has no repair left.
     return RequestRuntime(llm=OpenAIProvider(), limits=BudgetLimits(recipe_calls=2, evidence_calls=0,
         search_calls=0, extract_calls=0, documents=0))
 
@@ -293,49 +294,60 @@ def compose_recipe(original, proposal, request):
     return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,'origin':'SOURCE' if base_raw is not None else 'USER_CONFIRMED' if base else 'UNKNOWN'}
 
 
+def propose(runtime,originals,errors_out):
+    """One proposal call (+ at most one repair) for the given recipes. Multi-menu requests call this once per
+    recipe so each recipe keeps its own source validation, repair and cache identity."""
+    data={'recipes':[public_recipe(x) for x in originals]}
+    batch=ask(runtime,'recipe',PROMPT,data,ProposalBatch)
+    source_map={x['recipe_id']:x for x in originals}
+    batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
+    by_id={x.recipe_id:x for x in batch.recipes}
+    errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
+    if len(by_id)!=len(originals) or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+    if any(errors.values()):
+        # Repair is limited to explicit validation errors; quantities remain
+        # Python-owned, and no safety/validation condition is relaxed.
+        previous=by_id
+        targets={rid:[{'task_id':t.local_id,'source_step':t.source_step,'field':'instruction',
+                      'requirement':'원문 가열 동작을 생략하지 말고 명시적으로 조리하라고 안내하세요.'}
+                     for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in by_id.items()}
+        for raw in originals:
+            rid=raw['recipe_id']
+            if 'INGREDIENT_COVERAGE' in errors.get(rid,[]) and rid in by_id:
+                used={k for t in by_id[rid].tasks for k in t.ingredient_keys}
+                missing=[x['key'] for x in raw.get('ingredients',[]) if x['key'] not in used]
+                targets[rid].append({'field':'ingredient_keys','missing_ingredient_keys':missing,
+                    'requirement':'누락된 재료 키를 원문에서 그 재료를 사용하는 작업에 배정하세요. 원문이 채소·야채·양념처럼 묶어 부르는 경우 해당 작업입니다.'})
+        batch=ask(runtime,'recipe',PROMPT,{**data,'previous':batch.model_dump(mode='json'),'repair_only':errors,'repair_targets':targets},ProposalBatch)
+        for proposed in batch.recipes:
+            if errors.get(proposed.recipe_id)==['COOKING_INSTRUCTION_MISSING']:
+                old=previous[proposed.recipe_id].model_copy(deep=True)
+                edits={t.local_id:t for t in proposed.tasks}
+                bad={t['task_id'] for t in targets[proposed.recipe_id]}
+                for task in old.tasks:
+                    if task.local_id in bad and task.local_id in edits:task.instruction=edits[task.local_id].instruction
+                proposed.tasks=old.tasks;proposed.extra_ingredients=old.extra_ingredients
+        batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
+        by_id={x.recipe_id:x for x in batch.recipes}
+        errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
+    errors_out.update(errors)
+    if set(by_id)!={x['recipe_id'] for x in originals} or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+    return by_id,errors
+
+
 def generate(state,runtime):
     issues=[x for x in state['validation_issues'] if x.code!='CURATED_MISSING']
     originals=state.get('original_recipes',[])
     if runtime is None or runtime.llm is None or not originals:
         return {'cooking_tasks':[],'validation_issues':issues+[Issue(code='AUTOGEN_UNAVAILABLE',location='generation',reason='자동 생성 Provider와 원본을 확인하세요.')]}
-    data={'recipes':[public_recipe(x) for x in originals]}
+    errors={};by_id={}
     try:
-        batch=ask(runtime,'recipe',PROMPT,data,ProposalBatch)
-        source_map={x['recipe_id']:x for x in originals}
-        batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
-        by_id={x.recipe_id:x for x in batch.recipes}
-        errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
-        if len(by_id)!=len(originals) or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
-        if any(errors.values()):
-            # Repair is limited to explicit validation errors; quantities remain
-            # Python-owned, and no safety/validation condition is relaxed.
-            previous=by_id
-            targets={rid:[{'task_id':t.local_id,'source_step':t.source_step,'field':'instruction',
-                          'requirement':'원문 가열 동작을 생략하지 말고 명시적으로 조리하라고 안내하세요.'}
-                         for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in by_id.items()}
-            for raw in originals:
-                rid=raw['recipe_id']
-                if 'INGREDIENT_COVERAGE' in errors.get(rid,[]) and rid in by_id:
-                    used={k for t in by_id[rid].tasks for k in t.ingredient_keys}
-                    missing=[x['key'] for x in raw.get('ingredients',[]) if x['key'] not in used]
-                    targets[rid].append({'field':'ingredient_keys','missing_ingredient_keys':missing,
-                        'requirement':'누락된 재료 키를 원문에서 그 재료를 사용하는 작업에 배정하세요. 원문이 채소·야채·양념처럼 묶어 부르는 경우 해당 작업입니다.'})
-            batch=ask(runtime,'recipe',PROMPT,{**data,'previous':batch.model_dump(mode='json'),'repair_only':errors,'repair_targets':targets},ProposalBatch)
-            for proposed in batch.recipes:
-                if errors.get(proposed.recipe_id)==['COOKING_INSTRUCTION_MISSING']:
-                    old=previous[proposed.recipe_id].model_copy(deep=True)
-                    edits={t.local_id:t for t in proposed.tasks}
-                    bad={t['task_id'] for t in targets[proposed.recipe_id]}
-                    for task in old.tasks:
-                        if task.local_id in bad and task.local_id in edits:task.instruction=edits[task.local_id].instruction
-                    proposed.tasks=old.tasks;proposed.extra_ingredients=old.extra_ingredients
-            batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
-            by_id={x.recipe_id:x for x in batch.recipes}
-            errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
-        if set(by_id)!={x['recipe_id'] for x in originals} or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+        for raw in originals:
+            part,_=propose(runtime,[raw],errors)
+            by_id.update(part)
         if any(errors.values()):raise ExternalFailure('AUTOGEN_SOURCE_VALIDATION')
     except ExternalFailure as exc:
-        return {'cooking_tasks':[],'recipe_analysis':[{'kind':'autogenerated-plan/v1','errors':locals().get('errors',{})}],
+        return {'cooking_tasks':[],'recipe_analysis':[{'kind':'autogenerated-plan/v1','errors':errors}],
             'validation_issues':issues+[Issue(code=exc.code,location='generation',reason='자동 생성 근거 검증을 통과하지 못했습니다.')],
             'stages':[],'ingredients':[],'calculation_trace':[]}
     recipes=[];rows=[];traces=[];details={};notes=[];bases={}
@@ -349,7 +361,14 @@ def generate(state,runtime):
         instruction='조리 전 필요한 도구를 확인하고 준비하세요: '+', '.join(t.name for t in tools)+'. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.'))
     for task in tasks[1:]:task.depends_on=list(dict.fromkeys(task.depends_on+[prepare_id]))
     order={r.recipe_id:i for i,r in enumerate(recipes)}
-    tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}));issues+=schedule_issues
+    parallel=None
+    if len(recipes)>1:
+        from .parallel import plan_parallel
+        tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,state.get('capacities',{}),
+                                                             state['request'].get('appliance_ids',[]))
+    else:
+        tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+    issues+=schedule_issues
     policies={}
     for task in tasks:
         safety=details.get(task.task_id,{}).get('safety_requirements',[])
@@ -366,14 +385,16 @@ def generate(state,runtime):
         # Manual/AI-suggested guidance from pre-captured official guides only. It never
         # changes tasks, quantities or safety gates, and never starts a device.
         from .appliance.guidance import plan_appliance_guidance
-        guidance=plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids'])
+        guidance=plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids'],stages=stages if parallel else None)
         analysis['appliance_guidance']=guidance
         for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
+    if parallel:analysis['parallel_cooking']=parallel
     analysis['tool_inventory']={'required':[{ 'resource_id':t.resource_id,'quantity':t.quantity,'name':t.name} for t in tools],
         'confirmed_capacities':state.get('capacities',{}),'confirmation_task_id':prepare_id,'default_capacity_is_not_ownership':True}
     return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,
         'cooking_tasks':tasks,'required_tools':tools,'stages':stages,'validation_issues':issues,
-        'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[]}
+        'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[],
+        **({'capacities':parallel['capacities']} if parallel else {})}
 
 
 def validate_generated(state):

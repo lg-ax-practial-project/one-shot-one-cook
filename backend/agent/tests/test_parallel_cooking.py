@@ -1,0 +1,157 @@
+"""Multi-menu parallel cooking (PR-4): no API calls, fake LLM proposals only."""
+from copy import deepcopy
+
+from agent.planning.graph import run_planning
+from agent.planning.parallel import ATTENTION, BURNER, HANDS, burner_capacity
+from agent.planning.runtime import BudgetLimits, RequestRuntime
+from agent.recognition.menu_plan import SelectedSourcesRepository
+
+
+def source(rid, steps, ingredients):
+    return {'recipe_id': rid, 'dish_id': rid + '-dish', 'version': 1, 'title': rid, 'base_servings': None,
+            'verification': 'imported', 'source': {'kind': 'unit_test_not_real_recipe'},
+            'ingredients': ingredients, 'steps': [{'instruction': s} for s in steps]}
+
+
+STEW = source('stew', ['쇠고기와 감자를 썬다.', '냄비에 물을 붓고 끓인다.', '그릇에 담는다.'],
+              [{'key': 'beef', 'name': '쇠고기', 'amount_text': '200g'}, {'key': 'potato', 'name': '감자', 'amount_text': '2개'}])
+STIR = source('stir', ['돼지고기와 양파를 썬다.', '팬에 볶는다.', '접시에 담는다.'],
+              [{'key': 'pork', 'name': '돼지고기', 'amount_text': '200g'}, {'key': 'onion', 'name': '양파', 'amount_text': '1개'}])
+
+
+def task(key, step, action, text, keys, tools, parents):
+    return {'local_id': key, 'source_step': step, 'action': action, 'instruction': text, 'ingredient_keys': keys,
+            'tools': tools, 'depends_on': parents, 'estimated_min_sec': None, 'estimated_max_sec': None,
+            'completion_condition': '원문에서 요구한 상태', 'completion_quote': None}
+
+
+def proposals():
+    stew = {'recipe_id': 'stew', 'recipe_version': 1, 'extra_ingredients': [], 'tasks': [
+        task('prep', 1, 'PREP', '쇠고기와 감자를 썰어 별도 용기에 담으세요.', ['beef', 'potato'], ['칼', '도마'], []),
+        task('cook', 2, 'COOK', '냄비에 재료와 물을 넣고 끓이세요.', ['beef', 'potato'], ['냄비'], ['prep']),
+        task('serve', 3, 'SERVE', '그릇에 담으세요.', ['beef', 'potato'], ['그릇'], ['cook'])]}
+    stir = {'recipe_id': 'stir', 'recipe_version': 1, 'extra_ingredients': [], 'tasks': [
+        task('prep', 1, 'PREP', '돼지고기와 양파를 썰어 별도 용기에 담으세요.', ['pork', 'onion'], ['칼', '도마'], []),
+        task('cook', 2, 'COOK', '팬에 재료를 넣고 볶으세요.', ['pork', 'onion'], ['팬', '주걱'], ['prep']),
+        task('serve', 3, 'SERVE', '접시에 담으세요.', ['pork', 'onion'], ['접시'], ['cook'])]}
+    return {'stew': stew, 'stir': stir}
+
+
+class Provider:
+    model = 'unit-test-no-api'
+
+    def __init__(self):
+        self.calls = 0
+
+    def ready(self):
+        pass
+
+    def structured(self, system, data, schema, timeout):
+        self.calls += 1
+        rid = next(r for r in proposals() if f'"{r}"' in str(data) or f"'{r}'" in str(data))
+        return {'recipes': [deepcopy(proposals()[rid])]}, {}
+
+
+class Repository:
+    data_mode = 'live'
+
+    def get_original(self, rid):
+        return deepcopy({'stew': STEW, 'stir': STIR}.get(rid))
+
+    def get_curated(self, rid):
+        raise AssertionError('automatic mode must not require curated data')
+
+
+def plan(**changes):
+    provider = Provider()
+    request = {'recipe_ids': ['stew', 'stir'], 'servings': 2, 'preferences': {}, 'appliance_ids': [],
+               'auto_generate': True, 'base_servings': {'stew': 2, 'stir': 2}, **changes}
+    result, _ = run_planning(request, repository=Repository(),
+                             runtime=RequestRuntime(llm=provider, limits=BudgetLimits(recipe_calls=2)))
+    return result, provider
+
+
+def stage_of(result):
+    return {tid: i for i, stage in enumerate(result.stages) for tid in stage.task_ids}
+
+
+def by_id(result):
+    return {t.task_id: t for t in result.cooking_tasks}
+
+
+def test_two_menus_merge_into_one_ready_plan_with_one_call_per_menu():
+    result, provider = plan()
+    assert result.plan_status == 'READY', result.validation_issues
+    assert provider.calls == 2
+    assert {t.recipe_id for t in result.cooking_tasks} == {'stew', 'stir'}
+    parallel = result.recipe_analysis[0]['parallel_cooking']
+    assert parallel['schema_version'] == 'parallel-cooking/v1'
+    assert parallel['policy']['reschedule_during_cooking'] is False and parallel['policy']['times_invented'] is False
+
+
+def test_simmer_needs_attention_only_and_hands_on_tasks_never_overlap():
+    result, _ = plan()
+    tasks = by_id(result)
+    simmer = tasks['stew:cook']
+    assert simmer.required_resources.get(ATTENTION) == 1 and HANDS not in simmer.required_resources
+    assert tasks['stir:cook'].required_resources.get(HANDS) == 1
+    for stage in result.stages:
+        assert sum(tasks[t].required_resources.get(HANDS, 0) for t in stage.task_ids) <= 1
+    assert any('stew:cook' in s.task_ids and len(s.task_ids) > 1 for s in result.stages)
+
+
+def test_shared_knife_is_reused_only_after_the_earlier_wash():
+    result, _ = plan()
+    stage = stage_of(result)
+    tasks = by_id(result)
+    other_cut = [t for t in tasks if t.startswith('stir:') and 'tool:knife' in tasks[t].required_resources]
+    assert other_cut and all(stage[t] > stage['stew:wash-prep'] for t in other_cut)
+    assert all(stage['stew:prep'] < stage['stew:wash-prep'] for _ in other_cut)
+
+
+def test_cookware_is_held_until_safety_check_and_gate_follows_heating():
+    result, _ = plan()
+    holding = result.recipe_analysis[0]['parallel_cooking']['cookware_holding']
+    assert holding['tool:pot'][0]['from'] == 'stew:cook'
+    assert holding['tool:pot'][0]['to'] == 'stew:safety-core-temperature'
+    tasks = by_id(result)
+    assert tasks['stew:safety-core-temperature'].required_resources.get('tool:pot') == 1
+    stage = stage_of(result)
+    assert stage['stew:safety-core-temperature'] == stage['stew:cook'] + 1
+    for rid in ('stew', 'stir'):
+        gate = f'{rid}:safety-core-temperature'
+        assert stage[f'{rid}:cook'] < stage[gate] < stage[f'{rid}:serve']
+
+
+def test_burner_capacity_is_conservative_unless_confirmed_or_official():
+    assert burner_capacity([], {}) == (1, 'UNKNOWN_CONSERVATIVE')
+    assert burner_capacity([], {BURNER: 2}) == (2, 'USER_CONFIRMED')
+    count, origin = burner_capacity(['catalog:BEF3WWQT'], {})
+    assert count == 3 and origin.startswith('OFFICIAL_MODEL_GUIDE:')
+    result, _ = plan(appliance_ids=['catalog:BEF3WWQT'])
+    parallel = result.recipe_analysis[0]['parallel_cooking']
+    assert parallel['capacities'][BURNER] == 3
+    guidance = result.recipe_analysis[0]['appliance_guidance']['tasks']
+    assert 'stir:cook' in guidance
+
+
+def test_single_recipe_plan_does_not_use_parallel_path():
+    from agent.tests.test_autogen import Repository as One, request, runtime
+    result, _ = run_planning(request(), repository=One(), runtime=runtime())
+    assert result.plan_status == 'READY'
+    assert 'parallel_cooking' not in result.recipe_analysis[0]
+    assert all(HANDS not in t.required_resources for t in result.cooking_tasks)
+
+
+def test_selected_sources_repository_routes_each_recipe():
+    class Fixed:
+        def __init__(self, data):
+            self.data = data
+
+        def get_original(self, rid):
+            return self.data
+
+        def get_curated(self, rid):
+            return None
+    routed = SelectedSourcesRepository({'a': Fixed({'recipe_id': 'a'}), 'b': Fixed({'recipe_id': 'b'})})
+    assert routed.get_original('a')['recipe_id'] == 'a' and routed.get_original('b')['recipe_id'] == 'b'
