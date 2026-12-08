@@ -71,6 +71,62 @@
   </symbol>
  </defs>
 </svg>
+
+<template id="cooking-action-cut">
+ <svg class="cooking-action-svg" viewBox="0 0 220 116" aria-hidden="true">
+  <ellipse cx="110" cy="100" rx="83" ry="10" fill="#C98030" opacity=".16"/>
+  <rect x="30" y="66" width="153" height="32" rx="12" fill="#C9843E"/>
+  <rect x="30" y="61" width="153" height="32" rx="12" fill="#E5A759"/>
+  <path d="M44 78h125" stroke="#F6CA88" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="169" cy="73" r="4.5" fill="#A9632D"/>
+  <path d="M57 67c-6-1-6-9 1-10l29-1 12 11c-8 5-36 2-42 0Z" fill="#D96929"/>
+  <path d="M56 58l-7-4m7 6-9 2" stroke="#779052" stroke-width="3" stroke-linecap="round"/>
+  <g class="cooking-slices" fill="#F18A35" stroke="#DC6B20" stroke-width="1.5">
+   <ellipse cx="102" cy="67" rx="7" ry="4"/><ellipse cx="119" cy="71" rx="7" ry="4"/><ellipse cx="135" cy="68" rx="7" ry="4"/>
+  </g>
+  <g class="cooking-knife">
+   <path d="M71 33h62v7c0 11-7 16-18 16H64c-5 0-7-4-4-8Z" fill="#F7F0E7" stroke="#9E9B92" stroke-width="2"/>
+   <path d="M67 49h48c9 0 13-2 15-7" fill="none" stroke="#D7D6D1" stroke-width="2" stroke-linecap="round"/>
+   <path d="M132 33h26a5 5 0 0 1 0 10h-26z" fill="#493229"/>
+   <circle cx="149" cy="38" r="1.5" fill="#E7CBA6"/>
+  </g>
+ </svg>
+</template>
+<template id="cooking-action-fry">
+ <svg class="cooking-action-svg" viewBox="0 0 220 116" aria-hidden="true">
+  <ellipse cx="105" cy="99" rx="76" ry="9" fill="#9B591D" opacity=".16"/>
+  <g class="cooking-pan-motion">
+   <path d="M147 70l48-14" stroke="#3A2E26" stroke-width="10" stroke-linecap="round"/>
+   <path d="M43 72h115l-12 18a16 16 0 0 1-13 7H67a16 16 0 0 1-14-7Z" fill="#3A2E26"/>
+   <ellipse cx="100" cy="72" rx="57" ry="13" fill="#5A4A3E" stroke="#3A2E26" stroke-width="3"/>
+   <g class="cooking-toss">
+    <rect x="67" y="61" width="14" height="9" rx="3" fill="#E8792B" transform="rotate(-12 74 65)"/>
+    <rect x="89" y="66" width="12" height="8" rx="3" fill="#F2CA7D"/>
+    <rect x="108" y="59" width="13" height="9" rx="3" fill="#79A15C" transform="rotate(15 114 63)"/>
+    <rect x="126" y="66" width="11" height="8" rx="3" fill="#E8984D"/>
+   </g>
+  </g>
+  <path class="cooking-steam" d="M70 50q-7-6 0-13t0-10m49 21q-7-6 0-13t0-10" stroke="#B9793C" stroke-width="3" fill="none" stroke-linecap="round"/>
+ </svg>
+</template>
+<template id="cooking-action-simmer">
+ <svg class="cooking-action-svg" viewBox="0 0 220 116" aria-hidden="true">
+  <ellipse cx="110" cy="101" rx="75" ry="9" fill="#9B591D" opacity=".16"/>
+  <path class="cooking-steam" d="M88 44q-8-6 0-15t0-12m22 22q-7-6 0-14t0-12m21 29q-8-6 0-14t0-11"
+    stroke="#B9793C" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M54 68H44a5 5 0 1 0 0 10h15m107-10h10a5 5 0 1 1 0 10h-15"
+    fill="none" stroke="#A85B21" stroke-width="5" stroke-linecap="round"/>
+  <path d="M54 60h112l-6 28c-2 8-9 13-18 13H78c-9 0-17-6-19-13z" fill="#E89A43"/>
+  <path d="M59 83h102l-1 5c-2 8-9 13-18 13H78c-9 0-17-6-19-13z" fill="#D67C30"/>
+  <ellipse cx="110" cy="60" rx="56" ry="13" fill="#F7BC73" stroke="#B7682A" stroke-width="2"/>
+  <ellipse cx="110" cy="62" rx="46" ry="8" fill="#CB7E31"/>
+  <g fill="none" stroke="#F6C06A" stroke-width="2">
+   <ellipse class="cooking-bubble" cx="87" cy="60" rx="6" ry="3"/>
+   <ellipse class="cooking-bubble" cx="109" cy="63" rx="6" ry="3"/>
+   <ellipse class="cooking-bubble" cx="132" cy="59" rx="6" ry="3"/>
+  </g>
+ </svg>
+</template>
 <main class="app-viewport">
 <div class="stagebox" id="stage">
 <div class="scrn on" id="s00" data-cap="S00 스플래시 · 앱 실행"><div class="ph" style="background:#FAD08A">
@@ -265,7 +321,6 @@
    </div>
    <div class="ft">
     <div class="ctl"><button class="btn g">이전</button><button class="btn g">다시 듣기</button><button class="btn">다음</button></div>
-    <div class="micbar"><span class="m"><svg><use href="#i-mic"/></svg></span>눌러서 말하기 · "이 정도면 됐어?"</div>
    </div>
   </div></div>
 <div class="scrn" id="s07t" data-cap="S07 조리 진행 · 미리 알림 (눌어붙음 주의)"><div class="ph">

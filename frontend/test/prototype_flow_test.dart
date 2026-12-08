@@ -6,12 +6,20 @@ import 'package:http/testing.dart';
 import 'package:onecook/prototype/prototype_flow.dart';
 
 void main() {
-  for (final expired in [false, true]) {
-    test(expired ? '만료된 브라우저 체험을 제거한다' : '새로고침 후 진행 중인 체험을 되살린다', () async {
+  for (final state in ['expired', 'ready', 'cooking', 'planning']) {
+    test('브라우저 체험을 복구하고 조리 중인 세션만 이어서 열 수 있다 ($state)', () async {
+      final expired = state == 'expired';
       final writes = <String?>[];
       final client = MockClient((request) async {
-        expect(request.url.path, '/v1/me');
         expect(request.headers['Authorization'], 'Bearer guest_test');
+        if (request.url.path == '/v1/sessions/active-session') {
+          expect(expired, isFalse);
+          return http.Response(
+            jsonEncode({'state': state, 'plan_version': 1, 'tasks': []}),
+            200,
+          );
+        }
+        expect(request.url.path, '/v1/me');
         if (expired) return http.Response('', 401);
         return http.Response(
           jsonEncode({
@@ -44,10 +52,158 @@ void main() {
       expect(writes, expired ? [null] : isEmpty);
       if (!expired) {
         expect(data['hasActiveSession'], isTrue);
+        expect(data['canResumeCooking'], state == 'cooking');
         expect(data['appliances'], ['app_oven_01']);
       }
     });
   }
+
+  test('이어 하기는 같은 레시피의 서버 진행 단계로 복귀한다', () async {
+    var state = 'cooking';
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.headers['Authorization'], 'Bearer guest_test');
+      final body = switch (request.url.path) {
+        '/v1/me' => {
+          'user_id': 'user-test',
+          'active_session_id': 'active-session',
+          'consent': {
+            'items': {'privacy': true},
+          },
+        },
+        '/v1/sessions/active-session' => {
+          'state': state,
+          'plan_version': 3,
+          'guide_mode': 'reference',
+          'recipe_title': '카레라이스',
+          'recipe_ids': ['reference-curry'],
+          'tasks': [
+            {'task_id': 'prep', 'label': '채소를 썰어요.', 'state': 'done'},
+            {'task_id': 'cook', 'label': '카레를 끓여요.', 'state': 'active'},
+          ],
+        },
+        _ => throw StateError('Unexpected request to $request'),
+      };
+      return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+    });
+    addTearDown(client.close);
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'guest_test',
+    );
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> request(String action) async {
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': action,
+          'data': {},
+        }),
+      );
+      return (jsonDecode(reply!) as Map<String, dynamic>)['data']
+          as Map<String, dynamic>;
+    }
+
+    expect((await request('restoreGuest'))['canResumeCooking'], isTrue);
+    expect((await request('resume'))['shown'], 'cook');
+    expect((await request('previous'))['shown'], 'prep');
+
+    final resumed = await request('resume');
+    expect(resumed['sessionId'], 'active-session');
+    expect(resumed['recipes'], [
+      {'id': 'reference-curry', 'label': '카레라이스'},
+    ]);
+    expect(resumed['shown'], 'cook');
+    expect(resumed['reviewing'], isFalse);
+
+    state = 'finished';
+    expect(await request('resume'), {'canResumeCooking': false});
+  });
+
+  test('계획 생성 실패에서 서버 오류 코드와 작업 ID를 안내한다', () async {
+    final client = MockClient((request) async {
+      final (status, body) = switch (request.url.path) {
+        '/v1/me' => (
+          200,
+          {
+            'user_id': 'demo',
+            'consent': {
+              'items': {'privacy': true},
+            },
+          },
+        ),
+        '/v1/me/consents' => (201, {'version': 'v1'}),
+        '/v1/catalog/recipes' => (
+          200,
+          {
+            'items': [
+              {
+                'recipe_id': 'reference-curry',
+                'title': '카레라이스',
+                'steps': [
+                  {'instruction': '끓여요.'},
+                ],
+              },
+            ],
+          },
+        ),
+        '/v1/sessions' => (
+          202,
+          {'session_id': 'test-session', 'job_id': 'test-job'},
+        ),
+        '/v1/jobs/test-job' => (
+          200,
+          {
+            'status': 'failed',
+            'error': {'code': 'AGENT_CONTRACT_ERROR'},
+          },
+        ),
+        '/v1/sessions/test-session' => (
+          200,
+          {'state': 'plan_failed', 'plan_version': 1, 'tasks': []},
+        ),
+        '/v1/sessions/test-session/cancel' => (
+          503,
+          {
+            'error': {'code': 'QUEUE_UNAVAILABLE'},
+          },
+        ),
+        _ => throw StateError('Unexpected request to $request'),
+      };
+      return http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+    });
+    addTearDown(client.close);
+    final flow = PrototypeFlow(client: client, useProxy: true);
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> request(
+      String action,
+      Map<String, Object?> data,
+    ) async {
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': action,
+          'data': data,
+        }),
+      );
+      return jsonDecode(reply!) as Map<String, dynamic>;
+    }
+
+    expect((await request('consent', {'privacy': true}))['error'], isNull);
+    expect(
+      (await request('referenceRecipes', {'query': '카레'}))['error'],
+      isNull,
+    );
+    final failed = await request('createReferencePlan', {
+      'recipeId': 'reference-curry',
+    });
+    expect(failed['error'], contains('AGENT_CONTRACT_ERROR'));
+    expect(failed['error'], contains('작업 ID · test-job'));
+  });
 
   test('동의를 저장한 뒤 선택한 음식 사진과 서버 메뉴 후보를 연결한다', () async {
     final calls = <String>[];

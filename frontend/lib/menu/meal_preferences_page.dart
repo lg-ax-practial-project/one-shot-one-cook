@@ -10,6 +10,7 @@ import '../plan/cooking_plan_api.dart';
 import '../share/menu_recognition_api.dart';
 import '../theme/app_theme.dart';
 import '../theme/cooking_tip.dart';
+import '../voice/cooking_voice_command.dart';
 import '../voice/stt_service.dart';
 import '../voice/tts_service.dart';
 
@@ -117,19 +118,16 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
     );
     if (!mounted || words == null) return;
 
-    switch (words.replaceAll(RegExp(r'[\s.,!?]'), '')) {
-      case '다음':
+    switch (classifyCookingVoiceCommand(words)) {
+      case CookingVoiceCommand.next:
         await _nextTask(active);
-      case '이전':
-      case '이전설명':
+      case CookingVoiceCommand.previous:
         if (previous != null) setState(() => _reviewTaskId = previous.id);
-      case '다시듣기':
-      case '다시말해줘':
+      case CookingVoiceCommand.repeat:
         await _readTask(displayed);
-      case '사진확인':
-      case '이정도면됐어':
+      case CookingVoiceCommand.photoCheck:
         await _openTaskCamera();
-      default:
+      case CookingVoiceCommand.unknown:
         _showVoiceMessage('“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.');
     }
   }

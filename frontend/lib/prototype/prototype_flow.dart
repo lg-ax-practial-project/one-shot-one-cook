@@ -13,6 +13,7 @@ import '../auth/guest_auth_api.dart';
 import '../menu/ingredient_retake_copy.dart';
 import '../plan/cooking_plan_api.dart';
 import '../share/menu_recognition_api.dart';
+import '../voice/cooking_voice_command.dart';
 import '../voice/stt_service.dart';
 import '../voice/cooking_speech_service.dart';
 import 'recipe_instruction.dart';
@@ -320,7 +321,7 @@ class PrototypeFlow {
         return _createPlan(
           {
             'recipes': [id],
-            'servings': 1,
+            'servings': data['servings'] ?? 1,
             'spicy': 'normal',
             'salt': 'normal',
           },
@@ -448,7 +449,7 @@ class PrototypeFlow {
       _historyAllowed = me.historyAccepted;
       _activeSessionId = me.activeSessionId;
       _appliances = me.applianceIds;
-      return {'restored': true, ..._kitchen()};
+      return {'restored': true, ...await _kitchen()};
     } on GuestAuthException catch (error) {
       if (!error.expired) rethrow;
       writeGuestToken?.call(null);
@@ -456,10 +457,27 @@ class PrototypeFlow {
     }
   }
 
-  _Data _kitchen() => {
-    'appliances': _appliances,
-    'hasActiveSession': _activeSessionId != null,
-  };
+  Future<_Data> _kitchen() async {
+    final active = await _readActiveSession();
+    return {
+      'appliances': _appliances,
+      'hasActiveSession': active != null,
+      'canResumeCooking': active?.state == 'cooking',
+    };
+  }
+
+  Future<CookingSession?> _readActiveSession() async {
+    final id = _activeSessionId;
+    if (id == null) return null;
+    try {
+      return await _plan.getSession(id);
+    } on CookingPlanException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      _activeSessionId = null;
+      return null;
+    }
+  }
+
   Future<_Photo?> _readPhoto(_Data data) async {
     final wire = data['bytes'];
     final Uint8List bytes;
@@ -653,10 +671,21 @@ class PrototypeFlow {
         !tastes.contains(salt)) {
       throw const FormatException('메뉴와 인원·취향을 확인해 주세요.');
     }
-    if (_activeSessionId != null && _sessionId == null) {
-      return _resume();
+    if (_sessionId == null) {
+      final active = await _readActiveSession();
+      if (active != null) {
+        _sessionId = _activeSessionId;
+        _session = active;
+        _meal = active.recipeIds;
+      }
     }
     var old = _session;
+    if (old?.state == 'cooking') {
+      throw const FormatException('진행 중인 조리가 있어요. 메뉴 화면에서 이어 하기를 선택해 주세요.');
+    }
+    if (old?.state == 'planning' && _planJob == null) {
+      throw const FormatException('이전 조리 계획이 준비 중이에요. 잠시 후 다시 시도해 주세요.');
+    }
     final input = jsonEncode([
       recipes,
       servings,
@@ -665,18 +694,15 @@ class PrototypeFlow {
       applianceIds,
       reference,
     ]);
-    if (old?.state == 'cooking' ||
-        old?.state == 'ready' && input == _planInput) {
-      return _progress();
-    }
+    if (old?.state == 'ready' && input == _planInput) return _progress();
     if (_planJob != null && _planInput != input) {
       throw const FormatException('계획이 진행 중이에요. 기존 설정으로 결과를 먼저 확인해 주세요.');
     }
     final api = _plan;
     if (_planJob == null &&
-        old?.state == 'ready' &&
-        (reference != old!.reference ||
-            reference && jsonEncode(recipes) != jsonEncode(_meal))) {
+        old != null &&
+        (old.state == 'plan_failed' ||
+            old.state == 'ready' && (reference || old.reference))) {
       final previousId = _sessionId!;
       await api.cancelSession(
         previousId,
@@ -719,45 +745,48 @@ class PrototypeFlow {
       _meal = recipes;
     }
     updateProgress('planning');
-    final status = await _poll(
-      () => api.getJobStatus(_planJob!),
-      (status) => status,
-    );
-    _session = await api.getSession(_sessionId!);
+    final jobId = _planJob!;
+    final job = await _poll(() => api.getPlanJob(jobId), (job) => job.status);
+    final session = await api.getSession(_sessionId!);
+    _session = session;
     _planJob = null;
     _keys.remove('plan:$input');
-    if (status != 'completed' ||
-        _session!.state != 'ready' ||
-        _session!.tasks.isEmpty) {
-      if (_session!.state == 'plan_failed') {
+    if (job.status == 'completed' &&
+        session.state == 'ready' &&
+        session.tasks.isNotEmpty) {
+      return _progress();
+    }
+    final reason = job.errorCode == null
+        ? '작업 상태 · ${job.status} / 세션 상태 · ${session.state} / 조리 단계 · ${session.tasks.length}개'
+        : '오류 코드 · ${job.errorCode}';
+    if (session.state == 'plan_failed') {
+      try {
         await api.cancelSession(
           _sessionId!,
-          _session!.planVersion,
+          session.planVersion,
           _key('cancel:$_sessionId'),
         );
         _clearSession();
+      } on CookingPlanException {
+        // Keep the failed session available for cleanup on the next attempt.
       }
-      throw const FormatException('실행 가능한 조리 계획을 받지 못했어요. 메뉴와 취향을 확인해 주세요.');
     }
-    return _progress();
+    throw FormatException('실행 가능한 조리 계획을 받지 못했어요.\n$reason\n작업 ID · $jobId');
   }
 
   Future<_Data> _resume() async {
-    final id = _activeSessionId ?? _sessionId;
-    if (id == null) throw const FormatException('진행 중인 조리가 없어요.');
-    final latest = await _plan.getSession(id);
-    _sessionId = id;
+    final latest = await _readActiveSession();
+    if (latest == null ||
+        const {'finished', 'saved', 'cancelled'}.contains(latest.state)) {
+      _clearSession();
+      return {'canResumeCooking': false};
+    }
+    _sessionId = _activeSessionId;
     _session = latest;
     _meal = latest.recipeIds;
+    _reviewId = null;
+    if (latest.state != 'cooking') return {'canResumeCooking': false};
     if (!latest.reference) _labels.addAll(await _menu.getRecipeLabels());
-    if (latest.state == 'plan_failed') {
-      await _plan.cancelSession(id, latest.planVersion, _key('cancel:$id'));
-      _clearSession();
-      throw const FormatException('이전 계획이 실패했어요. 메뉴를 다시 선택해 주세요.');
-    }
-    if (latest.state == 'planning') {
-      throw const FormatException('조리 계획이 아직 준비 중이에요.');
-    }
     return _progress();
   }
 
@@ -936,25 +965,21 @@ class PrototypeFlow {
       onWords: (text) => update?.call('인식한 말 · $text'),
     );
     if (words == null) return {'voice': status};
-    switch (words.replaceAll(RegExp(r'[\s.,!?]'), '')) {
-      case '다음':
-      case '다음단계':
+    switch (classifyCookingVoiceCommand(words)) {
+      case CookingVoiceCommand.next:
         if (reference) return {'command': 'next'};
         return {'progress': await _next()};
-      case '이전':
-      case '이전설명':
+      case CookingVoiceCommand.previous:
         if (reference) return {'command': 'previous'};
         return {'progress': _previous()};
-      case '다시듣기':
-      case '다시말해줘':
+      case CookingVoiceCommand.repeat:
         if (reference) return {'command': 'repeat'};
         final result = await _speak();
         return {'voiceStatus': result['voice']};
-      case '사진확인':
-      case '이정도면됐어':
+      case CookingVoiceCommand.photoCheck:
         if (reference) return {'command': 'photo'};
         return {'camera': true};
-      default:
+      case CookingVoiceCommand.unknown:
         return {'voice': '“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.'};
     }
   }
