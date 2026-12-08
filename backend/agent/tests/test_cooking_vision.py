@@ -21,6 +21,7 @@ CHECKPOINTS=json.loads(open(__file__.replace('test_cooking_vision.py','fixtures/
 @pytest.fixture(autouse=True)
 def environment(monkeypatch):
     monkeypatch.setenv('APP_ENV','test');monkeypatch.setenv('COOKING_ENGINE','graph')
+    monkeypatch.setenv('COOKING_GENERIC_PHOTO','1')
 
 
 def png(color=(200,120,40)):
@@ -35,9 +36,9 @@ class MemoryResolver:
         return self.data
 
 
-def adapter(scenario='F1',vision='expected',resolver=None):
+def adapter(scenario='F1',vision='expected',resolver=None,*,case=None):
     provider=MockCookingVisionProvider(vision)
-    a=CookingTestAdapter(build_test_case(scenario),clock=TestClock(datetime(2026,12,5,tzinfo=timezone.utc)),
+    a=CookingTestAdapter(case or build_test_case(scenario),clock=TestClock(datetime(2026,12,5,tzinfo=timezone.utc)),
                          image_resolver=resolver or MemoryResolver(),vision_provider=provider)
     a.start();return a
 
@@ -301,12 +302,158 @@ def test_image_errors_and_missing_photo():
     assert a.send('check_requested',wait)['event_result']['code']=='IMAGE_REQUIRED'
 
 
-def test_step_without_checkpoint_keeps_placeholder_and_never_calls_provider():
-    a=adapter('F1','expected');prep=a.state['tasks'][0]['task_id'];start_manual(a,prep)
-    response=check(a,prep)
-    assert response['event_result']['code']=='CHECK_NOT_AVAILABLE' and a.vision_provider.calls==0
-    assert 'check_placeholder' in [x['node'] for x in response['execution_trace']]
-    complete(a,prep)
+@pytest.mark.parametrize('engine',['graph','mock'])
+@pytest.mark.parametrize('optional_vision',[True,False])
+def test_started_task_without_checkpoint_requests_generic_photo(monkeypatch,engine,optional_vision):
+    monkeypatch.setenv('COOKING_ENGINE',engine)
+    case=build_test_case('F1')
+    policies=case['plan']['plan']['recipes'][0]['cooking']['task_policies']
+    step='prep' if optional_vision else 'wait'
+    policies[step]['optional_vision']=optional_vision
+    assert (policies[step].get('vision_checkpoint') is None) is optional_vision
+    a=adapter(case=case)
+    key=a.state['tasks'][0]['task_id']
+    if optional_vision:
+        start_manual(a,key)
+    else:
+        key=boiling(a)
+    assert a.view()['current_actions'][0]['photo_check_available'] is optional_vision
+    before=deepcopy(a.state)
+    response=check(a,key)
+    assert response['engine']==engine and response['event_result']['status']=='ACCEPTED'
+    assert response['check_result'] is None and not response['proposed_commands']
+    if optional_vision:
+        assert response['event_result']['code']=='CHECK_EXPECTED_STATE' and a.vision_provider.calls==1
+        assert response['event_result']['message']==response['notices'][0]
+        assert response['notices'][0].startswith('일반 사진 확인 · 보이는 상태에 대한 참고 안내입니다.')
+        assert '완료도 사용자가 직접 확인' in response['notices'][0]
+        assert a.state['tasks']==before['tasks']
+        assert a.state['policy_hash']==before['policy_hash'] and a.state['plan_hash']==before['plan_hash']
+        assert response['expected_task_revisions']=={key:a.progress(key)['task_revision']}
+        assert all(change['target']=='session' for change in response['proposed_changes'])
+    else:
+        assert response['event_result']['code']=='CHECK_NOT_AVAILABLE' and a.vision_provider.calls==0
+        assert last_check(a,key)['check_status']=='NOT_AVAILABLE'
+        if engine=='graph':
+            assert 'check_placeholder' in [node['node'] for node in response['execution_trace']]
+    complete(a,key)
+    if optional_vision:
+        wait=a.state['tasks'][1]['task_id'];start_manual(a,wait)
+        assert check(a,wait)['check_result']['checkpoint_source']=='TEST_FIXTURE'
+
+
+@pytest.mark.parametrize('vision,code,guidance',[
+    ('expected','CHECK_EXPECTED_STATE','겉모습'),
+    ('not_yet','CHECK_NOT_YET','다시 확인'),
+    ('overcooked','CHECK_POSSIBLE_OVERCOOKING','실제로 타고 있다면'),
+    ('blur','CHECK_RETAKE_REQUIRED','초점을'),
+    ('wrong_target','CHECK_RETAKE_REQUIRED','다른 음식'),
+    ('not_visible','CHECK_RETAKE_REQUIRED','음식이 보이도록'),
+    ('unsure_target','CHECK_UNCERTAIN','지금 조리 중인 음식인가요?'),
+    ('uncertain','CHECK_UNCERTAIN','판단하기 어렵습니다'),
+    ('permanent_error','PROVIDER_AUTHENTICATION',None),
+])
+def test_generic_photo_maps_quality_target_progress_and_safety(vision,code,guidance):
+    case=build_test_case('F5')
+    policy=case['plan']['plan']['recipes'][0]['cooking']['task_policies']['wait']
+    policy.pop('vision_checkpoint')
+    a=adapter(vision=vision,case=case)
+    key=boiling(a,advance=30)
+    before=deepcopy(a.state['tasks'])
+    if vision=='expected':
+        safety=check(a,key)
+        assert safety['event_result']['code']=='CHECK_SAFETY_NOTICE'
+        assert any('필수 안전 확인' in notice for notice in safety['notices'])
+        required=next(c for c in a.progress(key)['checks'] if c['check_type']=='SAFETY_REQUIRED')
+        assert a.send('check_confirmed',key,check_id=required['check_id'],user_confirmed=True)['event_result']['status']=='ACCEPTED'
+        before=deepcopy(a.state['tasks'])
+    response=check(a,key)
+    assert response['event_result']['code']==code and response['external_api_calls']==1
+    assert a.state['tasks']==before and response['check_result'] is None and not response['proposed_commands']
+    if guidance:
+        assert response['event_result']['status']=='ACCEPTED'
+        assert guidance in response['notices'][0]
+        if vision=='not_yet':
+            assert not any(char.isdigit() for char in response['notices'][0])
+    else:
+        assert response['event_result']['status']=='REJECTED' and not response['notices']
+
+
+def test_generic_photo_preserves_safety_minimum():
+    case=build_test_case('F5')
+    case['plan']['plan']['recipes'][0]['cooking']['task_policies']['wait'].pop('vision_checkpoint')
+    a=adapter(case=case);key=boiling(a,advance=5)
+    response=check(a,key)
+    assert response['event_result']['code']=='CHECK_SAFETY_NOTICE'
+    assert any('30초' in notice for notice in response['notices'])
+    assert a.send('task_completed',key,user_confirmed=True)['event_result']['code']=='SAFETY_MINIMUM_UNMET'
+
+
+def test_generic_photo_requires_started_current_task_and_image(monkeypatch):
+    a=adapter('F3')
+    prep,wait,other=[next(t['task_id'] for t in a.state['tasks'] if t['task_id'].endswith(suffix))
+                     for suffix in ('prep-a:prep',':wait','prep-b:prep')]
+    assert not next(row for row in a.view()['upcoming_steps'] if row['task_id']==prep)['photo_check_available']
+    assert check(a,prep)['event_result']['code']=='TASK_NOT_STARTED'
+    start_manual(a,prep);complete(a,prep)
+    assert check(a,prep)['event_result']['code']=='TASK_NOT_STARTED'
+    start_manual(a,wait);start_manual(a,other)
+    assert len(a.view()['current_actions'])==2
+    assert a.send('check_requested',other)['event_result']['code']=='IMAGE_REQUIRED'
+    assert a.vision_provider.calls==a.image_resolver.calls==0
+
+    seen=[]
+    observe=a.vision_provider.observe
+    def record(image,checkpoint,*,timeout):
+        seen.append(checkpoint)
+        return observe(image,checkpoint,timeout=timeout)
+    monkeypatch.setattr(a.vision_provider,'observe',record)
+    event=a.make_event('check_requested',other,image_ref=REF)
+    response=a.send_event(event)
+    assert response['event_result']['code']=='CHECK_EXPECTED_STATE' and len(seen)==1
+    task=next(t for t in a.case['plan']['plan']['cooking_tasks'] if t['task_id']==other)
+    assert seen[0].target==task['label'] and seen[0].step_goal==task['instruction'][:200]
+    assert response['expected_task_revisions']=={other:a.progress(other)['task_revision']}
+
+    stale=a.make_event('check_requested',other,image_ref=REF)
+    assert a.send('timer_elapsed',other)['event_result']['status']=='ACCEPTED'
+    assert a.send_event(stale)['event_result']['code']=='TASK_REVISION_CONFLICT'
+    replay={**a.case,'plan_version':a.state['plan_version'],'state':deepcopy(a.state),
+            'event':event,'receipt':a.receipts[event['event_id']]}
+    duplicate=handle_cooking_event(replay,clock=a.clock,allow_test_fixture=True,
+                                   image_resolver=a.image_resolver,vision_provider=a.vision_provider)
+    assert duplicate['event_result']['status']=='DUPLICATE' and a.vision_provider.calls==a.image_resolver.calls==1
+
+
+def test_generic_photo_rejects_supplied_structured_result_without_analysis():
+    a=adapter('F1');wait=boiling(a)
+    reviewed=check(a,wait)['check_result']
+    case=build_test_case('F1')
+    case['plan']['plan']['recipes'][0]['cooking']['task_policies']['wait'].pop('vision_checkpoint')
+    generic=adapter(case=case);key=boiling(generic)
+    event=generic.make_event('check_requested',key,image_ref=REF,check_result=reviewed)
+    data={**generic.case,'plan_version':generic.state['plan_version'],'state':deepcopy(generic.state),'event':event}
+    for trusted,code in [(False,'CHECK_RESULT_UNTRUSTED'),(True,'CHECK_RESULT_MISMATCH')]:
+        response=handle_cooking_event(data,clock=generic.clock,allow_test_fixture=True,trusted_check_result=trusted,
+                                      image_resolver=generic.image_resolver,vision_provider=generic.vision_provider)
+        assert response['event_result']['code']==code and response['proposed_state'] is None
+    assert generic.vision_provider.calls==generic.image_resolver.calls==0
+
+
+def test_generic_photo_is_unavailable_until_appliance_manual_start():
+    case=build_test_case('F2')
+    case['plan']['plan']['recipes'][0]['cooking']['task_policies']['heat-a'].pop('vision_checkpoint')
+    a=adapter(case=case);key=a.state['tasks'][0]['task_id']
+    assert a.send('appliance_approved',key)['event_result']['status']=='ACCEPTED'
+    command=a.progress(key)['appliance']['command_id']
+    assert a.send('appliance_status',key,trusted=True,command_id=command,
+                  appliance_status='settings_applied')['event_result']['status']=='ACCEPTED'
+    start_manual(a,key)
+    row=a.view()['current_actions'][0]
+    assert row['awaiting_manual_start'] and not row['photo_check_available']
+    assert check(a,key)['event_result']['code']=='TASK_NOT_STARTED' and a.vision_provider.calls==0
+    assert a.send('appliance_started',key,user_confirmed=True)['event_result']['status']=='ACCEPTED'
+    assert a.view()['current_actions'][0]['photo_check_available']
 
 
 def test_photo_is_optional_for_normal_progress():
@@ -336,3 +483,14 @@ def test_rules_never_use_model_confidence_and_are_deterministic():
               confirmed_extra_sec=0,prior_consecutive_retakes=0,safety_confirmation_pending=False)
     assert decide(**args)==decide(**args)
     with pytest.raises(ValueError):decide(**{**args,'observation':{**observation,'confidence':0.99}})
+
+
+def test_generic_photo_stays_off_without_local_flag(monkeypatch):
+    from agent.cooking.check_flow import generic_photo_enabled
+    monkeypatch.setenv('APP_ENV','production')
+    assert not generic_photo_enabled()  # the flag alone never opens it outside local/test
+    monkeypatch.setenv('APP_ENV','test');monkeypatch.setenv('COOKING_GENERIC_PHOTO','0')
+    a=adapter();key=a.state['tasks'][0]['task_id'];start_manual(a,key)
+    assert not a.view()['current_actions'][0]['photo_check_available']
+    response=check(a,key)
+    assert response['event_result']['code']=='CHECK_NOT_AVAILABLE' and a.vision_provider.calls==0

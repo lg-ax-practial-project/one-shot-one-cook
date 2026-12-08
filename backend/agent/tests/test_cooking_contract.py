@@ -31,11 +31,12 @@ class Driver:
             'plan_version':self.state['plan_version'],'task_id':key,
             'task_revision':self.progress(key)['task_revision'] if key else None,'payload':payload}
 
-    def send(self,kind=None,key=None,*,event=None,trusted=False,**payload):
+    def send(self,kind=None,key=None,*,event=None,trusted=False,vision_provider=None,image_resolver=None,**payload):
         event=event or self.make_event(kind,key,**payload)
         data={**deepcopy(self.case),'plan_version':self.state['plan_version'],'state':deepcopy(self.state),
               'event':deepcopy(event),'receipt':deepcopy(self.receipts.get(event['event_id']))}
-        response=handle_cooking_event(data,clock=self.clock,allow_test_fixture=True,trusted_appliance_event=trusted)
+        response=handle_cooking_event(data,clock=self.clock,allow_test_fixture=True,trusted_appliance_event=trusted,
+                                      vision_provider=vision_provider,image_resolver=image_resolver)
         CookingResponse.model_validate(response)
         if response['event_result']['status']=='ACCEPTED':
             assert response['expected_plan_version']==self.state['plan_version']
@@ -166,7 +167,8 @@ def test_safety_uses_server_clock_not_client_time_or_timer():
     assert driver.state['session_status']=='finished'
 
 
-def test_optional_vision_placeholder_does_not_block_completion():
+def test_optional_vision_placeholder_does_not_block_completion(monkeypatch):
+    monkeypatch.setenv('COOKING_GENERIC_PHOTO','0')  # public contract path
     driver=Driver('F6');key=driver.key(':prep');driver.send('task_started',key)
     output=driver.send('check_requested',key)
     assert output['event_result']['code']=='CHECK_NOT_AVAILABLE' and output['external_api_calls']==0
@@ -177,6 +179,32 @@ def test_optional_vision_placeholder_does_not_block_completion():
     assert driver.send('check_cancelled',key,check_id=required['check_id'])['event_result']['code']=='REQUIRED_CHECK_CANNOT_CANCEL'
     assert driver.send('task_completed',key,user_confirmed=True)['event_result']['code']=='CONFIRMATION_REQUIRED'
     driver.complete(key)
+    wait=driver.key(':wait');driver.send('task_started',wait);driver.complete(wait)
+    assert driver.state['session_status']=='finished'
+
+
+def test_generic_photo_does_not_replace_required_confirmation(monkeypatch):
+    monkeypatch.setenv('COOKING_GENERIC_PHOTO','1')
+    from agent.cooking.check_flow import check_identity
+    from agent.cooking.vision import MockCookingVisionProvider
+    from agent.tests.test_cooking_vision import MemoryResolver,REF
+
+    driver=Driver('F6');key=driver.key(':prep');driver.send('task_started',key)
+    before=deepcopy(driver.progress(key))
+    assert driver.send('check_requested',key)['event_result']['code']=='IMAGE_REQUIRED'
+    event=driver.make_event('check_requested',key,image_ref=REF)
+    request=EventInput.model_validate({**driver.case,'plan_version':driver.state['plan_version'],
+                                      'state':driver.state,'event':event})
+    output=driver.send(event=event,vision_provider=MockCookingVisionProvider('uncertain'),image_resolver=MemoryResolver())
+    assert output['event_result']['code']=='CHECK_UNCERTAIN' and output['external_api_calls']==1
+    assert output['check_result'] is None and driver.progress(key)==before
+    assert driver.send('check_confirmed',key,check_id=check_identity(request.state,request.event),
+                       user_confirmed=True,decision='ACCEPT_COMPLETION')['event_result']['code']=='CHECK_NOT_FOUND'
+    required=next(c for c in driver.progress(key)['checks'] if c['check_type']=='USER_CONFIRMATION')
+    assert driver.send('check_cancelled',key,check_id=required['check_id'])['event_result']['code']=='REQUIRED_CHECK_CANNOT_CANCEL'
+    assert driver.send('task_completed',key,user_confirmed=True)['event_result']['code']=='CONFIRMATION_REQUIRED'
+    assert driver.send('check_confirmed',key,check_id=required['check_id'],user_confirmed=True)['event_result']['status']=='ACCEPTED'
+    assert driver.send('task_completed',key,user_confirmed=True)['event_result']['status']=='ACCEPTED'
     wait=driver.key(':wait');driver.send('task_started',wait);driver.complete(wait)
     assert driver.state['session_status']=='finished'
 

@@ -3,6 +3,7 @@
 Gemini only observes (quality, target, step-defined items). Python decides (agent/cooking/check_rules.py).
 Checkpoint data is recipe policy data, never hard-coded in decision code.
 """
+from dataclasses import dataclass
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -77,6 +78,26 @@ class VisionCheckpoint(Model):
         if len({i.item_id for i in self.items}) != len(self.items):
             raise ValueError('duplicate checkpoint item')
         return self
+
+
+@dataclass(frozen=True)
+class GenericPhotoCheckpoint:
+    """Internal observation context for an unreviewed task."""
+
+    checkpoint_id: str
+    target: str
+    step_goal: str
+    task_type: str
+    confirmation_instruction: str
+    items: tuple[ObservationItemSpec, ...]
+
+
+@dataclass(frozen=True)
+class GenericPhotoGuidance:
+    """Advisory text with no structured result or confirmation action."""
+
+    code: str
+    notices: tuple[str, ...]
 
 
 # ---- Model observation (structured output; the model never decides completion) ----

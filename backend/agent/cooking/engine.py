@@ -230,7 +230,7 @@ def compute_actions(request,state,policies,now):
             'elapsed_sec':max(0,(now-current.started_at).total_seconds()) if current.started_at else None,
             'started_at':current.started_at.isoformat() if current.started_at else None,
             'pending_checks':[c.model_dump(mode='json') for c in current.checks if c.check_status=='PENDING_CONFIRMATION'],
-            'photo_check_available':bool(policies[current.task_id].optional_vision and policies[current.task_id].vision_checkpoint)}
+            'photo_check_available':check_flow.photo_check_available(current,policies[current.task_id])}
         if current.state=='done':completed.append(current.task_id);continue
         if state.session_status!='cooking':continue
         if current.state=='active':
@@ -260,11 +260,15 @@ def build_response(request,old,state,policies,now,commands,code,notices,engine,c
         before={'session_status':old.session_status,'plan_version':old.plan_version,'display_task_id':old.display_task_id} if old else None,
         after={'session_status':state.session_status,'plan_version':state.plan_version,'display_task_id':state.display_task_id}))
     event=getattr(request,'event',None)
+    message=code_message(code)
+    if event and event.type=='check_requested' and check_result is None and code!='CHECK_NOT_AVAILABLE':
+        expected[event.task_id]=old_tasks[event.task_id].task_revision
+        message=notices[0]
     receipt=EventReceipt(event_id=event.event_id,session_id=state.session_id,event_hash=fingerprint(event),
         applied_plan_version=state.plan_version,code=code) if event else None
     return CookingResponse(session_id=request.session_id,plan_id=request.plan_id,data_origin=request.context.data_origin,
         engine=engine,expected_plan_version=request.plan_version,expected_task_revisions=expected,
-        event_result=EventResult(event_id=str(event.event_id) if event else None,status='ACCEPTED',code=code,message=code_message(code)),
+        event_result=EventResult(event_id=str(event.event_id) if event else None,status='ACCEPTED',code=code,message=message),
         proposed_state=state,proposed_changes=changes,proposed_commands=commands,receipt=receipt,
         notices=notices,check_result=check_result,external_api_calls=external_calls,next_expected_events=['task_started','task_completed','appliance_approved','appliance_started','abort'] if state.session_status=='cooking' else [],**view)
 

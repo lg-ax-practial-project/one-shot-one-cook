@@ -4,16 +4,18 @@ prepare → load_image → observe → decide → apply. Each step raises Cookin
 Image access, preprocessing, the Gemini call budget and error classes are Recognition's, reused as-is.
 """
 from dataclasses import dataclass
+import os
+from hashlib import sha256
 from time import perf_counter
 from uuid import uuid5, NAMESPACE_URL
 
 from agent.recognition.errors import RecognitionPermanentError, MESSAGES as RECOGNITION_MESSAGES
 from agent.recognition.images import preprocess_image
 from agent.recognition.runtime import RecognitionLimits, recognition_runtime, safe_external_call
-from .check_rules import ObservationInvalid, decide as decide_rules
-from .check_schemas import CookingCheckResult, ProviderStats
+from .check_rules import ObservationInvalid, decide_generic, decide as decide_rules
+from .check_schemas import GenericPhotoCheckpoint, GenericPhotoGuidance, ObservationItemSpec, ProviderStats
 from .schemas import TaskCheck, ExtensionRecord
-from .validator import CookingRejected
+from .validator import CookingRejected, TEST_ENVS
 
 
 @dataclass
@@ -57,6 +59,37 @@ def consecutive_retakes(task):
     return count
 
 
+def generic_photo_enabled():
+    # shortcut: local/test-only until the public contract (section 7.2) and Backend CAS replay cover generic photos.
+    return os.getenv('COOKING_GENERIC_PHOTO', '').strip() == '1' and os.getenv('APP_ENV', 'local') in TEST_ENVS
+
+
+def photo_check_available(task, policy):
+    if policy.vision_checkpoint is not None or not generic_photo_enabled():
+        return bool(policy.optional_vision and policy.vision_checkpoint)
+    return task.state == 'active' and task.started_at is not None and policy.optional_vision
+
+
+def generic_checkpoint(definition, policy):
+    target = (definition.label.strip() or '현재 조리 단계')[:120]
+    goal = (definition.instruction.strip() or target)[:200]
+    confirmation = (policy.confirmation_instruction or '').strip()[:400]
+    context = (definition.task_id, target, goal, definition.task_type, confirmation)
+    identity = sha256(repr(context).encode('utf-8')).hexdigest()[:24]
+    item = ObservationItemSpec(
+        item_id='progress_state', label='보이는 진행 상태',
+        look_for='단계 설명에 명시된 시각적 기준과 사진 속 상태를 비교한다.',
+        allowed_values=['NOT_YET', 'EXPECTED', 'OVERCOOKING_SIGNS'],
+        expected_values=['EXPECTED'], overcook_values=['OVERCOOKING_SIGNS'],
+        value_descriptions={
+            'NOT_YET': '단계에 명시된 시각적 기준과 사진에서 보이는 상태가 다르다.',
+            'EXPECTED': '단계에 명시된 시각적 기준이 사진에 보인다.',
+            'OVERCOOKING_SIGNS': '현재 가열 단계에서 국소적으로 검게 탄 흔적이 뚜렷하게 보인다.',
+        },
+    )
+    return GenericPhotoCheckpoint('generic:v1:' + identity, target, goal, definition.task_type, confirmation, (item,))
+
+
 def prepare(request, policies, now, services):
     """Validate task id/revision (already checked by validate_event) and build the check context."""
     state = request.state;event = request.event
@@ -65,9 +98,9 @@ def prepare(request, policies, now, services):
     policy = policies[task.task_id]
     if task.state != 'active' or task.started_at is None:
         raise CookingRejected('TASK_NOT_STARTED')
-    checkpoint = policy.vision_checkpoint if policy.optional_vision else None
-    if checkpoint is None:
+    if not photo_check_available(task, policy):
         return {'available': False}
+    checkpoint = policy.vision_checkpoint or generic_checkpoint(definition, policy)
     supplied = event.payload.check_result
     if supplied is not None and not services.trusted_check_result:
         raise CookingRejected('CHECK_RESULT_UNTRUSTED')
@@ -91,7 +124,8 @@ def validate_supplied(request, ctx):
         raise CookingRejected('CHECK_RESULT_MISMATCH')
     if result.task_revision != ctx['task_revision']:
         raise CookingRejected('STALE_CHECK_RESULT')
-    if result.check_id != ctx['check_id'] or result.checkpoint_id != ctx['checkpoint'].checkpoint_id:
+    if (isinstance(ctx['checkpoint'], GenericPhotoCheckpoint)
+            or result.check_id != ctx['check_id'] or result.checkpoint_id != ctx['checkpoint'].checkpoint_id):
         raise CookingRejected('CHECK_RESULT_MISMATCH')
     return result
 
@@ -130,6 +164,10 @@ def decide(request, ctx, image, observation, stats):
                'task_revision': ctx['task_revision'], 'check_id': ctx['check_id'], 'image_ref': ctx['image_ref'],
                'image_hash': image.content_hash, 'provider': stats}
     try:
+        if isinstance(ctx['checkpoint'], GenericPhotoCheckpoint):
+            return decide_generic(ctx['checkpoint'], observation, elapsed_sec=ctx['elapsed_sec'],
+                                  min_elapsed_sec=ctx['min_elapsed_sec'],
+                                  safety_confirmation_pending=ctx['safety_pending'])
         return decide_rules(checkpoint=ctx['checkpoint'], observation=observation, context=context,
             elapsed_sec=ctx['elapsed_sec'], min_elapsed_sec=ctx['min_elapsed_sec'],
             planned_duration_sec=ctx['planned_duration_sec'], confirmed_extra_sec=ctx['confirmed_extra_sec'],
@@ -149,6 +187,8 @@ def instruction_for(result):
 def apply(request, now, result):
     """Record the result. Never changes task progress or appliance settings before user confirmation."""
     state = request.state.model_copy(deep=True)
+    if isinstance(result, GenericPhotoGuidance):
+        return state, [], result.code, list(result.notices)
     task = next(t for t in state.tasks if t.task_id == result.task_id)
     if any(c.check_id == result.check_id for c in task.checks):
         raise CookingRejected('CHECK_ALREADY_RECORDED')
@@ -176,7 +216,7 @@ def apply(request, now, result):
 
 
 def unavailable(request, now):
-    """No reviewed checkpoint for this step: keep the placeholder record, never block progress."""
+    """Record the legacy placeholder for a policy that disables optional vision."""
     state = request.state.model_copy(deep=True);event = request.event
     task = next(t for t in state.tasks if t.task_id == event.task_id)
     task.checks.append(TaskCheck(check_id=check_identity(state, event), task_id=task.task_id, task_revision=task.task_revision,
@@ -200,7 +240,8 @@ def run(request, policies, now, services):
         except CookingRejected as exc:
             exc.external_calls = stats.calls
             raise
-    return apply(request, now, result) + (result, calls)
+    public_result = None if isinstance(result, GenericPhotoGuidance) else result
+    return apply(request, now, result) + (public_result, calls)
 
 
 def message(code):

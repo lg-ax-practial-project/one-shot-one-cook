@@ -8,6 +8,7 @@ APP=Path(__file__).resolve().parents[2]/'playground/main.py'
 @pytest.fixture(autouse=True)
 def environment(monkeypatch):
     monkeypatch.setenv('APP_ENV','test');monkeypatch.setenv('COOKING_ENGINE','graph')
+    monkeypatch.setenv('COOKING_GENERIC_PHOTO','1')
 
 
 def click(app,key):return app.button(key=key).click().run(timeout=30)
@@ -83,12 +84,34 @@ def test_safety_minimum_and_restoration_keep_start_time():
     assert not app.exception and not app.error and state(app)['session_status']=='finished'
 
 
-def test_optional_check_is_unavailable_and_new_plan_resets_state():
+def test_optional_check_is_unavailable_and_new_plan_resets_state(monkeypatch):
+    monkeypatch.setenv('COOKING_GENERIC_PHOTO','0')  # public contract path
     app=setup('F1');click(app,'cooking_session_start');prep=key_for(app,':prep')
     click(app,'cooking_task_start_'+prep)
     # A step without checkpoint data offers no photo request and never calls a provider.
     assert not any(b.key=='cooking_check_'+prep for b in app.button)
     assert any('사진 확인 기준이 없습니다' in c.value for c in app.caption)
+    app.selectbox(key='cooking_scenario').set_value('F3').run(timeout=30)
+    assert 'cooking_adapter' not in app.session_state and 'cooking_case' not in app.session_state
+    assert not app.exception
+
+
+def test_generic_step_can_upload_and_displays_advice_without_completion_button(photo_samples):
+    app=setup('F1');click(app,'cooking_session_start');prep=key_for(app,':prep')
+    click(app,'cooking_task_start_'+prep)
+    assert any('사진으로 현재 단계의 겉모습' in c.value for c in app.caption)
+    assert app.button(key='cooking_check_'+prep).disabled
+    app.selectbox(key='cooking_photo_sample_'+prep).set_value('sample.jpg').run(timeout=30)
+    click(app,'cooking_check_'+prep)
+    response=app.session_state['cooking_response']
+    assert response['event_result']['code']=='CHECK_EXPECTED_STATE' and response['external_api_calls']==1
+    assert response['check_result'] is None
+    assert any(w.value.startswith('일반 사진 확인 · 보이는 상태에 대한 참고 안내입니다.') for w in app.warning)
+    assert not any((b.key or '').startswith(('cooking_vision_done_','cooking_vision_extend_')) for b in app.button)
+    adapter=app.session_state['cooking_adapter'];count=adapter.invocations
+    click(app,'cooking_check_'+prep)
+    assert adapter.invocations==count
+    assert adapter.progress(prep)['state']=='active' and not adapter.progress(prep)['checks']
     app.selectbox(key='cooking_scenario').set_value('F3').run(timeout=30)
     assert 'cooking_adapter' not in app.session_state and 'cooking_case' not in app.session_state
     assert not app.exception
