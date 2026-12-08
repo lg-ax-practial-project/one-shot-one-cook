@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation, localcontext
 from .schemas import Ingredient
 
 UNITS = {"g": "g", "kg": "kg", "ml": "mL", "l": "L", "큰술": "큰술", "작은술": "작은술", "개": "개"}
-PATTERN = re.compile(r"^\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?)\s*([^\d\s/]+)?\s*$")
+PATTERN = re.compile(r"^\s*(?:약\s*)?(\d+(?:\.\d+)?(?:\s*/\s*\d+)?)\s*([^\d\s/]+)?\s*$")
 TEMPLATE = re.compile(r"\{([^{}]+)\}")
 
 
@@ -45,6 +45,32 @@ def display(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
     return format(value.normalize(), "f") + (unit or "")
 
 
+FRACTIONS = {Decimal("0.25"): "¼", Decimal("0.5"): "½", Decimal("0.75"): "¾"}
+THIRDS = {Decimal(1) / Decimal(3): "⅓", Decimal(2) / Decimal(3): "⅔"}
+COUNT_UNITS = {"개", "큰술", "작은술", "컵", "공기", "장", "쪽", "줌", "모", "마리", "대", "알", "봉", "봉지", "캔", "숟가락", "T", "t", "Ts", "ts", "tsp", "tbsp", "cup", "Tbsp"}
+
+
+def display_text(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
+    """Human display only. The exact Decimal stays in adjusted_quantity."""
+    if value is None:
+        return fallback
+    whole = int(value)
+    rest = value - whole
+    glyph = FRACTIONS.get(rest.normalize()) if rest else ""
+    if rest and glyph is None:
+        glyph = next((g for f, g in THIRDS.items() if abs(rest - f) < Decimal("0.0000001")), None)
+    if (unit in COUNT_UNITS or unit is None) and rest and glyph:
+        return (str(whole) if whole else "") + glyph + (unit or "")
+    if rest and len(format(value.normalize(), "f").split(".")[-1]) > 3:
+        return "약 " + format(value.quantize(Decimal("0.1")).normalize(), "f") + (unit or "")
+    return format(value.normalize(), "f") + (unit or "")
+
+
+def approx_prefix(amount_text: str, shown: str) -> str:
+    """An approximate source amount ("약 500g") stays visibly approximate after scaling."""
+    return "약 " + shown if amount_text.strip().startswith("약") and shown and not shown.startswith("약") else shown
+
+
 def scale_ingredient(ingredient: Ingredient, base: Decimal | None, target: int) -> tuple[dict, dict]:
     if target <= 0 or (base is not None and base <= 0):
         raise ValueError("servings must be positive")
@@ -59,7 +85,9 @@ def scale_ingredient(ingredient: Ingredient, base: Decimal | None, target: int) 
     if ingredient.scale == "qualitative":
         adjusted = None
     row = {**ingredient.model_dump(), "original_quantity": original, "adjusted_quantity": adjusted,
-           "unit": unit, "display": display(adjusted, unit, ingredient.amount_text), "calculable": calculable}
+           "unit": unit, "display": display(adjusted, unit, ingredient.amount_text),
+           "display_text": approx_prefix(ingredient.amount_text, display_text(adjusted, unit, ingredient.amount_text)),
+           "calculable": calculable}
     trace = {"ingredient_key": ingredient.key, "base_servings": base, "target_servings": target,
              "scale": ingredient.scale, "scale_factor": factor, "original_quantity": original,
              "adjusted_quantity": adjusted, "amount_text": ingredient.amount_text}

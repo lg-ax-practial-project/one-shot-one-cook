@@ -52,3 +52,18 @@ Existing Cooking rejects unreviewed policy bundles. Never rename generated obser
 
 This is a field proposal, not a performed measurement. Actual Cooking completion and operational integration remain NOT_RUN
 until the owners implement and validate the adapter. No messages to team members were sent by this development task.
+
+## Change log
+
+### PR-2 (2026-12-08, external recipe search)
+
+- `plan.recipes[].source` may be an external page snapshot: `kind=external_web`, url, page_title, retrieved_at,
+  content_sha256, db_registered=false, human_reviewed=false, revision_semantics=external_snapshot_not_db_version.
+  Its `recipe_id` is `ext-<hash>`, not a DB FK. See [external-recipe-source.md](external-recipe-source.md).
+- Ingredient rows add `display_text` (human display with ¼·½·¾·⅓·⅔ and an "약" prefix for approximate source amounts).
+  Calculation and validation keep using the exact `adjusted_quantity`; `display` is unchanged.
+- Source amounts written as "약 N단위" are now parsed as N for scaling (0 rows in the current DB catalog use this form).
+- New notice `EXTERNAL_SOURCE_UNREVIEWED` (CONDITIONAL). Status rules, `cooking_handoff` (ADAPTER_REQUIRED) and fixed
+  safety requirements are unchanged.
+- Generated task text may now contain time/cut-length spans copied verbatim from the cited source step and ordinals 1~5
+  (e.g. "1차로 튀긴다", "10cm 길이로"). Ingredient amounts in task text remain code-appended only.

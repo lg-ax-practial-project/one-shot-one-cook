@@ -1,0 +1,2617 @@
+{
+ "schema": "final-performance-pr2-evidence/v1",
+ "generated_on": "2026-12-08",
+ "note": "Web body text and verbatim source steps are not stored; URL, title, content hash and counts only.",
+ "budget_after": {
+  "planning_llm": 27,
+  "tavily": 3,
+  "youtube_search": 0,
+  "youtube_details": 0,
+  "embedding": 0,
+  "gemini_image": 0,
+  "gemini_video": 0
+ },
+ "cases": {
+  "karaage-2": {
+   "input": {
+    "label": "karaage-2",
+    "menu": "치킨 가라아게",
+    "servings": 2,
+    "now": "2026-12-08T02:54:24+00:00"
+   },
+   "menu_source": {
+    "origin": "external",
+    "status": "FOUND",
+    "recipe_id": "ext-b474ad2f3d840b82",
+    "recipe_version": null,
+    "title": "치킨 가라아게",
+    "issues": [],
+    "db_partial_titles": [],
+    "verification": {
+     "menu_match": {
+      "matched": true,
+      "reason": "TITLE_CONTAINS_MENU"
+     },
+     "rejected_ingredients": [],
+     "rejected_steps": [],
+     "unverified_amounts": []
+    },
+    "api_usage": {
+     "search_calls": 1,
+     "extract_calls": 1,
+     "documents": 2,
+     "llm_calls": 1,
+     "retries": 0,
+     "input_tokens": 0,
+     "output_tokens": 0
+    }
+   },
+   "external_source": {
+    "url": "https://m.blog.naver.com/jinnybaek1/221315939356",
+    "page_title": "[치킨가라아게/일본식닭튀김] 치킨가라아게 바삭하게 만드는법 & 가라아게 소스 만들기",
+    "content_sha256": "c10ef77d84a91847e42f2f729fbeccd60ffd511470338599c9356ffacb8cf7f9",
+    "db_registered": false,
+    "human_reviewed": false,
+    "servings_origin": "SOURCE",
+    "revision_semantics": "external_snapshot_not_db_version"
+   },
+   "external_counts": {
+    "ingredients": 20,
+    "steps": 4,
+    "base_servings": "2"
+   },
+   "plan_status": "READY",
+   "issues": [],
+   "tasks": 15,
+   "tools": [
+    "도마",
+    "식칼",
+    "볼",
+    "다른 식재료 전용 용기",
+    "생고기·생선 전용 용기",
+    "조리용주걱",
+    "비닐봉지",
+    "튀김냄비",
+    "집게",
+    "체",
+    "접시",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "닭다리살",
+     "amount_text": "약 500g",
+     "adjusted_quantity": "500",
+     "display": "500g",
+     "display_text": "약 500g",
+     "calculable": true
+    },
+    {
+     "name": "간장",
+     "amount_text": "2T",
+     "adjusted_quantity": "2",
+     "display": "2T",
+     "display_text": "2T",
+     "calculable": true
+    },
+    {
+     "name": "맛술",
+     "amount_text": "1T",
+     "adjusted_quantity": "1",
+     "display": "1T",
+     "display_text": "1T",
+     "calculable": true
+    },
+    {
+     "name": "다진마늘",
+     "amount_text": "1T",
+     "adjusted_quantity": "1",
+     "display": "1T",
+     "display_text": "1T",
+     "calculable": true
+    },
+    {
+     "name": "설탕",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "1",
+     "display": "1tsp",
+     "display_text": "1tsp",
+     "calculable": true
+    },
+    {
+     "name": "후춧가루",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "1",
+     "display": "1tsp",
+     "display_text": "1tsp",
+     "calculable": true
+    },
+    {
+     "name": "생강가루",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "1",
+     "display": "1tsp",
+     "display_text": "1tsp",
+     "calculable": true
+    },
+    {
+     "name": "달걀",
+     "amount_text": "1개",
+     "adjusted_quantity": "1",
+     "display": "1개",
+     "display_text": "1개",
+     "calculable": true
+    },
+    {
+     "name": "전분가루",
+     "amount_text": "1cup",
+     "adjusted_quantity": "1",
+     "display": "1cup",
+     "display_text": "1cup",
+     "calculable": true
+    },
+    {
+     "name": "튀김용 기름",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    },
+    {
+     "name": "양파",
+     "amount_text": "1/4개",
+     "adjusted_quantity": "0.25",
+     "display": "0.25개",
+     "display_text": "¼개",
+     "calculable": true
+    },
+    {
+     "name": "레몬",
+     "amount_text": "(선택)",
+     "adjusted_quantity": null,
+     "display": "(선택)",
+     "display_text": "(선택)",
+     "calculable": true
+    },
+    {
+     "name": "오이",
+     "amount_text": "1T",
+     "adjusted_quantity": "1",
+     "display": "1T",
+     "display_text": "1T",
+     "calculable": true
+    },
+    {
+     "name": "양파",
+     "amount_text": "1T",
+     "adjusted_quantity": "1",
+     "display": "1T",
+     "display_text": "1T",
+     "calculable": true
+    },
+    {
+     "name": "마요네즈",
+     "amount_text": "3T",
+     "adjusted_quantity": "3",
+     "display": "3T",
+     "display_text": "3T",
+     "calculable": true
+    },
+    {
+     "name": "레몬즙",
+     "amount_text": "1T",
+     "adjusted_quantity": "1",
+     "display": "1T",
+     "display_text": "1T",
+     "calculable": true
+    },
+    {
+     "name": "다진마늘",
+     "amount_text": "1/2T",
+     "adjusted_quantity": "0.5",
+     "display": "0.5T",
+     "display_text": "½T",
+     "calculable": true
+    },
+    {
+     "name": "후춧가루",
+     "amount_text": "1/2tsp",
+     "adjusted_quantity": "0.5",
+     "display": "0.5tsp",
+     "display_text": "½tsp",
+     "calculable": true
+    },
+    {
+     "name": "설탕",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "1",
+     "display": "1tsp",
+     "display_text": "1tsp",
+     "calculable": true
+    },
+    {
+     "name": "식초",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "1",
+     "display": "1tsp",
+     "display_text": "1tsp",
+     "calculable": true
+    },
+    {
+     "name": "물",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "ext-b474ad2f3d840b82": {
+     "value": "2",
+     "origin": "SOURCE"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "EXTERNAL_SOURCE_UNREVIEWED",
+    "LIQUID_SCALING_REFERENCE",
+    "QUANTITY_NOT_NUMERIC",
+    "SEASON_TO_TASTE",
+    "SHARED_SOURCE_TIME"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 식칼, 볼, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 조리용주걱, 비닐봉지, 튀김냄비, 집게, 체, 접시, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 양파 ¼개",
+     "tools": [
+      "도마",
+      "식칼",
+      "볼",
+      "다른 식재료 전용 용기"
+     ],
+     "time": "미확인",
+     "completion": "닭다리살과 양파가 한입 크기로 준비됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 닭다리살 약 500g",
+     "tools": [
+      "도마",
+      "식칼",
+      "볼",
+      "생고기·생선 전용 용기"
+     ],
+     "time": "미확인",
+     "completion": "닭다리살과 양파가 한입 크기로 준비됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "닭다리살에 간장, 맛술, 다진마늘, 설탕, 후춧가루, 생강가루를 넣고 잘 조물조물 섞어 약 30분간 밑간해둡니다. 사용량: 간장 2T, 맛술 1T, 다진마늘 1T, 설탕 1tsp, 후춧가루 1tsp, 생강가루 1tsp",
+     "tools": [
+      "볼",
+      "조리용주걱"
+     ],
+     "time": "1800~2100초 (AI_ESTIMATED)",
+     "completion": "닭다리살에 양념이 잘 밴 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "오이와 양파를 잘게 다져서 준비하고, 남은 양파는 물에 담가둡니다. 사용량: 오이 1T, 양파 1T, 물 원문량 미기재",
+     "tools": [
+      "도마",
+      "식칼",
+      "볼"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "오이와 양파가 잘게 다져지고 남은 양파가 물에 담겨 있음",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "다진 마늘, 마요네즈, 레몬즙, 설탕, 후춧가루, 식초를 잘 섞어 소스를 만듭니다. 사용량: 다진마늘 ½T, 마요네즈 3T, 레몬즙 1T, 설탕 1tsp, 후춧가루 ½tsp, 식초 1tsp",
+     "tools": [
+      "볼",
+      "조리용주걱"
+     ],
+     "time": "120~300초 (AI_ESTIMATED)",
+     "completion": "소스 재료가 모두 잘 섞임",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "밑간한 닭다리에 달걀을 풀어 넣고 고루 섞은 뒤, 전분가루와 함께 봉지에 넣고 잘 흔들어 튀김옷을 입힙니다. 사용량: 달걀 1개, 전분가루 1cup",
+     "tools": [
+      "볼",
+      "비닐봉지"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "닭다리에 달걀과 전분가루가 골고루 묻어 튀김옷 준비 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "튀김용 기름을 강한 불에 달군 뒤, 튀김옷 묻힌 닭을 넣고 튀기기 시작하면 중불로 줄여 1차로 튀기고 꺼낸 후 한김 식힙니다. 사용량: 튀김용 기름 원문량 미기재",
+     "tools": [
+      "튀김냄비",
+      "집게",
+      "체"
+     ],
+     "time": "180~240초 (AI_ESTIMATED)",
+     "completion": "닭튀김 1차 튀김이 완료되고 한김 식음",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "1차로 튀긴 닭을 다시 중불로 달군 기름에 넣고 2차로 튀겨 바삭하게 만듭니다.",
+     "tools": [
+      "튀김냄비",
+      "집게",
+      "체"
+     ],
+     "time": "120~180초 (AI_ESTIMATED)",
+     "completion": "닭튀김이 바삭하게 2차 튀김 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 11,
+     "type": "ACTIVE",
+     "label": "SERVE",
+     "instruction": "튀겨진 치킨 가라아게에 남은 오이와 양파 위에 소스를 올리고, 원하면 레몬 조각으로 장식해 서빙합니다. 사용량: 레몬 (선택)",
+     "tools": [
+      "접시"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "치킨 가라아게가 소스와 함께 접시에 예쁘게 담겨 서빙 준비 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 13,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 14,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 15,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 2.156
+  },
+  "karaage-4": {
+   "input": {
+    "label": "karaage-4",
+    "menu": "치킨 가라아게",
+    "servings": 4,
+    "now": "2026-12-08T02:54:24+00:00"
+   },
+   "menu_source": {
+    "origin": "external",
+    "status": "FOUND",
+    "recipe_id": "ext-b474ad2f3d840b82",
+    "recipe_version": null,
+    "title": "치킨 가라아게",
+    "issues": [],
+    "db_partial_titles": [],
+    "verification": {
+     "menu_match": {
+      "matched": true,
+      "reason": "TITLE_CONTAINS_MENU"
+     },
+     "rejected_ingredients": [],
+     "rejected_steps": [],
+     "unverified_amounts": []
+    },
+    "api_usage": {
+     "search_calls": 1,
+     "extract_calls": 1,
+     "documents": 2,
+     "llm_calls": 1,
+     "retries": 0,
+     "input_tokens": 0,
+     "output_tokens": 0
+    }
+   },
+   "external_source": {
+    "url": "https://m.blog.naver.com/jinnybaek1/221315939356",
+    "page_title": "[치킨가라아게/일본식닭튀김] 치킨가라아게 바삭하게 만드는법 & 가라아게 소스 만들기",
+    "content_sha256": "c10ef77d84a91847e42f2f729fbeccd60ffd511470338599c9356ffacb8cf7f9",
+    "db_registered": false,
+    "human_reviewed": false,
+    "servings_origin": "SOURCE",
+    "revision_semantics": "external_snapshot_not_db_version"
+   },
+   "external_counts": {
+    "ingredients": 20,
+    "steps": 4,
+    "base_servings": "2"
+   },
+   "plan_status": "READY",
+   "issues": [],
+   "tasks": 15,
+   "tools": [
+    "도마",
+    "식칼",
+    "볼",
+    "다른 식재료 전용 용기",
+    "생고기·생선 전용 용기",
+    "조리용주걱",
+    "비닐봉지",
+    "튀김냄비",
+    "집게",
+    "체",
+    "접시",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "닭다리살",
+     "amount_text": "약 500g",
+     "adjusted_quantity": "1000",
+     "display": "1000g",
+     "display_text": "약 1000g",
+     "calculable": true
+    },
+    {
+     "name": "간장",
+     "amount_text": "2T",
+     "adjusted_quantity": "4",
+     "display": "4T",
+     "display_text": "4T",
+     "calculable": true
+    },
+    {
+     "name": "맛술",
+     "amount_text": "1T",
+     "adjusted_quantity": "2",
+     "display": "2T",
+     "display_text": "2T",
+     "calculable": true
+    },
+    {
+     "name": "다진마늘",
+     "amount_text": "1T",
+     "adjusted_quantity": "2",
+     "display": "2T",
+     "display_text": "2T",
+     "calculable": true
+    },
+    {
+     "name": "설탕",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "2",
+     "display": "2tsp",
+     "display_text": "2tsp",
+     "calculable": true
+    },
+    {
+     "name": "후춧가루",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "2",
+     "display": "2tsp",
+     "display_text": "2tsp",
+     "calculable": true
+    },
+    {
+     "name": "생강가루",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "2",
+     "display": "2tsp",
+     "display_text": "2tsp",
+     "calculable": true
+    },
+    {
+     "name": "달걀",
+     "amount_text": "1개",
+     "adjusted_quantity": "2",
+     "display": "2개",
+     "display_text": "2개",
+     "calculable": true
+    },
+    {
+     "name": "전분가루",
+     "amount_text": "1cup",
+     "adjusted_quantity": "2",
+     "display": "2cup",
+     "display_text": "2cup",
+     "calculable": true
+    },
+    {
+     "name": "튀김용 기름",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    },
+    {
+     "name": "양파",
+     "amount_text": "1/4개",
+     "adjusted_quantity": "0.50",
+     "display": "0.5개",
+     "display_text": "½개",
+     "calculable": true
+    },
+    {
+     "name": "레몬",
+     "amount_text": "(선택)",
+     "adjusted_quantity": null,
+     "display": "(선택)",
+     "display_text": "(선택)",
+     "calculable": true
+    },
+    {
+     "name": "오이",
+     "amount_text": "1T",
+     "adjusted_quantity": "2",
+     "display": "2T",
+     "display_text": "2T",
+     "calculable": true
+    },
+    {
+     "name": "양파",
+     "amount_text": "1T",
+     "adjusted_quantity": "2",
+     "display": "2T",
+     "display_text": "2T",
+     "calculable": true
+    },
+    {
+     "name": "마요네즈",
+     "amount_text": "3T",
+     "adjusted_quantity": "6",
+     "display": "6T",
+     "display_text": "6T",
+     "calculable": true
+    },
+    {
+     "name": "레몬즙",
+     "amount_text": "1T",
+     "adjusted_quantity": "2",
+     "display": "2T",
+     "display_text": "2T",
+     "calculable": true
+    },
+    {
+     "name": "다진마늘",
+     "amount_text": "1/2T",
+     "adjusted_quantity": "1.0",
+     "display": "1T",
+     "display_text": "1T",
+     "calculable": true
+    },
+    {
+     "name": "후춧가루",
+     "amount_text": "1/2tsp",
+     "adjusted_quantity": "1.0",
+     "display": "1tsp",
+     "display_text": "1tsp",
+     "calculable": true
+    },
+    {
+     "name": "설탕",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "2",
+     "display": "2tsp",
+     "display_text": "2tsp",
+     "calculable": true
+    },
+    {
+     "name": "식초",
+     "amount_text": "1tsp",
+     "adjusted_quantity": "2",
+     "display": "2tsp",
+     "display_text": "2tsp",
+     "calculable": true
+    },
+    {
+     "name": "물",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "ext-b474ad2f3d840b82": {
+     "value": "2",
+     "origin": "SOURCE"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "EXTERNAL_SOURCE_UNREVIEWED",
+    "LIQUID_SCALING_REFERENCE",
+    "QUANTITY_NOT_NUMERIC",
+    "SEASON_TO_TASTE",
+    "SHARED_SOURCE_TIME"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 식칼, 볼, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 조리용주걱, 비닐봉지, 튀김냄비, 집게, 체, 접시, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 양파 ½개",
+     "tools": [
+      "도마",
+      "식칼",
+      "볼",
+      "다른 식재료 전용 용기"
+     ],
+     "time": "미확인",
+     "completion": "닭다리살과 양파가 한입 크기로 준비됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 닭다리살 약 1000g",
+     "tools": [
+      "도마",
+      "식칼",
+      "볼",
+      "생고기·생선 전용 용기"
+     ],
+     "time": "미확인",
+     "completion": "닭다리살과 양파가 한입 크기로 준비됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "닭다리살에 간장, 맛술, 다진마늘, 설탕, 후춧가루, 생강가루를 넣고 잘 조물조물 섞어 약 30분간 밑간해둡니다. 사용량: 간장 4T, 맛술 2T, 다진마늘 2T, 설탕 2tsp, 후춧가루 2tsp, 생강가루 2tsp",
+     "tools": [
+      "볼",
+      "조리용주걱"
+     ],
+     "time": "1800~2100초 (AI_ESTIMATED)",
+     "completion": "닭다리살에 양념이 잘 밴 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "오이와 양파를 잘게 다져서 준비하고, 남은 양파는 물에 담가둡니다. 사용량: 오이 2T, 양파 2T, 물 원문량 미기재",
+     "tools": [
+      "도마",
+      "식칼",
+      "볼"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "오이와 양파가 잘게 다져지고 남은 양파가 물에 담겨 있음",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "다진 마늘, 마요네즈, 레몬즙, 설탕, 후춧가루, 식초를 잘 섞어 소스를 만듭니다. 사용량: 다진마늘 1T, 마요네즈 6T, 레몬즙 2T, 설탕 2tsp, 후춧가루 1tsp, 식초 2tsp",
+     "tools": [
+      "볼",
+      "조리용주걱"
+     ],
+     "time": "120~300초 (AI_ESTIMATED)",
+     "completion": "소스 재료가 모두 잘 섞임",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "밑간한 닭다리에 달걀을 풀어 넣고 고루 섞은 뒤, 전분가루와 함께 봉지에 넣고 잘 흔들어 튀김옷을 입힙니다. 사용량: 달걀 2개, 전분가루 2cup",
+     "tools": [
+      "볼",
+      "비닐봉지"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "닭다리에 달걀과 전분가루가 골고루 묻어 튀김옷 준비 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "튀김용 기름을 강한 불에 달군 뒤, 튀김옷 묻힌 닭을 넣고 튀기기 시작하면 중불로 줄여 1차로 튀기고 꺼낸 후 한김 식힙니다. 사용량: 튀김용 기름 원문량 미기재",
+     "tools": [
+      "튀김냄비",
+      "집게",
+      "체"
+     ],
+     "time": "180~240초 (AI_ESTIMATED)",
+     "completion": "닭튀김 1차 튀김이 완료되고 한김 식음",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "1차로 튀긴 닭을 다시 중불로 달군 기름에 넣고 2차로 튀겨 바삭하게 만듭니다.",
+     "tools": [
+      "튀김냄비",
+      "집게",
+      "체"
+     ],
+     "time": "120~180초 (AI_ESTIMATED)",
+     "completion": "닭튀김이 바삭하게 2차 튀김 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 11,
+     "type": "ACTIVE",
+     "label": "SERVE",
+     "instruction": "튀겨진 치킨 가라아게에 남은 오이와 양파 위에 소스를 올리고, 원하면 레몬 조각으로 장식해 서빙합니다. 사용량: 레몬 (선택)",
+     "tools": [
+      "접시"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "치킨 가라아게가 소스와 함께 접시에 예쁘게 담겨 서빙 준비 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 13,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 14,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 15,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 0.546
+  },
+  "beef-radish-soup-unknown": {
+   "input": {
+    "label": "beef-radish-soup-unknown",
+    "menu": "쇠고기무국",
+    "servings": 2
+   },
+   "menu_source": {
+    "origin": "db",
+    "status": "FOUND",
+    "recipe_id": "MF-202-v1",
+    "recipe_version": 1,
+    "title": "쇠고기무국",
+    "issues": null,
+    "db_partial_titles": null,
+    "verification": null,
+    "api_usage": null
+   },
+   "external_source": null,
+   "external_counts": null,
+   "plan_status": "LIMITED",
+   "issues": [
+    "BASE_SERVINGS_UNKNOWN"
+   ],
+   "tasks": 17,
+   "tools": [
+    "볼",
+    "체",
+    "도마",
+    "칼",
+    "접시",
+    "냄비",
+    "가스불",
+    "국자",
+    "젓가락",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "쇠고기",
+     "amount_text": "200g",
+     "adjusted_quantity": "200",
+     "display": "200g",
+     "display_text": "200g",
+     "calculable": false
+    },
+    {
+     "name": "무",
+     "amount_text": "200g",
+     "adjusted_quantity": "200",
+     "display": "200g",
+     "display_text": "200g",
+     "calculable": false
+    },
+    {
+     "name": "물",
+     "amount_text": "6컵",
+     "adjusted_quantity": "6",
+     "display": "6컵",
+     "display_text": "6컵",
+     "calculable": false
+    },
+    {
+     "name": "대파",
+     "amount_text": "1대",
+     "adjusted_quantity": "1",
+     "display": "1대",
+     "display_text": "1대",
+     "calculable": false
+    },
+    {
+     "name": "마늘",
+     "amount_text": "2쪽",
+     "adjusted_quantity": "2",
+     "display": "2쪽",
+     "display_text": "2쪽",
+     "calculable": false
+    },
+    {
+     "name": "실파",
+     "amount_text": "4뿌리",
+     "adjusted_quantity": "4",
+     "display": "4뿌리",
+     "display_text": "4뿌리",
+     "calculable": false
+    },
+    {
+     "name": "국간장",
+     "amount_text": "2작은술",
+     "adjusted_quantity": "2",
+     "display": "2작은술",
+     "display_text": "2작은술",
+     "calculable": false
+    },
+    {
+     "name": "진간장",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "1",
+     "display": "1큰술",
+     "display_text": "1큰술",
+     "calculable": false
+    },
+    {
+     "name": "다진파",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "1",
+     "display": "1큰술",
+     "display_text": "1큰술",
+     "calculable": false
+    },
+    {
+     "name": "다진마늘",
+     "amount_text": "1/2큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": false
+    },
+    {
+     "name": "참기름",
+     "amount_text": "1작은술",
+     "adjusted_quantity": "1",
+     "display": "1작은술",
+     "display_text": "1작은술",
+     "calculable": false
+    },
+    {
+     "name": "후춧가루",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    },
+    {
+     "name": "소금",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "MF-202-v1": {
+     "value": null,
+     "origin": "UNKNOWN"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "LIQUID_SCALING_REFERENCE",
+    "SEASON_TO_TASTE"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 볼, 체, 도마, 칼, 접시, 냄비, 가스불, 국자, 젓가락, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "쇠고기는 덩어리째 찬물에 담가 핏물을 뺀다. 사용량: 쇠고기 200g",
+     "tools": [
+      "볼",
+      "체"
+     ],
+     "time": "1800~2100초 (AI_ESTIMATED)",
+     "completion": "쇠고기 핏물이 빠져 투명한 물이 된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "무는 큼직하게 토막 낸다. 사용량: 무 200g",
+     "tools": [
+      "도마",
+      "칼",
+      "접시"
+     ],
+     "time": "300~420초 (AI_ESTIMATED)",
+     "completion": "무가 큼직한 토막으로 준비된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "대파는 10cm 길이로 토막 낸다. 사용량: 대파 1대",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "대파가 10cm 길이로 토막 난다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "마늘은 통으로 준비한다. 사용량: 마늘 2쪽",
+     "tools": [
+      "도마",
+      "접시"
+     ],
+     "time": "30~60초 (AI_ESTIMATED)",
+     "completion": "마늘이 통으로 준비된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "무는 납작하게 썰어 준비한다.",
+     "tools": [
+      "도마",
+      "칼",
+      "접시"
+     ],
+     "time": "180~300초 (AI_ESTIMATED)",
+     "completion": "무가 납작하게 썰어져 준비된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "실파는 가늘게 송송 썰어 준비한다. 사용량: 실파 4뿌리",
+     "tools": [
+      "도마",
+      "칼",
+      "접시"
+     ],
+     "time": "120~180초 (AI_ESTIMATED)",
+     "completion": "실파가 가늘게 송송 썰린다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "냄비에 쇠고기, 대파, 마늘, 물을 넣고 끓인다. 사용량: 물 6컵",
+     "tools": [
+      "냄비",
+      "가스불"
+     ],
+     "time": "600~900초 (AI_ESTIMATED)",
+     "completion": "물이 끓어오른다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "물이 끓으면 무를 넣고 불을 줄여 끓이면서 떠오르는 거품을 걷어 낸다.",
+     "tools": [
+      "냄비",
+      "국자"
+     ],
+     "time": "600~1200초 (AI_ESTIMATED)",
+     "completion": "거품이 걷히고 육수가 맑아진다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 11,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "쇠고기와 무가 익으면 건져 쇠고기는 결대로 찢어 양념한다. 사용량: 국간장 2작은술, 진간장 1큰술, 다진파 1큰술, 다진마늘 ½큰술, 참기름 1작은술, 후춧가루 약간, 소금 약간",
+     "tools": [
+      "체",
+      "볼",
+      "젓가락"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "쇠고기와 무가 익어 준비되고 쇠고기가 결대로 찢어지고 양념이 배인다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 13,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 14,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 15,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 16,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 17,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 0.203
+  },
+  "nakji-unknown": {
+   "input": {
+    "label": "nakji-unknown",
+    "menu": "낙지볶음",
+    "servings": 2
+   },
+   "menu_source": {
+    "origin": "db",
+    "status": "FOUND",
+    "recipe_id": "MF-113-v1",
+    "recipe_version": 1,
+    "title": "낙지볶음",
+    "issues": null,
+    "db_partial_titles": null,
+    "verification": null,
+    "api_usage": null
+   },
+   "external_source": null,
+   "external_counts": null,
+   "plan_status": "LIMITED",
+   "issues": [
+    "BASE_SERVINGS_UNKNOWN"
+   ],
+   "tasks": 12,
+   "tools": [
+    "도마",
+    "칼",
+    "볼",
+    "냄비",
+    "불",
+    "젓가락",
+    "프라이팬",
+    "숟가락",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "낙지",
+     "amount_text": "2마리",
+     "adjusted_quantity": "2",
+     "display": "2마리",
+     "display_text": "2마리",
+     "calculable": false
+    },
+    {
+     "name": "소금",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "1",
+     "display": "1큰술",
+     "display_text": "1큰술",
+     "calculable": false
+    },
+    {
+     "name": "양파",
+     "amount_text": "1개",
+     "adjusted_quantity": "1",
+     "display": "1개",
+     "display_text": "1개",
+     "calculable": false
+    },
+    {
+     "name": "호박",
+     "amount_text": "1/2개",
+     "adjusted_quantity": "0.5",
+     "display": "0.5개",
+     "display_text": "½개",
+     "calculable": false
+    },
+    {
+     "name": "대파",
+     "amount_text": "2뿌리",
+     "adjusted_quantity": "2",
+     "display": "2뿌리",
+     "display_text": "2뿌리",
+     "calculable": false
+    },
+    {
+     "name": "청고추",
+     "amount_text": "2개",
+     "adjusted_quantity": "2",
+     "display": "2개",
+     "display_text": "2개",
+     "calculable": false
+    },
+    {
+     "name": "홍고추",
+     "amount_text": "2개",
+     "adjusted_quantity": "2",
+     "display": "2개",
+     "display_text": "2개",
+     "calculable": false
+    },
+    {
+     "name": "고추장",
+     "amount_text": "2큰술",
+     "adjusted_quantity": "2",
+     "display": "2큰술",
+     "display_text": "2큰술",
+     "calculable": false
+    },
+    {
+     "name": "고춧가루",
+     "amount_text": "1/2큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": false
+    },
+    {
+     "name": "간장",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "1",
+     "display": "1큰술",
+     "display_text": "1큰술",
+     "calculable": false
+    },
+    {
+     "name": "참기름",
+     "amount_text": "1/2큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": false
+    },
+    {
+     "name": "생강즙",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    },
+    {
+     "name": "설탕",
+     "amount_text": "1작은술",
+     "adjusted_quantity": "1",
+     "display": "1작은술",
+     "display_text": "1작은술",
+     "calculable": false
+    },
+    {
+     "name": "깨소금",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "1",
+     "display": "1큰술",
+     "display_text": "1큰술",
+     "calculable": false
+    },
+    {
+     "name": "물",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "MF-113-v1": {
+     "value": null,
+     "origin": "UNKNOWN"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "LIQUID_SCALING_REFERENCE",
+    "QUANTITY_NOT_NUMERIC",
+    "SEASON_TO_TASTE"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 칼, 볼, 냄비, 불, 젓가락, 프라이팬, 숟가락, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "낙지를 소금으로 문질러 깨끗이 씻는다. 사용량: 낙지 2마리, 소금 1큰술",
+     "tools": [
+      "도마",
+      "칼",
+      "볼"
+     ],
+     "time": "120~300초 (AI_ESTIMATED)",
+     "completion": "낙지 표면의 이물질이 제거되고 깨끗해진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "냄비에 끓는 물을 준비하고 낙지를 넣어 살짝 데친다. 사용량: 물 원문량 미기재",
+     "tools": [
+      "냄비",
+      "불"
+     ],
+     "time": "60~180초 (AI_ESTIMATED)",
+     "completion": "낙지의 색과 질감이 바뀌어 데쳐진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "양파와 청고추, 홍고추를 굵게 채썰고 대파는 4cm 길이로 썬다. 호박은 반으로 잘라 얇게 썬다. 사용량: 양파 1개, 청고추 2개, 홍고추 2개, 대파 2뿌리, 호박 ½개",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "180~300초 (AI_ESTIMATED)",
+     "completion": "채소들이 모두 준비된 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "고추장, 고춧가루, 간장, 참기름, 생강즙, 설탕을 잘 섞어 양념장을 만든다. 사용량: 고추장 2큰술, 고춧가루 ½큰술, 간장 1큰술, 참기름 ½큰술, 생강즙 약간, 설탕 1작은술",
+     "tools": [
+      "볼",
+      "젓가락"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "양념 재료들이 고루 섞인 상태의 양념장이 완성됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "데친 낙지에 만든 양념장을 넣고 고루 섞어 버무린다.",
+     "tools": [
+      "볼",
+      "젓가락"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "낙지가 양념장에 고루 버무려진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "달군 프라이팬에 채썬 양파, 고추, 대파, 호박과 양념에 버무린 낙지를 넣고 센 불에서 재빨리 볶는다.",
+     "tools": [
+      "프라이팬",
+      "젓가락",
+      "불"
+     ],
+     "time": "120~240초 (AI_ESTIMATED)",
+     "completion": "재료들이 고루 익고 잘 섞여 볶아진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "볶은 재료에 참기름과 깨소금을 뿌려 마무리한다. 사용량: 깨소금 1큰술",
+     "tools": [
+      "숟가락"
+     ],
+     "time": "30~60초 (AI_ESTIMATED)",
+     "completion": "참기름과 깨소금이 골고루 뿌려져 마무리된 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 11,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 85℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 0.234
+  },
+  "curry-4to2": {
+   "input": {
+    "label": "curry-4to2",
+    "menu": "카레라이스",
+    "servings": 2,
+    "base": 4
+   },
+   "menu_source": {
+    "origin": "db",
+    "status": "FOUND",
+    "recipe_id": "MF-8-v1",
+    "recipe_version": 1,
+    "title": "카레라이스",
+    "issues": null,
+    "db_partial_titles": null,
+    "verification": null,
+    "api_usage": null
+   },
+   "external_source": null,
+   "external_counts": null,
+   "plan_status": "READY",
+   "issues": [],
+   "tasks": 12,
+   "tools": [
+    "도마",
+    "칼",
+    "다른 식재료 전용 용기",
+    "생고기·생선 전용 용기",
+    "팬",
+    "주걱",
+    "볼",
+    "젓가락",
+    "냄비",
+    "국자",
+    "밥그릇",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "쇠고기",
+     "amount_text": "200g",
+     "adjusted_quantity": "100.0",
+     "display": "100g",
+     "display_text": "100g",
+     "calculable": true
+    },
+    {
+     "name": "감자",
+     "amount_text": "2개",
+     "adjusted_quantity": "1.0",
+     "display": "1개",
+     "display_text": "1개",
+     "calculable": true
+    },
+    {
+     "name": "양파",
+     "amount_text": "1개",
+     "adjusted_quantity": "0.5",
+     "display": "0.5개",
+     "display_text": "½개",
+     "calculable": true
+    },
+    {
+     "name": "당근",
+     "amount_text": "1/2개",
+     "adjusted_quantity": "0.25",
+     "display": "0.25개",
+     "display_text": "¼개",
+     "calculable": true
+    },
+    {
+     "name": "완두콩",
+     "amount_text": "4큰술",
+     "adjusted_quantity": "2.0",
+     "display": "2큰술",
+     "display_text": "2큰술",
+     "calculable": true
+    },
+    {
+     "name": "카레",
+     "amount_text": "70g",
+     "adjusted_quantity": "35.0",
+     "display": "35g",
+     "display_text": "35g",
+     "calculable": true
+    },
+    {
+     "name": "우유",
+     "amount_text": "1/2컵",
+     "adjusted_quantity": "0.25",
+     "display": "0.25컵",
+     "display_text": "¼컵",
+     "calculable": true
+    },
+    {
+     "name": "밥",
+     "amount_text": "4공기",
+     "adjusted_quantity": "2.0",
+     "display": "2공기",
+     "display_text": "2공기",
+     "calculable": true
+    },
+    {
+     "name": "소금",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    },
+    {
+     "name": "통후추",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    },
+    {
+     "name": "버터",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    },
+    {
+     "name": "물",
+     "amount_text": "2컵",
+     "adjusted_quantity": "1.0",
+     "display": "1컵",
+     "display_text": "1컵",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "MF-8-v1": {
+     "value": "4",
+     "origin": "USER_CONFIRMED"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "LIQUID_SCALING_REFERENCE",
+    "QUANTITY_NOT_NUMERIC",
+    "SEASON_TO_TASTE"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 칼, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 볼, 젓가락, 냄비, 국자, 밥그릇, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 양파 ½개, 당근 ¼개",
+     "tools": [
+      "도마",
+      "칼",
+      "다른 식재료 전용 용기"
+     ],
+     "time": "미확인",
+     "completion": "모든 재료가 도톰한 깍뚝썰기 모양으로 준비됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g",
+     "tools": [
+      "도마",
+      "칼",
+      "생고기·생선 전용 용기"
+     ],
+     "time": "미확인",
+     "completion": "모든 재료가 도톰한 깍뚝썰기 모양으로 준비됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "팬에 버터를 녹이고 준비한 쇠고기와 감자, 양파, 당근을 볶는다. 사용량: 버터 원문량 미기재",
+     "tools": [
+      "팬",
+      "주걱"
+     ],
+     "time": "600~900초 (AI_ESTIMATED)",
+     "completion": "쇠고기와 채소가 골고루 익고 볶아짐",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "카레를 찬물과 물을 조금씩 섞어가며 풀어놓는다. 사용량: 카레 35g, 물 1컵",
+     "tools": [
+      "볼",
+      "젓가락"
+     ],
+     "time": "180~300초 (AI_ESTIMATED)",
+     "completion": "카레가 잘 풀어져 묽은 상태가 됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "볶은 재료가 담긴 냄비에 완두콩을 넣고 물을 재료가 잠길 정도로 부은 후 끓인다. 끓으면 ②에서 풀어놓은 카레물을 부어 계속 끓인다. 사용량: 완두콩 2큰술",
+     "tools": [
+      "냄비",
+      "국자"
+     ],
+     "time": "900~1200초 (AI_ESTIMATED)",
+     "completion": "국물이 카레와 재료가 어우러져 끓음",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "국물이 걸쭉해질 때까지 끓여 농도를 조절한다. 농도가 진해지면 우유를 넣고, 소금과 통후추로 간을 맞춘다. 사용량: 우유 ¼컵, 소금 약간, 통후추 약간",
+     "tools": [
+      "냄비",
+      "국자"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "카레 국물이 되직하게 졸아 우유와 소금, 후추가 고루 섞임",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "ACTIVE",
+     "label": "SERVE",
+     "instruction": "따뜻한 밥 위에 완성된 카레를 넉넉히 얹어 낸다. 사용량: 밥 2공기",
+     "tools": [
+      "밥그릇",
+      "국자"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "밥 위에 카레가 고루 얹혀져 서빙 준비 완료",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 11,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 0.234
+  },
+  "beef-radish-soup-base4": {
+   "input": {
+    "label": "beef-radish-soup-base4",
+    "menu": "쇠고기무국",
+    "servings": 2,
+    "base": 4
+   },
+   "menu_source": {
+    "origin": "db",
+    "status": "FOUND",
+    "recipe_id": "MF-202-v1",
+    "recipe_version": 1,
+    "title": "쇠고기무국",
+    "issues": null,
+    "db_partial_titles": null,
+    "verification": null,
+    "api_usage": null
+   },
+   "external_source": null,
+   "external_counts": null,
+   "plan_status": "READY",
+   "issues": [],
+   "tasks": 17,
+   "tools": [
+    "볼",
+    "체",
+    "도마",
+    "칼",
+    "접시",
+    "냄비",
+    "가스불",
+    "국자",
+    "젓가락",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "쇠고기",
+     "amount_text": "200g",
+     "adjusted_quantity": "100.0",
+     "display": "100g",
+     "display_text": "100g",
+     "calculable": true
+    },
+    {
+     "name": "무",
+     "amount_text": "200g",
+     "adjusted_quantity": "100.0",
+     "display": "100g",
+     "display_text": "100g",
+     "calculable": true
+    },
+    {
+     "name": "물",
+     "amount_text": "6컵",
+     "adjusted_quantity": "3.0",
+     "display": "3컵",
+     "display_text": "3컵",
+     "calculable": true
+    },
+    {
+     "name": "대파",
+     "amount_text": "1대",
+     "adjusted_quantity": "0.5",
+     "display": "0.5대",
+     "display_text": "½대",
+     "calculable": true
+    },
+    {
+     "name": "마늘",
+     "amount_text": "2쪽",
+     "adjusted_quantity": "1.0",
+     "display": "1쪽",
+     "display_text": "1쪽",
+     "calculable": true
+    },
+    {
+     "name": "실파",
+     "amount_text": "4뿌리",
+     "adjusted_quantity": "2.0",
+     "display": "2뿌리",
+     "display_text": "2뿌리",
+     "calculable": true
+    },
+    {
+     "name": "국간장",
+     "amount_text": "2작은술",
+     "adjusted_quantity": "1.0",
+     "display": "1작은술",
+     "display_text": "1작은술",
+     "calculable": true
+    },
+    {
+     "name": "진간장",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": true
+    },
+    {
+     "name": "다진파",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": true
+    },
+    {
+     "name": "다진마늘",
+     "amount_text": "1/2큰술",
+     "adjusted_quantity": "0.25",
+     "display": "0.25큰술",
+     "display_text": "¼큰술",
+     "calculable": true
+    },
+    {
+     "name": "참기름",
+     "amount_text": "1작은술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5작은술",
+     "display_text": "½작은술",
+     "calculable": true
+    },
+    {
+     "name": "후춧가루",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    },
+    {
+     "name": "소금",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "MF-202-v1": {
+     "value": "4",
+     "origin": "USER_CONFIRMED"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "LIQUID_SCALING_REFERENCE",
+    "SEASON_TO_TASTE"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 볼, 체, 도마, 칼, 접시, 냄비, 가스불, 국자, 젓가락, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "쇠고기는 덩어리째 찬물에 담가 핏물을 뺀다. 사용량: 쇠고기 100g",
+     "tools": [
+      "볼",
+      "체"
+     ],
+     "time": "1800~2100초 (AI_ESTIMATED)",
+     "completion": "쇠고기 핏물이 빠져 투명한 물이 된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "무는 큼직하게 토막 낸다. 사용량: 무 100g",
+     "tools": [
+      "도마",
+      "칼",
+      "접시"
+     ],
+     "time": "300~420초 (AI_ESTIMATED)",
+     "completion": "무가 큼직한 토막으로 준비된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "대파는 10cm 길이로 토막 낸다. 사용량: 대파 ½대",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "대파가 10cm 길이로 토막 난다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "마늘은 통으로 준비한다. 사용량: 마늘 1쪽",
+     "tools": [
+      "도마",
+      "접시"
+     ],
+     "time": "30~60초 (AI_ESTIMATED)",
+     "completion": "마늘이 통으로 준비된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "무는 납작하게 썰어 준비한다.",
+     "tools": [
+      "도마",
+      "칼",
+      "접시"
+     ],
+     "time": "180~300초 (AI_ESTIMATED)",
+     "completion": "무가 납작하게 썰어져 준비된다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "실파는 가늘게 송송 썰어 준비한다. 사용량: 실파 2뿌리",
+     "tools": [
+      "도마",
+      "칼",
+      "접시"
+     ],
+     "time": "120~180초 (AI_ESTIMATED)",
+     "completion": "실파가 가늘게 송송 썰린다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "냄비에 쇠고기, 대파, 마늘, 물을 넣고 끓인다. 사용량: 물 3컵",
+     "tools": [
+      "냄비",
+      "가스불"
+     ],
+     "time": "600~900초 (AI_ESTIMATED)",
+     "completion": "물이 끓어오른다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "물이 끓으면 무를 넣고 불을 줄여 끓이면서 떠오르는 거품을 걷어 낸다.",
+     "tools": [
+      "냄비",
+      "국자"
+     ],
+     "time": "600~1200초 (AI_ESTIMATED)",
+     "completion": "거품이 걷히고 육수가 맑아진다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 11,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "쇠고기와 무가 익으면 건져 쇠고기는 결대로 찢어 양념한다. 사용량: 국간장 1작은술, 진간장 ½큰술, 다진파 ½큰술, 다진마늘 ¼큰술, 참기름 ½작은술, 후춧가루 약간, 소금 약간",
+     "tools": [
+      "체",
+      "볼",
+      "젓가락"
+     ],
+     "time": "300~600초 (AI_ESTIMATED)",
+     "completion": "쇠고기와 무가 익어 준비되고 쇠고기가 결대로 찢어지고 양념이 배인다.",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 13,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 14,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 15,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 16,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 17,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 0.203
+  },
+  "nakji-base4": {
+   "input": {
+    "label": "nakji-base4",
+    "menu": "낙지볶음",
+    "servings": 2,
+    "base": 4
+   },
+   "menu_source": {
+    "origin": "db",
+    "status": "FOUND",
+    "recipe_id": "MF-113-v1",
+    "recipe_version": 1,
+    "title": "낙지볶음",
+    "issues": null,
+    "db_partial_titles": null,
+    "verification": null,
+    "api_usage": null
+   },
+   "external_source": null,
+   "external_counts": null,
+   "plan_status": "READY",
+   "issues": [],
+   "tasks": 12,
+   "tools": [
+    "도마",
+    "칼",
+    "볼",
+    "냄비",
+    "불",
+    "젓가락",
+    "프라이팬",
+    "숟가락",
+    "온도계"
+   ],
+   "ingredients": [
+    {
+     "name": "낙지",
+     "amount_text": "2마리",
+     "adjusted_quantity": "1.0",
+     "display": "1마리",
+     "display_text": "1마리",
+     "calculable": true
+    },
+    {
+     "name": "소금",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": true
+    },
+    {
+     "name": "양파",
+     "amount_text": "1개",
+     "adjusted_quantity": "0.5",
+     "display": "0.5개",
+     "display_text": "½개",
+     "calculable": true
+    },
+    {
+     "name": "호박",
+     "amount_text": "1/2개",
+     "adjusted_quantity": "0.25",
+     "display": "0.25개",
+     "display_text": "¼개",
+     "calculable": true
+    },
+    {
+     "name": "대파",
+     "amount_text": "2뿌리",
+     "adjusted_quantity": "1.0",
+     "display": "1뿌리",
+     "display_text": "1뿌리",
+     "calculable": true
+    },
+    {
+     "name": "청고추",
+     "amount_text": "2개",
+     "adjusted_quantity": "1.0",
+     "display": "1개",
+     "display_text": "1개",
+     "calculable": true
+    },
+    {
+     "name": "홍고추",
+     "amount_text": "2개",
+     "adjusted_quantity": "1.0",
+     "display": "1개",
+     "display_text": "1개",
+     "calculable": true
+    },
+    {
+     "name": "고추장",
+     "amount_text": "2큰술",
+     "adjusted_quantity": "1.0",
+     "display": "1큰술",
+     "display_text": "1큰술",
+     "calculable": true
+    },
+    {
+     "name": "고춧가루",
+     "amount_text": "1/2큰술",
+     "adjusted_quantity": "0.25",
+     "display": "0.25큰술",
+     "display_text": "¼큰술",
+     "calculable": true
+    },
+    {
+     "name": "간장",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": true
+    },
+    {
+     "name": "참기름",
+     "amount_text": "1/2큰술",
+     "adjusted_quantity": "0.25",
+     "display": "0.25큰술",
+     "display_text": "¼큰술",
+     "calculable": true
+    },
+    {
+     "name": "생강즙",
+     "amount_text": "약간",
+     "adjusted_quantity": null,
+     "display": "약간",
+     "display_text": "약간",
+     "calculable": true
+    },
+    {
+     "name": "설탕",
+     "amount_text": "1작은술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5작은술",
+     "display_text": "½작은술",
+     "calculable": true
+    },
+    {
+     "name": "깨소금",
+     "amount_text": "1큰술",
+     "adjusted_quantity": "0.5",
+     "display": "0.5큰술",
+     "display_text": "½큰술",
+     "calculable": true
+    },
+    {
+     "name": "물",
+     "amount_text": "",
+     "adjusted_quantity": null,
+     "display": "",
+     "display_text": "",
+     "calculable": true
+    }
+   ],
+   "base_servings": {
+    "MF-113-v1": {
+     "value": "4",
+     "origin": "USER_CONFIRMED"
+    }
+   },
+   "notices": [
+    "COMPLETION_CITATION_REJECTED",
+    "LIQUID_SCALING_REFERENCE",
+    "QUANTITY_NOT_NUMERIC",
+    "SEASON_TO_TASTE"
+   ],
+   "task_table": [
+    {
+     "n": 1,
+     "type": "CHECK",
+     "label": "PREPARATION",
+     "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 칼, 볼, 냄비, 불, 젓가락, 프라이팬, 숟가락, 온도계. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+     "tools": [],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 2,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 3,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "낙지를 소금으로 문질러 깨끗이 씻는다. 사용량: 낙지 1마리, 소금 ½큰술",
+     "tools": [
+      "도마",
+      "칼",
+      "볼"
+     ],
+     "time": "120~300초 (AI_ESTIMATED)",
+     "completion": "낙지 표면의 이물질이 제거되고 깨끗해진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 4,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "냄비에 끓는 물을 준비하고 낙지를 넣어 살짝 데친다. 사용량: 물 원문량 미기재",
+     "tools": [
+      "냄비",
+      "불"
+     ],
+     "time": "60~180초 (AI_ESTIMATED)",
+     "completion": "낙지의 색과 질감이 바뀌어 데쳐진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 5,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "양파와 청고추, 홍고추를 굵게 채썰고 대파는 4cm 길이로 썬다. 호박은 반으로 잘라 얇게 썬다. 사용량: 양파 ½개, 청고추 1개, 홍고추 1개, 대파 1뿌리, 호박 ¼개",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "180~300초 (AI_ESTIMATED)",
+     "completion": "채소들이 모두 준비된 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 6,
+     "type": "ACTIVE",
+     "label": "PREP",
+     "instruction": "고추장, 고춧가루, 간장, 참기름, 생강즙, 설탕을 잘 섞어 양념장을 만든다. 사용량: 고추장 1큰술, 고춧가루 ¼큰술, 간장 ½큰술, 참기름 ¼큰술, 생강즙 약간, 설탕 ½작은술",
+     "tools": [
+      "볼",
+      "젓가락"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "양념 재료들이 고루 섞인 상태의 양념장이 완성됨",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 7,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "데친 낙지에 만든 양념장을 넣고 고루 섞어 버무린다.",
+     "tools": [
+      "볼",
+      "젓가락"
+     ],
+     "time": "60~120초 (AI_ESTIMATED)",
+     "completion": "낙지가 양념장에 고루 버무려진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 8,
+     "type": "MONITORED",
+     "label": "COOK",
+     "instruction": "달군 프라이팬에 채썬 양파, 고추, 대파, 호박과 양념에 버무린 낙지를 넣고 센 불에서 재빨리 볶는다.",
+     "tools": [
+      "프라이팬",
+      "젓가락",
+      "불"
+     ],
+     "time": "120~240초 (AI_ESTIMATED)",
+     "completion": "재료들이 고루 익고 잘 섞여 볶아진 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 9,
+     "type": "ACTIVE",
+     "label": "OTHER",
+     "instruction": "볶은 재료에 참기름과 깨소금을 뿌려 마무리한다. 사용량: 깨소금 ½큰술",
+     "tools": [
+      "숟가락"
+     ],
+     "time": "30~60초 (AI_ESTIMATED)",
+     "completion": "참기름과 깨소금이 골고루 뿌려져 마무리된 상태",
+     "completion_origin": "AI_SUGGESTED"
+    },
+    {
+     "n": 10,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 11,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+     "tools": [
+      "도마",
+      "칼"
+     ],
+     "time": "미확인",
+     "completion": null,
+     "completion_origin": null
+    },
+    {
+     "n": 12,
+     "type": "CHECK",
+     "label": "SAFETY",
+     "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 85℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.",
+     "tools": [
+      "온도계"
+     ],
+     "time": "실측 60초 유지",
+     "completion": "중심온도와 유지 시간의 측정 기록이 기준을 충족함",
+     "completion_origin": null
+    }
+   ],
+   "elapsed_sec": 0.203
+  }
+ }
+}

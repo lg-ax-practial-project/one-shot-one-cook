@@ -152,3 +152,39 @@ def test_mixed_raw_meat_and_vegetable_prep_is_separated_before_reuse():
 def test_seafood_condiment_is_not_mistaken_for_raw_shellfish():
     assert risk_rule({'ingredients':[{'name':'굴소스'}]}) is None
     assert risk_rule({'ingredients':[{'name':'연어'}]})[1]['temperature_c']==85
+
+
+def test_free_text_digits_only_for_ordinals_and_source_quoted_times():
+    from agent.planning.autogen import grounded_free_text
+    steps=[{'instruction':'양념에 약 30분 재우고 3-4분 튀긴다.'}]
+    assert not any(c.isdigit() for c in grounded_free_text('1차로 튀긴 뒤 2번째로 다시 튀기세요.',steps,1))
+    assert not any(c.isdigit() for c in grounded_free_text('30분 이상 재우고 3-4분 튀기세요.',steps,1))
+    assert '10분' in grounded_free_text('10분 재우세요.',steps,1)          # time not in the cited source step
+    assert '200g' in grounded_free_text('닭고기 200g을 넣으세요.',steps,1)  # quantities remain code-owned
+
+
+def test_listed_powder_is_not_duplicated_as_supplement():
+    from agent.planning.autogen import bind_source_supplements
+    from agent.planning.autogen_models import RecipeProposal
+    raw=original();raw['ingredients'].append({'key':'starch','name':'전분가루','amount_text':'1컵'})
+    raw['steps'][0]['instruction']='쇠고기와 감자, 당근을 썰어 전분가루와 섞고 팬에 볶는다.'
+    bound=bind_source_supplements(RecipeProposal.model_validate(proposal()),raw)
+    assert all(x.name!='전분' for x in bound.extra_ingredients)
+
+
+def test_source_cut_length_is_allowed_and_heatless_cook_is_relabelled():
+    from agent.planning.autogen import grounded_free_text,bind_source_supplements
+    steps=[{'instruction':'굵은 파는 10㎝길이로 썬다.'}]
+    assert not any(c.isdigit() for c in grounded_free_text('대파는 10cm 길이로 써세요.',steps,1))
+    assert '5cm' in grounded_free_text('대파는 5cm 길이로 써세요.',steps,1)
+    raw=original();raw['steps'].append({'instruction':'고기가 익으면 건져 결대로 찢는다.'})
+    data=proposal();data['tasks'].append({**data['tasks'][2],'local_id':'shred','source_step':3,'action':'COOK',
+        'instruction':'익은 고기를 건져 결대로 찢으세요.','ingredient_keys':['beef'],'depends_on':['serve']})
+    bound=bind_source_supplements(RecipeProposal.model_validate(data),raw)
+    assert next(t for t in bound.tasks if t.local_id=='shred').action=='OTHER'
+    assert next(t for t in bound.tasks if t.local_id=='cook').action=='COOK'
+
+
+def test_circled_step_reference_is_not_treated_as_quantity():
+    from agent.planning.autogen import grounded_free_text
+    assert grounded_free_text('②에서 풀어놓은 카레물을 부으세요.',[{'instruction':'②를 붓는다.'}],1)=='②에서 풀어놓은 카레물을 부으세요.'

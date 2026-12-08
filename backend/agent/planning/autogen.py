@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import unicodedata
 
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
 from .llm.provider import ask
@@ -42,7 +43,8 @@ def bind_source_supplements(proposal,original):
     for name in ['버터','물','식용유','밀가루','전분','간장','설탕','소금','달걀','식초','레몬','우유']:
         if name in existing:continue
         token='(?:찬물|물)' if name=='물' else re.escape(name)
-        pattern=r'(?<![가-힣])'+token+r'(?=\s|\d|에|을|를|은|는|이|가|과|와|로|$)'
+        # '가' is a particle, but '가루' continues a listed compound (전분 -> 전분가루).
+        pattern=r'(?<![가-힣])'+token+r'(?!가루)(?=\s|\d|에|을|를|은|는|이|가|과|와|로|$)'
         found=next(((i,step['instruction'],m) for i,step in enumerate(original.get('steps',[]),1)
                     if (m:=re.search(pattern,step['instruction']))),None)
         if not found:continue
@@ -56,6 +58,12 @@ def bind_source_supplements(proposal,original):
         group=[t for t in proposal.tasks if t.source_step==step]
         selected=next((t for t in group if t.action=='COOK'),group[0] if group else None)
         if selected and f'extra-{index+1}' not in selected.ingredient_keys:selected.ingredient_keys.append(f'extra-{index+1}')
+    for task in proposal.tasks:
+        source=original['steps'][task.source_step-1]['instruction'] if 1<=task.source_step<=len(original.get('steps',[])) else ''
+        # Neither the cited source step nor the task text heats anything (e.g. "익으면 건져
+        # 찢어 양념한다"): it is post-heating handling, not a COOK task. Python relabels it
+        # instead of asking the model to invent a heating operation.
+        if task.action=='COOK' and not HEAT.search(source) and not HEAT.search(task.instruction):task.action='OTHER'
     raw_keys={x['key'] for x in original.get('ingredients',[]) if risk_rule({'ingredients':[x]})}
     expanded=[]
     for task in proposal.tasks:
@@ -84,6 +92,22 @@ def bind_source_supplements(proposal,original):
     return proposal
 
 
+ORDINAL=re.compile(r'(?<!\d)[1-5]\s*(?:차|번째)(?!\d)')
+SPAN=re.compile(r'(?:약\s*)?\d+(?:\.\d+)?(?:\s*[-~∼]\s*\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티)')
+
+
+def grounded_free_text(instruction,steps,source_step):
+    """Digits allowed in free text: small ordinals (1차/2번째) and time/cut-length spans copied
+    verbatim from the cited source step. Ingredient amounts stay code-owned."""
+    # Only matched spans are NFKC-normalised (㎝ -> cm); never the whole text, which
+    # would turn source markers such as ② into digits.
+    def key(span):return re.sub(r'\s+','',unicodedata.normalize('NFKC',span)).removeprefix('약')
+    text=ORDINAL.sub('',instruction)
+    source=steps[source_step-1]['instruction'] if 1<=source_step<=len(steps) else ''
+    source_spans={key(m[0]) for m in SPAN.finditer(source)}
+    return SPAN.sub(lambda m:'' if key(m[0]) in source_spans else m[0],text)
+
+
 def proposal_errors(proposal, original):
     errors=[];steps=original.get('steps',[])
     if proposal.recipe_id!=original['recipe_id'] or proposal.recipe_version!=original.get('version',1):
@@ -108,7 +132,7 @@ def proposal_errors(proposal, original):
         if any(k not in keys for k in task.ingredient_keys):errors.append('INGREDIENT_REFERENCE')
         if any(k not in ids or k==task.local_id for k in task.depends_on):errors.append('DEPENDENCY_REFERENCE')
         if not task.tools:errors.append('TOOL_MISSING')
-        if re.search(r'\d|[{}]',task.instruction):errors.append('INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED')
+        if re.search(r'\d|[{}]',grounded_free_text(task.instruction,steps,task.source_step)):errors.append('INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED')
         if re.search(r'https?://|powershell|curl\b|subprocess|락스|표백제|세제|휘발유',task.instruction,re.I):
             errors.append('UNSAFE_INSTRUCTION')
         if 1<=task.source_step<=len(steps):
@@ -161,6 +185,9 @@ def compose_recipe(original, proposal, request):
         issues.append(Issue(code='BASE_SERVINGS_UNKNOWN',location=rid,reason='기준 인분을 입력하세요. 원본량을 유지하며 환산하지 않습니다.'))
     if base_raw is not None and rid in request.get('base_servings',{}) and Decimal(str(request['base_servings'][rid]))!=base:
         notes.append(notice('SOURCE_SERVINGS_PRIORITY',rid,'원본에 명시된 기준 인분을 우선 사용했습니다.'))
+    source_meta=original.get('source') if isinstance(original.get('source'),dict) else {}
+    if source_meta.get('kind')=='external_web':
+        notes.append(notice('EXTERNAL_SOURCE_UNREVIEWED',rid,'DB 미등록 외부 웹 레시피입니다. 원문 출처('+str(source_meta.get('url'))+')를 보존하며 사람이 검수하지 않았습니다.','CONDITIONAL'))
     raw_ingredients=deepcopy(original.get('ingredients',[]))
     for i,item in enumerate(proposal.extra_ingredients,1):
         raw_ingredients.append({'key':f'extra-{i}','name':item.name,'amount_text':item.amount_text or '',
@@ -200,7 +227,7 @@ def compose_recipe(original, proposal, request):
             time={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED','quote':None}
         duration=int(time['max_sec']) if time and float(time['max_sec']).is_integer() else None
         fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
-        quantity_text=', '.join(by_ingredient[k]['name']+' '+(by_ingredient[k]['display'] or '원문량 미기재') for k in fresh)
+        quantity_text=', '.join(by_ingredient[k]['name']+' '+(by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재') for k in fresh)
         already_measured.update(p.ingredient_keys)
         instruction=p.instruction+(' 사용량: '+quantity_text if quantity_text else '')
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
@@ -286,6 +313,13 @@ def generate(state,runtime):
             targets={rid:[{'task_id':t.local_id,'source_step':t.source_step,'field':'instruction',
                           'requirement':'원문 가열 동작을 생략하지 말고 명시적으로 조리하라고 안내하세요.'}
                          for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in by_id.items()}
+            for raw in originals:
+                rid=raw['recipe_id']
+                if 'INGREDIENT_COVERAGE' in errors.get(rid,[]) and rid in by_id:
+                    used={k for t in by_id[rid].tasks for k in t.ingredient_keys}
+                    missing=[x['key'] for x in raw.get('ingredients',[]) if x['key'] not in used]
+                    targets[rid].append({'field':'ingredient_keys','missing_ingredient_keys':missing,
+                        'requirement':'누락된 재료 키를 원문에서 그 재료를 사용하는 작업에 배정하세요. 원문이 채소·야채·양념처럼 묶어 부르는 경우 해당 작업입니다.'})
             batch=ask(runtime,'recipe',PROMPT,{**data,'previous':batch.model_dump(mode='json'),'repair_only':errors,'repair_targets':targets},ProposalBatch)
             for proposed in batch.recipes:
                 if errors.get(proposed.recipe_id)==['COOKING_INSTRUCTION_MISSING']:

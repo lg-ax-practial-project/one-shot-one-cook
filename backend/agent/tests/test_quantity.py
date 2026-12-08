@@ -13,7 +13,7 @@ from agent.planning.schemas import Ingredient
     ("3 ML", "3", "mL", "numeric"), ("0g", "0", "g", "numeric"),
     ("적당량", None, None, "qualitative"), ("각 2g", None, None, "ambiguous"),
     ("", None, None, "unknown"), ("1/0g", None, None, "unknown"),
-    ("약 20g", None, None, "unknown"), ("-2g", None, None, "unknown"),
+    ("약 20g", "20", "g", "numeric"), ("-2g", None, None, "unknown"),
 ])
 def test_parse(text, value, unit, kind):
     parsed = parse_quantity(text)
