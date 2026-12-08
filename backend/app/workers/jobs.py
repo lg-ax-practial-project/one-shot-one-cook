@@ -3,7 +3,7 @@ import time
 from importlib import import_module
 
 from app.core import config
-from app.repositories.db import Failure, put, read, transaction, uid, write_session
+from app.repositories.db import Failure, put, read, task_for, transaction, uid, write_session
 from app.schemas.contracts import (
     AgentPhotoInput,
     AgentPlanInput,
@@ -17,6 +17,7 @@ from app.schemas.contracts import (
 )
 from app.services import planning_preview
 from app.services.jobs import apply, fail_job
+from app.services.reference_photo import check_reference_photo
 from app.workers.broker import queue
 from billiard.exceptions import SoftTimeLimitExceeded
 
@@ -146,6 +147,11 @@ def process(self, owner, job_id, attempt):
         elif plan:
             result = PlanOutput.model_validate(
                 agent.run_plan(AgentPlanInput.model_validate(data).model_dump())
+            )
+        elif s.get("guide_mode") == "reference":
+            task = task_for(s, job["task_id"])
+            result = check_reference_photo(
+                AgentPhotoInput.model_validate(data), s["recipe_title"], task["label"]
             )
         else:
             data = AgentPhotoInput.model_validate(data).model_dump()
