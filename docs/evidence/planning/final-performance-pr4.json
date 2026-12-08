@@ -1,0 +1,893 @@
+{
+ "schema": "final-performance-pr4-evidence/v1",
+ "api_new_calls_for_pr4": {
+  "planning_llm": 0,
+  "tavily": 0,
+  "youtube": 0,
+  "embedding": 0,
+  "gemini": 0,
+  "note": "카레·가라아게 제안은 PR-2/PR-3 실측 캐시 재생, 신규 호출 없음"
+ },
+ "cases": {
+  "pr4-curry-karaage": {
+   "menus": [
+    "카레라이스",
+    "치킨 가라아게"
+   ],
+   "recipe_ids": [
+    "MF-8-v1",
+    "ext-b474ad2f3d840b82"
+   ],
+   "plan_status": "READY",
+   "task_count": 26,
+   "validation_issues": [],
+   "capacities": {
+    "user:hands": 1,
+    "user:attention": 2,
+    "appliance:stovetop:burner": 3,
+    "appliance:oven": 1
+   },
+   "capacity_origin": {
+    "user:hands": "POLICY",
+    "user:attention": "POLICY",
+    "appliance:stovetop:burner": "OFFICIAL_MODEL_GUIDE:lg-induction-bef3w-qt",
+    "appliance:oven": "CONSERVATIVE"
+   },
+   "cookware_holding": {
+    "tool:pan": [
+     {
+      "recipe_id": "MF-8-v1",
+      "from": "C:task-2",
+      "to": "C:safety-core-temperature",
+      "name": "팬"
+     }
+    ],
+    "tool:pot": [
+     {
+      "recipe_id": "MF-8-v1",
+      "from": "C:task-4",
+      "to": "C:safety-core-temperature",
+      "name": "냄비"
+     }
+    ],
+    "tool:ff16d78bd9ff": [
+     {
+      "recipe_id": "ext-b474ad2f3d840b82",
+      "from": "K:task-6",
+      "to": "K:safety-core-temperature",
+      "name": "튀김냄비"
+     }
+    ]
+   },
+   "cross_recipe_wash_edges": [],
+   "stage_size_counts": {
+    "1": 22,
+    "2": 2
+   },
+   "serial_known_sec": 7380,
+   "stage_sum_known_sec": 6780,
+   "dag_known_finish_sec": 6780,
+   "tasks_without_time": [
+    "C:prepare-tools",
+    "K:hygiene-initial",
+    "K:task-1-veg",
+    "K:wash-task-1-veg",
+    "K:task-1",
+    "K:wash-task-1",
+    "C:hygiene-initial",
+    "C:task-1-veg",
+    "C:wash-task-1-veg",
+    "C:task-1",
+    "C:wash-task-1",
+    "K:wash-task-3"
+   ],
+   "guidance_status_counts": {
+    "AI_SUGGESTED": 1,
+    "VALIDATED": 0,
+    "MANUAL_GUIDANCE": 4,
+    "BLOCKED": 0
+   },
+   "policy": {
+    "reschedule_during_cooking": false,
+    "times_invented": false,
+    "simmer_or_bake_only_needs_attention": true,
+    "hands_on_tasks_never_overlap": true,
+    "default_capacity_is_not_ownership": true
+   },
+   "stages": [
+    {
+     "stage": "stage-1",
+     "tasks": [
+      {
+       "task": "C:prepare-tools",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 칼, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 볼, 젓가락, 냄비, 국"
+      }
+     ]
+    },
+    {
+     "stage": "stage-2",
+     "tasks": [
+      {
+       "task": "K:hygiene-initial",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-3",
+     "tasks": [
+      {
+       "task": "K:task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 양파 ¼개"
+      }
+     ]
+    },
+    {
+     "stage": "stage-4",
+     "tasks": [
+      {
+       "task": "K:wash-task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-5",
+     "tasks": [
+      {
+       "task": "K:task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 닭다리살 약 500g"
+      }
+     ]
+    },
+    {
+     "stage": "stage-6",
+     "tasks": [
+      {
+       "task": "K:wash-task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-7",
+     "tasks": [
+      {
+       "task": "K:task-2",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 2100,
+       "instruction": "닭다리살에 간장, 맛술, 다진마늘, 설탕, 후춧가루, 생강가루를 넣고 잘 조물조물 섞어 약 30분간 밑간해둡니다. 사용량: 간장 2T, 맛술 1"
+      }
+     ]
+    },
+    {
+     "stage": "stage-8",
+     "tasks": [
+      {
+       "task": "C:hygiene-initial",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-9",
+     "tasks": [
+      {
+       "task": "C:task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 양파 ½개, 당근 ¼개"
+      }
+     ]
+    },
+    {
+     "stage": "stage-10",
+     "tasks": [
+      {
+       "task": "C:wash-task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-11",
+     "tasks": [
+      {
+       "task": "C:task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g"
+      }
+     ]
+    },
+    {
+     "stage": "stage-12",
+     "tasks": [
+      {
+       "task": "C:wash-task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-13",
+     "tasks": [
+      {
+       "task": "C:task-2",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 900,
+       "instruction": "팬에 버터를 녹이고 준비한 쇠고기와 감자, 양파, 당근을 볶는다. 사용량: 버터 원문량 미기재",
+       "guidance": "AI_SUGGESTED"
+      }
+     ]
+    },
+    {
+     "stage": "stage-14",
+     "tasks": [
+      {
+       "task": "C:task-3",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 300,
+       "instruction": "카레를 찬물과 물을 조금씩 섞어가며 풀어놓는다. 사용량: 카레 35g, 물 1컵"
+      }
+     ]
+    },
+    {
+     "stage": "stage-15",
+     "tasks": [
+      {
+       "task": "K:task-3",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 600,
+       "instruction": "오이와 양파를 잘게 다져서 준비하고, 남은 양파는 물에 담가둡니다. 사용량: 오이 1T, 양파 1T, 물 원문량 미기재"
+      },
+      {
+       "task": "C:task-4",
+       "user": [
+        "attention"
+       ],
+       "duration_sec": 1200,
+       "instruction": "볶은 재료가 담긴 냄비에 완두콩을 넣고 물을 재료가 잠길 정도로 부은 후 끓인다. 끓으면 ②에서 풀어놓은 카레물을 부어 계속 끓인다. 사용량: ",
+       "guidance": "MANUAL_GUIDANCE"
+      }
+     ]
+    },
+    {
+     "stage": "stage-16",
+     "tasks": [
+      {
+       "task": "K:wash-task-3",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      },
+      {
+       "task": "C:task-5",
+       "user": [
+        "attention"
+       ],
+       "duration_sec": 600,
+       "instruction": "국물이 걸쭉해질 때까지 끓여 농도를 조절한다. 농도가 진해지면 우유를 넣고, 소금과 통후추로 간을 맞춘다. 사용량: 우유 ¼컵, 소금 약간, 통",
+       "guidance": "MANUAL_GUIDANCE"
+      }
+     ]
+    },
+    {
+     "stage": "stage-17",
+     "tasks": [
+      {
+       "task": "C:safety-core-temperature",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 60,
+       "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가"
+      }
+     ]
+    },
+    {
+     "stage": "stage-18",
+     "tasks": [
+      {
+       "task": "K:task-4",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 300,
+       "instruction": "다진 마늘, 마요네즈, 레몬즙, 설탕, 후춧가루, 식초를 잘 섞어 소스를 만듭니다. 사용량: 다진마늘 ½T, 마요네즈 3T, 레몬즙 1T, 설탕"
+      }
+     ]
+    },
+    {
+     "stage": "stage-19",
+     "tasks": [
+      {
+       "task": "K:task-5",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 600,
+       "instruction": "밑간한 닭다리에 달걀을 풀어 넣고 고루 섞은 뒤, 전분가루와 함께 봉지에 넣고 잘 흔들어 튀김옷을 입힙니다. 사용량: 달걀 1개, 전분가루 1c"
+      }
+     ]
+    },
+    {
+     "stage": "stage-20",
+     "tasks": [
+      {
+       "task": "K:task-6",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 240,
+       "instruction": "튀김용 기름을 강한 불에 달군 뒤, 튀김옷 묻힌 닭을 넣고 튀기기 시작하면 중불로 줄여 1차로 튀기고 꺼낸 후 한김 식힙니다. 사용량: 튀김용 ",
+       "guidance": "MANUAL_GUIDANCE"
+      }
+     ]
+    },
+    {
+     "stage": "stage-21",
+     "tasks": [
+      {
+       "task": "K:task-7",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 180,
+       "instruction": "1차로 튀긴 닭을 다시 중불로 달군 기름에 넣고 2차로 튀겨 바삭하게 만듭니다.",
+       "guidance": "MANUAL_GUIDANCE"
+      }
+     ]
+    },
+    {
+     "stage": "stage-22",
+     "tasks": [
+      {
+       "task": "K:safety-core-temperature",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 60,
+       "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가"
+      }
+     ]
+    },
+    {
+     "stage": "stage-23",
+     "tasks": [
+      {
+       "task": "C:task-6",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 120,
+       "instruction": "따뜻한 밥 위에 완성된 카레를 넉넉히 얹어 낸다. 사용량: 밥 2공기"
+      }
+     ]
+    },
+    {
+     "stage": "stage-24",
+     "tasks": [
+      {
+       "task": "K:task-8",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 120,
+       "instruction": "튀겨진 치킨 가라아게에 남은 오이와 양파 위에 소스를 올리고, 원하면 레몬 조각으로 장식해 서빙합니다. 사용량: 레몬 (선택)"
+      }
+     ]
+    }
+   ]
+  },
+  "pr4-curry-karaage-noappliance": {
+   "menus": [
+    "카레라이스",
+    "치킨 가라아게"
+   ],
+   "recipe_ids": [
+    "MF-8-v1",
+    "ext-b474ad2f3d840b82"
+   ],
+   "plan_status": "READY",
+   "task_count": 26,
+   "validation_issues": [],
+   "capacities": {
+    "user:hands": 1,
+    "user:attention": 2,
+    "appliance:stovetop:burner": 1,
+    "appliance:oven": 1
+   },
+   "capacity_origin": {
+    "user:hands": "POLICY",
+    "user:attention": "POLICY",
+    "appliance:stovetop:burner": "UNKNOWN_CONSERVATIVE",
+    "appliance:oven": "CONSERVATIVE"
+   },
+   "cookware_holding": {
+    "tool:pan": [
+     {
+      "recipe_id": "MF-8-v1",
+      "from": "C:task-2",
+      "to": "C:safety-core-temperature",
+      "name": "팬"
+     }
+    ],
+    "tool:pot": [
+     {
+      "recipe_id": "MF-8-v1",
+      "from": "C:task-4",
+      "to": "C:safety-core-temperature",
+      "name": "냄비"
+     }
+    ],
+    "tool:ff16d78bd9ff": [
+     {
+      "recipe_id": "ext-b474ad2f3d840b82",
+      "from": "K:task-6",
+      "to": "K:safety-core-temperature",
+      "name": "튀김냄비"
+     }
+    ]
+   },
+   "cross_recipe_wash_edges": [],
+   "stage_size_counts": {
+    "1": 22,
+    "2": 2
+   },
+   "serial_known_sec": 7380,
+   "stage_sum_known_sec": 6780,
+   "dag_known_finish_sec": 6780,
+   "tasks_without_time": [
+    "C:prepare-tools",
+    "K:hygiene-initial",
+    "K:task-1-veg",
+    "K:wash-task-1-veg",
+    "K:task-1",
+    "K:wash-task-1",
+    "C:hygiene-initial",
+    "C:task-1-veg",
+    "C:wash-task-1-veg",
+    "C:task-1",
+    "C:wash-task-1",
+    "K:wash-task-3"
+   ],
+   "guidance_status_counts": null,
+   "policy": {
+    "reschedule_during_cooking": false,
+    "times_invented": false,
+    "simmer_or_bake_only_needs_attention": true,
+    "hands_on_tasks_never_overlap": true,
+    "default_capacity_is_not_ownership": true
+   },
+   "stages": [
+    {
+     "stage": "stage-1",
+     "tasks": [
+      {
+       "task": "C:prepare-tools",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 도마, 칼, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 볼, 젓가락, 냄비, 국"
+      }
+     ]
+    },
+    {
+     "stage": "stage-2",
+     "tasks": [
+      {
+       "task": "K:hygiene-initial",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-3",
+     "tasks": [
+      {
+       "task": "K:task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 양파 ¼개"
+      }
+     ]
+    },
+    {
+     "stage": "stage-4",
+     "tasks": [
+      {
+       "task": "K:wash-task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-5",
+     "tasks": [
+      {
+       "task": "K:task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 닭다리살 약 500g"
+      }
+     ]
+    },
+    {
+     "stage": "stage-6",
+     "tasks": [
+      {
+       "task": "K:wash-task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-7",
+     "tasks": [
+      {
+       "task": "K:task-2",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 2100,
+       "instruction": "닭다리살에 간장, 맛술, 다진마늘, 설탕, 후춧가루, 생강가루를 넣고 잘 조물조물 섞어 약 30분간 밑간해둡니다. 사용량: 간장 2T, 맛술 1"
+      }
+     ]
+    },
+    {
+     "stage": "stage-8",
+     "tasks": [
+      {
+       "task": "C:hygiene-initial",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-9",
+     "tasks": [
+      {
+       "task": "C:task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 양파 ½개, 당근 ¼개"
+      }
+     ]
+    },
+    {
+     "stage": "stage-10",
+     "tasks": [
+      {
+       "task": "C:wash-task-1-veg",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-11",
+     "tasks": [
+      {
+       "task": "C:task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g"
+      }
+     ]
+    },
+    {
+     "stage": "stage-12",
+     "tasks": [
+      {
+       "task": "C:wash-task-1",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      }
+     ]
+    },
+    {
+     "stage": "stage-13",
+     "tasks": [
+      {
+       "task": "C:task-2",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 900,
+       "instruction": "팬에 버터를 녹이고 준비한 쇠고기와 감자, 양파, 당근을 볶는다. 사용량: 버터 원문량 미기재"
+      }
+     ]
+    },
+    {
+     "stage": "stage-14",
+     "tasks": [
+      {
+       "task": "C:task-3",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 300,
+       "instruction": "카레를 찬물과 물을 조금씩 섞어가며 풀어놓는다. 사용량: 카레 35g, 물 1컵"
+      }
+     ]
+    },
+    {
+     "stage": "stage-15",
+     "tasks": [
+      {
+       "task": "K:task-3",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 600,
+       "instruction": "오이와 양파를 잘게 다져서 준비하고, 남은 양파는 물에 담가둡니다. 사용량: 오이 1T, 양파 1T, 물 원문량 미기재"
+      },
+      {
+       "task": "C:task-4",
+       "user": [
+        "attention"
+       ],
+       "duration_sec": 1200,
+       "instruction": "볶은 재료가 담긴 냄비에 완두콩을 넣고 물을 재료가 잠길 정도로 부은 후 끓인다. 끓으면 ②에서 풀어놓은 카레물을 부어 계속 끓인다. 사용량: "
+      }
+     ]
+    },
+    {
+     "stage": "stage-16",
+     "tasks": [
+      {
+       "task": "K:wash-task-3",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": null,
+       "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+      },
+      {
+       "task": "C:task-5",
+       "user": [
+        "attention"
+       ],
+       "duration_sec": 600,
+       "instruction": "국물이 걸쭉해질 때까지 끓여 농도를 조절한다. 농도가 진해지면 우유를 넣고, 소금과 통후추로 간을 맞춘다. 사용량: 우유 ¼컵, 소금 약간, 통"
+      }
+     ]
+    },
+    {
+     "stage": "stage-17",
+     "tasks": [
+      {
+       "task": "C:safety-core-temperature",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 60,
+       "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가"
+      }
+     ]
+    },
+    {
+     "stage": "stage-18",
+     "tasks": [
+      {
+       "task": "K:task-4",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 300,
+       "instruction": "다진 마늘, 마요네즈, 레몬즙, 설탕, 후춧가루, 식초를 잘 섞어 소스를 만듭니다. 사용량: 다진마늘 ½T, 마요네즈 3T, 레몬즙 1T, 설탕"
+      }
+     ]
+    },
+    {
+     "stage": "stage-19",
+     "tasks": [
+      {
+       "task": "K:task-5",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 600,
+       "instruction": "밑간한 닭다리에 달걀을 풀어 넣고 고루 섞은 뒤, 전분가루와 함께 봉지에 넣고 잘 흔들어 튀김옷을 입힙니다. 사용량: 달걀 1개, 전분가루 1c"
+      }
+     ]
+    },
+    {
+     "stage": "stage-20",
+     "tasks": [
+      {
+       "task": "K:task-6",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 240,
+       "instruction": "튀김용 기름을 강한 불에 달군 뒤, 튀김옷 묻힌 닭을 넣고 튀기기 시작하면 중불로 줄여 1차로 튀기고 꺼낸 후 한김 식힙니다. 사용량: 튀김용 "
+      }
+     ]
+    },
+    {
+     "stage": "stage-21",
+     "tasks": [
+      {
+       "task": "K:task-7",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 180,
+       "instruction": "1차로 튀긴 닭을 다시 중불로 달군 기름에 넣고 2차로 튀겨 바삭하게 만듭니다."
+      }
+     ]
+    },
+    {
+     "stage": "stage-22",
+     "tasks": [
+      {
+       "task": "K:safety-core-temperature",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 60,
+       "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가"
+      }
+     ]
+    },
+    {
+     "stage": "stage-23",
+     "tasks": [
+      {
+       "task": "C:task-6",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 120,
+       "instruction": "따뜻한 밥 위에 완성된 카레를 넉넉히 얹어 낸다. 사용량: 밥 2공기"
+      }
+     ]
+    },
+    {
+     "stage": "stage-24",
+     "tasks": [
+      {
+       "task": "K:task-8",
+       "user": [
+        "hands",
+        "attention"
+       ],
+       "duration_sec": 120,
+       "instruction": "튀겨진 치킨 가라아게에 남은 오이와 양파 위에 소스를 올리고, 원하면 레몬 조각으로 장식해 서빙합니다. 사용량: 레몬 (선택)"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

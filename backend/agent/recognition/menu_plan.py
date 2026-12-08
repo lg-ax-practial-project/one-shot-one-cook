@@ -58,3 +58,44 @@ def plan_menu(menu, servings, *, base_servings=None, preferences=None, appliance
     runtime = planning_runtime() if callable(planning_runtime) else planning_runtime
     output = run_plan_detailed(request, repository=resolved['repository'], runtime=runtime)
     return {'menu_source': summary, 'planning_source': resolved['planning_source'], 'planning': output}
+
+
+class SelectedSourcesRepository:
+    """Routes each resolved recipe ID to the repository that resolved it (DB or external snapshot)."""
+    data_mode = 'live'
+
+    def __init__(self, routes):
+        self.routes = dict(routes)
+
+    def get_original(self, recipe_id):
+        repository = self.routes.get(recipe_id)
+        return repository.get_original(recipe_id) if repository is not None else None
+
+    def get_curated(self, recipe_id):
+        repository = self.routes.get(recipe_id)
+        return repository.get_curated(recipe_id) if repository is not None else None
+
+
+def plan_menus(menus, servings, *, base_servings=None, appliance_ids=None, capacities=None, repository=None,
+               external_runtime=None, planning_runtime=None, allow_external=True, now=None):
+    """Two menus cooked together: each menu resolves on its own (DB first), then one generated plan merges them."""
+    from agent.entrypoints import run_plan_detailed
+    if not 1 <= len(menus) <= 2 or len(set(menus)) != len(menus):
+        raise ValueError('one or two distinct menus')
+    base_servings = base_servings or {}
+    resolved = [resolve_menu_source(menu, repository=repository, external_runtime=external_runtime,
+                                    allow_external=allow_external, now=now) for menu in menus]
+    summaries = [{k: v for k, v in item.items() if k not in {'repository', 'planning_source'}} for item in resolved]
+    if any(item['status'] != 'FOUND' for item in resolved):
+        return {'menu_sources': summaries, 'planning': None}
+    ids = [item['recipe_id'] for item in resolved]
+    if len(set(ids)) != len(ids):
+        return {'menu_sources': summaries, 'planning': None, 'issues': ['SAME_RECIPE_FOR_TWO_MENUS']}
+    request = {'recipe_ids': ids, 'servings': servings, 'appliance_ids': list(appliance_ids or []), 'auto_generate': True,
+               'preferences': {},
+               'base_servings': {rid: Decimal(str(base_servings[menu])) for rid, menu in zip(ids, menus)
+                                 if base_servings.get(menu) is not None}}
+    routes = SelectedSourcesRepository({item['recipe_id']: item['repository'] for item in resolved})
+    runtime = planning_runtime() if callable(planning_runtime) else planning_runtime
+    output = run_plan_detailed(request, repository=routes, runtime=runtime, capacities=capacities)
+    return {'menu_sources': summaries, 'planning_sources': [item['planning_source'] for item in resolved], 'planning': output}

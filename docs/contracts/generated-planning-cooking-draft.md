@@ -81,3 +81,17 @@ until the owners implement and validate the adapter. No messages to team members
   optional `mock_command` with `transport = MOCK` and `start_heating = false`. A user confirmation of
   `requires_user_confirmation` fields is consent to the setting, not proof that any safety condition was met.
 - Unsupported models return `UNSUPPORTED_MODEL` and manual guidance without numbers. No runtime appliance search.
+
+### PR-4 (2026-12-08, multi-menu parallel cooking)
+
+- With two or more recipes, generated plans add `recipe_analysis[].parallel_cooking` (`schema_version:
+  parallel-cooking/v1`): `capacities`, `capacity_origin`, `cookware_holding`, `cross_recipe_wash_edges`,
+  `stage_size_counts`, known-time summaries (`serial_known_sec`, `stage_sum_known_sec`, `dag_known_finish_sec`,
+  `tasks_without_time`) and `policy` flags. Single-recipe plans are unchanged.
+- Tasks of multi-recipe plans use `user:hands` (capacity 1) and `user:attention` (capacity 2) instead of `human`;
+  simmer- or bake-only tasks require attention only. Heating tasks add `appliance:stovetop:burner` or `appliance:oven`;
+  cookware is held from first heating use to the recipe's core-temperature check.
+- Burner capacity comes from the request capacities, else the official model guide, else 1. The validator uses these
+  parallel capacities. Nothing is rescheduled during cooking (`policy.reschedule_during_cooking = false`).
+- Stovetop guidance in a shared stage adds `concurrent_with` and may downgrade to manual guidance with
+  `CONCURRENT_BURNERS`, `TURBO_UNAVAILABLE_CONCURRENT` or `THREE_BURNER_POWER_LIMIT`.
