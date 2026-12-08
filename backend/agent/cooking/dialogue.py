@@ -126,10 +126,12 @@ class Dialogue:
                                 retryable=retryable)
 
     def answer(self):
+        intent, fixed = classify(self.request.question)
+        # Safety first: an emergency after the session ended still needs the fixed guidance.
+        if intent == 'SAFETY':
+            return self.reply('SAFETY', fixed, safety=True, task_ids=None if self.state.session_status == 'cooking' else [])
         if self.state.session_status != 'cooking':
             return self.reply('SESSION_ENDED', '조리가 이미 끝났어요. 새 조리를 시작하려면 메뉴를 다시 골라 주세요.', task_ids=[])
-        intent, fixed = classify(self.request.question)
-        if intent == 'SAFETY':return self.reply('SAFETY', fixed, safety=True)
         if self.request.task_id is not None and not self.targets:
             return self.reply(intent, '선택한 단계가 진행 중이 아니에요. 화면에서 단계를 다시 선택해 주세요.')
         if intent == 'FREE_QUESTION':return self.free()
