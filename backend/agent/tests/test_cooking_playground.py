@@ -180,3 +180,53 @@ def test_photo_provider_error_is_not_quality(photo_samples):
     result=app.session_state['cooking_response']['event_result']
     assert result['code']=='PROVIDER_TEMPORARY' and result['retryable'] is True
     assert any('일시 오류' in e.value for e in app.error) and not app.exception
+
+
+def test_question_box_answers_without_changing_state():
+    app=setup();click(app,'cooking_session_start')
+    prep=key_for(app,':prep');click(app,'cooking_task_start_'+prep)
+    before=app.session_state['cooking_adapter'].serialize();count=app.session_state['cooking_adapter'].invocations
+    app.text_input(key='cooking_question_text').set_value('다 했어').run(timeout=30)
+    click(app,'cooking_question_ask')
+    saved = app.session_state['cooking_question_result']
+    assert saved['context'] == (state(app)['session_id'], state(app)['plan_version'], prep)
+    result = saved['response']
+    assert not app.exception and result['intent']=='DONE' and result['suggested_event']['task_id']==prep
+    adapter=app.session_state['cooking_adapter']
+    assert adapter.serialize()==before and adapter.invocations==count and adapter.progress(prep)['state']=='active'
+    assert any(message.value == result['answer'] for message in app.info)
+    click(app, 'cooking_timer_' + prep)
+    assert not app.exception and state(app)['plan_version'] != saved['context'][1]
+    assert all(message.value != result['answer'] for message in app.info)
+
+
+def test_previous_session_answer_hidden_even_with_same_task_and_version():
+    app = setup()
+    click(app, 'cooking_session_start')
+    prep = key_for(app, ':prep')
+    click(app, 'cooking_task_start_' + prep)
+    app.session_state['cooking_question_result'] = {
+        'context': ('previous-session', state(app)['plan_version'], prep),
+        'response': {'answer': 'previous answer'},
+    }
+    app.run(timeout=30)
+    assert not app.exception and all(message.value != 'previous answer' for message in app.info)
+
+
+def test_switching_parallel_question_target_hides_answer():
+    app = setup('F3')
+    click(app, 'cooking_session_start')
+    prep = key_for(app, 'prep-a:prep')
+    click(app, 'cooking_task_start_' + prep)
+    click(app, 'cooking_complete_' + prep)
+    for suffix in [':wait', 'prep-b:prep']:
+        click(app, 'cooking_task_start_' + key_for(app, suffix))
+    app.text_input(key='cooking_question_text').set_value('지금 뭐 해야 해?').run(timeout=30)
+    click(app, 'cooking_question_ask')
+    saved = app.session_state['cooking_question_result']
+    answer = saved['response']['answer']
+    assert any(message.value == answer for message in app.info)
+    selector = app.selectbox(key='cooking_question_task')
+    selector.set_value(next(key for key in selector.options if key != selector.value)).run(timeout=30)
+    assert not app.exception and state(app)['plan_version'] == saved['context'][1]
+    assert all(message.value != answer for message in app.info)
