@@ -806,13 +806,23 @@ function renderCompletion({title, elapsedMinutes, completedSteps, saveNote}, rep
   go('s11', replace);
 }
 
-function renderCookingAction(viewport, instruction) {
+const cookingActionPatterns = {
+  cut: /썰(?:기|어|고|면|다)|썬다|다지(?:기|고|세요)|다져|다진다/,
+  fry: /볶(?:기|아|고|는(?:다|데))|볶습니다/,
+  simmer: /끓(?:여|이(?:기|고|다|세|도록)|인다|입니다)|졸(?:이(?:기|고|다|세)|여|인다)/,
+  mix: /풀(?:어|고|기)|섞(?:어|고|기|는다)|저(?:어|은 뒤)|젓는다|개(?:어|고|기)/,
+  season: /간(?:을|이)?\s*(?:맞(?:추|춘|춰)|보(?:고|세요))|(?:후추|후춧가루|소금|양념)(?:을|를)?\s*(?:뿌려|뿌린)/,
+  plate: /얹어\s*(?:낸|내|주|요)|(?:접시|그릇|밥\s*위)(?:에|로)[^.!?]{0,35}(?:담(?:아|는|고|습)|올려|얹어)|담아\s*낸다/,
+};
+
+function renderCookingAction(viewport, instruction = '') {
   const picture = $('.pic', viewport);
   const fallback = $(':scope > svg', picture);
-  const actions = [...new Set(Array.from(
-    (instruction ?? '').matchAll(/(?<cut>썰(?:기|어|고|면|다)|썬다|다지(?:기|고|세요)|다져|다진다)|(?<fry>볶(?:기|아|고|는(?:다|데))|볶습니다)|(?<simmer>끓(?:여|이(?:기|고|다|세|도록)|인다|입니다)|졸(?:이(?:기|고|다|세)|여|인다))/g),
-    ({groups}) => Object.keys(groups).find((action) => groups[action]),
-  ))];
+  const actions = Object.entries(cookingActionPatterns)
+    .map(([action, pattern]) => ({action, index: instruction.search(pattern)}))
+    .filter(({index}) => index >= 0)
+    .sort((a, b) => a.index - b.index)
+    .map(({action}) => action);
   const sequence = actions.join(' ');
   if (picture.dataset.cookingActions === sequence) return;
   picture.dataset.cookingActions = sequence;
