@@ -165,6 +165,28 @@
 ## 7. 제출 범위와 검증 상태
 
 - 제외(담당자 결정): TASK 5(Vision 성능, 팀원 실사진 필요), TASK 7(통합, 검수 레시피 0개), Backend 연결(`entrypoints.py`는 LangGraph 담당자 소유).
-- PR은 기능별로 나눈다(TASK 3 질문, TASK 4 사진, TASK 6 가전·안전).
 - 실제 외부 API 사용량: Gemini 0회, ThinQ 0회. TASK 3 자유 질문과 TASK 4 실사진 분석은 실호출 **미검증**이다(담당자 결정, 2026-12-08).
 - 공통 영역 요청: `entrypoints.py`에 `answer_cooking_question`(→ `agent.cooking.dialogue.answer_question`) 추가, `cooking-question/v1`·`blocked_by=SETTINGS_FAILED`의 Backend·Flutter 반영, TASK 4 공개 전환 조건(4절).
+
+## 8. Git·PR·CI 결과
+
+기능별 PR 4개를 스택으로 올리고 아래부터 차례로 병합했다(squash, merge queue). 각 PR은 앞 PR 병합 뒤 최신 main 위로 rebase하고 전체 회귀를 다시 확인했다.
+
+| PR | TASK | main 커밋 | 변경 파일 | CI | dev 배포 |
+|---|---|---|---|---|---|
+| [#84](https://github.com/lg-ax-practial-project/one-shot-one-cook/pull/84) | 2 안내 문장 | `b3d01e0` | `engine.py`, `test_cooking_engine.py`, 보고서 | 통과 | success |
+| [#85](https://github.com/lg-ax-practial-project/one-shot-one-cook/pull/85) | 4 사진(플래그) | `bb255e4` | `check_flow.py`, `check_rules.py`, `check_schemas.py`, `engine.py`, `gemini_vision.py`, `nodes.py`, `cooking_photo.py`, 테스트 4개, 보고서 | 통과 | success |
+| [#86](https://github.com/lg-ax-practial-project/one-shot-one-cook/pull/86) | 3 음성 질문 | `ab72fd7` | `dialogue.py`(신규), `test_cooking_dialogue.py`(신규), `cooking_panel.py`, `test_cooking_playground.py`, 보고서 | 통과 | success |
+| [#87](https://github.com/lg-ax-practial-project/one-shot-one-cook/pull/87) | 6 가전·안전 | `9fe77c2` | `engine.py`, `test_cooking_appliance_safety.py`(신규), 보고서 | 통과 | success |
+
+- CI: `changes`·`repository-check`·`backend-test`·`frontend-test`·`ci-pass` 모두 통과(`ecr-push`는 PR에서 건너뜀). 병합 후 Jenkins `deploy/dev` 4회 모두 success(2026-12-08).
+- 변경 범위: `backend/agent/cooking/**`, Cooking 테스트, `backend/playground/cooking_*.py`, `docs/agent/cooking-improvement-report.md`만. 수정 제한 영역(planning·recognition·`entrypoints.py`·`docs/contracts`·`playground/main.py`·`app`) 변경 0.
+- 로컬 회귀(각 PR rebase 후 최신 main 위): #85 713 passed, #86 774 passed·3 xfailed, #87 790 passed·3 xfailed(모두 1 skipped).
+- #84 main 커밋 제목에는 원래 커밋 문구의 오타(`user-facing-`)가 남았다(PR 제목은 정정).
+
+### API 사용량
+
+| 모델·서비스 | 호출 수 | 응답 시간 | 비고 |
+|---|---|---|---|
+| Gemini (질문·사진) | 0 | 미측정 | 실호출 미승인, Fake·Mock Provider로만 검증 |
+| ThinQ | 0 | 미측정 | Mock 전송만 |
