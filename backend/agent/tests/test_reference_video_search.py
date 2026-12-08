@@ -32,6 +32,9 @@ def test_search_batch_rank_cache_and_parameters():
     assert result["api_counts"] == {"search_calls": 1, "details_calls": 1}
     assert [v["rank"] for v in result["candidates"]] == [1, 2]
     assert result["candidates"][0]["view_count"] == 999
+    assert result["diagnostics"] == {"query": "김치볶음밥 만드는 법", "search_results": 3, "unique_video_ids": 2,
+                                     "details_returned": 2, "rejected_by_reason": {}, "final_candidates": 2,
+                                     "basis": "YOUTUBE_METADATA_ONLY"}
     assert service.search("김치볶음밥")["cache_hit"]
     assert len(requests) == 2
     now[0] += 86401
@@ -42,7 +45,7 @@ def test_search_batch_rank_cache_and_parameters():
 @pytest.mark.parametrize("section,field,value,reason", [
     ("status", "privacyStatus", "private", "NOT_PUBLIC_EMBEDDABLE"),
     ("status", "embeddable", False, "NOT_PUBLIC_EMBEDDABLE"),
-    ("contentDetails", "duration", "PT1M", "DURATION"),
+    ("contentDetails", "duration", "PT50S", "DURATION"),
     ("contentDetails", "duration", "PT21M", "DURATION"),
     ("contentDetails", "regionRestriction", {"blocked": ["KR"]}, "REGION_RESTRICTED"),
     ("contentDetails", "regionRestriction", {"allowed": ["US"]}, "REGION_RESTRICTED"),
@@ -78,3 +81,34 @@ def test_safe_errors_no_retry(status, reason, expected):
         client.get("search", {})
     assert "secret-placeholder" not in str(error.value)
     assert client.counts["search_calls"] == 1
+
+
+def titled(title, description="맛있는 요리", duration="PT5M"):
+    value = copy.deepcopy(item())
+    value["snippet"].update(title=title, description=description)
+    value["contentDetails"]["duration"] = duration
+    return value
+
+
+@pytest.mark.parametrize("menu,title,description,expected", [
+    ("카레라이스", "쉽게 봤던 카레 알고보면 순서가 중요합니다", "카레 레시피", None),
+    ("소고기무국", "얼큰 소고기 뭇국 레시피", "", None),
+    ("소고기무국", "쇠고기무국 끓이는 법", "", None),
+    ("치킨 가라아게", "홋카이도 스타일 가라아게", "닭다리살 튀기는 법", None),
+    ("치킨 가라아게", "일본에서 배운 진짜 가라아게 만들기", "", "MENU_MISMATCH"),
+    ("카레라이스", "아들이 입맛 없다 해서 만들어줬더니", "카레 레시피", "MENU_MISMATCH"),
+    ("카레라이스", "카레 먹방 레시피", "", "EXCLUDED_TOPIC"),
+])
+def test_title_aliases_spelling_and_modifiers_are_general(menu, title, description, expected):
+    assert filter_candidate(titled(title, description), menu, (), SearchConfig())[1] == expected
+
+
+def test_duration_allows_short_edits_but_not_shorts():
+    assert filter_candidate(titled("김치볶음밥 만드는 법", duration="PT1M10S"), "김치볶음밥", (), SearchConfig())[1] is None
+    assert filter_candidate(titled("김치볶음밥 만드는 법", duration="PT45S"), "김치볶음밥", (), SearchConfig())[1] == "DURATION"
+
+
+def test_video_title_aliases_do_not_change_recipe_menu_resolution():
+    from agent.recognition.quality import POLICY
+    assert "카레라이스" not in POLICY["menu_aliases"]
+    assert POLICY["reference_video"]["title_aliases"]["카레라이스"] == ["카레", "카레밥"]

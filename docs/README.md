@@ -6,6 +6,8 @@
 
 2026-12-08 최종 개선 PR4: [다중 메뉴 병렬 조리 계획](agent/final-performance-pr4-report.md), 증거 [final-performance-pr4.json](evidence/planning/final-performance-pr4.json).
 
+2026-12-08 최종 개선 PR5: [YouTube 참고 영상 검색 진단·개선과 재우기 대기 분리](agent/final-performance-pr5-report.md), 증거 [final-performance-pr5-youtube.json](evidence/planning/final-performance-pr5-youtube.json).
+
 2026-12-08 최종 개선 PR2: [외부 레시피 검색·치킨 가라아게 실제 계획·일반화 확인](agent/final-performance-pr2-report.md), [외부 레시피 출처 계약](contracts/external-recipe-source.md)과 [예시 JSON](contracts/external-recipe-source.example.json). 사람 평가표는 카레·가라아게 작업별 양식으로 확장했다.
 
 2026-12-07 추가: [Planning 자동 분석 진단·OFF/ON·개선 옵션](agent/planning-autogen-diagnosis.md)(Planning 소스 수정 없음), [Recognition 정규화·검색·조합 추천 개선과 평가](agent/recognition-search-quality-report.md). 자동 생성 계획의 READY 정책 변경은 사용자 결정 이후 별도 범위다.

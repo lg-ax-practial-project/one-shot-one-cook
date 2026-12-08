@@ -20,6 +20,21 @@ from .utensils import prepare_tools
 SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
 HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|졸|찐다|찌는|녹이|녹여|녹인다')
 CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
+# A source time directly followed by a hands-free rest verb ("약 30분 밑간해둡니다", "1시간 재운다").
+REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근'
+REST_TIME = re.compile(r'(\d+(?:\.\d+)?)\s*(?:[~∼-]\s*(\d+(?:\.\d+)?))?\s*(분|시간)\s*(?:간|정도|이상|가량)?\s*(?:동안)?\s*(?:을|를)?\s*(?:'+REST_WORDS+')')
+REST = re.compile(REST_WORDS)
+
+
+def rest_time(source, instruction, action):
+    """Hands-free rest stated in the source with its own time. Only for non-heating, non-wait tasks whose
+    instruction carries the same rest verb, so the time cannot belong to another sub-step."""
+    if action in {'COOK','WAIT'} or HEAT.search(source) or not REST.search(instruction):return None
+    match=REST_TIME.search(source)
+    if not match:return None
+    factor={'분':60,'시간':3600}[match[3]]
+    low,high=Decimal(match[1])*factor,Decimal(match[2] or match[1])*factor
+    return {'min_sec':float(low),'max_sec':float(high),'origin':'SOURCE','quote':match[0]} if high==int(high) else None
 TOOL_NAMES = {'칼':'knife','식칼':'knife','부엌칼':'knife','조리용 칼':'knife','조리용주걱':'spatula','조리용 주걱':'spatula','도마':'board','냄비':'pot','팬':'pan','프라이팬':'pan','프라이팬/팬':'pan',
               '볼':'bowl','그릇':'bowl','주걱':'spatula','숟가락':'spoon','체':'strainer','온도계':'thermometer'}
 
@@ -249,6 +264,19 @@ def compose_recipe(original, proposal, request):
                 'items':[{'item_id':'visible_progress','label':'현재 단계의 관찰 가능한 상태','look_for':p.completion_condition,
                     'allowed_values':['EXPECTED','NOT_YET','UNCERTAIN'],'expected_values':['EXPECTED']}],
                 'allowed_extension':None}}
+        rest=rest_time(source,p.instruction,p.action)
+        if rest:
+            # Split the hands-free rest out of the hands-on task: the mixing keeps no invented time and the
+            # rest becomes PASSIVE with the source time, so other work (or another menu) can run meanwhile.
+            rest_id=p.local_id+'-rest';tasks[-1].duration_sec=None
+            details[rid+':'+p.local_id]['time']=None
+            tasks.append(CookingTask(task_id=rest_id,recipe_id=rid,seq=index+1,label='WAIT',task_type='PASSIVE',
+                depends_on=[p.local_id],duration_sec=int(rest['max_sec']),parallel_safe=True,
+                instruction=f'원문대로 {rest["quote"]} 상태로 둡니다. 계속 손을 쓸 필요는 없습니다. 날고기·생선은 덮어서 다른 식재료와 닿지 않게 두세요.'))
+            details[rid+':'+rest_id]={'source_step':p.source_step,'source_instruction':source,'ingredient_keys':list(p.ingredient_keys),
+                'time':rest,'completion_condition':'원문에 적힌 시간이 지남','completion_origin':'SOURCE','completion_quote':rest['quote'],
+                'action':'WAIT','derived_from':rid+':'+p.local_id,'safety_requirements':[],'vision_observation':None}
+            notes.append(notice('PASSIVE_REST_SPLIT',rid+':'+p.local_id,f'원문 "{rest["quote"]}"을 손이 필요 없는 대기 작업으로 분리했습니다.'))
     risk=risk_rule(original)
     if risk:
         _,rule=risk;cut_ids=[key for key in tool_records if key in {'ut-knife','ut-board'}]
