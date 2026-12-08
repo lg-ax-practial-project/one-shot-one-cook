@@ -7,6 +7,24 @@ import 'package:http/testing.dart';
 import 'package:onecook/plan/cooking_plan_api.dart';
 
 void main() {
+  test('최종 STT 문장으로 서버 조리 의도를 조회한다', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/sessions/ses_test/voice-intent');
+      expect(request.headers['Authorization'], 'Bearer test-token');
+      expect(request.headers['Idempotency-Key'], isNull);
+      expect(jsonDecode(request.body), {'text': '다음으로 넘어가자'});
+      return http.Response('{"intent":"next_step"}', 200);
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+
+    expect(
+      await api.getVoiceIntent(sessionId: 'ses_test', text: '다음으로 넘어가자'),
+      'next_step',
+    );
+  });
+
   test('조리 질문에서 현재 단계와 음성 인식 문장만 보내고 답변을 받는다', () async {
     var count = 0;
     final client = MockClient((request) async {

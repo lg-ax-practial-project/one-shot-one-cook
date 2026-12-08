@@ -210,6 +210,20 @@ class CookingPlanApi {
     );
   }
 
+  Future<String?> getVoiceIntent({
+    required String sessionId,
+    required String text,
+  }) async {
+    final data = await _post(
+      ['sessions', sessionId, 'voice-intent'],
+      null,
+      {'text': text},
+      const {200},
+    );
+    final intent = data['intent'];
+    return intent is String ? intent : null;
+  }
+
   Future<String> askQuestion({
     required String sessionId,
     required String question,
