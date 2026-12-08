@@ -19,6 +19,8 @@ from app.schemas.contracts import (
     CookingAnswer,
     CookingQuestion,
     CookingSpeech,
+    CookingVoiceInput,
+    CookingVoiceIntent,
     Created,
     CreateSession,
     ErrorResponse,
@@ -37,7 +39,7 @@ from app.schemas.contracts import (
     Session,
     Version,
 )
-from app.services import catalog_embedding, consents, cooking_speech, guests, menu, reference_video, sessions
+from app.services import catalog_embedding, consents, cooking_speech, cooking_voice, guests, menu, reference_video, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
@@ -269,6 +271,13 @@ def cooking_question(user: Owner, session_id: str, body: CookingQuestion):
     with transaction(False) as db:
         current = read(db, "session", user, session_id)
     return sessions.answer_step_question(current, body)
+
+
+@api.post("/v1/sessions/{session_id}/voice-intent", response_model=CookingVoiceIntent)
+def cooking_voice_intent(user: Owner, session_id: str, body: CookingVoiceInput):
+    with transaction(False) as db:
+        current = read(db, "session", user, session_id)
+    return {"intent": cooking_voice.classify(current, body.text)}
 
 
 def change(request, user, key, session_id, body, model, fn, event_id=None):
