@@ -1,5 +1,7 @@
 # Planning 자동 분석 진단
 
+이 문서는 2026-12-07 고정 main 진단 기록이다. 2026-12-08 이후 자동 생성 경로 구현·실측은 [PR1 개선 보고](final-performance-pr1-report.md)를 읽는다. 아래 당시 결론을 현재 구현 전체의 상태로 해석하지 않는다.
+
 **현재는 원본 레시피와 사람이 입력한 기준 인분만으로 실행 가능한 조리 계획을 자동 완성할 수 없다.** LLM 구조화 경로는 있으나, 원문 보존·수치 근거 검증 및 사전 검수 중심의 실행 게이트가 있으며 자동 생성 결과만으로 READY를 만드는 경로는 없다.
 
 2026-12-07 KST. 기준 main `8719da8`(PR #76 포함)을 detached worktree에 고정했다. 요청의 “PR #74 이후”와 달리 PR #74는 조사 시점 열린 Draft 문서 PR이며 main에 없었다. 이를 임의 병합하지 않았다. PART A의 Planning·Cooking 코드/프롬프트/DB/안전 규칙은 수정하지 않았다. Recognition 수정은 별도 `feat/recognition-search-quality` 브랜치다.

@@ -1,0 +1,380 @@
+"""Generate source-bound task plans; Python owns quantities, hygiene and validation."""
+from collections import Counter
+from copy import deepcopy
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
+from .llm.provider import ask
+from .llm.recipe_parser import public_recipe
+from .quantity import parse_quantity, scale_ingredient
+from .runtime import BudgetLimits, ExternalFailure, RequestRuntime
+from .schemas import CuratedRecipe, CookingTask, Ingredient, Issue, PlanningFacts, Source, Tool
+from .scheduler import merge_tasks, schedule, topology
+from .utensils import prepare_tools
+
+SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
+HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|졸|찐다|찌는|녹이|녹여|녹인다')
+CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
+TOOL_NAMES = {'칼':'knife','도마':'board','냄비':'pot','팬':'pan','프라이팬':'pan','프라이팬/팬':'pan',
+              '볼':'bowl','그릇':'bowl','주걱':'spatula','숟가락':'spoon','체':'strainer','온도계':'thermometer'}
+
+
+def automatic_runtime():
+    from .llm.provider import OpenAIProvider
+    # No service-time appliance web search. One semantic repair can use the
+    # second recipe call, inside the same total 3-call/60-second request budget.
+    return RequestRuntime(llm=OpenAIProvider(), limits=BudgetLimits(recipe_calls=2, evidence_calls=0,
+        search_calls=0, extract_calls=0, documents=0))
+
+
+def notice(code, location, message, kind='INFO'):
+    return {'code':code,'location':location,'message':message,'kind':kind}
+
+
+def bind_source_supplements(proposal,original):
+    """Recover explicit commonly omitted ingredients from steps, never infer a dose."""
+    proposal=proposal.model_copy(deep=True)
+    existing={x.get('name','').replace(' ','') for x in original.get('ingredients',[])}
+    for name in ['버터','물','식용유','밀가루','전분','간장','설탕','소금','달걀','식초','레몬','우유']:
+        if name in existing:continue
+        token='(?:찬물|물)' if name=='물' else re.escape(name)
+        pattern=r'(?<![가-힣])'+token+r'(?=\s|\d|에|을|를|은|는|이|가|과|와|로|$)'
+        found=next(((i,step['instruction'],m) for i,step in enumerate(original.get('steps',[]),1)
+                    if (m:=re.search(pattern,step['instruction']))),None)
+        if not found:continue
+        step,text,match=found
+        amount=re.match(r'\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?)\s*(큰술|작은술|mL|ml|kg|g|컵|개|L)',text[match.end():])
+        amount_text=amount[0].strip() if amount else None
+        fact=ExtraIngredient(name=name,step=step,quote=text[max(0,match.start()-10):min(len(text),match.end()+70)],amount_text=amount_text)
+        index=next((i for i,x in enumerate(proposal.extra_ingredients) if x.name==name),len(proposal.extra_ingredients))
+        if index==len(proposal.extra_ingredients):proposal.extra_ingredients.append(fact)
+        else:proposal.extra_ingredients[index]=fact
+        group=[t for t in proposal.tasks if t.source_step==step]
+        selected=next((t for t in group if t.action=='COOK'),group[0] if group else None)
+        if selected and f'extra-{index+1}' not in selected.ingredient_keys:selected.ingredient_keys.append(f'extra-{index+1}')
+    raw_keys={x['key'] for x in original.get('ingredients',[]) if risk_rule({'ingredients':[x]})}
+    expanded=[]
+    for task in proposal.tasks:
+        # Numeric ingredient doses proposed in free text are discarded rather
+        # than trusted. The only executable doses are appended from Python's
+        # independently parsed/scaled ingredient rows in compose_recipe.
+        if task.ingredient_keys:
+            task.instruction=re.sub(r'\d+(?:\.\d+)?(?:\s*/\s*\d+)?\s*(?:큰술|작은술|mL|ml|kg|g|컵|개|공기)(?:씩)?',
+                                    '(계량값 참고)',task.instruction)
+        raw=[key for key in task.ingredient_keys if key in raw_keys]
+        other=[key for key in task.ingredient_keys if key not in raw_keys]
+        source=original['steps'][task.source_step-1]['instruction'] if 1<=task.source_step<=len(original.get('steps',[])) else ''
+        if task.action=='PREP' and raw and other and CUT.search(source):
+            vegetable=task.model_copy(deep=True)
+            vegetable.local_id=task.local_id[:35]+'-veg';vegetable.ingredient_keys=other
+            vegetable.instruction='다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요.'
+            vegetable.tools=list(dict.fromkeys(vegetable.tools+['다른 식재료 전용 용기']))
+            vegetable.estimated_min_sec=vegetable.estimated_max_sec=None
+            task.ingredient_keys=raw;task.depends_on=list(dict.fromkeys(task.depends_on+[vegetable.local_id]))
+            task.instruction='생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요.'
+            task.tools=list(dict.fromkeys(task.tools+['생고기·생선 전용 용기']))
+            task.estimated_min_sec=task.estimated_max_sec=None
+            expanded.append(vegetable)
+        expanded.append(task)
+    proposal.tasks=expanded
+    return proposal
+
+
+def proposal_errors(proposal, original):
+    errors=[];steps=original.get('steps',[])
+    if proposal.recipe_id!=original['recipe_id'] or proposal.recipe_version!=original.get('version',1):
+        errors.append('ID_VERSION_MISMATCH')
+    ids=[t.local_id for t in proposal.tasks]
+    if len(set(ids))!=len(ids):errors.append('DUPLICATE_TASK')
+    if set(t.source_step for t in proposal.tasks)!=set(range(1,len(steps)+1)):errors.append('SOURCE_STEP_COVERAGE')
+    keys={x.get('key') for x in original.get('ingredients',[])}
+    extra_names=[x.name.replace(' ','') for x in proposal.extra_ingredients]
+    if len(set(extra_names))!=len(extra_names):errors.append('EXTRA_INGREDIENT_DUPLICATE')
+    for index,item in enumerate(proposal.extra_ingredients):
+        if not 1<=item.step<=len(steps):errors.append('EXTRA_INGREDIENT_SOURCE');continue
+        source=steps[item.step-1]['instruction']
+        if item.quote not in source or item.name not in item.quote or (item.amount_text and item.amount_text not in item.quote):
+            errors.append('EXTRA_INGREDIENT_SOURCE')
+        if any(item.name.replace(' ','')==x.get('name','').replace(' ','') for x in original.get('ingredients',[])):
+            errors.append('EXTRA_INGREDIENT_ALREADY_LISTED')
+        keys.add(f'extra-{index+1}')
+    used=set()
+    for task in proposal.tasks:
+        used.update(task.ingredient_keys)
+        if any(k not in keys for k in task.ingredient_keys):errors.append('INGREDIENT_REFERENCE')
+        if any(k not in ids or k==task.local_id for k in task.depends_on):errors.append('DEPENDENCY_REFERENCE')
+        if not task.tools:errors.append('TOOL_MISSING')
+        if re.search(r'\d|[{}]',task.instruction):errors.append('INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED')
+        if re.search(r'https?://|powershell|curl\b|subprocess|락스|표백제|세제|휘발유',task.instruction,re.I):
+            errors.append('UNSAFE_INSTRUCTION')
+        if 1<=task.source_step<=len(steps):
+            source=steps[task.source_step-1]['instruction']
+            if task.action=='COOK' and not HEAT.search(source):errors.append('HEAT_OPERATION_UNGROUNDED')
+            if task.action=='COOK' and not HEAT.search(task.instruction):errors.append('COOKING_INSTRUCTION_MISSING')
+        if re.search(r'중심온도|살균|식품.?안전|완전히.?익|속까지.?익',task.completion_condition):
+            errors.append('OBSERVATION_CANNOT_CERTIFY_SAFETY')
+        if (task.estimated_min_sec is None)!=(task.estimated_max_sec is None) or (
+            task.estimated_min_sec and task.estimated_min_sec>task.estimated_max_sec):errors.append('ESTIMATE_RANGE')
+    if keys-used:errors.append('INGREDIENT_COVERAGE')
+    for i,step in enumerate(steps,1):
+        group=[t for t in proposal.tasks if t.source_step==i]
+        if HEAT.search(step['instruction']) and not any(t.action=='COOK' for t in group):errors.append('COOKING_OPERATION_MISSING')
+        if CUT.search(step['instruction']) and not any(t.action=='PREP' for t in group):errors.append('PREPARATION_OPERATION_MISSING')
+    try:
+        topology([CookingTask(task_id=t.local_id,recipe_id=original['recipe_id'],seq=i,label=t.local_id,
+                             instruction=t.instruction,depends_on=t.depends_on) for i,t in enumerate(proposal.tasks)],{original['recipe_id']:0})
+    except (ValueError,KeyError):errors.append('INVALID_DAG')
+    return sorted(set(errors))
+
+
+def source_time(text):
+    match=re.search(r'(\d+(?:\.\d+)?)\s*(?:[~∼~-]\s*(\d+(?:\.\d+)?))?\s*(초|분|시간)',text)
+    if not match:return None
+    factor={'초':1,'분':60,'시간':3600}[match[3]]
+    return {'min_sec':float(Decimal(match[1])*factor),'max_sec':float(Decimal(match[2] or match[1])*factor),
+            'origin':'SOURCE','quote':match[0]}
+
+
+def risk_rule(original):
+    names=' '.join(x.get('name','') for x in original.get('ingredients',[]) if not any(
+        word in x.get('name','') for word in ['소스','스톡','육수','가루','분말','액젓','젓갈']))
+    matches=[(kind,SAFETY[kind]) for kind in ['meat','seafood'] if any(term in names for term in SAFETY[kind]['terms'])]
+    return max(matches,key=lambda item:item[1]['temperature_c']) if matches else None
+
+
+def tool_identity(name):
+    clean=' '.join(name.strip().split())
+    key=TOOL_NAMES.get(clean,hashlib.sha256(clean.encode()).hexdigest()[:12])
+    return 'ut-'+key,'tool:'+key,clean
+
+
+def compose_recipe(original, proposal, request):
+    rid=original['recipe_id'];base_raw=original.get('base_servings')
+    base=Decimal(str(base_raw)) if base_raw is not None else request.get('base_servings',{}).get(rid)
+    base=Decimal(str(base)) if base is not None else None
+    notes=[];issues=[];ingredients=[];rows=[];traces=[]
+    if base is None:
+        issues.append(Issue(code='BASE_SERVINGS_UNKNOWN',location=rid,reason='기준 인분을 입력하세요. 원본량을 유지하며 환산하지 않습니다.'))
+    if base_raw is not None and rid in request.get('base_servings',{}) and Decimal(str(request['base_servings'][rid]))!=base:
+        notes.append(notice('SOURCE_SERVINGS_PRIORITY',rid,'원본에 명시된 기준 인분을 우선 사용했습니다.'))
+    raw_ingredients=deepcopy(original.get('ingredients',[]))
+    for i,item in enumerate(proposal.extra_ingredients,1):
+        raw_ingredients.append({'key':f'extra-{i}','name':item.name,'amount_text':item.amount_text or '',
+                                'group':'원문 단계에서 확인','source_step':item.step,'quote':item.quote})
+    for raw in raw_ingredients:
+        parsed=parse_quantity(raw.get('amount_text',''))
+        scale='linear' if parsed['kind']=='numeric' else 'qualitative'
+        item=Ingredient(key=raw['key'],name=raw['name'],amount_text=raw.get('amount_text',''),
+                        quantity=parsed['quantity'],unit=parsed['unit'],scale=scale)
+        ingredients.append(item);row,trace=scale_ingredient(item,base,request['servings'])
+        rows.append({**row,'recipe_id':rid});traces.append({**trace,'recipe_id':rid})
+        if parsed['kind'] in {'unknown','ambiguous'}:
+            notes.append(notice('QUANTITY_NOT_NUMERIC',rid+':'+item.key,f'{item.name}: 원문 수량 미확인. 임의 수치화하지 않습니다.','CONDITIONAL'))
+        if '양념' in raw.get('group','') or item.name in {'소금','간장','후추','후춧가루'}:
+            notes.append(notice('SEASON_TO_TASTE',rid+':'+item.key,'환산량은 참고값입니다. 소량씩 넣고 충분히 가열한 뒤 안전하게 간을 확인하세요.'))
+        if item.name in {'물','육수','국물','다시마육수'}:
+            notes.append(notice('LIQUID_SCALING_REFERENCE',rid+':'+item.key,'물·육수 비례량은 참고값입니다. 원문 농도·증발 상태에 따라 조절하세요.'))
+    by_ingredient={x['key']:x for x in rows};tasks=[];details={};tool_records={}
+    ordered=sorted(proposal.tasks,key=lambda t:t.source_step)
+    already_measured=set()
+    for index,p in enumerate(ordered):
+        source=original['steps'][p.source_step-1]['instruction']
+        tool_ids=[]
+        for name in p.tools:
+            tid,resource,canonical=tool_identity(name)
+            tool_records.setdefault(tid,Tool(tool_id=tid,name=canonical,resource_id=resource))
+            if tid not in tool_ids:tool_ids.append(tid)
+        active_type='MONITORED' if p.action=='COOK' else 'ACTIVE'
+        if p.action=='WAIT' and not HEAT.search(source) and re.search(r'냉장|냉동|식히|불리|휴지|대기',source):active_type='PASSIVE'
+        parents=list(p.depends_on)
+        # PR-1 preserves source order; PR-4 may establish independent branches.
+        if tasks:parents=list(dict.fromkeys(parents+[tasks[-1].task_id]))
+        time=source_time(source) if p.action=='COOK' else None
+        if time and sum(x.action=='COOK' and x.source_step==p.source_step for x in ordered)>1:
+            notes.append(notice('SHARED_SOURCE_TIME',rid+':'+p.local_id,'원문 시간의 하위 작업별 배분은 미확인입니다.'));time=None
+        if time is None and p.estimated_min_sec is not None:
+            time={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED','quote':None}
+        duration=int(time['max_sec']) if time and float(time['max_sec']).is_integer() else None
+        fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
+        quantity_text=', '.join(by_ingredient[k]['name']+' '+(by_ingredient[k]['display'] or '원문량 미기재') for k in fresh)
+        already_measured.update(p.ingredient_keys)
+        instruction=p.instruction+(' 사용량: '+quantity_text if quantity_text else '')
+        tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
+                                 depends_on=parents,task_type=active_type,duration_sec=duration,tool_ids=tool_ids,
+                                 parallel_safe=active_type=='PASSIVE'))
+        grounded_completion=bool(p.completion_quote and p.completion_quote in source and p.completion_condition in source)
+        if p.completion_quote and not grounded_completion:
+            notes.append(notice('COMPLETION_CITATION_REJECTED',rid+':'+p.local_id,'완료 조건 인용이 원문과 일치하지 않아 원문 사실로 쓰지 않고 AI 관찰 제안으로만 표시합니다.','CONDITIONAL'))
+        details[rid+':'+p.local_id]={'source_step':p.source_step,'source_instruction':source,
+            'ingredient_keys':p.ingredient_keys,'time':time,'completion_condition':p.completion_condition,
+            'completion_origin':'SOURCE' if grounded_completion else 'AI_SUGGESTED',
+            'completion_quote':p.completion_quote if grounded_completion else None,
+            'action':p.action,'safety_requirements':[],
+            'vision_observation':{'schema_version':'generated-observation/v1','status':'CANDIDATE',
+                'source':{'kind':'AGENT_GENERATED','human_reviewed':False,'source_step':p.source_step},
+                'target':('손질 중인 '+', '.join(by_ingredient[k]['name'] for k in p.ingredient_keys)+' 및 구분된 용기') if p.action=='PREP' else original.get('title','조리 대상')+'의 현재 단계와 용기',
+                'step_goal':p.completion_condition,'photo_cannot_verify':SAFETY['photo_limitation'],
+                'items':[{'item_id':'visible_progress','label':'현재 단계의 관찰 가능한 상태','look_for':p.completion_condition,
+                    'allowed_values':['EXPECTED','NOT_YET','UNCERTAIN'],'expected_values':['EXPECTED']}],
+                'allowed_extension':None}}
+    risk=risk_rule(original)
+    if risk:
+        _,rule=risk;cut_ids=[key for key in tool_records if key in {'ut-knife','ut-board'}]
+        if cut_ids:
+            initial='hygiene-initial'
+            tasks.insert(0,CookingTask(task_id=initial,recipe_id=rid,seq=0,label='SAFETY',
+                instruction='조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.',tool_ids=cut_ids,task_type='CHECK'))
+            for task in tasks[1:]:task.depends_on=list(dict.fromkeys(task.depends_on+[initial]))
+            for tid in cut_ids:
+                tool_records[tid].cleaning_required=True;tool_records[tid].cleaning_tasks=[initial]
+                tool_records[tid].cleaning_instruction=SAFETY['cross_contamination']
+        for prep in list(tasks):
+            if prep.task_type=='CHECK' or details.get(rid+':'+prep.task_id,{}).get('action')!='PREP':continue
+            dirty=[t for t in prep.tool_ids if t in cut_ids]
+            if not dirty:continue
+            clean_id='wash-'+prep.task_id
+            clean=CookingTask(task_id=clean_id,recipe_id=rid,seq=prep.seq,label='SAFETY',task_type='CHECK',tool_ids=dirty,
+                depends_on=[prep.task_id],instruction='재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.')
+            for later in tasks:
+                if prep.task_id in later.depends_on:later.depends_on=[clean_id if x==prep.task_id else x for x in later.depends_on]
+            tasks.append(clean)
+        heating=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='COOK']
+        if not heating:issues.append(Issue(code='RAW_FOOD_WITHOUT_HEAT',location=rid,reason='육류·어패류 가열 작업을 확인하지 못했습니다.',severity='error'))
+        else:
+            gate='safety-core-temperature';temp=rule['temperature_c'];hold=rule['hold_sec']
+            tasks.append(CookingTask(task_id=gate,recipe_id=rid,seq=90,label='SAFETY',task_type='CHECK',duration_sec=hold,
+                depends_on=heating,instruction=f'식품용 온도계로 가장 두꺼운 부위의 중심온도 {temp}℃ 이상을 확인하고 그 상태로 {hold}초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.'))
+            for task in tasks:
+                if details.get(rid+':'+task.task_id,{}).get('action')=='SERVE':task.depends_on=list(dict.fromkeys(task.depends_on+[gate]))
+            tid,resource,name=tool_identity('온도계');tool_records.setdefault(tid,Tool(tool_id=tid,name=name,resource_id=resource))
+            tasks[-1].tool_ids=[tid]
+            details[rid+':'+gate]={'action':'SAFETY','safety_requirements':[{'kind':'CORE_TEMPERATURE','minimum_c':temp,
+                'hold_sec':hold,'measurement_required':True,'user_confirmation_is_not_measurement':True,
+                'source_url':SAFETY['source_url'],'checked_on':SAFETY['checked_on'],'satisfied_during_planning':False}],
+                'completion_condition':'중심온도와 유지 시간의 측정 기록이 기준을 충족함','vision_observation':None}
+    for tool in tool_records.values():tool.used_by=[t.task_id for t in tasks if tool.tool_id in t.tool_ids]
+    for key,value in request.get('preferences',{}).get(rid,{}).items():
+        if value!='normal':notes.append(notice('PREFERENCE_GUIDANCE',rid,f'{key}={value}: 필수 분량·안전 조건을 제거하지 않고 해당 조미료를 소량씩 조절하세요.'))
+    facts=PlanningFacts(base_servings=base,ingredients=ingredients,required_tools=list(tool_records.values()),tasks=tasks)
+    fingerprint=hashlib.sha256(json.dumps(public_recipe(original),sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
+    recipe=CuratedRecipe(recipe_id=rid,recipe_version=original.get('version',1),source=Source(kind='llm_extracted',reference='autogen:'+fingerprint),
+        verification={'verified':False,'status':'code_validated_generated','human_reviewed':False},planning=facts)
+    return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,'origin':'SOURCE' if base_raw is not None else 'USER_CONFIRMED' if base else 'UNKNOWN'}
+
+
+def generate(state,runtime):
+    issues=[x for x in state['validation_issues'] if x.code!='CURATED_MISSING']
+    originals=state.get('original_recipes',[])
+    if runtime is None or runtime.llm is None or not originals:
+        return {'cooking_tasks':[],'validation_issues':issues+[Issue(code='AUTOGEN_UNAVAILABLE',location='generation',reason='자동 생성 Provider와 원본을 확인하세요.')]}
+    data={'recipes':[public_recipe(x) for x in originals]}
+    try:
+        batch=ask(runtime,'recipe',PROMPT,data,ProposalBatch)
+        source_map={x['recipe_id']:x for x in originals}
+        batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
+        by_id={x.recipe_id:x for x in batch.recipes}
+        errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
+        if len(by_id)!=len(originals) or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+        if any(errors.values()):
+            # Repair is limited to explicit validation errors; quantities remain
+            # Python-owned, and no safety/validation condition is relaxed.
+            previous=by_id
+            targets={rid:[{'task_id':t.local_id,'source_step':t.source_step,'field':'instruction',
+                          'requirement':'원문 가열 동작을 생략하지 말고 명시적으로 조리하라고 안내하세요.'}
+                         for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in by_id.items()}
+            batch=ask(runtime,'recipe',PROMPT,{**data,'previous':batch.model_dump(mode='json'),'repair_only':errors,'repair_targets':targets},ProposalBatch)
+            for proposed in batch.recipes:
+                if errors.get(proposed.recipe_id)==['COOKING_INSTRUCTION_MISSING']:
+                    old=previous[proposed.recipe_id].model_copy(deep=True)
+                    edits={t.local_id:t for t in proposed.tasks}
+                    bad={t['task_id'] for t in targets[proposed.recipe_id]}
+                    for task in old.tasks:
+                        if task.local_id in bad and task.local_id in edits:task.instruction=edits[task.local_id].instruction
+                    proposed.tasks=old.tasks;proposed.extra_ingredients=old.extra_ingredients
+            batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
+            by_id={x.recipe_id:x for x in batch.recipes}
+            errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
+        if set(by_id)!={x['recipe_id'] for x in originals} or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+        if any(errors.values()):raise ExternalFailure('AUTOGEN_SOURCE_VALIDATION')
+    except ExternalFailure as exc:
+        return {'cooking_tasks':[],'recipe_analysis':[{'kind':'autogenerated-plan/v1','errors':locals().get('errors',{})}],
+            'validation_issues':issues+[Issue(code=exc.code,location='generation',reason='자동 생성 근거 검증을 통과하지 못했습니다.')],
+            'stages':[],'ingredients':[],'calculation_trace':[]}
+    recipes=[];rows=[];traces=[];details={};notes=[];bases={}
+    for raw in originals:
+        recipe,new_rows,new_traces,new_details,new_notes,new_issues,base=compose_recipe(raw,by_id[raw['recipe_id']],state['request'])
+        recipes.append(recipe);rows+=new_rows;traces+=new_traces;details.update(new_details);notes+=new_notes;issues+=new_issues;bases[raw['recipe_id']]=base
+    tasks=merge_tasks(recipes)
+    tools,tasks,tool_issues=prepare_tools(recipes,tasks);issues+=tool_issues
+    prepare_id=recipes[0].recipe_id+':prepare-tools'
+    tasks.insert(0,CookingTask(task_id=prepare_id,recipe_id=recipes[0].recipe_id,seq=0,label='PREPARATION',task_type='CHECK',
+        instruction='조리 전 필요한 도구를 확인하고 준비하세요: '+', '.join(t.name for t in tools)+'. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.'))
+    for task in tasks[1:]:task.depends_on=list(dict.fromkeys(task.depends_on+[prepare_id]))
+    order={r.recipe_id:i for i,r in enumerate(recipes)}
+    tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}));issues+=schedule_issues
+    policies={}
+    for task in tasks:
+        safety=details.get(task.task_id,{}).get('safety_requirements',[])
+        policies[task.task_id]={'min_elapsed_sec':0,'confirmation':'SAFETY_REQUIRED' if task.label=='SAFETY' else 'USER_CONFIRMATION',
+            'confirmation_code':'CORE_MEASUREMENT_REQUIRED' if safety else 'HYGIENE_CONFIRMED' if task.label=='SAFETY' else 'STEP_OBSERVED',
+            'confirmation_instruction':task.instruction,'optional_vision':task.label!='SAFETY',
+            'safety_requirements':safety,'vision_observation':details.get(task.task_id,{}).get('vision_observation')}
+    analysis={'kind':'autogenerated-plan/v1','statically_validated':not any(i.severity in {'error','system'} for i in issues),
+        'human_reviewed':False,'base_servings':bases,'tasks':details,'notices':notes,
+        'cooking_handoff':{'contract_version':'generated-cooking-policy/v1','status':'ADAPTER_REQUIRED',
+            'task_policies':policies,'safety_rules_version':SAFETY['version'],'photo_safety_limitation':SAFETY['photo_limitation'],
+            'backward_compatible_with_reviewed_policy':False}}
+    analysis['tool_inventory']={'required':[{ 'resource_id':t.resource_id,'quantity':t.quantity,'name':t.name} for t in tools],
+        'confirmed_capacities':state.get('capacities',{}),'confirmation_task_id':prepare_id,'default_capacity_is_not_ownership':True}
+    return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,
+        'cooking_tasks':tasks,'required_tools':tools,'stages':stages,'validation_issues':issues,
+        'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[]}
+
+
+def validate_generated(state):
+    """Independent final checks; generated metadata never proves actual cooking safety."""
+    from .utensils import is_ancestor
+    tasks={t.task_id:t for t in state.get('cooking_tasks',[])}
+    if not tasks:return []
+    analysis=next((x for x in state.get('recipe_analysis',[]) if x.get('kind')=='autogenerated-plan/v1'),None)
+    errors=[]
+    def fail(code,rid):errors.append(Issue(code=code,location=rid,reason='자동 생성 계획의 최종 독립 검증을 통과하지 못했습니다.',severity='error'))
+    if not analysis:
+        fail('GENERATION_PROOF_MISSING','recipes');return errors
+    details=analysis.get('tasks',{})
+    for raw in state.get('original_recipes',[]):
+        rid=raw['recipe_id'];prefix=rid+':'
+        covered={d.get('source_step') for tid,d in details.items() if tid.startswith(prefix) and tid in tasks and 'source_step' in d}
+        if covered!=set(range(1,len(raw.get('steps',[]))+1)):fail('GENERATED_STEP_COVERAGE',rid)
+        generated={x.key:x for r in state.get('normalized_recipes',[]) if r.recipe_id==rid for x in r.planning.ingredients}
+        for item in raw.get('ingredients',[]):
+            found=generated.get(item.get('key'))
+            if not found or found.name!=item.get('name') or found.amount_text!=item.get('amount_text',''):
+                fail('ORIGINAL_INGREDIENT_MISMATCH',rid)
+            elif parse_quantity(found.amount_text)['quantity']!=found.quantity:fail('ORIGINAL_QUANTITY_MISMATCH',rid)
+        risk=risk_rule(raw)
+        if not risk:continue
+        gate=prefix+'safety-core-temperature'
+        checks=details.get(gate,{}).get('safety_requirements',[])
+        rule=risk[1]
+        if gate not in tasks or not any(c.get('kind')=='CORE_TEMPERATURE' and c.get('minimum_c',0)>=rule['temperature_c']
+            and c.get('hold_sec',0)>=rule['hold_sec'] and c.get('measurement_required') is True
+            and c.get('satisfied_during_planning') is False for c in checks):fail('SAFETY_MEASUREMENT_MISSING',rid)
+        else:
+            for tid,d in details.items():
+                if not tid.startswith(prefix) or tid not in tasks:continue
+                if d.get('action')=='COOK' and not is_ancestor(tid,gate,tasks):fail('SAFETY_AFTER_HEATING',rid)
+                if d.get('action')=='SERVE' and not is_ancestor(gate,tid,tasks):fail('SERVE_BEFORE_SAFETY',rid)
+        for tid,d in details.items():
+            if not tid.startswith(prefix) or tid not in tasks or d.get('action')!='PREP':continue
+            if any(key.endswith(('ut-knife','ut-board')) for key in tasks[tid].tool_ids):
+                wash=prefix+'wash-'+tid.removeprefix(prefix)
+                if wash not in tasks or not is_ancestor(tid,wash,tasks):fail('CROSS_CONTAMINATION_WASH_MISSING',rid)
+                for later in tasks.values():
+                    if later.recipe_id==rid and later.task_id not in {tid,wash} and later.seq>tasks[tid].seq and set(later.tool_ids)&set(tasks[tid].tool_ids):
+                        if not is_ancestor(wash,later.task_id,tasks):fail('CROSS_CONTAMINATION_ORDER',rid)
+    return errors

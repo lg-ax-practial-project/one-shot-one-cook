@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class BudgetLimits(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     llm_calls: int = Field(default=3, ge=0, le=3)
-    recipe_calls: int = Field(default=1, ge=0, le=1)
+    recipe_calls: int = Field(default=1, ge=0, le=2)
     evidence_calls: int = Field(default=1, ge=0, le=1)
     retries: int = Field(default=1, ge=0, le=1)
     search_calls: int = Field(default=2, ge=0, le=2)

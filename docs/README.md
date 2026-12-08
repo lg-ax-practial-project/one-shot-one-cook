@@ -1,5 +1,7 @@
 # 개발 문서 안내
 
+2026-12-08 최종 개선 PR1: [Planning 원본 자동 생성·실제 카레 계획 표](agent/final-performance-pr1-report.md), [Cooking 전달 초안과 협의 사항](contracts/generated-planning-cooking-draft.md), [사람 평가 빈 양식](agent/generated-plan-human-evaluation.md). 생성 계획은 정적 검증과 실제 음식 안전·운영 통합 완료를 구별한다.
+
 2026-12-07 추가: [Planning 자동 분석 진단·OFF/ON·개선 옵션](agent/planning-autogen-diagnosis.md)(Planning 소스 수정 없음), [Recognition 정규화·검색·조합 추천 개선과 평가](agent/recognition-search-quality-report.md). 자동 생성 계획의 READY 정책 변경은 사용자 결정 이후 별도 범위다.
 
 메뉴 추천 `CATALOG_UNAVAILABLE` 수정: [실제 원인·DB/사진/브라우저 검증](agent/catalog-unavailable-fix-report.md), [정식 .venv Playground 실행](../backend/playground/README.md). 기존 임시 `PYTHONPATH=.local/planning-deps` 실행 안내는 이 방법으로 대체한다.

@@ -44,6 +44,8 @@ with planning:
     else:
         ids = [v.strip() for v in st.text_input("실제 레시피 ID (쉼표로 구분)").split(",") if v.strip()]
     servings = st.number_input("목표 인분", min_value=1, max_value=4, value=2)
+    automatic = st.checkbox('원본 자동 계획 생성 (신규)', value=False, disabled=mode=='fixture', key='planning_automatic')
+    bases = st.text_area('확인한 기준 인분 JSON (recipe_id → 인분, 원문 미기재 시)', '{}', key='planning_base_servings') if automatic else '{}'
     preferences = st.text_area("사용자 취향 JSON (recipe_id → spicy/salt)", "{}")
     appliances = st.text_input("보유 가전 ID (쉼표로 구분)")
     capacities = st.text_area("확인된 자원 수량 JSON (예: tool:board)", "{}")
@@ -56,6 +58,9 @@ with planning:
                 "recipe_ids": ids, "servings": int(servings), "preferences": json.loads(preferences),
                 "appliance_ids": [v.strip() for v in appliances.split(",") if v.strip()]}
             inventory = json.loads(capacities)
+            if automatic:
+                request['auto_generate']=True
+                request['base_servings']=json.loads(bases)
             if not isinstance(request, dict) or not isinstance(inventory, dict):
                 raise ValueError("expected object")
             chosen = st.session_state.get("planning_fixture_devices" if mode == "fixture" else "planning_catalog_choices", [])
@@ -63,8 +68,12 @@ with planning:
                 request["recipe_ids"] = list(dict.fromkeys(request["recipe_ids"] + list(st.session_state.get("planning_recipe_choices", []))))
             request["appliance_ids"] = list(dict.fromkeys(request.get("appliance_ids", []) + list(chosen)))
             provider = FixtureApplianceProvider() if mode == "fixture" else CatalogSelectionProvider()
-            plan, events = run_planning(request, data_mode=mode, capacities=inventory, appliance_provider=provider,
-                                        runtime=live_runtime() if external and mode == "live" else None)
+            if automatic:
+                from agent.planning.autogen import automatic_runtime
+                runtime=automatic_runtime()
+            else:
+                runtime=live_runtime() if external and mode=='live' else None
+            plan, events = run_planning(request, data_mode=mode, capacities=inventory, appliance_provider=provider,runtime=runtime)
             st.session_state["planning_result"] = (plan, events)
         except (ValueError, TypeError):
             st.error("입력 JSON 형식과 데이터 모드를 확인하세요.")

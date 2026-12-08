@@ -58,6 +58,8 @@ class OpenAIProvider:
         self.ready()
         from openai import OpenAI, APIConnectionError, APITimeoutError, AuthenticationError, RateLimitError, APIStatusError
         client = self.client or OpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=0, timeout=timeout)
+        from agent.development_budget import reserve
+        reserve('planning_llm')
         try:
             response = client.with_options(max_retries=0, timeout=timeout).chat.completions.create(
                 model=self.model, messages=[{"role": "system", "content": system},
