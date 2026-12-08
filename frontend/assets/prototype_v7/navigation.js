@@ -112,9 +112,9 @@ function show(id) {
   if (screenId === 's09' && id !== screenId) {
     photoLoading?.remove();
     photoLoading = null;
+    resetPhotoResult();
   }
   if (dialog.open) dialog.close();
-  delete dialog.dataset.photoResult;
   flash.classList.remove('on');
   screenRevision++;
   screenId = id;
@@ -181,7 +181,6 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
 }
 
 function openDialog(title, children) {
-  delete dialog.dataset.photoResult;
   const header = el('div', 'hd', title);
   header.id = 'dialog-title';
   dialog.replaceChildren(header, ...children, button('취소', 'btn t', () => dialog.close()));
@@ -948,7 +947,7 @@ function sessionAction(action) {
         : '이어 할 수 있는 조리가 없어요.');
       return;
     }
-    renderSession(data);
+    renderSession(data, action === 'photoDone');
   });
 }
 
@@ -1368,7 +1367,13 @@ finishSettings.textContent = '조리 화면으로 돌아가기';
 control(finishSettings, () => go(applianceReturn, true));
 on('s08s', '시작했어요', () => go(applianceReturn));
 
-control($('#s09 .shut'), checkCookingPhoto, '카메라 열기');
+const cameraScreen = screens.get('s09');
+const cameraGuide = $('.vf', cameraScreen);
+const cameraShutter = $('.shut', cameraScreen);
+const cameraResult = el('section', 'scr cooking-photo-result');
+cameraResult.hidden = true;
+$('.ph', cameraScreen).append(cameraResult);
+control(cameraShutter, checkCookingPhoto, '카메라 열기');
 const cameraBack = button('←', 'btn t camera-back', () => { if (!busy) go(cookingScreen, true); });
 cameraBack.setAttribute('aria-label', '조리 화면으로 돌아가기');
 $('#s09 .ph > div').prepend(cameraBack);
@@ -1377,7 +1382,7 @@ function openCamera() {
     notice('현재 조리 단계에서 상태를 확인해 주세요.');
     return;
   }
-  setPhoto($('#s09 .vf'), null);
+  resetPhotoResult();
   const badges = $$('#s09 .ph > div > .chip');
   badges.forEach((badge, index) => {
     badge.hidden = !session?.recipes[index];
@@ -1386,6 +1391,14 @@ function openCamera() {
   $('#s09 .vf > div:last-child').textContent = '음식이나 조리 도구가 화면 가운데에 오도록 찍어 주세요.';
   go('s09');
   checkCookingPhoto();
+}
+
+function resetPhotoResult() {
+  cameraResult.hidden = true;
+  cameraResult.replaceChildren();
+  cameraGuide.hidden = false;
+  cameraShutter.parentElement.hidden = false;
+  cameraBack.hidden = false;
 }
 let photoLoading;
 function checkCookingPhoto(retry = false) {
@@ -1407,8 +1420,10 @@ function checkCookingPhoto(retry = false) {
       if (stage === 'checking') photoLoading.setStep(1);
     });
     if (!current()) return;
-    go(cookingScreen, true);
-    if (!data.cancelled) renderPhotoResult(data);
+    photoLoading?.remove();
+    photoLoading = null;
+    if (data.cancelled) go(cookingScreen, true);
+    else renderPhotoResult(data);
   }, {
     onError: (error) => {
       if (!photoLoading) { notice(error.message); return; }
@@ -1441,19 +1456,26 @@ function renderPhotoResult(data) {
     ANSWER_QUESTION: ['추가 확인', '확인할 게 하나 있어요', '', '?'],
   }[action] ?? ['결과 확인', '조리 상태를 확인해 주세요', '', '•'];
   const [label, title, tone, icon] = presentation;
-  const header = el('div', 'photo-sheet-heading');
-  const badge = el('span', 'photo-sheet-icon ' + tone, icon);
+  const header = el('div', 'photo-result-heading');
+  const badge = el('span', 'photo-result-icon ' + tone, icon);
   badge.setAttribute('aria-hidden', 'true');
   const text = el('div');
   const heading = el('h2', '', title);
-  heading.id = 'dialog-title';
+  heading.tabIndex = -1;
   text.append(el('span', 'chip ' + tone, label), heading);
   header.append(badge, text);
   const content = [header];
+  if (data.photo) {
+    const photo = el('div', 'pic photo-result-preview');
+    setPhoto(photo, data.photo);
+    if (photo.firstElementChild) {
+      photo.firstElementChild.alt = '촬영한 조리 상태 사진';
+      content.push(photo);
+    }
+  }
   const message = action === 'ANSWER_QUESTION' ? data.question?.message ?? data.message : data.message;
-  if (message) content.push(el('p', 'photo-sheet-message', message));
-  const close = () => dialog.close();
-  const buttonAction = (label, style, action) => button(label, style, () => { close(); action(); });
+  if (message) content.push(el('p', 'photo-result-message', message));
+  const actions = el('div', 'photo-result-actions');
   const acknowledge = () => sessionAction('photoDone');
   if (action === 'RETAKE') {
     const tips = el('ol', 'photo-tips');
@@ -1461,30 +1483,29 @@ function renderPhotoResult(data) {
       tips.append(el('li', '', tip));
     }
     content.push(tips);
-    if (data.retakeCount === 1) {
+    if (data.retakeCount === 1 && !session?.reference) {
       content.push(el('p', 'mu', '다시 찍어도 확인하기 어려우면 질문이 나올 수 있어요.'));
     }
-    content.push(buttonAction('다시 찍기', 'btn', openCamera),
-      button('나중에 할게요', 'btn t', close));
+    actions.append(button('다시 찍기', 'btn', openCamera),
+      button('나중에 할게요', 'btn t', () => go(cookingScreen, true)));
   } else if (action === 'ANSWER_QUESTION' && data.question) {
-    content.push(
-      buttonAction('네, 맞아요', 'btn', () => answerPhoto('yes')),
-      buttonAction('아니요', 'btn g', () => answerPhoto('no')),
+    actions.append(
+      button('네, 맞아요', 'btn', () => answerPhoto('yes')),
+      button('아니요', 'btn g', () => answerPhoto('no')),
     );
   } else {
     const label = action === 'GO_NEXT' ? '다음 단계로'
       : action === 'MEASURE' ? '확인하고 돌아가기' : '알겠어요';
-    content.push(buttonAction(label, 'btn', acknowledge));
+    actions.append(button(label, 'btn', acknowledge));
   }
-  dialog.setAttribute('data-photo-result', '');
-  dialog.replaceChildren(...content);
-  if (!dialog.open) dialog.showModal();
+  cameraGuide.hidden = true;
+  cameraShutter.parentElement.hidden = true;
+  cameraBack.hidden = action !== 'RETAKE';
+  cameraResult.replaceChildren(...content, actions);
+  cameraResult.hidden = false;
+  cameraResult.scrollTop = 0;
+  heading.focus({preventScroll: true});
 }
-
-dialog.addEventListener('close', () => { if (!dialog.open) delete dialog.dataset.photoResult; });
-dialog.addEventListener('cancel', (event) => {
-  if (dialog.hasAttribute('data-photo-result')) event.preventDefault();
-});
 
 function answerPhoto(answer) {
   run(async (current) => {
