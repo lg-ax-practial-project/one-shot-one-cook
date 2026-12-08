@@ -13,7 +13,7 @@ from app.api import main
 from app.core import config
 from app.repositories.db import initialize, put, read, transaction
 from app.schemas.contracts import PhotoOutput
-from app.services import cooking_speech, fixture_agent, maintenance, reference_video
+from app.services import cooking_speech, fixture_agent, maintenance, reference_photo, reference_video
 from app.workers.jobs import process
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -174,6 +174,67 @@ def test_reference_recipe_runs_through_completion_and_history(api, monkeypatch):
     main.app.dependency_overrides[main.owner] = lambda: "other_guest"
     assert api.get(path).status_code == 404
     assert api.get("/v1/sessions").json()["items"] == []
+
+
+def test_reference_session_photo_uses_current_step_and_supports_retake(api, monkeypatch):
+    monkeypatch.setattr(main.catalog, "recipe_by_id", lambda _: {
+        "title": "카레라이스", "steps": [
+            {"seq": 1, "instruction": "소스를 끓인다"},
+            {"seq": 2, "instruction": "밥에 소스를 얹는다"},
+        ],
+    })
+    provider = Mock()
+    provider.observe.side_effect = [
+        '{"visibility":"blur","cue":null}',
+        '{"visibility":"clear","cue":"small_bubbles"}',
+    ]
+    monkeypatch.setattr(reference_photo, "GeminiVisionProvider", lambda: provider)
+    created = post(api, "/v1/sessions", {
+        "guide_mode": "reference", "recipe_ids": ["recipe-demo"],
+        "servings": 1, "appliance_ids": [],
+    }).json()
+    path = f"/v1/sessions/{created['session_id']}"
+    process.run("user_demo_01", created["job_id"], 0)
+    ready = api.get(path).json()
+    state = post(api, path + "/start", {"plan_version": ready["plan_version"]}).json()
+    task_id = state["tasks"][0]["task_id"]
+    photo = io.BytesIO()
+    Image.new("RGB", (32, 32)).save(photo, "JPEG")
+
+    def upload(target, plan_version, parent=None):
+        form = {"task_id": target, "plan_version": plan_version}
+        if parent:
+            form["retake_of_job_id"] = parent
+        return api.post(
+            path + "/photos", data=form,
+            files={"photo": ("normal_image.jpg", photo.getvalue(), "image/jpeg")},
+            headers={"Idempotency-Key": str(uuid4())},
+        )
+
+    def result(response):
+        assert response.status_code == 202
+        job_id = response.json()["job_id"]
+        process.run("user_demo_01", job_id, 0)
+        job = api.get(f"/v1/jobs/{job_id}").json()
+        assert job["status"] == "completed"
+        return job
+
+    assert upload(state["tasks"][1]["task_id"], state["plan_version"]).status_code == 409
+    first = result(upload(task_id, state["plan_version"]))
+    assert first["result"]["next_action"] == "RETAKE"
+    assert first["result"]["unknown_reason"] == "BLUR"
+    latest = api.get(path).json()
+    assert upload(task_id, state["plan_version"], first["job_id"]).status_code == 409
+    second = result(upload(task_id, latest["plan_version"], first["job_id"]))
+    assert second["result"]["judgement"] == "UNKNOWN"
+    assert second["result"]["next_action"] == "MEASURE"
+    assert "작은 기포" in second["result"]["message"]
+    assert [task["state"] for task in api.get(path).json()["tasks"]] == ["active", "pending"]
+    assert provider.observe.call_count == 2
+    for call in provider.observe.call_args_list:
+        assert "카레라이스" in call.args[1]
+        assert "소스를 끓인다" in call.args[1]
+        assert "밥에 소스를 얹는다" not in call.args[1]
 
 
 def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, monkeypatch):

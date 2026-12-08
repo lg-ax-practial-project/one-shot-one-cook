@@ -122,8 +122,6 @@ def replan(db, owner, s, body):
 
 def photo(db, owner, s, version_value, task_id, parent, data, scenario):
     version(s, version_value)
-    demand(s.get("guide_mode") != "reference", "INVALID_INPUT",
-           "기준 레시피의 조리 상태는 직접 확인해 주세요.", 422)
     task = task_for(s, task_id)
     demand(
         s["state"] == "cooking" and task["state"] == "active" and s["hold"] == "none"
