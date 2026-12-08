@@ -295,7 +295,16 @@
    <div class="ft"><button class="btn">이 재료로 메뉴 추천받기</button></div>
   </div></div>
 <div class="scrn" id="s03c" data-cap="S03 메뉴 추천"><div class="ph">
-   <div class="scr"><div class="pic" style="height:220px"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></div></div>
+   <div class="scr"><div class="pic" style="height:220px"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></div>
+    <section id="dish-photo-results" hidden>
+     <h1 class="hd">사진 속 메뉴 후보</h1>
+     <div id="dish-photo-candidates"></div>
+     <button id="add-photo-dish" type="button" class="btn g">빠진 메뉴 추가</button>
+     <button id="cook-photo-dishes" type="button" class="btn">선택한 메뉴로 조리할게요</button>
+     <button id="retake-dish-photo" type="button" class="btn t">다른 사진 선택</button>
+    </section>
+    <section id="ingredient-photo-results" hidden></section>
+   </div>
    <div class="dim" style="top:auto;position:absolute;inset:auto 0 0 0;background:none">
     <div class="sheet" style="box-shadow:0 -10px 24px -12px rgba(80,40,10,.35)"><div class="grab"></div>
      <div class="hd" id="recommended-menu"></div>

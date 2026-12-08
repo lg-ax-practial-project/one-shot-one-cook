@@ -509,6 +509,10 @@ void main() {
           expect(multipart, contains('name="photo"; filename="meal.png"'));
           return json({'job_id': 'job_dish'}, 202);
         case '/v1/jobs/job_dish':
+          return json({
+            'status': 'completed',
+            'result': {'recipe_ids': [], 'dish_name': '카레라이스와 치킨 가라아게'},
+          });
         case '/v1/jobs/job_link':
           return json({
             'status': 'completed',
@@ -534,6 +538,32 @@ void main() {
           });
         case '/v1/catalog/recipes':
           final ingredients = request.url.queryParametersAll['ingredient'];
+          switch (request.url.queryParameters['q']) {
+            case '카레라이스':
+              return json({
+                'items': [
+                  {
+                    'recipe_id': 'curry-rice',
+                    'title': '카레라이스',
+                    'steps': [
+                      {'seq': 1, 'instruction': '카레를 끓인다.'},
+                    ],
+                  },
+                ],
+              });
+            case '치킨 가라아게':
+              return json({
+                'items': [
+                  {
+                    'recipe_id': 'karaage',
+                    'title': '치킨 가라아게',
+                    'steps': [
+                      {'seq': 1, 'instruction': '가라아게를 굽는다.'},
+                    ],
+                  },
+                ],
+              });
+          }
           if (ingredients == null) {
             expect(request.url.queryParameters['q'], '카레');
           } else {
@@ -604,7 +634,13 @@ void main() {
     final result = await request('photoMenu', photo);
     expect(result['error'], isNull);
     expect(result['data']['recognized'], isTrue);
-    expect((result['data']['items'] as List).single['recipe_id'], 'FS-384-v1');
+    final groups = (result['data']['dishGroups'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(groups.map((group) => group['name']), ['카레라이스', '치킨 가라아게']);
+    expect(
+      groups.map((group) => (group['items'] as List).single['recipe_id']),
+      ['curry-rice', 'karaage'],
+    );
     expect(result['data']['videoUrl'], isNull);
     final shared = await request('link', {
       'value': 'https://youtu.be/DEMOCOOK001?t=45&si=sample',
@@ -662,7 +698,7 @@ void main() {
       '/v1/me',
       '/v1/menu-recognitions',
       '/v1/jobs/job_dish',
-      '/v1/recipes',
+      '/v1/catalog/recipes',
       '/v1/catalog/recipes',
       '/v1/menu-recognitions',
       '/v1/jobs/job_link',
@@ -760,6 +796,7 @@ void main() {
     expect(result['error'], isNull);
     final item = (result['data']['items'] as List).single;
     expect(item['recipe_id'], 'FS-384-v1');
+    expect(item['used'], ['감자']);
     expect(item['missing'], ['양파']);
     expect(item['steps'][0]['instruction'], '감자를 썰어요.');
   });

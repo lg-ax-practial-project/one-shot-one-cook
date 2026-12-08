@@ -22,6 +22,9 @@ typedef _Data = Map<String, dynamic>;
 typedef _Photo = ({Uint8List bytes, String name, String mime});
 typedef _Query = ({String kind, String value});
 
+final _dishSeparator = RegExp(r'\s*[,，/·ㆍ+&]\s*|\s+(?:그리고|및|와|과|하고|이랑|랑)\s+');
+final _attachedDishConjunction = RegExp(r'(?<=[가-힣]{2})(?:와|과|하고|이랑|랑)\s+');
+
 const _videoHosts = {
   'youtube.com',
   'www.youtube.com',
@@ -367,13 +370,18 @@ class PrototypeFlow {
         return _listen(updateVoice);
       case 'wakeCommand':
         final words = data['text'];
-        if (_session?.state != 'cooking' ||
+        final reference = data['reference'] == true;
+        if ((!reference && _session?.state != 'cooking') ||
             words is! String ||
             words.trim().isEmpty ||
             words.length > 300) {
           throw const FormatException('조리 중에 짧은 음성 명령을 말해 주세요.');
         }
-        return _handleCookingVoice(words.trim(), updateVoice);
+        return _handleCookingVoice(
+          words.trim(),
+          updateVoice,
+          reference: reference,
+        );
       case 'listenReference':
         return _listen(updateVoice, reference: true);
       case 'referencePhoto':
@@ -597,13 +605,20 @@ class PrototypeFlow {
     final catalog = job.recipeIds.isEmpty
         ? <String, String>{}
         : await api.getRecipeLabels();
-    final recognizedMenus = {for (final id in job.recipeIds) ?catalog[id]};
-    if (job.dishName case final String name when name.isNotEmpty) {
-      recognizedMenus.add(name);
-    }
-    final batches = await Future.wait([
-      for (final label in recognizedMenus) api.getCatalogRecipes(label),
-    ]);
+    final recipeLabels = {for (final id in job.recipeIds) ?catalog[id]};
+    final dishName = job.dishName?.trim();
+    final recognizedMenus = {
+      ...recipeLabels,
+      if (dishName != null && dishName.isNotEmpty) dishName,
+    };
+    final dishGroups = query.kind == 'dish_photo'
+        ? await _lookupDishRecipes(api, recipeLabels, dishName)
+        : null;
+    final batches =
+        dishGroups?.values ??
+        await Future.wait([
+          for (final label in recognizedMenus) api.getCatalogRecipes(label),
+        ]);
     final related = <String, _Data>{};
     for (final recipe in batches.expand((batch) => batch)) {
       if (recipe['recipe_id'] case String id) related[id] = recipe;
@@ -619,8 +634,15 @@ class PrototypeFlow {
           {'name': item.name, 'reason': item.reason},
       ],
       'recognized': recognizedMenus.isNotEmpty,
-      'dishName': job.dishName,
-      'items': _storeReferenceRecipes(related.values),
+      'dishName': dishName,
+      if (dishGroups != null)
+        'dishGroups': [
+          for (final group in dishGroups.entries)
+            {'name': group.key, 'items': group.value},
+        ],
+      'items': dishGroups == null
+          ? _storeReferenceRecipes(related.values)
+          : related.values.toList(),
       if (retake != null)
         'retake': {
           'code': retake.reasonCode,
@@ -631,6 +653,45 @@ class PrototypeFlow {
         },
       if (includePhoto && photo != null) 'photo': await _preview(photo),
     };
+  }
+
+  Future<Map<String, List<_Data>>> _lookupDishRecipes(
+    MenuRecognitionApi api,
+    Set<String> recipeLabels,
+    String? dishName,
+  ) async {
+    Future<Map<String, List<_Data>>> lookup(Set<String> labels) async {
+      final groups = await Future.wait([
+        for (final label in labels)
+          api
+              .getCatalogRecipes(label)
+              .then(
+                (recipes) => MapEntry(label, _storeReferenceRecipes(recipes)),
+              ),
+      ]);
+      return Map.fromEntries(groups);
+    }
+
+    if (recipeLabels.length > 1) return lookup(recipeLabels);
+    if (dishName == null || dishName.isEmpty) return lookup(recipeLabels);
+
+    final labels = dishName
+        .split(_dishSeparator)
+        .map((name) => name.trim())
+        .where((name) => name.isNotEmpty)
+        .toSet();
+    if (labels.length > 1) return lookup(labels);
+
+    final possibleLabels = dishName.split(_attachedDishConjunction).toSet();
+    if (possibleLabels.length > 1) {
+      final groups = await lookup(possibleLabels);
+      if (groups.values.every((items) => items.isNotEmpty)) return groups;
+      final original = await lookup({dishName});
+      if (original[dishName]!.isNotEmpty) return original;
+      if (groups.values.any((items) => items.isNotEmpty)) return groups;
+      return original;
+    }
+    return lookup({dishName});
   }
 
   List<_Data> _recipeList(Map<String, String> labels) {
@@ -1032,7 +1093,9 @@ class PrototypeFlow {
     final command = await resolveCookingVoiceCommand(
       words,
       classifyOnServer: (text) async {
-        if (sessionId == null || _session?.state != 'cooking') return null;
+        if (reference || sessionId == null || _session?.state != 'cooking') {
+          return null;
+        }
         update?.call('음성 명령을 확인하고 있어요…');
         return _plan.getVoiceIntent(sessionId: sessionId, text: text);
       },
