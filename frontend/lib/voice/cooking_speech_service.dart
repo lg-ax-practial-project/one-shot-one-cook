@@ -38,21 +38,47 @@ class CookingSpeechService {
         .timeout(const Duration(seconds: 25));
     if (response.statusCode != 200 ||
         !(response.headers['content-type'] ?? '').startsWith('audio/wav')) {
-      throw const FormatException('Gemini 음성을 받지 못했어요.');
+      final details = _responseError(response);
+      throw FormatException('Gemini 음성을 받지 못했어요. ($details)');
     }
     return response.bodyBytes;
+  }
+
+  String _responseError(http.Response response) {
+    final statusCode = response.statusCode;
+    final status = 'HTTP $statusCode';
+    if (statusCode == 200) return '$status · 음성 형식 오류';
+    try {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      final code = data is Map && data['error'] is Map
+          ? data['error']['code']
+          : null;
+      if (code is String && RegExp(r'^[A-Z][A-Z0-9_]{0,63}$').hasMatch(code)) {
+        return '$status · $code';
+      }
+    } on FormatException {
+      return status;
+    }
+    return status;
   }
 
   Future<String> speak(String text) async {
     if (_disposed || text.trim().isEmpty) return '';
     final revision = ++_revision;
-    await _stopPlayback();
+    try {
+      await _stopPlayback();
+    } catch (_) {
+      if (_disposed || revision != _revision) return '';
+      return '음성 재생을 준비하지 못했어요. 다시 듣기를 눌러 주세요.';
+    }
     if (_disposed || revision != _revision) return '';
 
     final request = _cache.putIfAbsent(text, () => _request(text));
     if (_cache.length > 12) _cache.remove(_cache.keys.first);
+    var audioReceived = false;
     try {
       final bytes = await request;
+      audioReceived = true;
       if (_disposed || revision != _revision) return '';
       final playing = Completer<void>();
       _playing = playing;
@@ -67,14 +93,30 @@ class CookingSpeechService {
         if (_playing == playing) _playing = null;
       }
       return '';
-    } catch (_) {
-      if (_cache[text] == request) _cache.remove(text);
+    } catch (error) {
+      if (!audioReceived && _cache[text] == request) _cache.remove(text);
       if (_disposed || revision != _revision) return '';
-      await _audio.stop();
+      final reason = switch (error) {
+        _ when audioReceived => '받은 음성을 기기에서 재생하지 못했어요.',
+        FormatException(:final message) => message,
+        TimeoutException() => 'Gemini 음성 서버 응답이 지연됐어요.',
+        _ => 'Gemini 음성 서버에 연결하지 못했어요.',
+      };
+      try {
+        await _audio.stop();
+      } catch (_) {
+        // The device voice has its own player.
+      }
       if (_disposed || revision != _revision) return '';
-      final result = await _device.speak(text);
-      if (_disposed || revision != _revision) return '';
-      return result.isEmpty ? 'Gemini 음성을 사용할 수 없어 기기 음성으로 읽었어요.' : result;
+      try {
+        final result = await _device.speak(text);
+        if (_disposed || revision != _revision) return '';
+        if (result.isEmpty) return '$reason 기기 음성으로 읽었어요.';
+        return '$reason $result';
+      } catch (_) {
+        if (_disposed || revision != _revision) return '';
+        return '$reason 기기 음성도 재생하지 못했어요.';
+      }
     }
   }
 

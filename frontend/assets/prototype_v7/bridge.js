@@ -3,7 +3,7 @@ const nativeHost = window.OneCookHost;
 const pending = new Map();
 let requestId = 0;
 
-function callFlutter(action, data = {}) {
+function callFlutter(action, data = {}, onProgress) {
   if (!nativeHost && (!hostOrigin || window.parent === window)) {
     return Promise.reject(new Error('Flutter 앱에서 화면을 열어 주세요.'));
   }
@@ -13,7 +13,7 @@ function callFlutter(action, data = {}) {
       pending.delete(id);
       reject(new Error('응답 시간이 길어지고 있어요. 잠시 후 다시 확인해 주세요.'));
     }, action === 'photoTask' ? 420000 : 125000);
-    pending.set(id, { resolve, reject, timeout });
+    pending.set(id, { resolve, reject, timeout, onProgress });
     const wire = JSON.stringify({ channel: 'oneCookRequest', id, action, data });
     if (nativeHost) nativeHost.postMessage(wire);
     else window.parent.postMessage(wire, hostOrigin);
@@ -26,6 +26,10 @@ function receiveFlutter(wire) {
   try { message = JSON.parse(wire); } catch { return; }
   if (message?.channel === 'oneCookVoice') {
     document.dispatchEvent(new CustomEvent('oneCookVoice', { detail: message.text }));
+    return;
+  }
+  if (message?.channel === 'oneCookProgress') {
+    pending.get(message.id)?.onProgress?.(message.stage);
     return;
   }
   if (message?.channel !== 'oneCookReply') return;

@@ -27,7 +27,7 @@ let voicePlaying = false;
 let voiceRun = 0;
 let historyItems = [];
 let referenceGuide;
-let videoReturn = 's07';
+const sessionVideos = new Map();
 let applianceReturn = 's07';
 
 function el(tag, className, text) {
@@ -101,7 +101,14 @@ function notice(message, duration = 3500) {
 
 function show(id) {
   if (!screens.has(id)) return;
+  if (screenId) $('.request-loading', screens.get(screenId))?.remove();
+  if (screenId === 's05' && id !== screenId) planLoading?.remove();
+  if (screenId === 's09' && id !== screenId) {
+    photoLoading?.remove();
+    photoLoading = null;
+  }
   if (dialog.open) dialog.close();
+  delete dialog.dataset.photoResult;
   flash.classList.remove('on');
   screenRevision++;
   screenId = id;
@@ -128,7 +135,20 @@ window.addEventListener('hashchange', () => {
   if (visited.has(id) && id !== screenId) show(id);
 });
 
-async function run(operation, { loading, failed } = {}) {
+function showRequestLoading() {
+  const screen = screens.get(screenId);
+  const overlay = el('div', 'request-loading');
+  const status = el('div', 'request-loading-status');
+  status.setAttribute('role', 'status');
+  const spinner = el('span', 'request-loading-spinner');
+  spinner.setAttribute('aria-hidden', 'true');
+  status.append(spinner, el('span', '', '불러오는 중이에요'));
+  overlay.append(status);
+  $('.ph', screen).append(overlay);
+  return overlay;
+}
+
+async function run(operation, { loading, failed, onError, showSpinner = !loading } = {}) {
   if (busy) {
     notice('진행 중인 요청을 기다려 주세요.');
     return;
@@ -136,19 +156,25 @@ async function run(operation, { loading, failed } = {}) {
   if (loading) go(loading);
   busy = true;
   const revision = screenRevision;
+  const overlay = showSpinner ? showRequestLoading() : null;
+  const hideSpinner = () => overlay?.remove();
   try {
-    await operation(() => revision === screenRevision);
+    await operation(() => revision === screenRevision, hideSpinner);
   } catch (error) {
+    hideSpinner();
     if (revision === screenRevision) {
       if (failed) go(failed, true);
-      notice(error.message || '다시 시도해 주세요.');
+      if (onError) onError(error);
+      else notice(error.message || '다시 시도해 주세요.');
     }
   } finally {
+    hideSpinner();
     busy = false;
   }
 }
 
 function openDialog(title, children) {
+  delete dialog.dataset.photoResult;
   const header = el('div', 'hd', title);
   header.id = 'dialog-title';
   dialog.replaceChildren(header, ...children, button('취소', 'btn t', () => dialog.close()));
@@ -484,17 +510,100 @@ const preferenceLabels = {
   salt: { low: '싱겁게', normal: '보통', high: '짜게' },
 };
 
-on('s04', '레시피 만들기', () => {
-  const plan = {
-    recipes: selected.map((item) => item.id), appliances: [...chosenAppliances], servings, spicy, salt,
+function loadingView(title, steps, hint, recheck) {
+  const view = el('section', 'loading-view');
+  view.setAttribute('aria-busy', 'true');
+  const mascot = el('div', 'loading-mascot');
+  mascot.innerHTML = '<svg class="mas" viewBox="0 0 120 112" aria-hidden="true"><use href="#mas"/></svg>';
+  const heading = el('div', 'hd', title);
+  const list = el('ol', 'card loading-steps');
+  const rows = steps.map((step) => {
+    const row = el('li', 'loading-step');
+    const mark = el('span', 'loading-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    row.append(mark, el('span', '', step), el('span', 'visually-hidden'));
+    return row;
+  });
+  list.append(...rows);
+  const status = el('p', 'mu', hint);
+  status.setAttribute('role', 'status');
+  const actions = el('div', 'loading-actions');
+  view.append(mascot, heading, list, status, actions);
+  const timer = setTimeout(() => {
+    heading.textContent = '생각보다 오래 걸리고 있어요';
+    status.textContent = '서버에서 결과를 계속 확인하고 있어요.';
+    if (recheck) actions.append(button('다시 확인', 'btn g', async () => {
+      try {
+        await recheck();
+        status.textContent = '결과를 다시 확인하고 있어요.';
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    }));
+  }, 60000);
+
+  function setStep(index) {
+    rows.forEach((row, i) => {
+      const state = i < index ? 'done' : i === index ? 'active' : 'waiting';
+      row.dataset.state = state;
+      row.firstChild.textContent = state === 'done' ? '✓' : '';
+      row.lastChild.textContent = {done: '완료', active: '진행 중', waiting: '대기'}[state];
+    });
+  }
+  setStep(0);
+  return {
+    view,
+    setStep,
+    remove() {
+      clearTimeout(timer);
+      view.remove();
+    },
+    fail(error, retry, back) {
+      clearTimeout(timer);
+      view.removeAttribute('aria-busy');
+      heading.textContent = '아직 결과를 확인하지 못했어요';
+      status.textContent = error.message || '잠시 후 다시 확인해 주세요.';
+      actions.replaceChildren(
+        button('다시 확인', 'btn', retry),
+        ...(back ? [button('돌아가기', 'btn t', back)] : []),
+      );
+    },
   };
-  $('#planning-preferences').textContent = `${plan.servings}인분 · 맵기 ${preferenceLabels.spicy[plan.spicy]} · 짠맛 ${preferenceLabels.salt[plan.salt]}`;
-  return run(async (current) => {
-    const result = await callFlutter('createPlan', plan);
-    if (current()) renderSession(result, true);
-  }, { loading: 's05', failed: 's04' });
+}
+
+let planLoading;
+function requestPlan(action, payload, summary, from, guide) {
+  if (busy) return;
+  planLoading?.remove();
+  const loading = loadingView('우리 집 주방에 맞게 레시피를 짜고 있어요',
+    ['계획 요청 보내기', '조리 계획 받기'], summary, () => callFlutter('recheck'));
+  planLoading = loading;
+  $('#s05 .scr').replaceChildren(loading.view);
+  run(async (current) => {
+    const result = await callFlutter(action, payload, (stage) => {
+      if (current() && stage === 'planning') loading.setStep(1);
+    });
+    loading.remove();
+    if (current()) {
+      if (result.sessionId !== session?.sessionId) sessionVideos.clear();
+      referenceGuide = guide;
+      renderSession(result, true);
+    }
+  }, {
+    loading: 's05',
+    onError: (error) => loading.fail(error,
+      () => requestPlan(action, payload, summary, from, guide), () => {
+        loading.remove();
+        go(from, true);
+      }),
+  });
+}
+on('s04', '레시피 만들기', () => {
+  const plan = {recipes: selected.map((item) => item.id), appliances: [...chosenAppliances], servings, spicy, salt};
+  const summary = [plan.servings + '인분', '맵기 ' + preferenceLabels.spicy[plan.spicy],
+    '짠맛 ' + preferenceLabels.salt[plan.salt]].join(' · ');
+  return requestPlan('createPlan', plan, summary, 's04');
 });
-$('#s05 .scr > .mu').textContent = '서버에서 조리 계획을 만들고 있어요.';
 const editPlanButton = textButton('s06', '취향 수정');
 control(editPlanButton, () => {
   if (session?.reference) {
@@ -546,6 +655,7 @@ function ingredientList(ingredients) {
 
 function renderTimeline(data) {
   const reference = data.reference;
+  $('#plan-videos')?.remove();
   const cards = $$('#s06 .card');
   const title = data.recipes.map((recipe) => recipe.label).join(' · ');
   const heading = $('#s06 .hd');
@@ -591,6 +701,7 @@ function renderTimeline(data) {
     cards[2].replaceChildren(...data.recipes.map((recipe) =>
       button(`${recipe.label} 기준 레시피 보기`, 'btn t', () => referenceRecipes(recipe.label))));
   }
+  renderPlanVideos(data, matchingReferenceGuide(data, data.recipes[0]));
 }
 
 function referenceRecipes(query) {
@@ -625,13 +736,8 @@ function selectReferenceRecipe(recipe, menuScreen, videoUrl) {
 }
 
 function prepareReferenceGuide(recipeId, from, guide) {
-  $('#planning-preferences').textContent = '기준 레시피의 원본 조리 순서';
-  return run(async (current) => {
-    const data = await callFlutter('createReferencePlan', {recipeId});
-    if (!current()) return;
-    referenceGuide = guide;
-    renderSession(data, true);
-  }, {loading: 's05', failed: from});
+  if (dialog.open) dialog.close();
+  return requestPlan('createReferencePlan', {recipeId}, '기준 레시피의 원본 조리 순서', from, guide);
 }
 
 function showReferenceRecipe(recipe, back) {
@@ -718,10 +824,12 @@ function renderSession(data, replace = false) {
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
   const previous = $('.ctl button:first-child', viewport);
   previous.disabled = data.tasks.findIndex((item) => item.id === data.shown) <= 0;
-  $('.ctl button:nth-child(2)', viewport).disabled = !task;
+  textButton(cookingScreen, '다시 듣기').disabled = !task;
   $('.ctl button:last-child', viewport).textContent = readyToFinish ? '조리 완료' : '다음';
-  $('.sub3 button:first-child', viewport).disabled = !data.active || data.reviewing;
-  $('.sub3 button:first-child', viewport).hidden = data.reference === true;
+  $('.cooking-camera', viewport).disabled = !data.active || data.reviewing;
+  $('.cooking-camera-group', viewport).hidden = data.reference === true;
+  $('.ctl', viewport).classList.toggle('without-camera', data.reference === true);
+  renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
   const player = $('.vp', viewport);
   if (player) {
     $('.bar i', player).style.width = '0%';
@@ -749,6 +857,35 @@ for (const id of ['s07', 's07t']) {
   on(id, '다음', () => sessionAction(session?.active ? 'next' : 'finish'));
 }
 
+function arrangeCookingControls(screen) {
+  const [previous, repeat, next] = $$('.ctl button', screen);
+  const [photo, video] = $$('.sub3 button', screen);
+  const camera = el('div', 'cooking-camera-group');
+  photo.className = 'btn cooking-camera';
+  photo.setAttribute('aria-label', '지금 상태 사진으로 확인하기');
+  for (const node of [...photo.childNodes]) if (node.nodeType === Node.TEXT_NODE) node.remove();
+  camera.append(photo, el('span', '', '상태 확인'));
+  $('.ctl', screen).replaceChildren(previous, camera, next);
+  $('.sub3', screen).prepend(repeat);
+  video.classList.add('cooking-video');
+  $('.sub3', screen).before(video);
+}
+
+for (const screen of [screens.get('s07'), screens.get('s07t')]) {
+  arrangeCookingControls(screen);
+}
+
+function showVoiceStatus(screen, message = '') {
+  const anchor = $('.vp', screen) ?? $('.step', screen);
+  let status = $('.voice-status', screen);
+  if (!status) {
+    status = el('p', 'mu voice-status');
+    status.setAttribute('role', 'status');
+    anchor.after(status);
+  }
+  status.textContent = message;
+}
+
 function renderVoice(screen, active, label) {
   const play = $('.pp', screen);
   if (!play) return;
@@ -769,11 +906,12 @@ async function speak() {
   const screen = screens.get(cookingScreen);
   const runId = ++voiceRun;
   voicePlaying = true;
+  showVoiceStatus(screen);
   renderVoice(screen, true, '음성 안내 듣는 중');
   try {
     const data = await callFlutter('speak');
-    if (voiceRun === runId && data.voice) notice(data.voice, 1800);
-  } catch (error) { if (voiceRun === runId) notice(error.message); }
+    if (voiceRun === runId) showVoiceStatus(screen, data.voice);
+  } catch (error) { if (voiceRun === runId) showVoiceStatus(screen, error.message); }
   finally {
     if (voiceRun === runId) { voicePlaying = false; renderVoice(screen, false, '음성 안내 재생'); }
   }
@@ -790,74 +928,166 @@ control($('#s07 .micbar'), async () => {
     if (!current()) return;
     if (data.progress) renderSession(data.progress);
     camera = data.camera;
+    if ('voiceStatus' in data) showVoiceStatus(screens.get(cookingScreen), data.voiceStatus);
     if (data.voice) notice(data.voice);
-  });
+  }, {showSpinner: false});
   if (camera) openCamera();
 });
 document.addEventListener('oneCookVoice', (event) => {
   if (['s07', 's07t'].includes(screenId)) notice(event.detail);
 });
 
-const videoSheet = $('#s07v .sheet');
-const videoInfo = $('#video-info');
-const videoChoices = $('#video-choices');
+function sessionVideoKey(data, recipe) {
+  return JSON.stringify([data.sessionId, recipe.id]);
+}
 
-async function playInlineVideo(url) {
-  try {
-    await callFlutter('playCookingVideo', {url});
-  } catch (error) { notice(error.message); }
+function videoThumbnail(video) {
+  const thumb = el('span', 'video-thumb', '▶');
+  thumb.setAttribute('aria-hidden', 'true');
+  if (!video) return thumb;
+  let url;
+  try { url = new URL(video.url); } catch { return thumb; }
+  const host = url.hostname.toLowerCase();
+  const segments = url.pathname.split('/').filter(Boolean);
+  const youtube = ['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(host);
+  const id = host === 'youtu.be' ? segments[0] : youtube
+    ? url.searchParams.get('v') ?? (['shorts', 'embed'].includes(segments[0]) ? segments[1] : null)
+    : null;
+  if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return thumb;
+  const image = el('img');
+  image.alt = '';
+  image.addEventListener('load', () => thumb.replaceChildren(image), {once: true});
+  image.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+  return thumb;
+}
+
+function matchingReferenceGuide(data, recipe) {
+  return data.reference && recipe?.id === referenceGuide?.recipe?.recipe_id ? referenceGuide : null;
+}
+
+function sessionVideoForStep() {
+  const task = session?.tasks.find((item) => item.id === session.shown);
+  const recipe = session?.recipes.find((item) => item.id === task?.recipeId) ?? session?.recipes[0];
+  if (!recipe) return null;
+  const guide = matchingReferenceGuide(session, recipe);
+  return guide?.videoUrl ? {title: '공유한 YouTube 영상', url: guide.videoUrl}
+    : sessionVideos.get(sessionVideoKey(session, recipe));
+}
+
+function renderCookingVideo(node, video) {
+  node.hidden = !video;
+  if (!video) return;
+  const text = el('span', 'video-option-label');
+  text.append(el('b', '', '지금 단계 영상 보기'), el('span', 'mu', video.title));
+  node.replaceChildren(videoThumbnail(video), text, el('span', '', '›'));
+}
+
+function renderPlanVideos(data, guide) {
+  const section = el('section', 'card plan-videos');
+  section.id = 'plan-videos';
+  section.append(el('h2', '', '참고할 영상을 골라 주세요'),
+    el('p', 'mu', '고른 영상은 조리 중에 볼 수 있어요.'));
+  $('#s06 .scr').append(section);
+
+  if (guide?.videoUrl) {
+    section.append(el('div', 'mu', '입력한 YouTube 영상을 조리 중에 볼 수 있어요.'));
+    return;
+  }
+
+  for (const recipe of data.recipes) {
+    const group = el('div', 'plan-video-group');
+    const choices = el('div', 'plan-video-group');
+    const status = el('div', 'mu');
+    status.setAttribute('role', 'status');
+    const key = sessionVideoKey(data, recipe);
+    const currentVideo = () => sessionVideos.get(key);
+    let menu = guide?.recipe.dish_name || recipe.label;
+    let searchGeneration = 0;
+    const skip = button('영상 없이 진행', 'btn t', () => {
+      searchGeneration++;
+      select(null, new Map());
+      choices.replaceChildren(button('참고 영상 다시 찾기', 'btn g', loadVideos));
+    });
+    function changeName() {
+      inputDialog('다른 이름으로 찾기', '검색할 메뉴 이름', menu, (value) => {
+        menu = value;
+        void loadVideos();
+      }, 100);
+    }
+    function select(video, buttons) {
+      if (video) sessionVideos.set(key, video);
+      else sessionVideos.delete(key);
+      status.textContent = video ? '조리 중에 이 영상을 볼 수 있어요.' : '선택한 참고 영상이 없어요.';
+      for (const [item, choice] of buttons) {
+        choice.setAttribute('aria-pressed', String(item?.url === video?.url));
+      }
+    }
+    async function loadVideos() {
+      const generation = ++searchGeneration;
+      const active = () => section.isConnected && generation === searchGeneration;
+      status.textContent = '';
+      const loading = loadingView('레시피에 맞는 영상을 찾고 있어요',
+        ['참고 영상 검색'], '영상 없이도 조리를 시작할 수 있어요.');
+      choices.replaceChildren(loading.view, skip);
+      try {
+        const {videos} = await callFlutter('recommendCookingVideo', {menu});
+        loading.remove();
+        if (!active()) return;
+        const selectedVideo = videos.find((video) => video.url === currentVideo()?.url);
+        if (!videos.length) {
+          select(null, new Map());
+          status.textContent = '맞는 영상을 찾지 못했어요. 영상 없이도 조리할 수 있어요.';
+          choices.replaceChildren(button('다른 이름으로 찾기', 'btn g', changeName), skip);
+          return;
+        }
+        const buttons = new Map();
+        choices.replaceChildren();
+        for (const [index, video] of videos.entries()) {
+          const choice = button('', 'btn g video-choice', () => select(video, buttons));
+          const text = el('span', 'video-option-label');
+          if (index === 0) text.append(el('span', 'chip ok', '추천'));
+          text.append(el('b', '', video.title));
+          const indicator = el('span', 'video-choice-indicator');
+          indicator.setAttribute('aria-hidden', 'true');
+          choice.append(videoThumbnail(video), text, indicator);
+          buttons.set(video, choice);
+          choices.append(choice);
+        }
+        const clear = button('영상 없이 진행', 'btn t', () => select(null, buttons));
+        buttons.set(null, clear);
+        choices.append(clear);
+        select(selectedVideo ?? null, buttons);
+      } catch (error) {
+        loading.remove();
+        if (!active()) return;
+        status.textContent = error.message || '참고 영상을 찾지 못했어요.';
+        choices.replaceChildren(button('다시 찾기', 'btn g', loadVideos), skip);
+      }
+    }
+    if (data.recipes.length > 1) group.append(el('b', '', recipe.label));
+    group.append(status, choices);
+    section.append(group);
+    void loadVideos();
+  }
 }
 
 async function openVideo(from) {
-  if (voicePlaying) {
-    try { await stopVoice(); } catch (error) { notice(error.message); }
+  const video = sessionVideoForStep();
+  const url = video?.url;
+  if (!url) {
+    notice('조리 시작 전에 선택한 참고 영상이 없어요.');
+    return;
   }
-  if (screenId !== from) return;
-  videoReturn = from;
-  const step = session?.tasks.find((task) => task.id === session.shown);
-  const recipe = session?.recipes.find((item) => item.id === step?.recipeId) ?? session?.recipes[0];
-  const guide = session?.reference && recipe?.id === referenceGuide?.recipe?.recipe_id ? referenceGuide : null;
-  const title = recipe?.label;
-  const menu = title;
-  const url = guide?.videoUrl;
-  if (url) return playInlineVideo(url);
-  videoChoices.replaceChildren();
-  videoInfo.textContent = title ? `${title} 조리 영상을 찾고 있어요.` : '메뉴를 먼저 선택해 주세요.';
-  const source = screens.get(from);
-  $('#s07v .prg').replaceChildren(...Array.from($('.prg', source).childNodes, (node) => node.cloneNode(true)));
-  $('#s07v .step').textContent = $('.step', source).textContent;
-  go('s07v');
-  if (!title) return;
-
-  const revision = screenRevision;
-  const isCurrent = () => screenId === 's07v' && screenRevision === revision;
-  const searchOnYouTube = button('YouTube에서 검색', 'btn t', async () => {
-    try { await callFlutter('openVideoSearch', {menu}); }
-    catch (error) { notice(error.message); }
-  });
   try {
-    const result = await callFlutter('recommendCookingVideo', {menu});
-    if (!isCurrent()) return;
-    const videos = result.videos.slice(0, 3);
-    if (!videos.length) {
-      videoInfo.textContent = '앱에서 재생할 참고 영상을 찾지 못했어요.';
-      videoChoices.replaceChildren(searchOnYouTube);
-      return;
+    if (voicePlaying) await stopVoice();
+    if (screenId === from) {
+      const stepLabel = $('.step', screens.get(from)).textContent;
+      await callFlutter('playCookingVideo', {url, stepLabel});
     }
-    videoInfo.textContent = '볼 영상을 골라 주세요.';
-    videoChoices.replaceChildren(...videos.map((video) =>
-      button(video.title, 'btn g video-choice', () => playInlineVideo(video.url))), searchOnYouTube);
   } catch (error) {
-    if (isCurrent()) {
-      videoInfo.textContent = error.message;
-      videoChoices.replaceChildren(searchOnYouTube);
-    }
+    notice(error.message);
   }
 }
-videoSheet.append(button('닫기', 'btn t', () => go(videoReturn, true)));
-$('#s07v .dim').addEventListener('click', (event) => {
-  if (event.target === event.currentTarget) go(videoReturn, true);
-});
 on('s07b', '광파오븐 설정하기', () => openApplianceSettings(cookingScreen));
 const applianceSettings = { temperature: 200, minutes: 12 };
 const applianceScreen = screens.get('s08');
@@ -898,8 +1128,12 @@ on('s08s', '시작했어요', () => go(applianceReturn));
 control($('#s09 .shut'), checkCookingPhoto, '카메라 열기');
 const cameraBack = button('←', 'btn t camera-back', () => { if (!busy) go(cookingScreen, true); });
 cameraBack.setAttribute('aria-label', '조리 화면으로 돌아가기');
-$('#s09 .ph > div:nth-child(2)').prepend(cameraBack);
+$('#s09 .ph > div').prepend(cameraBack);
 function openCamera() {
+  if (session?.reference) {
+    notice('기준 레시피의 사진 판정은 아직 준비 중이에요.');
+    return;
+  }
   setPhoto($('#s09 .vf'), null);
   const badges = $$('#s09 .ph > div > .chip');
   badges.forEach((badge, index) => {
@@ -910,72 +1144,117 @@ function openCamera() {
   go('s09');
   checkCookingPhoto();
 }
-async function checkCookingPhoto() {
+let photoLoading;
+function checkCookingPhoto(retry = false) {
   if (busy) { notice('사진을 확인하고 있어요.'); return; }
-  run(async (current) => {
+  photoLoading?.remove();
+  photoLoading = null;
+  run(async (current, hideSpinner) => {
     await stopVoice();
-    const data = await callFlutter('photoTask');
+    const data = await callFlutter('photoTask', {retry: retry === true}, (stage) => {
+      if (!current()) return;
+      if (!photoLoading) {
+        hideSpinner();
+        photoLoading = loadingView('사진을 확인하고 있어요',
+          ['사진 올리기', '지금 상태 살펴보기'], '사진 확인 결과를 기다리고 있어요.',
+          () => callFlutter('recheck'));
+        photoLoading.view.classList.add('loading-overlay');
+        $('#s09 .ph').append(photoLoading.view);
+      }
+      if (stage === 'checking') photoLoading.setStep(1);
+    });
     if (!current()) return;
-    if (data.cancelled) go(cookingScreen, true);
-    else renderPhotoResult(data);
+    go(cookingScreen, true);
+    if (!data.cancelled) renderPhotoResult(data);
+  }, {
+    onError: (error) => {
+      if (!photoLoading) { notice(error.message); return; }
+      photoLoading.fail(error, () => checkCookingPhoto(true), () => go(cookingScreen, true));
+    },
   });
 }
 
+const cookingRetakeCopy = {
+  BLUR: {
+    title: '사진이 흐려요',
+    tips: ['휴대폰을 두 손으로 잡고 잠깐 멈춰 주세요.', '음식을 화면에서 눌러 초점을 맞춰요.'],
+  },
+  NOT_VISIBLE_IN_PHOTO: {
+    title: '음식이 잘 안 보여요',
+    tips: ['김이 걷힌 뒤 찍어 주세요.', '냄비 위에서 조금 비스듬히, 음식 전체가 보이게 찍어 주세요.'],
+  },
+};
+
 function renderPhotoResult(data) {
-  if (data.photo) setPhoto($('#s09 .vf'), data.photo);
-  switch (data.next_action) {
-    case 'RETAKE':
-      $('#s10re .hd').textContent = data.message;
-      $$('#s10re .scr > .mu').forEach((node) => { node.hidden = true; });
-      $('#s10re .card').hidden = true;
-      go('s10re');
-      break;
-    case 'ANSWER_QUESTION':
-      $('#s10q .card b').textContent = data.question.message;
-      $('#s10q .card .mu').hidden = true;
-      go('s10q');
-      break;
-    case 'MEASURE':
-      $('#s10temp .hd').textContent = data.message;
-      go('s10temp');
-      break;
-    case 'GO_NEXT':
-      $('#s10ok .hd').textContent = data.message;
-      $('#s10ok .card').hidden = true;
-      go('s10ok');
-      break;
-    default:
-      $('#s10adj .hd').textContent = data.message;
-      $('#s10adj .res').hidden = true;
-      $('#s10adj .card').hidden = true;
-      go('s10adj');
+  const action = data.next_action;
+  const retake = cookingRetakeCopy[data.unknown_reason];
+  const presentation = {
+    GO_NEXT: ['정상', '좋아요! 잘 되고 있어요', 'ok', '✓'],
+    KEEP_COOKING: ['조금 더', '조금만 더 익혀요', '', '+'],
+    RETAKE: ['다시 찍기 ' + Math.min((data.retakeCount ?? 0) + 1, 2) + '/2', retake?.title ?? '사진으로 판단하기 어려워요', '', '↻'],
+    MEASURE: ['안전 확인', '속까지 익었는지 재 볼까요?', 'lg', '!'],
+    ANSWER_QUESTION: ['추가 확인', '확인할 게 하나 있어요', '', '?'],
+  }[action] ?? ['결과 확인', '조리 상태를 확인해 주세요', '', '•'];
+  const [label, title, tone, icon] = presentation;
+  const header = el('div', 'photo-sheet-heading');
+  const badge = el('span', 'photo-sheet-icon ' + tone, icon);
+  badge.setAttribute('aria-hidden', 'true');
+  const text = el('div');
+  const heading = el('h2', '', title);
+  heading.id = 'dialog-title';
+  text.append(el('span', 'chip ' + tone, label), heading);
+  header.append(badge, text);
+  const content = [header];
+  const message = action === 'ANSWER_QUESTION' ? data.question?.message ?? data.message : data.message;
+  if (message) content.push(el('p', 'photo-sheet-message', message));
+  const close = () => dialog.close();
+  const buttonAction = (label, style, action) => button(label, style, () => { close(); action(); });
+  const acknowledge = () => sessionAction('photoDone');
+  if (action === 'RETAKE') {
+    const tips = el('ol', 'photo-tips');
+    for (const tip of retake?.tips ?? ['음식 전체가 화면 가운데 오게 찍어 주세요.', '밝은 곳에서 다시 찍어 주세요.']) {
+      tips.append(el('li', '', tip));
+    }
+    content.push(tips);
+    if (data.retakeCount === 1) {
+      content.push(el('p', 'mu', '다시 찍어도 확인하기 어려우면 질문이 나올 수 있어요.'));
+    }
+    content.push(buttonAction('다시 찍기', 'btn', openCamera),
+      button('나중에 할게요', 'btn t', close));
+  } else if (action === 'ANSWER_QUESTION' && data.question) {
+    content.push(
+      buttonAction('네, 맞아요', 'btn', () => answerPhoto('yes')),
+      buttonAction('아니요', 'btn g', () => answerPhoto('no')),
+    );
+  } else {
+    const label = action === 'GO_NEXT' ? '다음 단계로'
+      : action === 'MEASURE' ? '확인하고 돌아가기' : '알겠어요';
+    content.push(buttonAction(label, 'btn', acknowledge));
   }
+  dialog.setAttribute('data-photo-result', '');
+  dialog.replaceChildren(...content);
+  if (!dialog.open) dialog.showModal();
 }
 
-on('s10re', '다시 찍기', openCamera);
-on('s10q', '네', () => answerPhoto('yes'));
-on('s10q', '아니요', () => answerPhoto('no'));
+dialog.addEventListener('close', () => { if (!dialog.open) delete dialog.dataset.photoResult; });
+dialog.addEventListener('cancel', (event) => {
+  if (dialog.hasAttribute('data-photo-result')) event.preventDefault();
+});
+
 function answerPhoto(answer) {
   run(async (current) => {
-    const data = await callFlutter('photoAnswer', { answer });
+    const data = await callFlutter('photoAnswer', {answer});
     if (current()) renderPhotoResult(data);
   });
 }
-on('s10ok', '다음', () => sessionAction('photoDone'));
-on('s10adj', '확인', () => sessionAction('photoDone'));
-$('#s10temp .num').replaceChildren(el('span', '', '직접 측정'));
-for (const node of $$('#s10temp .scr > .seg, #s10temp .scr > .card, #s10temp .scr > .mu')) node.hidden = true;
-const photoDone = textButton('s10temp', '온도 입력 완료');
-photoDone.textContent = '확인하고 돌아가기';
-control(photoDone, () => sessionAction('photoDone'));
 
 on('s11', '홈으로', () => { setPhoto($('#s11 .pic'), null); go('s03'); });
-photoControl(textButton('s11', '완성 사진 남기기'), 'camera', async (photo) => {
-  try {
-    if (photo.preview) { setPhoto($('#s11 .pic'), photo.preview); return; }
-    const result = await callFlutter('finishPhoto', { source: 'camera' });
-    if (result.photo) setPhoto($('#s11 .pic'), result.photo);
-  } catch (error) { notice(error.message); }
+photoControl(textButton('s11', '완성 사진 남기기'), 'camera', (photo) => {
+  if (photo.preview) { setPhoto($('#s11 .pic'), photo.preview); return; }
+  return run(async (current) => {
+    const result = await callFlutter('finishPhoto', {source: 'camera'});
+    if (current() && result.photo) setPhoto($('#s11 .pic'), result.photo);
+  });
 });
 on('s11', '저장하기', () => openHistory(true));
 on('s12e', '첫 요리 시작하기', () => go('s03'));

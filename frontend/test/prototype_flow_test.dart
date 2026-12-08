@@ -152,7 +152,8 @@ void main() {
     final flow = PrototypeFlow(
       client: client,
       useProxy: false,
-      showCookingVideo: (url) async {
+      showCookingVideo: (url, step) async {
+        expect(step, '양파를 볶아 주세요.');
         played.add(url);
       },
     );
@@ -203,6 +204,7 @@ void main() {
     );
     final video = await request('playCookingVideo', {
       'url': 'https://www.youtube.com/shorts/DEMOCOOK001?t=45&si=sample',
+      'stepLabel': '양파를 볶아 주세요.',
     });
     expect(video['error'], isNull);
     expect(
