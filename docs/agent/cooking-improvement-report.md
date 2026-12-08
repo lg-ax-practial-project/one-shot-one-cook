@@ -50,6 +50,56 @@
 - `elapsed_sec`는 이벤트 처리 시점에만 계산된다. "얼마나 지났어?"처럼 상태를 바꾸지 않는 조회가 지금은 없어서 TASK 3에서 다룬다.
 - `next_expected_events`는 가전이 없는 단계에서도 가전 이벤트를 나열한다(동작 영향 없음, 화면 표시 시 주의).
 
+## 3. 음성 상호작용 (TASK 3, Fixture)
+
+실행: FakeProvider·NoProvider만 사용, 실제 Gemini 호출 0회. 모두 **Fixture 결과**이며 **실제 Gemini 자유 질문 답변은 미검증**이다(실호출 승인 전).
+
+### 설계
+
+- 진입: `agent/cooking/dialogue.py` `answer_question(data, *, clock=None, allow_test_fixture=False, provider=None)`. **읽기 전용 함수**로, 받은 상태·계획을 바꾸지 않고 응답의 `state_changed`는 스키마상 `False`로 고정된다.
+- 상태 변경은 하지 않고 `suggested_event`로 **제안만** 한다(`task_completed`는 `requires_user_confirmation: true`, `check_requested`는 `requires_image: true`). 실제 변경은 Backend가 사용자 확인 후 `handle_cooking_event`로 보낸다.
+- 처리 순서: 세션 종료 여부 → **안전 단어**(화재·연기·가스·화상·상처, LLM 없이 고정 안내) → **고정 의도**(현재 단계, 다음 단계, 다시 설명, 경과, 남은 시간, 사진 요청, 완료; 현재 스냅샷으로 규칙 답변) → **자유 질문**(현재 단계 정보를 근거로 Gemini 1회, 공용 `agent.recognition.vision.generate_structured` 사용, `external_api_calls=1`).
+- 검증 재사용: 답하기 전에 `validate_plan`·`validate_state`를 그대로 통과해야 하며, 변조된 상태는 `REJECTED`. 경과·남은 시간은 **서버 시각**(`server_now`)으로 계산해 TASK 2의 "이벤트가 올 때만 갱신" 한계를 조회 쪽에서 보완한다.
+- LLM 실패 대비: 일시 오류 → `DIALOGUE_TEMPORARY_ERROR`, `retryable=true`; 설정·응답 오류 → `DIALOGUE_UNAVAILABLE`. 둘 다 `ACCEPTED`로 안전한 안내 문장을 돌려준다.
+- 병행 작업: 진행 중 작업이 2개면 `task_id`(화면 선택)로 대상을 고르고, 선택이 없으면 완료·사진 요청은 제안 없이 "화면에서 골라 주세요"로 답한다.
+- Playground: `backend/playground/cooking_panel.py` `render_question`으로 텍스트 질문 입력(STT 대체). `test_cooking_playground.py::test_question_box_answers_without_changing_state`로 상태 불변 확인.
+
+### 결과
+
+| 검증 항목 | 입력 | 기대 결과 | 실제 결과 | 판정 |
+|---|---|---|---|---|
+| 지침 질문 분류 | 지침 표 질문 11개 + 화력 자유 질문 변형 1개(총 12개, `GUIDE_QUESTIONS`) | 각 의도로 분류 | 기대와 같음(테스트 통과) | PASS |
+| 표현 변형·함정 | "지금 뭘 해야 돼?", "몇 분 됐어?", "언제까지 끓여?", "한 번 더 말해 줘", "끝났어", "사진 찍어 줘", "불이 났어", "손가락을 베였어", "가스 냄새가 나", "불이 너무 센 것 같아", "불 꺼도 돼?", "양파 더 넣어도 돼?" | 각 의도(함정 3개는 `FREE_QUESTION`) | 기대와 같음(테스트 통과) | PASS |
+| 규칙 답변 | F3 첫 단계 65초 진행 | 현재 단계 문장 포함, "1분 5초", LLM 0회 | 기대와 같음(테스트 통과) | PASS |
+| 안전 우선 | "연기가 너무 많이 나는데 다 했어", "가스 냄새가 나" | `SAFETY`, 119 안내, 제안 없음, LLM 0회 | 기대와 같음(테스트 통과) | PASS |
+| 완료 제안 | "다 했어" | 현재 revision의 `task_completed` 제안, 상태는 `active` 유지 | 기대와 같음(테스트 통과) | PASS |
+| 안전 최소 시간 | F5 대기 단계 "다 했어" | 30초 경과 후에도 필수 확인 전에는 제안 없음, 확인 후 제안 | 기대와 같음(테스트 통과) | PASS |
+| 자유 질문 | "채 써는 게 뭐야?"(FakeProvider) | 현재 단계 근거 전달, 호출 1회 | 기대와 같음(테스트 통과) | PASS |
+| LLM 실패 | 일시·영구 오류 | 안전한 대체 답변, 재시도 여부 구분 | 기대와 같음(테스트 통과) | PASS |
+| 병행 작업 | F3 진행 중 2개 | 선택 없으면 제안 없음, 선택 시 해당 작업 제안 | 기대와 같음(테스트 통과) | PASS |
+| 변조·종료·빈 질문 | 변조 `plan_hash`, 종료 세션, 빈 문자열 | `REJECTED`, `SESSION_ENDED`, `CookingContractError` | 기대와 같음(테스트 통과) | PASS |
+
+회귀: `test_cooking_dialogue.py` 58 passed·3 xfailed(키워드 한계, strict), Playground 질문 테스트 통과, 백엔드 전체 726 passed·1 skipped·3 xfailed(2026-12-08, 실제 Gemini 호출 0회).
+
+### 개선 사항 (리뷰 반영)
+
+- 불길·가스 냄새·연기·부상에 각각 고정 안내를 제공하고, 기름 튐도 구분한다. 안전 문구의 공식 지침 대조는 미검증(unverified)이다.
+- 선택한 단계가 진행 중인 목록에서 사라지면 화면에서 다시 선택하도록 안내한다.
+- 완료 제안은 실제 시작, 최소 시간, 필수 확인, 필요한 가전 종료 보고를 충족한 뒤 표시한다.
+- 가전 설정 실패·승인 거절 시 해당 정책의 수동 대안을 표시한다. 대안이 없으면 재계획이나 중단을 안내한다.
+- 자유 질문의 외부 호출 횟수는 요청 전 설정 오류에서 0회, HTTP 요청 후 오류에서 1회로 기록한다.
+- Playground는 답변과 제안을 같은 세션·계획 버전·선택 단계에서만 표시한다.
+
+### 남은 한계
+
+- **키워드 분류 한계**(코드 미수정, 테스트에 `xfail(strict=True)`로 고정):
+  - "다음부터 덜 짜게 하려면?" → 기대 `FREE_QUESTION` → 실제 `NEXT_STEP`('다음' 키워드) → 한계.
+  - "연기 나기 전까지 볶으면 돼?" → 기대 `FREE_QUESTION` → 실제 `SAFETY`('연기' 키워드, 안전 쪽 과잉 반응) → 한계(허용 가능).
+  - "타이머 남은 시간 알려 줘" → 기대 `REMAINING` → 실제 `FREE_QUESTION`('남은'은 키워드 아님, '남았'만 있음) → 한계(LLM 호출 1회 낭비).
+  - 이 밖에도 공백 제거 후 부분 문자열 매칭이라 부정문·다른 맥락의 같은 단어를 구분하지 못한다.
+- **실제 Gemini 자유 질문 답변 미검증**(실호출 승인 전). 답변 품질·지연·비용은 미확인.
+- **Backend/Flutter 연결 미완료**: `agent/entrypoints.py`는 LangGraph 담당자 소유라 수정하지 않았다. 요청 초안: `answer_cooking_question(data, *, clock=None, allow_test_fixture=False)` 함수를 추가해 `agent.cooking.dialogue.answer_question`에 그대로 위임.
+
 ## 4. 사용자 요청 사진 분석 (TASK 4, Fixture·Mock)
 
 ### 설계

@@ -18,6 +18,32 @@ def existing_plan(st):
     return None
 
 
+def render_question(st,adapter,view):
+    """STT 텍스트 대신 직접 입력하는 질문. 답변은 상태를 바꾸지 않고 제안 이벤트만 보여 준다."""
+    from agent.cooking.dialogue import answer_question
+    with st.container(border=True):
+        st.write('음성 질문 (텍스트 입력 시험)')
+        active=[r['task_id'] for r in view['current_actions']]
+        target=st.selectbox('질문 대상 단계',active,key='cooking_question_task') if len(active)>1 else None
+        selected_task = target if target is not None else next(iter(active), None)
+        context = (adapter.state['session_id'], adapter.state['plan_version'], selected_task)
+        question=st.text_input('질문',key='cooking_question_text',placeholder='예: 지금 뭐 해야 해? / 얼마나 더 볶아야 해? / 채 써는 게 뭐야?')
+        if st.button('질문하기',key='cooking_question_ask',disabled=not question.strip()):
+            data={**adapter.case,'plan_version':adapter.state['plan_version'],'state':deepcopy(adapter.state),
+                  'question':question.strip(),'task_id':target}
+            try:
+                result = answer_question(data, clock=adapter.clock, allow_test_fixture=adapter.test_fixture)
+            except CookingContractError as e:
+                result = {'answer': e.code + ': 질문 입력을 확인해 주세요.'}
+            st.session_state['cooking_question_result'] = {'context': context, 'response': result}
+        saved = st.session_state.get('cooking_question_result')
+        if saved and saved.get('context') == context:
+            result = saved['response']
+            (st.error if result.get('safety') else st.info)(result['answer'])
+            if result.get('suggested_event'):st.caption('제안만 했습니다. 실제 반영은 아래 단계 버튼으로 직접 진행합니다: '+json.dumps(result['suggested_event'],ensure_ascii=False))
+            st.caption(f"의도 {result.get('intent')} · 코드 {result.get('code')} · 외부 API {result.get('external_api_calls',0)}회 · 상태 변경 없음")
+
+
 def render_cooking(st):
     st.subheader('Cooking P0 · 버튼 이벤트 진행')
     st.caption('개발용 상태 Adapter입니다. Agent 변경안을 로컬 시험 상태에만 반영하며 Backend 운영 세션과 연결하지 않습니다.')
@@ -28,7 +54,7 @@ def render_cooking(st):
     plan=existing_plan(st) if source=='기존 Planning 결과' else None
     token=fingerprint([source,scenario,plan['plan'] if plan else None])
     if st.session_state.get('cooking_input_token')!=token:
-        for key in ['cooking_case','cooking_adapter','cooking_response','cooking_saved_snapshot']:
+        for key in ['cooking_case','cooking_adapter','cooking_response','cooking_saved_snapshot','cooking_question_result']:
             st.session_state.pop(key,None)
         st.session_state['cooking_input_token']=token
     if source=='TEST_FIXTURE 계획':
@@ -36,7 +62,7 @@ def render_cooking(st):
         if st.button('테스트 계획 생성 (실제 Planning)',key='cooking_build_test',disabled=not allowed):
             from agent.tests.fixtures.ready_plans.factory import build_test_case
             st.session_state['cooking_case']=build_test_case(scenario)
-            for key in ['cooking_adapter','cooking_response','cooking_saved_snapshot']:st.session_state.pop(key,None)
+            for key in ['cooking_adapter','cooking_response','cooking_saved_snapshot','cooking_question_result']:st.session_state.pop(key,None)
     elif plan:
         st.session_state['cooking_case']={'session_id':'playground-local-session','plan_id':'playground-local-planning',
             'plan_version':0,'plan':plan,'context':{'data_origin':'LIVE','capacities':{}}}
@@ -72,6 +98,7 @@ def render_cooking(st):
         st.subheader('현재 조리 상태: '+state['session_status'])
         st.write({'plan_version':state['plan_version'],'data_origin':state['data_origin'],'Agent 실행 횟수':adapter.invocations})
         view=adapter.view()
+        render_question(st,adapter,view)
         st.subheader('실제 진행 중인 전체 작업')
         if not view['current_actions']:st.info('진행 중인 작업 없음')
         for row in view['current_actions']:
