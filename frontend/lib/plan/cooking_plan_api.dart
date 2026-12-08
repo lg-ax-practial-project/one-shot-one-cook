@@ -82,9 +82,17 @@ class CookingPlanApi {
     );
   }
 
-  Future<String> getJobStatus(String jobId) async {
+  Future<String> getJobStatus(String jobId) async =>
+      (await getPlanJob(jobId)).status;
+
+  Future<({String status, String? errorCode})> getPlanJob(String jobId) async {
     final data = await _get(['jobs', jobId]);
-    return data['status'] as String;
+    final error = data['error'];
+    final code = error is Map<String, dynamic> ? error['code'] : null;
+    return (
+      status: data['status'] as String,
+      errorCode: code is String ? code : null,
+    );
   }
 
   Future<CookingSession> getSession(String sessionId) async {
