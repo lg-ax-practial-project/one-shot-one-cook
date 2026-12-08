@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -257,6 +258,121 @@ void main() {
       (await request('createReferencePlan', selection))['data']['sessionId'],
       'new-session',
     );
+  });
+
+  test('기준 레시피의 상태 확인은 현재 단계의 사진을 제출하고 재촬영 결과를 읽는다', () async {
+    const sessionPath = '/v1/sessions/reference-session';
+    var captures = 0;
+    var uploads = 0;
+    var version = 2;
+    final uploadKeys = <String>{};
+    Map<String, Object?> session() => {
+      'state': 'cooking',
+      'guide_mode': 'reference',
+      'recipe_title': '카레라이스',
+      'recipe_ids': ['reference-curry'],
+      'plan_version': version,
+      'tasks': [
+        {'task_id': 'cook', 'label': '소스를 끓여요.', 'state': 'active'},
+        {'task_id': 'serve', 'label': '밥에 소스를 얹어요.', 'state': 'pending'},
+      ],
+    };
+    final client = MockClient((request) async {
+      expect(request.headers['Authorization'], 'Bearer guest_test');
+      http.Response json(Object body, [int status = 200]) =>
+          http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+      switch ((request.method, request.url.path)) {
+        case ('GET', '/v1/me'):
+          return json({
+            'user_id': 'guest_test',
+            'active_session_id': 'reference-session',
+            'consent': {
+              'items': {'privacy': true},
+            },
+          });
+        case ('GET', sessionPath):
+          return json(session());
+        case ('POST', '$sessionPath/photos'):
+          final multipart = request.body;
+          final key = request.headers['Idempotency-Key']!;
+          expect(uploadKeys.add(key), isTrue);
+          expect(multipart, contains('name="task_id"\r\n\r\ncook'));
+          expect(multipart, contains('name="plan_version"\r\n\r\n$version'));
+          expect(multipart, contains('name="photo"'));
+          if (uploads == 0) {
+            expect(multipart, isNot(contains('retake_of_job_id')));
+          } else {
+            expect(
+              multipart,
+              contains('name="retake_of_job_id"\r\n\r\nphoto-1'),
+            );
+          }
+          return json({'job_id': 'photo-${++uploads}'}, 202);
+        case ('GET', '/v1/jobs/photo-1'):
+          version = 3;
+          return json({
+            'status': 'completed',
+            'result': {
+              'judgement': 'UNKNOWN',
+              'next_action': 'RETAKE',
+              'unknown_reason': 'BLUR',
+              'message': '사진이 흐려요. 다시 찍어 주세요.',
+            },
+          });
+        case ('GET', '/v1/jobs/photo-2'):
+          version = 4;
+          return json({
+            'status': 'completed',
+            'result': {
+              'judgement': 'UNKNOWN',
+              'next_action': 'MEASURE',
+              'message': '표면에 작은 기포가 보여요. 완료 조건을 직접 확인해 주세요.',
+            },
+          });
+        case ('POST', '$sessionPath/events'):
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['type'], 'photo_result_acknowledged');
+          expect(body['job_id'], 'photo-2');
+          expect(body['plan_version'], 4);
+          return json(session());
+        default:
+          throw StateError('Unexpected request to $request');
+      }
+    });
+    addTearDown(client.close);
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'guest_test',
+      captureTaskPhoto: () async =>
+          Uint8List.fromList(utf8.encode('photo-${++captures}')),
+    );
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> request(String action) async {
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': action,
+          'data': {},
+        }),
+      );
+      final result = jsonDecode(reply!) as Map<String, dynamic>;
+      expect(result['error'], isNull);
+      return result['data'] as Map<String, dynamic>;
+    }
+
+    await request('restoreGuest');
+    expect((await request('resume'))['reference'], isTrue);
+    final first = await request('photoTask');
+    expect(first['next_action'], 'RETAKE');
+    expect(first['unknown_reason'], 'BLUR');
+    final retake = await request('photoTask');
+    expect(retake['retakeCount'], 1);
+    expect(retake['next_action'], 'MEASURE');
+    expect(retake['message'], contains('작은 기포'));
+    expect((await request('photoDone'))['shown'], 'cook');
+    expect(captures, 2);
   });
 
   test('계획 생성 실패에서 서버 오류 코드와 작업 ID를 안내한다', () async {
