@@ -418,7 +418,11 @@ async function analyzePhoto(file) {
       uncertain = result.uncertain;
       renderIngredients();
       go('s03k', true);
-    } else showRecipeChoices(result.items, {replace: true, dishName: result.dishName});
+    } else if (result.dishGroups?.length > 1) {
+      showDishRecipeGroups(result.dishGroups);
+    } else {
+      showRecipeChoices(result.items, {replace: true, dishName: result.dishName});
+    }
   }, { loading: 's03i', failed: 's03rs' });
 }
 
@@ -497,6 +501,8 @@ function showRecipeChoices(items, {videoUrl, replace = false, retryScreen = 's03
     return;
   }
   recipeRetryScreen = retryScreen;
+  recipeChoices.classList.remove('dish-recipe-groups');
+  setPhoto($('#s03c .pic'), null);
   chooseMenuAgain.textContent = retryScreen === 's03k' ? '재료 수정' : '다시 입력';
   const [recommended] = items;
   const choose = (recipe) => selectReferenceRecipe(recipe, 's03c', videoUrl);
@@ -512,6 +518,35 @@ function showRecipeChoices(items, {videoUrl, replace = false, retryScreen = 's03
     })))] : []),
   );
   go('s03c', replace);
+}
+
+function showDishRecipeGroups(groups) {
+  recipeRetryScreen = 's03rs';
+  chooseMenuAgain.textContent = '다른 사진 선택';
+  $('#recommended-menu').textContent = '사진 속 메뉴';
+  setPhoto($('#s03c .pic'), menuPhoto);
+  recipeChoices.classList.add('dish-recipe-groups');
+
+  const openRecipe = (recipe) => showReferenceRecipe(recipe, () => dialog.close(), 's03c');
+  const cards = groups.map(({name, items}) => {
+    const card = el('section', 'card dish-recipe-group');
+    card.append(el('h2', '', name));
+    const [recommended] = items;
+    if (!recommended) {
+      card.append(el('p', 'mu', '조리 단계가 있는 레시피를 찾지 못했어요.'));
+      return card;
+    }
+    const viewRecipe = (recipe) => button(recipe.title, 'btn g recipe-choice', () => openRecipe(recipe));
+    card.append(viewRecipe(recommended));
+    if (items.length > 1) {
+      card.append(button('다른 레시피 보기', 'btn t', () => {
+        openDialog(name, items.map(viewRecipe));
+      }));
+    }
+    return card;
+  });
+  recipeChoices.replaceChildren(...cards);
+  go('s03c', true);
 }
 
 function recipeMatch(recipe) {
@@ -805,12 +840,12 @@ function openReferencePreferences(choice, menuScreen, recipe, videoUrl) {
   preferences();
 }
 
-function showReferenceRecipe(recipe, back) {
+function showReferenceRecipe(recipe, back, menuScreen = 's03') {
   const ingredients = (recipe.ingredients ?? []).filter((item) => item.name);
   const steps = referenceSteps(recipe);
   const children = [];
   if (recipe.recipe_id && steps.length) children.push(button('이 레시피 따라 하기', 'btn', () =>
-    selectReferenceRecipe(recipe, 's03')));
+    selectReferenceRecipe(recipe, menuScreen)));
   if (recipe.missing?.length) children.push(
     el('div', 'mu', `부족한 재료 · ${recipe.missing.join(', ')}`),
   );
