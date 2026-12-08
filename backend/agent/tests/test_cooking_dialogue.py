@@ -155,6 +155,8 @@ def test_tampered_state_is_rejected_and_finished_session_says_so():
     assert answer_question(data, clock=a.clock, allow_test_fixture=True)['status'] == 'REJECTED'
     finish(a)
     assert ask(a, '지금 뭐 해야 해?')['intent'] == 'SESSION_ENDED'
+    fire = ask(a, '불났어')
+    assert (fire['intent'], fire['safety'], fire['task_ids'], fire['external_api_calls']) == ('SAFETY', True, [], 0)
 
 
 VARIANT_QUESTIONS = [  # 표현 변형과 오분류 함정 (공백 제거 후 키워드 매칭 기준)
