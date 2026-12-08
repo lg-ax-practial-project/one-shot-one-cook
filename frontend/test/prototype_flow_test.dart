@@ -371,6 +371,10 @@ void main() {
     expect(retake['retakeCount'], 1);
     expect(retake['next_action'], 'MEASURE');
     expect(retake['message'], contains('작은 기포'));
+    expect(
+      retake['photo'],
+      'data:image/jpeg;base64,${base64Encode(utf8.encode('photo-2'))}',
+    );
     expect((await request('photoDone'))['shown'], 'cook');
     expect(captures, 2);
   });

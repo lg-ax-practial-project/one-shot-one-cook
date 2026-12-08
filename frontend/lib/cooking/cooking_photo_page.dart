@@ -2,9 +2,27 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+
+final _virtualCameraName = RegExp(r'\bvirtual\b', caseSensitive: false);
+
+@visibleForTesting
+CameraDescription preferredCookingCamera(
+  List<CameraDescription> cameras, {
+  required bool isWeb,
+}) {
+  final physical = isWeb
+      ? cameras.where((camera) => !_virtualCameraName.hasMatch(camera.name))
+      : cameras;
+  final candidates = physical.isEmpty ? cameras : physical;
+  return candidates.firstWhere(
+    (camera) => camera.lensDirection == CameraLensDirection.back,
+    orElse: () => candidates.first,
+  );
+}
 
 class CookingPhotoPage extends StatefulWidget {
   const CookingPhotoPage({
@@ -34,6 +52,8 @@ class CookingPhotoPage extends StatefulWidget {
 class _CookingPhotoPageState extends State<CookingPhotoPage>
     with WidgetsBindingObserver {
   CameraController? _camera;
+  List<CameraDescription> _cameras = [];
+  CameraDescription? _selectedCamera;
   Uint8List? _photo;
   String? _message;
   bool _loading = false;
@@ -53,7 +73,7 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
     _cameraWork = _cameraWork.then((_) => work());
   }
 
-  void _openCamera() {
+  void _openCamera([CameraDescription? requestedCamera]) {
     if (_loading || _takingPhoto || !_inForeground) return;
 
     setState(() {
@@ -66,18 +86,29 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
       try {
         if (!mounted || !_inForeground) return;
 
-        final cameras = await availableCameras();
+        await _closeCamera();
+        if (!mounted || !_inForeground) return;
+
+        final cameras = (await availableCameras()).toSet().toList();
         if (!mounted || !_inForeground) return;
 
         if (cameras.isEmpty) {
-          setState(() => _message = '사용할 수 있는 카메라가 없어요.');
+          setState(() {
+            _cameras = [];
+            _selectedCamera = null;
+            _message = '사용할 수 있는 카메라가 없어요.';
+          });
           return;
         }
 
-        final selectedCamera = cameras.firstWhere(
-          (camera) => camera.lensDirection == CameraLensDirection.back,
-          orElse: () => cameras.first,
-        );
+        final preferred = requestedCamera ?? _selectedCamera;
+        final selectedCamera = preferred != null && cameras.contains(preferred)
+            ? preferred
+            : preferredCookingCamera(cameras, isWeb: kIsWeb);
+        setState(() {
+          _cameras = cameras;
+          _selectedCamera = selectedCamera;
+        });
 
         final controller = CameraController(
           selectedCamera,
@@ -92,6 +123,7 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
         }
       } on CameraException catch (error) {
         await _closeCamera();
+        debugPrint('카메라 초기화 오류: ${error.code} · ${error.description}');
         if (!mounted) return;
 
         setState(() {
@@ -211,6 +243,32 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
               style: AppText.body.copyWith(color: AppColors.onDark),
             ),
             const SizedBox(height: 16),
+            if (kIsWeb && photo == null && _cameras.length > 1) ...[
+              DropdownButton<CameraDescription>(
+                value: _selectedCamera,
+                isExpanded: true,
+                dropdownColor: AppColors.dark,
+                style: AppText.body.copyWith(color: AppColors.onDark),
+                items: [
+                  for (final (index, camera) in _cameras.indexed)
+                    DropdownMenuItem(
+                      value: camera,
+                      child: Text(
+                        camera.name.isEmpty ? '카메라 ${index + 1}' : camera.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _loading || _takingPhoto
+                    ? null
+                    : (camera) {
+                        if (camera != null && camera != _selectedCamera) {
+                          _openCamera(camera);
+                        }
+                      },
+              ),
+              const SizedBox(height: 12),
+            ],
             if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (photo != null)

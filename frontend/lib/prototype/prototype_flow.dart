@@ -1146,7 +1146,7 @@ class PrototypeFlow {
     return {
       ..._photoResult!,
       'retakeCount': _photoRetakes,
-      if (!kIsWeb && _taskPhoto != null) 'photo': await _preview(_taskPhoto!),
+      if (_taskPhoto != null) 'photo': await _preview(_taskPhoto!),
     };
   }
 
