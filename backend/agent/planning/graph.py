@@ -9,6 +9,7 @@ from . import nodes
 from .repository import FixtureRecipeRepository, LiveRecipeRepository
 from .state import PlanningState
 from .enrichment import gather_evidence, gaps, needs_evidence, route_recipes, structure_recipe
+from .autogen import generate
 
 
 def build_graph(repository, appliance_provider=None, runtime=None):
@@ -43,6 +44,7 @@ def build_graph(repository, appliance_provider=None, runtime=None):
         "validate_plan": nodes.validate_plan, "limited": nodes.limited, "blocked": nodes.blocked,
         "structure_recipe": lambda s: structure_recipe(s, runtime),
         "gather_evidence": lambda s: gather_evidence(s, runtime),
+        "generate_plan": lambda s: generate(s, runtime),
     }
     for name, function in functions.items():
         graph.add_node(name, timed(name, function))
@@ -50,7 +52,8 @@ def build_graph(repository, appliance_provider=None, runtime=None):
     graph.add_conditional_edges("load_context", lambda s: "resolve_recipes" if s["input_valid"] else "blocked",
                                {"resolve_recipes": "resolve_recipes", "blocked": "blocked"})
     graph.add_conditional_edges("resolve_recipes", lambda s: route_recipes(s, runtime),
-                               {key: key for key in ["customize_recipes", "limited", "structure_recipe"]})
+                               {key: key for key in ["customize_recipes", "limited", "structure_recipe", "generate_plan"]})
+    graph.add_edge('generate_plan', 'validate_plan')
     graph.add_conditional_edges("structure_recipe", lambda s: "customize_recipes" if s["extraction_usable"] else "limited",
                                {"customize_recipes": "customize_recipes", "limited": "limited"})
     path = ["customize_recipes", "prepare_tools", "adapt_appliances"]
@@ -69,6 +72,9 @@ def build_graph(repository, appliance_provider=None, runtime=None):
 def run_planning(request, *, data_mode="live", repository=None, capacities=None, appliance_provider=None, runtime=None):
     if data_mode not in {"live", "fixture"}:
         raise ValueError("data_mode must be live or fixture")
+    if runtime is None and request.get('auto_generate'):
+        from .autogen import automatic_runtime
+        runtime = automatic_runtime()
     repository = repository or (FixtureRecipeRepository() if data_mode == "fixture" else LiveRecipeRepository())
     if repository.data_mode != data_mode:
         raise ValueError("repository and data_mode disagree")

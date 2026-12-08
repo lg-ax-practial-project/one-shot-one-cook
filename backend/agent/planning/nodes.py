@@ -40,7 +40,7 @@ def resolve_recipes(state, repository):
     for rid in state["request"]["recipe_ids"]:
         try:
             original = repository.get_original(rid)
-            raw = repository.get_curated(rid)
+            raw = None if state['request'].get('auto_generate') else repository.get_curated(rid)
         except CatalogUnavailable:
             complete = False
             issues.append(issue("CATALOG_UNAVAILABLE", rid, "실제 DB 읽기 전용 조회 실패. Fixture 모드를 별도로 선택하세요.", "system"))
@@ -56,6 +56,8 @@ def resolve_recipes(state, repository):
             continue
         if raw is None:
             complete = False
+            if state['request'].get('auto_generate'):
+                continue
             issues.append(issue("CURATED_MISSING", rid, "검수 데이터 없음: 원본 참고 계획만 제공합니다."))
             continue
         try:
@@ -255,6 +257,9 @@ def blocked(state):
 
 def validate_plan(state):
     issues = list(state.get("validation_issues", []))
+    if state.get('request',{}).get('auto_generate'):
+        from .autogen import validate_generated
+        issues.extend(validate_generated(state))
     tasks, stages = state.get("cooking_tasks", []), state.get("stages", [])
     recipes = state.get("normalized_recipes", [])
     request = state.get("request", {})

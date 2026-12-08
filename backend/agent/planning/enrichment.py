@@ -3,13 +3,16 @@ from .runtime import ExternalFailure, RequestRuntime
 from .schemas import Issue
 
 
-def live_runtime(limits=None):
+def live_runtime(limits=None, *, collect_evidence=False):
     from .llm.provider import OpenAIProvider
     from .evidence.search import TavilyProvider
-    return RequestRuntime(llm=OpenAIProvider(), web=TavilyProvider(), **({"limits": limits} if limits else {}))
+    return RequestRuntime(llm=OpenAIProvider(), web=TavilyProvider() if collect_evidence else None, **({"limits": limits} if limits else {}))
 
 
 def route_recipes(state, runtime):
+    if state.get('request',{}).get('auto_generate') and state.get('original_recipes') and not any(
+            issue.severity in {'error','system'} for issue in state['validation_issues']):
+        return 'generate_plan'
     if state["curated_complete"]:
         return "customize_recipes"
     if (runtime is not None and runtime.llm is not None and state.get("original_recipes")
@@ -44,6 +47,8 @@ def gaps(state):
     def add(code, location, required_from):
         missing.append({"code": code, "location": location, "required_from": required_from})
     for raw in state.get("original_recipes", []):
+        if state.get('request',{}).get('auto_generate') and raw['recipe_id'] in state['request'].get('base_servings',{}):
+            continue
         if raw.get("base_servings") is None and raw.get("planning", {}).get("base_servings") is None:
             candidate = normalized.get(raw["recipe_id"])
             add("BASE_SERVINGS_UNVERIFIED" if candidate and candidate.planning.base_servings is not None else "BASE_SERVINGS_MISSING",

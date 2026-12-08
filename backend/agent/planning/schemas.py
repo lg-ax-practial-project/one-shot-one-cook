@@ -16,6 +16,16 @@ class PlanningRequest(CreateSession):
     job_id: str | None = None
     session_id: str | None = None
     task_id: str | None = None
+    auto_generate: bool = Field(default=False, strict=True)
+    base_servings: dict[str, Decimal] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def valid_base_servings(self):
+        if self.auto_generate and self.guide_mode=='reference':
+            raise ValueError('reference-only guide cannot request executable automatic planning')
+        if set(self.base_servings) - set(self.recipe_ids) or any(not x.is_finite() or x <= 0 for x in self.base_servings.values()):
+            raise ValueError("base servings must be positive and belong to selected recipes")
+        return self
 
 
 class Issue(Model):

@@ -68,6 +68,9 @@ def run_plan_detailed(data: dict, *, data_mode="live", runtime=None, repository=
     """
     from .planning.enrichment import live_runtime
     from .planning.schemas import DetailedPlanningOutput
+    if runtime is None and data.get('auto_generate'):
+        from .planning.autogen import automatic_runtime
+        runtime = automatic_runtime()
     runtime = runtime if runtime is not None else live_runtime() if data_mode == "live" else None
     plan, trace = run_planning(data, data_mode=data_mode, runtime=runtime, repository=repository,
                                appliance_provider=appliance_provider, capacities=capacities)
