@@ -61,15 +61,17 @@ def recognize_ingredients(data):
 def recognize_dish(data):
     from agent.recognition.dish import recognize_dish as observe_dish
     from agent.recognition.errors import RecognitionPermanentError
+    from agent.recognition.vision import configured_provider
 
     try:
-        observation = observe_dish(data["image_ref"])
+        provider = configured_provider()
+        observation = observe_dish(data["image_ref"], provider=provider)
     except RecognitionPermanentError as exc:
         if exc.retryable:
             raise
         raise Failure(500, exc.code, exc.message) from None
     return MenuResult(
-        source="openai",
+        source=provider.provider,
         detected_ingredients=[],
         recipe_ids=[],
         next_action={

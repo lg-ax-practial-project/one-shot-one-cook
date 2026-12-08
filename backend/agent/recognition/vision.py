@@ -1,4 +1,5 @@
 """Structured ingredient observations with an explicit test provider."""
+import json
 import os
 from pydantic import ValidationError
 
@@ -20,8 +21,28 @@ class MockVisionProvider:
         ensure_mock_allowed()
         self.scenario = scenario
 
-    def analyze(self, image, *, timeout=30):
+    def ready(self):
         ensure_mock_allowed()
+
+    def observe(self, image, prompt, schema, *, timeout):
+        fixture = self.analyze(image, timeout=timeout)
+        status = fixture["status"]
+        retake = None
+        if status == "RETAKE_REQUIRED":
+            retake = {
+                "reason_code": "BLUR",
+                "reason": "사진이 흐려 음식을 구분하기 어렵습니다.",
+                "guidance": "접시 전체가 보이도록 초점을 맞추고 다시 촬영해 주세요.",
+            }
+        return json.dumps({
+            "status": {"SUCCESS": "identified", "RETAKE_REQUIRED": "retake",
+                       "NOT_INGREDIENT": "unclear"}[status],
+            "dish_name": "카레라이스" if status == "SUCCESS" else None,
+            "retake": retake,
+        })
+
+    def analyze(self, image, *, timeout=30):
+        self.ready()
         if self.scenario == "temporary_error":
             raise RecognitionTemporaryError("PROVIDER_TEMPORARY")
         if self.scenario == "permanent_error":

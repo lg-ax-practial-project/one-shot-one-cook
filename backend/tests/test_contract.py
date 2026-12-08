@@ -105,6 +105,7 @@ def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch,
     from agent.recognition import vision
 
     monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
+    monkeypatch.setenv("RECOGNITION_VISION_PROVIDER", "openai")
     monkeypatch.setenv("RECOGNITION_VISION_MODEL", "test-model")
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
 
@@ -133,6 +134,34 @@ def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch,
     assert job["result"]["next_action"] == {
         "identified": "confirm_menu", "retake": "retake", "unclear": "search_by_name",
     }[observation["status"]]
+
+
+def test_dish_photo_job_uses_mock_without_openai_key(api, monkeypatch):
+    from agent.recognition import vision
+
+    monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("RECOGNITION_VISION_PROVIDER", "mock")
+    monkeypatch.setenv("RECOGNITION_MOCK_SCENARIO", "success")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    openai = Mock(side_effect=AssertionError("Mock must not access OpenAI"))
+    monkeypatch.setattr(vision, "generate_structured", openai)
+    photo = io.BytesIO()
+    Image.new("RGB", (64, 64), "gray").save(photo, "PNG")
+    accepted = api.post(
+        "/v1/menu-recognitions", data={"kind": "dish_photo"},
+        files={"photo": ("test.png", photo.getvalue(), "image/png")},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
+    assert accepted.status_code == 202
+    job_id = accepted.json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["status"] == "completed"
+    assert job["result"]["source"] == "mock"
+    assert job["result"]["dish_name"] == "카레라이스"
+    assert job["result"]["next_action"] == "confirm_menu"
+    openai.assert_not_called()
 
 
 def test_reference_recipe_runs_through_completion_and_history(api, monkeypatch):
