@@ -118,7 +118,18 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
     );
     if (!mounted || words == null) return;
 
-    switch (classifyCookingVoiceCommand(words)) {
+    final sessionId = _accepted?.sessionId;
+    final api = CookingPlanApi(client: _client, token: widget.token);
+    final command = await resolveCookingVoiceCommand(
+      words,
+      classifyOnServer: (text) async {
+        if (sessionId == null || _session?.state != 'cooking') return null;
+        _showVoiceMessage('음성 명령을 확인하고 있어요…');
+        return api.getVoiceIntent(sessionId: sessionId, text: text);
+      },
+    );
+    if (!mounted) return;
+    switch (command) {
       case CookingVoiceCommand.next:
         await _nextTask(active);
       case CookingVoiceCommand.previous:
@@ -127,8 +138,20 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
         await _readTask(displayed);
       case CookingVoiceCommand.photoCheck:
         await _openTaskCamera();
+      case CookingVoiceCommand.stepQuestion:
+        if (sessionId == null || _session?.state != 'cooking') return;
+        _showVoiceMessage('조리 단계 질문을 확인하고 있어요…');
+        final answer = await api.askQuestion(
+          sessionId: sessionId,
+          question: words,
+          taskId: displayed.id,
+        );
+        if (!mounted) return;
+        _showVoiceMessage(answer);
+        final status = await (_tts ??= TtsService()).speak(answer);
+        if (status.isNotEmpty) _showVoiceMessage('$answer\n$status');
       case CookingVoiceCommand.unknown:
-        _showVoiceMessage('“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.');
+        _showVoiceMessage('현재 단계를 유지했어요. 필요한 동작은 화면의 버튼을 이용해 주세요.');
     }
   }
 

@@ -964,8 +964,18 @@ class PrototypeFlow {
       },
       onWords: (text) => update?.call('인식한 말 · $text'),
     );
-    if (words == null) return {'voice': status};
-    switch (classifyCookingVoiceCommand(words)) {
+    if (words == null || _closed) return {'voice': status};
+    final sessionId = _sessionId;
+    final command = await resolveCookingVoiceCommand(
+      words,
+      classifyOnServer: (text) async {
+        if (sessionId == null || _session?.state != 'cooking') return null;
+        update?.call('음성 명령을 확인하고 있어요…');
+        return _plan.getVoiceIntent(sessionId: sessionId, text: text);
+      },
+    );
+    if (_closed) return {};
+    switch (command) {
       case CookingVoiceCommand.next:
         if (reference) return {'command': 'next'};
         return {'progress': await _next()};
@@ -979,8 +989,24 @@ class PrototypeFlow {
       case CookingVoiceCommand.photoCheck:
         if (reference) return {'command': 'photo'};
         return {'camera': true};
+      case CookingVoiceCommand.stepQuestion:
+        if (sessionId == null || _session?.state != 'cooking') {
+          return {'voice': '조리를 시작한 뒤 현재 단계나 다음 단계를 물어봐 주세요.'};
+        }
+        update?.call('조리 단계 질문을 확인하고 있어요…');
+        final answer = politeRecipeInstruction(
+          await _plan.askQuestion(
+            sessionId: sessionId,
+            question: words,
+            taskId: _current?.id,
+          ),
+        );
+        if (_closed) return {};
+        update?.call(answer);
+        final status = await _speech.speak(answer);
+        return {'answer': answer, 'voiceStatus': status};
       case CookingVoiceCommand.unknown:
-        return {'voice': '“다음”, “이전”, “다시 듣기”, “사진 확인”이라고 말해 주세요.'};
+        return {'voice': '현재 단계를 유지했어요. 필요한 동작은 화면의 버튼을 이용해 주세요.'};
     }
   }
 

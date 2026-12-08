@@ -7,6 +7,59 @@ import 'package:http/testing.dart';
 import 'package:onecook/plan/cooking_plan_api.dart';
 
 void main() {
+  test('최종 STT 문장으로 서버 조리 의도를 조회한다', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/sessions/ses_test/voice-intent');
+      expect(request.headers['Authorization'], 'Bearer test-token');
+      expect(request.headers['Idempotency-Key'], isNull);
+      expect(jsonDecode(request.body), {'text': '다음으로 넘어가자'});
+      return http.Response('{"intent":"next_step"}', 200);
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+
+    expect(
+      await api.getVoiceIntent(sessionId: 'ses_test', text: '다음으로 넘어가자'),
+      'next_step',
+    );
+  });
+
+  test('조리 질문에서 현재 단계와 음성 인식 문장만 보내고 답변을 받는다', () async {
+    var count = 0;
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/sessions/ses_test/questions');
+      expect(request.headers['Authorization'], 'Bearer test-token');
+      expect(request.headers['Idempotency-Key'], isNull);
+      expect(jsonDecode(request.body), {
+        'question': '다음엔 뭐 해야 해?',
+        if (count == 0) 'task_id': 'task_current',
+      });
+      count++;
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({'answer': '다음 단계', 'state_changed': false})),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+
+    expect(
+      await api.askQuestion(
+        sessionId: 'ses_test',
+        question: '다음엔 뭐 해야 해?',
+        taskId: 'task_current',
+      ),
+      '다음 단계',
+    );
+    expect(
+      await api.askQuestion(sessionId: 'ses_test', question: '다음엔 뭐 해야 해?'),
+      '다음 단계',
+    );
+    expect(count, 2);
+  });
+
   const requestKey = '12345678-1234-4abc-8abc-123456789abc';
 
   test('조리 상태 재촬영에 현재 단계, 계획 버전, 이전 작업을 보낸다', () async {

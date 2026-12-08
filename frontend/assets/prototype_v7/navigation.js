@@ -615,8 +615,7 @@ on('s04', '레시피 만들기', () => {
   const summary = [plan.servings + '인분', '맵기 ' + preferenceLabels.spicy[plan.spicy],
     '짠맛 ' + preferenceLabels.salt[plan.salt]].join(' · ');
   if (preferenceGuide) {
-    const guide = {...preferenceGuide, summary};
-    return requestPlan('createReferencePlan', {recipeId: guide.recipeId, servings}, summary, 's04', guide);
+    return requestPlan('createReferencePlan', {recipeId: preferenceGuide.recipeId, servings}, summary, 's04', preferenceGuide);
   }
   return requestPlan('createPlan', plan, summary, 's04');
 });
@@ -707,16 +706,15 @@ function renderTimeline(data) {
     return row;
   }));
   if (reference) {
-    const recipe = referenceGuide?.recipe;
-    const ingredients = (recipe?.recipe_id === data.recipes[0]?.id ? recipe.ingredients ?? [] : []).filter((item) => item.name);
     const guide = matchingReferenceGuide(data, data.recipes[0]);
-    const source = guide?.recipe?.source?.name;
-    cards[2].hidden = !ingredients.length && !source && !guide?.summary;
-    cards[2].replaceChildren(
-      ...(ingredients.length ? [el('b', '', '필요한 재료'), ingredientList(ingredients)] : []),
-      ...(source ? [el('div', 'mu', '출처 · ' + source)] : []),
-      ...(guide?.summary ? [el('div', 'mu', '선택한 취향 · ' + guide.summary)] : []),
-    );
+    const ingredients = (guide?.recipe?.ingredients ?? []).filter((item) => item.name);
+    cards[2].hidden = !ingredients.length;
+    cards[2].replaceChildren();
+    if (ingredients.length) {
+      const contents = el('div', 'plan-ingredients');
+      contents.append(el('b', '', '필요한 재료'), ingredientList(ingredients));
+      cards[2].append(contents);
+    }
   } else {
     cards[2].hidden = false;
     cards[2].replaceChildren(...data.recipes.map((recipe) =>
@@ -775,7 +773,6 @@ function showReferenceRecipe(recipe, back) {
   if (ingredients.length) children.push(el('b', '', '재료'), ingredientList(ingredients));
   if (steps.length) children.push(el('b', '', '조리 순서'), ...steps.map((item, i) =>
     el('div', 'card', `${i + 1}. ${item.instruction}`)));
-  if (recipe.source?.name) children.push(el('div', 'mu', `출처 · ${recipe.source.name}`));
   children.push(button('목록으로', 'btn t', back));
   openDialog(recipe.title, children);
   dialog.scrollTop = 0;
@@ -997,7 +994,8 @@ async function listenForCookingCommand() {
       await stopVoice();
       const data = await callFlutter('listen');
       if (!current()) return;
-      showVoiceStatus(screen, data.voiceStatus ?? data.voice);
+      const feedback = [data.answer, data.voiceStatus ?? data.voice].filter(Boolean).join('\n');
+      showVoiceStatus(screen, feedback);
       if (data.progress) renderSession(data.progress);
       camera = data.camera;
     }, {

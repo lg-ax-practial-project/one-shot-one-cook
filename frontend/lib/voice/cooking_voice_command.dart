@@ -1,20 +1,33 @@
-enum CookingVoiceCommand { next, previous, repeat, photoCheck, unknown }
+enum CookingVoiceCommand {
+  next,
+  previous,
+  repeat,
+  photoCheck,
+  stepQuestion,
+  unknown,
+}
 
 final _voiceSeparators = RegExp(r'''[\s.,!?…。，！？"'“”‘’]+''');
 
-CookingVoiceCommand classifyCookingVoiceCommand(String transcript) =>
+Future<CookingVoiceCommand> resolveCookingVoiceCommand(
+  String transcript, {
+  required Future<String?> Function(String) classifyOnServer,
+}) async {
+  final text = transcript.trim();
+  if (text.isEmpty) return CookingVoiceCommand.unknown;
+
+  final local = _localCookingVoiceCommand(text);
+  if (local != null) return local;
+
+  return switch (await classifyOnServer(text)) {
+    'next_step' => CookingVoiceCommand.next,
+    'cooking_question' => CookingVoiceCommand.stepQuestion,
+    _ => CookingVoiceCommand.unknown,
+  };
+}
+
+CookingVoiceCommand? _localCookingVoiceCommand(String transcript) =>
     switch (transcript.replaceAll(_voiceSeparators, '')) {
-      '다음' ||
-      '다음단계' ||
-      '다음으로' ||
-      '다음으로넘어가줘' ||
-      '다음단계로넘어가줘' ||
-      '다음단계로넘어가주세요' ||
-      '다음단계알려줘' ||
-      '다음엔뭐해야해' ||
-      '다음엔뭐해야돼' ||
-      '다음에뭐해야해' ||
-      '다음에뭐해' => CookingVoiceCommand.next,
       '이전' ||
       '이전설명' ||
       '이전단계' ||
@@ -36,5 +49,5 @@ CookingVoiceCommand classifyCookingVoiceCommand(String transcript) =>
       '이정도면됐어' ||
       '이정도면됐나요' ||
       '이정도면괜찮아' => CookingVoiceCommand.photoCheck,
-      _ => CookingVoiceCommand.unknown,
+      _ => null,
     };

@@ -67,8 +67,10 @@ button:disabled { opacity: .48; cursor: default; }
 }
 .recipe-choice.btn { text-align: left; }
 .recommendation-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plan-ingredients { width: 100%; }
 .ingredient-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 6px 0 0;
   padding: 0;
@@ -104,7 +106,7 @@ button:disabled { opacity: .48; cursor: default; }
 
 .plan-videos, .plan-video-group { display: grid; gap: 8px; }
 .video-choice[aria-pressed="true"] { border: 2px solid #9b591d; }
-.voice-status { color: #713a19; margin: 0; }
+.voice-status { color: #713a19; margin: 0; white-space: pre-line; }
 .voice-status:empty { display: none; }
 .reference-back.btn { align-self: flex-start; margin: 8px 14px 0; }
 
