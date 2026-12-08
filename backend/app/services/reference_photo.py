@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from agent.recognition.errors import RecognitionPermanentError
 from agent.recognition.images import StoredImageResolver, preprocess_image
-from agent.recognition.vision import GeminiVisionProvider
+from agent.recognition.vision import OpenAIVisionProvider
 from app.repositories.db import Failure
 from app.schemas.contracts import Model, PhotoOutput
 
@@ -52,7 +52,7 @@ def check_reference_photo(data, recipe_title, instruction):
     try:
         resolver = StoredImageResolver()
         image = preprocess_image(resolver.resolve(data.image_ref), resolver.limits)
-        provider = GeminiVisionProvider()
+        provider = OpenAIVisionProvider()
         provider.ready()
         observation = StepObservation.model_validate_json(
             provider.observe(image, prompt, StepObservation, timeout=15)

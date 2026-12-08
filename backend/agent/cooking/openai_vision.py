@@ -1,13 +1,11 @@
-"""Gemini structured observation for one cooking photo check. Observation only: no completion verdict."""
-import base64
+"""OpenAI structured observation for one cooking photo check. Observation only: no completion verdict."""
 import json
 import os
-import re
 
 from pydantic import ValidationError
 
 from agent.recognition.errors import RecognitionPermanentError
-from agent.recognition.vision import generate_structured
+from agent.openai_structured import DEFAULT_MODEL, generate_structured, require_openai
 from .check_schemas import CookingVisionObservation, GenericPhotoCheckpoint
 
 
@@ -49,26 +47,22 @@ def build_prompt(checkpoint):
             + json.dumps(items, ensure_ascii=False))
 
 
-class GeminiCookingVisionProvider:
-    provider = 'gemini'
+class OpenAICookingVisionProvider:
+    provider = 'openai'
 
     def __init__(self, client=None):
-        self.model = (os.getenv('COOKING_VISION_MODEL') or os.getenv('RECOGNITION_VISION_MODEL', '')).strip()
+        self.model = (os.getenv('COOKING_VISION_MODEL') or os.getenv('RECOGNITION_VISION_MODEL', DEFAULT_MODEL)).strip()
         self.client = client
 
     def ready(self):
-        if not self.model or not re.fullmatch(r'[A-Za-z0-9._-]{1,120}', self.model):
-            raise RecognitionPermanentError('PROVIDER_MODEL_INVALID')
-        if self.client is None and not os.getenv('GEMINI_API_KEY'):
-            raise RecognitionPermanentError('CONFIGURATION_ERROR')
+        require_openai(self.model, self.client)
 
     def observe(self, image, checkpoint, *, timeout=30):
         self.ready()
-        body = {'contents': [{'role': 'user', 'parts': [{'text': build_prompt(checkpoint)}, {'inlineData': {
-            'mimeType': image.mime_type, 'data': base64.b64encode(image.data).decode('ascii')}}]}],
-            'generationConfig': {'responseMimeType': 'application/json', 'responseJsonSchema': observation_schema(),
-                                 'maxOutputTokens': 2048}}
-        text = generate_structured(self.model, body, timeout=timeout, client=self.client)
+        text = generate_structured(
+            self.model, build_prompt(checkpoint), observation_schema(), image=image,
+            timeout=timeout, client=self.client,
+        )
         try:
             return CookingVisionObservation.model_validate_json(text).model_dump(mode='json')
         except (ValidationError, ValueError):

@@ -8,7 +8,7 @@ from agent.entrypoints import run_ingredient_recognition,run_menu_recognition_de
 from agent.recognition.errors import RecognitionPermanentError
 from agent.reference_video.search import VideoError
 from agent.recognition.images import DevelopmentImageStore
-from agent.recognition.vision import MockVisionProvider,GeminiVisionProvider
+from agent.recognition.vision import MockVisionProvider,OpenAIVisionProvider
 from agent.planning.appliances import CatalogSelectionProvider
 from agent.planning.enrichment import live_runtime
 from agent.planning.runtime import RequestRuntime
@@ -22,9 +22,9 @@ SAMPLES=BACKEND/'playground/samples/recognition'
 
 def render_recognition(st):
     st.subheader('STEP 1. 최초 입력')
-    provider_name=st.selectbox('사진 분석 Provider',['gemini','mock'],key='recognition_provider')
+    provider_name=st.selectbox('사진 분석 Provider',['openai','mock'],key='recognition_provider')
     model=st.text_input('Vision 모델 ID',value=os.getenv('RECOGNITION_VISION_MODEL',''),key='recognition_model')
-    if provider_name=='gemini' and not model.strip():
+    if provider_name=='openai' and not model.strip():
         st.info('사진 분석 전에 Vision 모델 ID를 지정하세요. RECOGNITION_VISION_MODEL 또는 실행기의 --vision-model로 기본 입력값을 설정할 수 있습니다. 모델은 자동 선택하지 않습니다.')
     if provider_name=='mock':st.warning('Mock: 실제 사진 인식 결과가 아닌 계약 시험입니다.')
     kind=st.selectbox('최초 입력 유형',['재료 사진','로컬 샘플','재료 텍스트','메뉴명','메뉴 ID','공유 YouTube URL'],key='recognition_kind')
@@ -58,8 +58,8 @@ def render_recognition(st):
                 session=st.session_state.setdefault('recognition_session',uuid4().hex)
                 store=DevelopmentImageStore(BACKEND/'.local/recognition-images'/('session_'+session));store.cleanup()
                 ref=store.save(raw)
-                provider=MockVisionProvider() if provider_name=='mock' else GeminiVisionProvider()
-                if provider_name=='gemini':provider.model=model.strip()
+                provider=MockVisionProvider() if provider_name=='mock' else OpenAIVisionProvider()
+                if provider_name=='openai':provider.model=model.strip()
                 detail=run_ingredient_recognition({'image_ref':ref},resolver=store,provider=provider,detailed=True)
                 st.session_state['recognition_vision']=detail
                 st.session_state['recognition_edit']=', '.join(x['name'] for x in detail['result']['ingredients'])

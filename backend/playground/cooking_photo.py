@@ -36,20 +36,20 @@ def photo_store():
 
 def provider_for(st):
     choice = st.session_state.get('cooking_vision_provider', 'Mock')
-    if choice == 'Gemini':
-        from agent.cooking.gemini_vision import GeminiCookingVisionProvider
-        return GeminiCookingVisionProvider()
+    if choice == 'OpenAI':
+        from agent.cooking.openai_vision import OpenAICookingVisionProvider
+        return OpenAICookingVisionProvider()
     from agent.cooking.vision import MockCookingVisionProvider
     return MockCookingVisionProvider(st.session_state.get('cooking_vision_scenario', 'expected'))
 
 
 def render_provider_settings(st):
     with st.expander('사진 확인 Provider (개발 설정)'):
-        st.radio('Provider', ['Mock', 'Gemini'], key='cooking_vision_provider', horizontal=True)
+        st.radio('Provider', ['Mock', 'OpenAI'], key='cooking_vision_provider', horizontal=True)
         if st.session_state.get('cooking_vision_provider', 'Mock') == 'Mock':
             st.selectbox('Mock 시나리오', MOCK_SCENARIOS, key='cooking_vision_scenario')
         else:
-            st.caption('실제 Gemini 호출입니다. 모델: ' + ((os.getenv('COOKING_VISION_MODEL') or os.getenv('RECOGNITION_VISION_MODEL') or '미설정')))
+            st.caption('실제 OpenAI 호출입니다. 모델: ' + ((os.getenv('COOKING_VISION_MODEL') or os.getenv('RECOGNITION_VISION_MODEL') or '미설정')))
 
 
 def sample_files():

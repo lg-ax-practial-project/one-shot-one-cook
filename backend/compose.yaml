@@ -6,6 +6,8 @@ x-runtime: &runtime
     CELERY_BROKER_URL: redis://redis:6379/0
     DATA_DIR: /data
     AGENT_MODULE: ${AGENT_MODULE:-app.services.fixture_agent}
+    RECOGNITION_VISION_PROVIDER: ${RECOGNITION_VISION_PROVIDER:-}
+    RECOGNITION_VISION_MODEL: ${RECOGNITION_VISION_MODEL:-gpt-4.1-mini}
     DEMO_TOKEN_01: ${DEMO_TOKEN_01:?Set DEMO_TOKEN_01 in the environment or backend/.env}
     DEMO_TOKEN_02: ${DEMO_TOKEN_02:?Set DEMO_TOKEN_02 in the environment or backend/.env}
   volumes:
@@ -45,6 +47,7 @@ services:
       <<: *runtime-env
       # Planning jobs read recipes from the DB in the worker, not the API
       DATABASE_URL: ${DATABASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     command: ["celery", "-A", "app.workers.jobs:queue", "worker", "-l", "INFO", "--concurrency=2", "--hostname=worker@%h"]
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.jobs:queue inspect ping -d worker@$$HOSTNAME -t 2 | grep -q pong"]

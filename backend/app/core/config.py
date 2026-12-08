@@ -6,7 +6,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "")
 DATA = Path(os.getenv("DATA_DIR", ".local"))
 BROKER = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 AGENT = os.getenv("AGENT_MODULE", "app.services.fixture_agent")
-INGREDIENT_RECOGNITION_ENABLED = "RECOGNITION_VISION_PROVIDER" in os.environ
+INGREDIENT_RECOGNITION_ENABLED = bool(os.getenv("RECOGNITION_VISION_PROVIDER", "").strip())
 ENV = os.getenv("APP_ENV", "local")
 PLANNING_FIXTURE = ENV in {"local", "test"} and os.getenv("PLANNING_FIXTURE") == "1"
 GUEST_DAILY_LIMIT = int(os.getenv("GUEST_DAILY_LIMIT", "0"))

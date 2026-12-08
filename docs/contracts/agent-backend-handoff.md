@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 모듈 선택 | `backend/app/core/config.py:8` `AGENT = os.getenv("AGENT_MODULE", "app.services.fixture_agent")`, `compose.yaml:8` 기본값 동일, `compose.ec2.yaml`에 AGENT_MODULE 없음 | 운영·개발 모두 Fixture Agent |
 | Worker 호출 | `backend/app/workers/jobs.py` `process()` | menu_recognition → `agent.run_menu_recognition` 또는 재료 사진이면 `recognize_ingredients`(Agent R1 실제 연결), plan → `agent.run_plan` → C0 `PlanOutput`, photo → `agent.run_photo_check`/`resume_photo_check` → `PhotoOutput` |
-| 재료 사진 인식 | `jobs.recognize_ingredients` → `agent.entrypoints.run_ingredient_recognition` | `RECOGNITION_VISION_PROVIDER` 환경변수가 있으면 실제 Agent 사용. compose.ec2에 gemini/gemini-3.5-flash-lite 설정됨 |
+| 재료 사진 인식 | `jobs.recognize_ingredients` → `agent.entrypoints.run_ingredient_recognition` | `RECOGNITION_VISION_PROVIDER` 환경변수가 있으면 실제 Agent 사용. compose.ec2에 openai/gpt-4.1-mini 설정 |
 | Planning 미리보기 | `app/services/planning_preview.py` → `run_plan_detailed(data, data_mode="fixture")` | SAMPLE_RECIPE_ID 한 건만 Fixture 상세 미리보기(LIMITED/BLOCKED) |
 | Cooking 이벤트 | `app/api/main.py` `/v1/sessions/{id}/events` → `sessions.event` | Backend 자체 상태 기계. Agent `handle_cooking_event`를 호출하지 않음 |
 | 조리 중 사진 | `/v1/sessions/{id}/photos` → Celery photo Job → `run_photo_check` | Fixture 응답(scenario는 파일명 접두사). Agent Cooking Vision 미연결 |
@@ -59,9 +59,9 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, truste
 ## 4. 조리 중 사진 확인 (Cooking Vision)
 
 - 업로드 후 Backend가 `image_ref`(`photos/img_<32hex>.jpg|png|webp`)를 만들고 `check_requested{payload.image_ref}`로 호출한다. `image_resolver`, `vision_provider`, `trusted_check_result`는 **서버만 주입**한다.
-- Gemini는 관찰(quality_issues, target_visible/matches, 항목 값·uncertain·note)만 반환하고 Python 규칙이 판단한다. 결과 `assessment`: EXPECTED_STATE(사용자 완료 확인 필요), NOT_YET(검수된 범위 안에서만 숫자 연장 제안), POSSIBLE_OVERCOOKING, RETAKE_REQUIRED(retake_reason BLUR/DARK/GLARE/STEAM/OCCLUDED/OUT_OF_FRAME/TARGET_NOT_VISIBLE/WRONG_TARGET), UNCERTAIN(사용자 확인 질문), SAFETY_NOTICE.
+- OpenAI는 관찰(quality_issues, target_visible/matches, 항목 값·uncertain·note)만 반환하고 Python 규칙이 판단한다. 결과 `assessment`: EXPECTED_STATE(사용자 완료 확인 필요), NOT_YET(검수된 범위 안에서만 숫자 연장 제안), POSSIBLE_OVERCOOKING, RETAKE_REQUIRED(retake_reason BLUR/DARK/GLARE/STEAM/OCCLUDED/OUT_OF_FRAME/TARGET_NOT_VISIBLE/WRONG_TARGET), UNCERTAIN(사용자 확인 질문), SAFETY_NOTICE.
 - 사진 결과는 작업을 자동 완료하지 않는다. 사용자는 `check_confirmed{check_id, user_confirmed, decision, confirmed_extra_sec}`로 확정한다. 필수 안전 확인은 사진으로 대체되지 않는다.
-- CAS 실패 시 Gemini를 다시 부르지 않는다: 저장한 결과를 `payload.check_result` + `trusted_check_result=True`로 재적용하면 revision이 바뀐 경우 `STALE_CHECK_RESULT`, 같으면 Provider 호출 0으로 기록된다.
+- CAS 실패 시 모델을 다시 부르지 않는다: 저장한 결과를 `payload.check_result` + `trusted_check_result=True`로 재적용하면 revision이 바뀐 경우 `STALE_CHECK_RESULT`, 같으면 Provider 호출 0으로 기록된다.
 - 오류: PROVIDER_TIMEOUT/TEMPORARY/RATE_LIMIT는 retryable=true, AUTHENTICATION/QUOTA_EXHAUSTED/MODEL_INVALID/RESPONSE_INVALID/CONFIGURATION_ERROR는 false. 외부 장애는 사진 품질로 바꾸지 않는다.
 - 체크 지점 데이터: `recipe.cooking.task_policies[local_task_id].vision_checkpoint`(source.kind=REVIEWED_RECIPE 필요). 현재 운영 검수 체크 지점은 0개이고 PR #66의 13곳은 CANDIDATE라 운영 게이트를 통과하지 않는다.
 - v1.7에서 관찰 프롬프트만 개선했다(김·기포와 품질 문제 구분, 갈변과 탄 흔적 구분, 항목별 근거). 입출력 스키마·판단 규칙은 그대로이므로 Backend 변경은 필요 없다.
@@ -89,8 +89,8 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, truste
 | 변수 | 용도 | 비고 |
 | --- | --- | --- |
 | GEMINI_API_KEY | Recognition·Cooking Vision·영상 분석 | 공유 키, 무료 등급 호출량 주의 |
-| RECOGNITION_VISION_PROVIDER / RECOGNITION_VISION_MODEL | 재료 사진 인식 | 운영 EC2 설정됨(gemini-3.5-flash-lite) |
-| COOKING_VISION_PROVIDER / COOKING_VISION_MODEL | 조리 사진 확인 | 미설정 시 모델은 RECOGNITION_VISION_MODEL 사용, mock은 운영 금지 |
+| RECOGNITION_VISION_PROVIDER / RECOGNITION_VISION_MODEL | 재료 사진 인식 | EC2 설정은 OpenAI gpt-4.1-mini |
+| COOKING_VISION_PROVIDER / COOKING_VISION_MODEL | 조리 사진 확인 | 미설정 시 모델은 RECOGNITION_VISION_MODEL 또는 gpt-4.1-mini 사용, mock은 운영 금지 |
 | COOKING_ENGINE | graph(기본) / mock(개발) | |
 | COOKING_RETAKE_LIMIT | 연속 재촬영 한도(기본 3) | |
 | YOUTUBE_API_KEY / REFERENCE_VIDEO_MODEL | 참고 영상 검색·분석 | 운영 미설정 |

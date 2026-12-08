@@ -146,7 +146,7 @@ def evaluate(labels_path, provider=None, *, delay=0, run_label='initial', progre
     steam_retake = [r['file'] for r in steam_rows if r['actual_assessment'] == 'RETAKE_REQUIRED']
     good_retake = [r['file'] for r in executed if r['expected_quality'] == 'GOOD' and r['actual_quality'] != 'GOOD'
                    and r['expected_retake_reason'] in (None, 'TARGET_NOT_VISIBLE')]
-    modes = sorted({getattr(provider, 'provider', None) or os.getenv('COOKING_VISION_PROVIDER', 'gemini')})
+    modes = sorted({getattr(provider, 'provider', None) or os.getenv('COOKING_VISION_PROVIDER', 'openai')})
     return {'schema_version': 'cooking-check-eval/v1', 'run_label': run_label,
             'run_at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'provider_modes': modes,
             'model': getattr(provider, 'model', None) or os.getenv('COOKING_VISION_MODEL') or os.getenv('RECOGNITION_VISION_MODEL'),
@@ -174,7 +174,7 @@ def main(argv=None):
     group.add_argument('--image');group.add_argument('--eval')
     parser.add_argument('--checkpoint', default='fixture-prep-a:wait')
     parser.add_argument('--elapsed', type=int, default=600);parser.add_argument('--min-elapsed', type=int, default=0)
-    parser.add_argument('--provider', choices=['gemini', 'mock']);parser.add_argument('--model')
+    parser.add_argument('--provider', choices=['openai', 'mock']);parser.add_argument('--model')
     parser.add_argument('--scenario', default='expected');parser.add_argument('--run-label', default='initial')
     parser.add_argument('--eval-delay', type=float, default=4)
     parser.add_argument('--checkpoints', help='Checkpoint JSON under playground/samples/cooking_checks (default: TEST_FIXTURE checkpoints)')

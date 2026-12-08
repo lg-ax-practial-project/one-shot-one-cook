@@ -1,6 +1,6 @@
 """Cooking vision check contract: checkpoint data, model observation and Python decision result.
 
-Gemini only observes (quality, target, step-defined items). Python decides (agent/cooking/check_rules.py).
+The model only observes (quality, target, step-defined items). Python decides (agent/cooking/check_rules.py).
 Checkpoint data is recipe policy data, never hard-coded in decision code.
 """
 from dataclasses import dataclass
