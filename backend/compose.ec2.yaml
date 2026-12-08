@@ -6,10 +6,22 @@ x-ec2-logging: &ec2-logging
     max-size: "10m"
     max-file: "3"
 
+# Ship api/worker logs to CloudWatch Logs so they survive redeploys (log group from cooking-ai-infra logs.tf).
+# docker logs still works through Docker's local dual-logging cache.
+x-ec2-awslogs: &ec2-awslogs
+  driver: awslogs
+  options:
+    awslogs-region: ap-southeast-2
+    awslogs-group: /cooking-ai/backend
+    tag: "{{.Name}}"
+    # Drop logs instead of blocking the app when CloudWatch is slow
+    mode: non-blocking
+    max-buffer-size: 4m
+
 x-ec2-runtime: &ec2-runtime
   image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE to the ECR image digest reference}
   pull_policy: always
-  logging: *ec2-logging
+  logging: *ec2-awslogs
   # Bring containers back after an EC2 stop/start (default "no" leaves them stopped)
   restart: unless-stopped
   environment:
