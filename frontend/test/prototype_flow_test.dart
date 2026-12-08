@@ -60,28 +60,46 @@ void main() {
 
   test('이어 하기는 같은 레시피의 서버 진행 단계로 복귀한다', () async {
     var state = 'cooking';
+    var completed = false;
+    Map<String, Object?> session() => {
+      'state': state,
+      'plan_version': completed ? 4 : 3,
+      'guide_mode': 'reference',
+      'recipe_title': '카레라이스',
+      'recipe_ids': ['reference-curry'],
+      'tasks': [
+        {'task_id': 'prep', 'label': '채소를 썰어요.', 'state': 'done'},
+        {
+          'task_id': 'cook',
+          'label': '카레를 끓여요.',
+          'state': completed ? 'done' : 'active',
+        },
+        {
+          'task_id': 'serve',
+          'label': '카레를 담아요.',
+          'state': completed ? 'active' : 'pending',
+        },
+      ],
+    };
     final client = MockClient((request) async {
-      expect(request.method, 'GET');
       expect(request.headers['Authorization'], 'Bearer guest_test');
-      final body = switch (request.url.path) {
-        '/v1/me' => {
+      final body = switch ((request.method, request.url.path)) {
+        ('GET', '/v1/me') => {
           'user_id': 'user-test',
           'active_session_id': 'active-session',
           'consent': {
             'items': {'privacy': true},
           },
         },
-        '/v1/sessions/active-session' => {
-          'state': state,
-          'plan_version': 3,
-          'guide_mode': 'reference',
-          'recipe_title': '카레라이스',
-          'recipe_ids': ['reference-curry'],
-          'tasks': [
-            {'task_id': 'prep', 'label': '채소를 썰어요.', 'state': 'done'},
-            {'task_id': 'cook', 'label': '카레를 끓여요.', 'state': 'active'},
-          ],
-        },
+        ('GET', '/v1/sessions/active-session') => session(),
+        ('POST', '/v1/sessions/active-session/events') => () {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['type'], 'task_completed');
+          expect(body['task_id'], 'cook');
+          expect(body['plan_version'], 3);
+          completed = true;
+          return session();
+        }(),
         _ => throw StateError('Unexpected request to $request'),
       };
       return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
@@ -93,13 +111,16 @@ void main() {
     );
     addTearDown(flow.dispose);
     var id = 0;
-    Future<Map<String, dynamic>> request(String action) async {
+    Future<Map<String, dynamic>> request(
+      String action, [
+      Map<String, Object?> data = const {},
+    ]) async {
       final reply = await flow.handle(
         jsonEncode({
           'channel': 'oneCookRequest',
           'id': ++id,
           'action': action,
-          'data': {},
+          'data': data,
         }),
       );
       return (jsonDecode(reply!) as Map<String, dynamic>)['data']
@@ -118,6 +139,9 @@ void main() {
     expect(resumed['shown'], 'cook');
     expect(resumed['reviewing'], isFalse);
 
+    final advanced = await request('wakeCommand', {'text': '다음으로 넘어가자'});
+    expect(advanced['progress']['shown'], 'serve');
+    expect(completed, isTrue);
     state = 'finished';
     expect((await request('resume'))['activeSessionState'], isNull);
   });

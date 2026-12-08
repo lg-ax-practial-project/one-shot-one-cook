@@ -22,15 +22,27 @@ void main() {
     }
   });
 
+  test('분명한 다음 명령은 앱에서 처리한다', () async {
+    for (final transcript in ['다음', '다음.', '다음으로 넘어가자', '다음으로 넘어가자!']) {
+      expect(
+        await resolveCookingVoiceCommand(
+          transcript,
+          classifyOnServer: (_) async => fail('분명한 이동 명령을 서버로 보냈어요.'),
+        ),
+        CookingVoiceCommand.next,
+      );
+    }
+  });
+
   test('서버의 응답에 따라 이동, 질문, 동작 없음을 구분한다', () async {
     const responses = {
-      '다음으로 넘어가자': 'next_step',
       '다음 단계로 넘어가자!': 'next_step',
       '다음엔 뭐 해야 해?': 'cooking_question',
       '지금 뭐 하면 돼?': 'cooking_question',
       '다음으로 넘어가지 마': 'no_action',
       '다음으로 넘어가도 돼?': 'cooking_question',
-      '다음': 'no_action',
+      '다음?': 'no_action',
+      '다음으로 넘어가자?': 'no_action',
       '다음으로 넘어가자? 아직 아니야': 'no_action',
       '인식하지 못한 응답': 'unrecognized',
     };

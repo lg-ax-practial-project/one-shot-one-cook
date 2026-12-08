@@ -365,6 +365,15 @@ class PrototypeFlow {
         return _progress();
       case 'listen':
         return _listen(updateVoice);
+      case 'wakeCommand':
+        final words = data['text'];
+        if (_session?.state != 'cooking' ||
+            words is! String ||
+            words.trim().isEmpty ||
+            words.length > 300) {
+          throw const FormatException('조리 중에 짧은 음성 명령을 말해 주세요.');
+        }
+        return _handleCookingVoice(words.trim(), updateVoice);
       case 'listenReference':
         return _listen(updateVoice, reference: true);
       case 'referencePhoto':
@@ -1011,6 +1020,14 @@ class PrototypeFlow {
       onWords: (text) => update?.call('인식한 말 · $text'),
     );
     if (words == null || _closed) return {'voice': status};
+    return _handleCookingVoice(words, update, reference: reference);
+  }
+
+  Future<_Data> _handleCookingVoice(
+    String words,
+    void Function(String)? update, {
+    bool reference = false,
+  }) async {
     final sessionId = _sessionId;
     final command = await resolveCookingVoiceCommand(
       words,

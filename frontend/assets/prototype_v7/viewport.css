@@ -108,6 +108,14 @@ button:disabled { opacity: .48; cursor: default; }
 .video-choice[aria-pressed="true"] { border: 2px solid #9b591d; }
 .voice-status { color: #713a19; margin: 0; white-space: pre-line; }
 .voice-status:empty { display: none; }
+.wake-status { margin: 0; }
+.wake-status:empty { display: none; }
+.voice-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(28, 18, 11, .72); }
+.voice-overlay-panel { display: grid; justify-items: center; gap: 12px; width: min(100%, 310px); padding: 28px 20px; border-radius: 24px; background: #fff7ec; color: #2e2219; text-align: center; box-shadow: 0 12px 36px rgba(28, 18, 11, .3); }
+.voice-overlay-panel b { font-size: 24px; }
+.voice-overlay-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #fce9cc; color: #713a19; }
+.voice-overlay-icon svg { width: 32px; height: 32px; }
+.voice-overlay-hint { color: #713a19; overflow-wrap: anywhere; }
 .reference-back.btn { align-self: flex-start; margin: 8px 14px 0; }
 
 .loading-view { display: grid; align-content: center; gap: 14px; text-align: center; padding: 16px 0; }
