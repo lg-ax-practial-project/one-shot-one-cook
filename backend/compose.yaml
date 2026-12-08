@@ -41,6 +41,10 @@ services:
   worker:
     <<: *runtime
     pull_policy: never
+    environment:
+      <<: *runtime-env
+      # Planning jobs read recipes from the DB in the worker, not the API
+      DATABASE_URL: ${DATABASE_URL:-}
     command: ["celery", "-A", "app.workers.jobs:queue", "worker", "-l", "INFO", "--concurrency=2", "--hostname=worker@%h"]
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.jobs:queue inspect ping -d worker@$$HOSTNAME -t 2 | grep -q pong"]
