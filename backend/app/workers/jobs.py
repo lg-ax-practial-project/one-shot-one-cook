@@ -69,7 +69,7 @@ def recognize_dish(data):
             raise
         raise Failure(500, exc.code, exc.message) from None
     return MenuResult(
-        source="gemini",
+        source="openai",
         detected_ingredients=[],
         recipe_ids=[],
         next_action={

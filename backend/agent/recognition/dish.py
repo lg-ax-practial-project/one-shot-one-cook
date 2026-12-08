@@ -7,7 +7,7 @@ from app.schemas.ingredient_recognition import Model, Retake
 from .errors import RecognitionPermanentError
 from .images import StoredImageResolver, preprocess_image
 from .runtime import cache_key, recognition_runtime, safe_external_call
-from .vision import GeminiVisionProvider
+from .vision import OpenAIVisionProvider
 
 
 class DishObservation(Model):
@@ -27,7 +27,7 @@ class DishObservation(Model):
 def recognize_dish(image_ref, *, resolver=None, provider=None):
     resolver = resolver or StoredImageResolver()
     image = preprocess_image(resolver.resolve(image_ref), getattr(resolver, "limits", None))
-    provider = provider or GeminiVisionProvider()
+    provider = provider or OpenAIVisionProvider()
     provider.ready()
     prompt = (
         "사진에 보이는 완성 음식의 일반적인 한국어 메뉴 이름 하나를 관찰한다. "

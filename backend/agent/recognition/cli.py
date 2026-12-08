@@ -96,7 +96,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     group=parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--image');group.add_argument('--text');group.add_argument('--menu-id');group.add_argument('--eval')
-    parser.add_argument('--provider',choices=['gemini','mock'])
+    parser.add_argument('--provider',choices=['openai','mock'])
     parser.add_argument('--model');parser.add_argument('--scenario',default='success')
     parser.add_argument('--eval-delay',type=float,default=5,help='Seconds between evaluation samples (0..60)')
     parser.add_argument('--output',help='New JSON file under backend/.local only')

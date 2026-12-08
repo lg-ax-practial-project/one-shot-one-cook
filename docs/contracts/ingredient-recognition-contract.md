@@ -47,7 +47,7 @@ Backend `app.services.photos.save_photo()`가 돌려주는 `photos/img_<32자리
 - SUCCESS는 확정 재료 1개 이상, retake=null. RETAKE_REQUIRED/NOT_INGREDIENT는 두 재료 배열이 비고 retake가 있다.
 - `uncertain_ingredients`는 확정 재료가 아니다. 사용자가 직접 확인한 경우에만 확정 목록에 더한다.
 - 이름은 NFKC·공백 정규화, 대소문자 무시 중복 제거. 무게·인분·신선도·내부 상태는 판정하지 않는다.
-- Gemini는 관찰(VisionObservation)만 제안하고, `agent.recognition.validator.finalize_observation`이 일관성을 검사해 최종 상태를 확정한다. 모순된 관찰은 PROVIDER_RESPONSE_INVALID다.
+- OpenAI는 관찰(VisionObservation)만 제안하고, `agent.recognition.validator.finalize_observation`이 일관성을 검사해 최종 상태를 확정한다. 모순된 관찰은 PROVIDER_RESPONSE_INVALID다.
 - RETAKE_REQUIRED와 NOT_INGREDIENT는 정상 업무 결과다. 시스템 오류가 아니며 재시도 대상이 아니다.
 
 ### 예외와 재시도 경계
@@ -61,7 +61,7 @@ Backend `app.services.photos.save_photo()`가 돌려주는 `photos/img_<32자리
 
 - 모든 예외는 `.code`, `.message`(고정 안전 문구), `.retryable`, `.as_dict()`를 가진다. Provider 원문·경로·키는 담지 않는다.
 - 한 호출의 예산: 전체 30초, Vision 최대 2회(형식이 깨진 응답 1회 재요청 포함), Embedding 최대 2회. 30초를 넘기면 PROVIDER_TIMEOUT(일시 오류)이다.
-- 실제 Gemini 실패는 절대 Mock이나 RETAKE_REQUIRED로 바뀌지 않는다.
+- 실제 OpenAI 실패는 절대 Mock이나 RETAKE_REQUIRED로 바뀌지 않는다.
 - 429는 응답에 RetryInfo가 있고 일/결제 한도 표시가 없을 때만 PROVIDER_RATE_LIMIT(일시), 그 외는 PROVIDER_QUOTA_EXHAUSTED(영구)다.
 
 ### Mock 설정
@@ -73,15 +73,15 @@ RECOGNITION_MOCK_SCENARIO=success   # retake_blur | not_ingredient | temporary_e
 
 APP_ENV가 local/development/dev/test일 때만 허용하고 매 호출 재검사한다. Mock도 Resolver·전처리를 거친다. 예시: [Mock 실행 결과](../evidence/recognition/mock-contract-examples.json)
 
-### 실제 Gemini 설정
+### 실제 OpenAI 설정
 
 ```dotenv
-RECOGNITION_VISION_PROVIDER=gemini          # 미설정 시 기본값도 gemini
-RECOGNITION_VISION_MODEL=gemini-3.5-flash-lite
-GEMINI_API_KEY=<secret>
+RECOGNITION_VISION_PROVIDER=openai
+RECOGNITION_VISION_MODEL=gpt-4.1-mini
+OPENAI_API_KEY=<secret>
 ```
 
-모델 미설정이면 PROVIDER_MODEL_INVALID, 키 미설정이면 CONFIGURATION_ERROR이며 둘 다 API 호출 0회로 끝난다. REST `generateContent` + JSON schema 구조화 응답을 사용하고 httpx 자동 재시도는 끈다. 이미지 상한은 `RECOGNITION_IMAGE_MAX_BYTES`(기본 10MiB), `RECOGNITION_IMAGE_MAX_PIXELS`(기본 4천만), `RECOGNITION_IMAGE_MAX_SIDE`(기본 1600)로 낮출 수 있다. Backend 업로드 제한(5MiB/1600만 픽셀)은 그대로 둔다.
+모델 미설정 시 gpt-4.1-mini를 사용한다. 모델 형식이 잘못됐거나 키가 없으면 외부 호출 전에 실패한다. Responses API의 JSON Schema 구조화 응답을 사용한다. 이미지 상한은 `RECOGNITION_IMAGE_MAX_BYTES`(기본 10MiB), `RECOGNITION_IMAGE_MAX_PIXELS`(기본 4천만), `RECOGNITION_IMAGE_MAX_SIDE`(기본 1600)로 낮출 수 있다. Backend 업로드 제한(5MiB/1600만 픽셀)은 그대로 둔다.
 
 ## 2. 메뉴 추천 (menu-recognition/v1)
 

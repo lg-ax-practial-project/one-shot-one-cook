@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import Field, ValidationError
 
 from agent.recognition.errors import RecognitionPermanentError, RecognitionTemporaryError
-from agent.recognition.vision import generate_structured
+from agent.openai_structured import DEFAULT_MODEL, generate_structured, require_openai
 from .clock import server_now
 from .engine import compute_actions, tasks_by_id, code_message
 from .schemas import Model, StartInput, CookingState
@@ -242,7 +242,7 @@ class Dialogue:
                                      'requires_image': True})
 
     def free(self):
-        provider = self.provider or GeminiDialogueProvider()
+        provider = self.provider or OpenAIDialogueProvider()
         try:
             result = provider.ask(self.request.question, self.context())
         except RecognitionTemporaryError:
@@ -289,23 +289,21 @@ def build_prompt(question, context):
             f'[질문 JSON] {json.dumps(question, ensure_ascii=False)}')
 
 
-class GeminiDialogueProvider:
-    """One structured Gemini call through the shared generate_structured helper."""
+class OpenAIDialogueProvider:
+    """A structured OpenAI response for the existing dialogue contract."""
 
     def __init__(self, client=None):
         self.model = (os.getenv('COOKING_DIALOGUE_MODEL') or os.getenv('COOKING_VISION_MODEL')
-                      or os.getenv('RECOGNITION_VISION_MODEL', '')).strip()
+                      or os.getenv('RECOGNITION_VISION_MODEL', DEFAULT_MODEL)).strip()
         self.client = client
 
     def ask(self, question, context, *, timeout=20):
-        if not self.model or not re.fullmatch(r'[A-Za-z0-9._-]{1,120}', self.model):
-            raise RecognitionPermanentError('PROVIDER_MODEL_INVALID')
-        if self.client is None and not os.getenv('GEMINI_API_KEY'):raise RecognitionPermanentError('CONFIGURATION_ERROR')
-        body = {'contents': [{'role': 'user', 'parts': [{'text': build_prompt(question, context)}]}],
-                'generationConfig': {'responseMimeType': 'application/json', 'responseJsonSchema': ANSWER_SCHEMA,
-                                     'maxOutputTokens': 1024}}
+        require_openai(self.model, self.client)
         try:
-            text = generate_structured(self.model, body, timeout=timeout, client=self.client)
+            text = generate_structured(
+                self.model, build_prompt(question, context), ANSWER_SCHEMA,
+                timeout=timeout, client=self.client,
+            )
         except RecognitionPermanentError as exc:
             # A rejected HTTP request can share the local invalid-model code.
             exc.external_api_calls = 1

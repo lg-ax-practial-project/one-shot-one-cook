@@ -106,11 +106,11 @@ def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch,
 
     monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
     monkeypatch.setenv("RECOGNITION_VISION_MODEL", "test-model")
-    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-only")
 
-    def analyze(model, body, **kwargs):
+    def analyze(model, prompt, schema, *, image, **kwargs):
         assert model == "test-model"
-        assert "inlineData" in body["contents"][0]["parts"][1]
+        assert image.mime_type == "image/jpeg"
         return json.dumps(observation)
 
     monkeypatch.setattr(vision, "generate_structured", analyze)
@@ -126,7 +126,7 @@ def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch,
     process.run("user_demo_01", job_id, 0)
     job = api.get(f"/v1/jobs/{job_id}").json()
     assert job["status"] == "completed"
-    assert job["result"]["source"] == "gemini"
+    assert job["result"]["source"] == "openai"
     assert job["result"]["recipe_ids"] == []
     assert job["result"]["dish_name"] == observation["dish_name"]
     assert job["result"]["retake"] == observation["retake"]
@@ -188,7 +188,7 @@ def test_reference_session_photo_uses_current_step_and_supports_retake(api, monk
         '{"visibility":"blur","cue":null}',
         '{"visibility":"clear","cue":"small_bubbles"}',
     ]
-    monkeypatch.setattr(reference_photo, "GeminiVisionProvider", lambda: provider)
+    monkeypatch.setattr(reference_photo, "OpenAIVisionProvider", lambda: provider)
     created = post(api, "/v1/sessions", {
         "guide_mode": "reference", "recipe_ids": ["recipe-demo"],
         "servings": 1, "appliance_ids": [],

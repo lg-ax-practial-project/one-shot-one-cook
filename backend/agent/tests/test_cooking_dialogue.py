@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from agent.cooking.dialogue import answer_question, build_prompt, classify, GeminiDialogueProvider
+from agent.cooking.dialogue import answer_question, build_prompt, classify, OpenAIDialogueProvider
 from agent.recognition.errors import RecognitionPermanentError, RecognitionTemporaryError
 from agent.tests.test_cooking_engine import adapter, start_task, complete_task, finish
 
@@ -209,9 +209,9 @@ def test_empty_question_is_contract_error():
     with pytest.raises(CookingContractError):answer_question(data, clock=a.clock, allow_test_fixture=True, provider=NoProvider())
 
 
-def test_gemini_provider_requires_model(monkeypatch):
-    for name in ['COOKING_DIALOGUE_MODEL', 'COOKING_VISION_MODEL', 'RECOGNITION_VISION_MODEL']:monkeypatch.delenv(name, raising=False)
-    with pytest.raises(RecognitionPermanentError):GeminiDialogueProvider().ask('질문', {})
+def test_openai_provider_rejects_invalid_model(monkeypatch):
+    monkeypatch.setenv('COOKING_DIALOGUE_MODEL', 'invalid/model')
+    with pytest.raises(RecognitionPermanentError):OpenAIDialogueProvider().ask('질문', {})
 
 
 def test_awaiting_manual_start_answers_elapsed_remaining_and_done_without_crash_or_suggestion():
@@ -285,7 +285,7 @@ def test_provider_call_count_matches_http_attempts(monkeypatch, model, status, c
         return httpx.Response(status, json={})
 
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        result = ask(a, '채 썰기가 뭐야?', GeminiDialogueProvider(client))
+        result = ask(a, '채 썰기가 뭐야?', OpenAIDialogueProvider(client))
     assert result['external_api_calls'] == len(attempts) == calls
     assert result['retryable'] is retryable
     assert result['code'] == ('DIALOGUE_TEMPORARY_ERROR' if retryable else 'DIALOGUE_UNAVAILABLE')
@@ -294,6 +294,6 @@ def test_provider_call_count_matches_http_attempts(monkeypatch, model, status, c
 def test_missing_provider_configuration_counts_zero(monkeypatch):
     a, _ = cooking()
     monkeypatch.setenv('COOKING_DIALOGUE_MODEL', 'test')
-    monkeypatch.delenv('GEMINI_API_KEY', raising=False)
-    result = ask(a, '채 썰기가 뭐야?', GeminiDialogueProvider())
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    result = ask(a, '채 썰기가 뭐야?', OpenAIDialogueProvider())
     assert result['code'] == 'DIALOGUE_UNAVAILABLE' and result['external_api_calls'] == 0

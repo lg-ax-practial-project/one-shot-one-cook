@@ -1,7 +1,7 @@
 """Optional photo check steps shared by the LangGraph nodes and the development Mock engine.
 
 prepare → load_image → observe → decide → apply. Each step raises CookingRejected with a safe code.
-Image access, preprocessing, the Gemini call budget and error classes are Recognition's, reused as-is.
+Image access, preprocessing, the model call budget and error classes are Recognition's, reused as-is.
 """
 from dataclasses import dataclass
 import os

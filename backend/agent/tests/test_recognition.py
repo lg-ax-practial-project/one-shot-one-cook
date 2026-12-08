@@ -15,7 +15,7 @@ from agent.entrypoints import run_ingredient_recognition,run_menu_recognition_de
 from agent.recognition.errors import RecognitionPermanentError,RecognitionTemporaryError
 from agent.recognition.images import DevelopmentImageStore
 from agent.recognition.runtime import recognition_runtime,RecognitionLimits
-from agent.recognition.vision import GeminiVisionProvider,MockVisionProvider
+from agent.recognition.vision import OpenAIVisionProvider,MockVisionProvider
 from agent.recognition.validator import finalize_observation
 from agent.recognition.schemas import MenuRecognitionInput,MenuRecognitionOutput
 from agent.recognition.retrieval import CatalogRepository,validate_candidates
@@ -36,24 +36,24 @@ def image_store(tmp_path,monkeypatch):
     return store,store.save(data.getvalue())
 
 
-def gemini_client(handler,monkeypatch):
+def openai_client(handler,monkeypatch):
     monkeypatch.setenv('RECOGNITION_VISION_MODEL','test-image-model')
-    return GeminiVisionProvider(httpx.Client(transport=httpx.MockTransport(handler)))
+    return OpenAIVisionProvider(httpx.Client(transport=httpx.MockTransport(handler)))
 
 
-def gemini_response(raw):
-    return httpx.Response(200,json={'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps(raw)}]}}]})
+def openai_response(raw):
+    return httpx.Response(200,json={'status':'completed','output':[{'type':'message','content':[{'type':'output_text','text':json.dumps(raw)}]}]})
 
 
-def test_gemini_uses_inline_prepared_image_and_schema(image_store,monkeypatch):
+def test_openai_uses_inline_prepared_image_and_schema(image_store,monkeypatch):
     store,ref=image_store;calls=[]
     def handle(request):
         body=json.loads(request.content);calls.append(body)
-        assert body['generationConfig']['responseMimeType']=='application/json'
-        assert body['contents'][0]['parts'][1]['inlineData']['mimeType']=='image/jpeg'
+        assert body['text']['format']['strict'] is True and body['store'] is False
+        assert body['input'][0]['content'][1]['image_url'].startswith('data:image/jpeg;base64,')
         assert ref not in request.content.decode()
-        return gemini_response(observation())
-    output=run_ingredient_recognition({'image_ref':ref},resolver=store,provider=gemini_client(handle,monkeypatch),detailed=True)
+        return openai_response(observation())
+    output=run_ingredient_recognition({'image_ref':ref},resolver=store,provider=openai_client(handle,monkeypatch),detailed=True)
     assert output['result']['status']=='SUCCESS' and len(calls)==1
     assert output['analysis']['actual_api_calls']==1
 
@@ -62,12 +62,12 @@ def test_gemini_uses_inline_prepared_image_and_schema(image_store,monkeypatch):
     (401,{},'PROVIDER_AUTHENTICATION',False),(403,{},'PROVIDER_AUTHENTICATION',False),
     (400,{},'PROVIDER_MODEL_INVALID',False),(404,{},'PROVIDER_MODEL_INVALID',False),
     (402,{},'PROVIDER_QUOTA_EXHAUSTED',False),(429,{},'PROVIDER_QUOTA_EXHAUSTED',False),
-    (429,{'error':{'details':[{'@type':'google.rpc.RetryInfo','retryDelay':'1s'}]}},'PROVIDER_RATE_LIMIT',True),
-    (429,{'error':{'details':[{'@type':'google.rpc.RetryInfo'},{'quotaId':'requests_per_day'}]}},'PROVIDER_QUOTA_EXHAUSTED',False),
+    (429,{'error':{'code':'rate_limit_exceeded'}},'PROVIDER_RATE_LIMIT',True),
+    (429,{'error':{'code':'insufficient_quota'}},'PROVIDER_QUOTA_EXHAUSTED',False),
     (503,{},'PROVIDER_TEMPORARY',True),(504,{},'PROVIDER_TEMPORARY',True)])
-def test_gemini_error_classification_and_bounded_retries(image_store,monkeypatch,status,body,code,retry):
+def test_openai_error_classification_and_bounded_retries(image_store,monkeypatch,status,body,code,retry):
     store,ref=image_store;calls=[]
-    provider=gemini_client(lambda request:(calls.append(1) or httpx.Response(status,json=body)),monkeypatch)
+    provider=openai_client(lambda request:(calls.append(1) or httpx.Response(status,json=body)),monkeypatch)
     with pytest.raises(RecognitionPermanentError) as e:
         run_ingredient_recognition({'image_ref':ref},resolver=store,provider=provider)
     assert e.value.code==code and e.value.retryable==retry
@@ -78,26 +78,26 @@ def test_invalid_schema_recovers_once(image_store,monkeypatch):
     store,ref=image_store;calls=[]
     def handle(request):
         calls.append(1)
-        return gemini_response({'bad':'output'} if len(calls)==1 else observation())
-    result=run_ingredient_recognition({'image_ref':ref},resolver=store,provider=gemini_client(handle,monkeypatch),detailed=True)
+        return openai_response({'bad':'output'} if len(calls)==1 else observation())
+    result=run_ingredient_recognition({'image_ref':ref},resolver=store,provider=openai_client(handle,monkeypatch),detailed=True)
     assert result['result']['status']=='SUCCESS' and len(calls)==2
     assert result['analysis']['statistics']['retries']==1
 
 
 def test_persistently_invalid_schema_is_not_retake(image_store,monkeypatch):
     store,ref=image_store;calls=[]
-    provider=gemini_client(lambda request:(calls.append(1) or gemini_response(observation(ingredients=[]))),monkeypatch)
+    provider=openai_client(lambda request:(calls.append(1) or openai_response(observation(ingredients=[]))),monkeypatch)
     with pytest.raises(RecognitionPermanentError,match='PROVIDER_RESPONSE_INVALID'):
         run_ingredient_recognition({'image_ref':ref},resolver=store,provider=provider)
     assert len(calls)==2
 
 
-def test_missing_gemini_key_costs_zero_calls(image_store,monkeypatch):
-    store,ref=image_store;monkeypatch.delenv('GEMINI_API_KEY',raising=False)
+def test_missing_openai_key_costs_zero_calls(image_store,monkeypatch):
+    store,ref=image_store;monkeypatch.delenv('OPENAI_API_KEY',raising=False)
     monkeypatch.setenv('RECOGNITION_VISION_MODEL','test-model')
     runtime=recognition_runtime()
     with pytest.raises(RecognitionPermanentError,match='CONFIGURATION_ERROR'):
-        run_ingredient_recognition({'image_ref':ref},resolver=store,provider=GeminiVisionProvider(),runtime=runtime)
+        run_ingredient_recognition({'image_ref':ref},resolver=store,provider=OpenAIVisionProvider(),runtime=runtime)
     assert runtime.counts['vision_calls']==0
 
 

@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from agent.recognition.errors import RecognitionPermanentError
-from agent.recognition.vision import generate_structured
+from .gemini import generate_structured
 from .search import VideoCandidate, VideoError
 
 PROMPT_VERSION = "reference-video/1.2"

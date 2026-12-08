@@ -1,6 +1,6 @@
 """Cooking photo observation providers. Reuses Recognition's image boundary, errors and runtime budget.
 
-COOKING_VISION_PROVIDER=mock|gemini selects the provider (server setting, never request body).
+COOKING_VISION_PROVIDER=mock|openai selects the provider (server setting, never request body).
 The provider only returns a CookingVisionObservation dict; decisions live in check_rules.py.
 """
 import os
@@ -55,13 +55,10 @@ class MockCookingVisionProvider:
 
 
 def configured_cooking_provider():
-    name = os.getenv('COOKING_VISION_PROVIDER', 'gemini').strip().lower()
+    name = os.getenv('COOKING_VISION_PROVIDER', 'openai').strip().lower()
     if name == 'mock':
         return MockCookingVisionProvider(os.getenv('COOKING_VISION_MOCK_SCENARIO', 'expected'))
-    if name == 'gemini':
-        try:
-            from .gemini_vision import GeminiCookingVisionProvider
-        except ImportError:  # Real provider lands in PR 3b; never silently fall back to Mock.
-            raise RecognitionPermanentError('PROVIDER_NOT_IMPLEMENTED') from None
-        return GeminiCookingVisionProvider()
+    if name == 'openai':
+        from .openai_vision import OpenAICookingVisionProvider
+        return OpenAICookingVisionProvider()
     raise RecognitionPermanentError('PROVIDER_NOT_IMPLEMENTED' if name else 'CONFIGURATION_ERROR')
