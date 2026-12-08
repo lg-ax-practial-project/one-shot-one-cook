@@ -39,6 +39,7 @@ def code_message(code):
       'DEPENDENCY_UNMET':'선행 작업을 먼저 완료해 주세요.',
       'RESOURCE_BUSY':'해당 가전·도구·작업 자원이 사용 중입니다.',
       'SETTINGS_NOT_APPLIED':'설정 승인과 전송 결과 확인이 필요합니다.',
+      'SETTINGS_FAILED':'가전 설정 적용에 실패했습니다. 가열은 시작되지 않았으니 검증된 수동 대안을 사용하거나 조리 계획으로 돌아가 주세요.',
       'APPLIANCE_START_UNCONFIRMED':'기기 앞에서 직접 시작한 뒤 시작을 확인해 주세요.',
       'ABORTED':'조리를 중단했습니다. 작동 중인 가전은 직접 확인하고 꺼 주세요.',
       'DUPLICATE_EVENT':'이미 처리된 이벤트입니다. 새 변경이나 전송은 제안하지 않습니다.',
@@ -59,7 +60,8 @@ def can_start(request,state,key):
     if not compatible(active+[task],capacities_for(request)):return 'RESOURCE_BUSY'
     desired={(r,slot) for r,slots in task.resource_assignments.items() for slot in slots}
     for other in state.tasks:
-        reserved=other.state=='active' or (other.appliance and other.appliance.approval=='approved' and other.state!='done')
+        # Release the shared appliance reservation once settings delivery fails so later tasks do not deadlock.
+        reserved=other.state=='active' or (other.appliance and other.appliance.approval=='approved' and other.appliance.settings_status!='failed' and other.state!='done')
         if other.task_id==key or not reserved:continue
         candidate=tasks_by_id(request)[other.task_id]
         occupied={(r,slot) for r,slots in candidate.resource_assignments.items() for slot in slots
@@ -142,10 +144,17 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
             if current.appliance.settings_status!='requested':raise CookingRejected('SETTINGS_RESULT_ALREADY_RECORDED')
             current.appliance.settings_status='applied' if payload.appliance_status=='settings_applied' else 'failed'
             if current.appliance.settings_status=='applied':current.appliance.settings_applied_at=now
+            else:
+                alternative=policy.manual_alternative or '검증된 수동 대안이 없으니 조리 계획으로 돌아가 재계획하거나 중단해 주세요.'
+                notices.append(f'가전 설정이 적용되지 않았고 가열도 시작되지 않았습니다. {alternative}')
         elif payload.appliance_status in {'running','stopped','finished','unknown'}:
             if current.appliance.settings_status!='applied':raise CookingRejected('SETTINGS_NOT_APPLIED')
             current.appliance.device_status=payload.appliance_status
             notices.append('가전 상태만으로 음식의 내부 온도·안전성·조리 완료를 확정하지 않습니다.')
+            if payload.appliance_status=='stopped':
+                notices.append('가전이 정지했습니다. 기기 정지가 음식 완료를 뜻하지 않으므로 완료하기 전에 음식과 기기를 직접 확인해 주세요.')
+            elif payload.appliance_status=='unknown':
+                notices.append('가전 상태를 확인할 수 없습니다. 기기를 직접 확인해 주세요.')
         else:raise CookingRejected('DEVICE_STATUS_INVALID')
         current.appliance.last_status_at=now;current.task_revision+=1
     elif kind=='timer_elapsed':
@@ -238,6 +247,7 @@ def compute_actions(request,state,policies,now):
             actions.append(row)
         else:
             blocked=can_start(request,state,current.task_id)
+            if not blocked and current.appliance and current.appliance.settings_status=='failed':blocked='SETTINGS_FAILED'
             row['blocked_by']=blocked;row['can_start']=not blocked and (current.appliance is None or current.appliance.settings_status=='applied')
             upcoming.append(row)
             if current.appliance and current.appliance.approval=='pending' and not blocked:
