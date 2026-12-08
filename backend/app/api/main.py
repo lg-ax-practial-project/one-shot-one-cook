@@ -243,7 +243,7 @@ def create(request: Request, user: Owner, key: Key, body: CreateSession):
         request,
         user,
         key,
-        body.model_dump(),
+        body.model_dump(exclude_none=True),
         Created,
         lambda db: sessions.create(db, user, body),
         202,
@@ -409,7 +409,7 @@ def me(user: Owner):
     return {
         "user_id": user,
         "active_session_id": row["id"] if row else None,
-        "appliance_ids": sorted(sessions.APPLIANCES) if user == "user_demo_01" else [],
+        "appliance_ids": sorted(sessions.demo_appliances(user)),
         "consent": consent,
     }
 

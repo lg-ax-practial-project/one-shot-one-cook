@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import UUID4, BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.ingredient_recognition import IngredientRecognitionOutput
+from app.schemas.ingredient_recognition import IngredientRecognitionOutput, Retake
 
 
 class Model(BaseModel):
@@ -36,6 +36,7 @@ class CreateSession(Model):
     servings: int = Field(ge=1, le=4)
     preferences: dict[str, Preference] = Field(default_factory=dict)
     appliance_ids: list[str] = Field(max_length=8)
+    guide_mode: Literal["reference"] | None = None
 
     @model_validator(mode="after")
     def valid_ids(self):
@@ -45,6 +46,10 @@ class CreateSession(Model):
             raise ValueError("duplicate id")
         if set(self.preferences) - set(self.recipe_ids):
             raise ValueError("unexpected recipe")
+        if self.guide_mode == "reference" and (
+            len(self.recipe_ids) != 1 or self.preferences or self.appliance_ids
+        ):
+            raise ValueError("reference guide takes one recipe, without personalization or devices")
         return self
 
 
@@ -67,6 +72,8 @@ class Session(Version):
     tasks: list[Task] = Field(default_factory=list)
     active_jobs: list[str] = Field(default_factory=list)
     saved_at: str | None = None
+    guide_mode: Literal["reference"] | None = None
+    recipe_title: str | None = None
 
 
 class Accepted(Version):
@@ -92,6 +99,8 @@ class MenuResult(Model):
     next_action: Literal[
         "confirm_ingredients", "confirm_menu", "search_by_name", "retake"
     ]
+    dish_name: str | None = None
+    retake: Retake | None = None
 
 
 class Recipe(Model):
@@ -248,6 +257,11 @@ class PlanOutput(Model):
     task_drafts: list[Draft] = Field(min_length=1, max_length=64)
 
 
+class ReferencePlanOutput(Model):
+    task_drafts: list[Task]
+    recipe_title: str = Field(min_length=1)
+
+
 PreviewStatus = Literal["LIMITED", "BLOCKED"]
 
 
@@ -330,6 +344,6 @@ class Job(Model):
     status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
     stage: str | None = None
     result: (
-        PlanOutput | PlanningPreview | PhotoOutput | MenuResult | IngredientRecognitionOutput | None
+        PlanOutput | ReferencePlanOutput | PlanningPreview | PhotoOutput | MenuResult | IngredientRecognitionOutput | None
     ) = None
     error: Error | None = None

@@ -6,6 +6,7 @@ from psycopg.rows import dict_row
 
 from app.core import config
 from app.repositories.db import Failure
+from agent.recognition.quality import POLICY, compact, ingredient_key, ingredient_score, title_order, title_targets
 
 
 @contextmanager
@@ -34,43 +35,67 @@ def appliance(model_code):
 
 
 def recipes(query):
+    key = compact(query)
+    targets = [compact(target) for target in title_targets(query)]
     with read_catalog() as conn:
-        return conn.execute(
-            """SELECT r.recipe_id, r.title, r.verification, r.ingredients,
+        rows = conn.execute(
+            """SELECT r.recipe_id, r.title, d.name AS dish_name, r.verification, r.ingredients,
                       r.steps, r.source
                FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
                WHERE r.verification IN ('imported', 'verified')
-                 AND (strpos(lower(r.title), lower(%s)) > 0
-                      OR strpos(lower(d.name), lower(%s)) > 0)
-               ORDER BY (lower(r.title) = lower(%s)) DESC, r.title, r.recipe_id
-               LIMIT 20""",
-            (query, query, query),
+                 AND jsonb_array_length(r.steps) > 0
+                 AND (strpos(regexp_replace(lower(r.title), '[[:space:]]', '', 'g'), %(key)s) > 0
+                      OR strpos(regexp_replace(lower(d.name), '[[:space:]]', '', 'g'), %(key)s) > 0
+                      OR regexp_replace(lower(r.title), '[[:space:]]', '', 'g') = ANY(%(targets)s))""",
+            {"key": key, "targets": targets},
         ).fetchall()
+    return sorted(rows, key=lambda row: title_order(row, query))[:20]
 
 
 def recommend_recipes(ingredients):
+    staple_keys = {ingredient_key(name) for name in POLICY["basic_seasonings"]}
+    available = {ingredient_key(name) for name in ingredients} - staple_keys
+    if not available:
+        return []
     with read_catalog() as conn:
-        return conn.execute(
-            """SELECT r.recipe_id, r.title, r.verification, r.ingredients,
-                      r.steps, r.source, matches.missing
+        rows = conn.execute(
+            """SELECT r.recipe_id, r.title, r.verification, r.ingredients
                FROM oneshot.recipes r
-               CROSS JOIN LATERAL (
-                   SELECT count(*) FILTER (WHERE name = ANY(%s)) AS matched,
-                          array_agg(name ORDER BY name)
-                              FILTER (WHERE NOT (name = ANY(%s))) AS missing
-                   FROM (
-                       SELECT DISTINCT lower(btrim(item->>'name')) AS name
-                       FROM jsonb_array_elements(r.ingredients) AS item
-                       WHERE btrim(item->>'name') <> ''
-                   ) names
-               ) matches
                WHERE r.verification IN ('imported', 'verified')
-                 AND jsonb_array_length(r.steps) > 0 AND matches.matched > 0
-               ORDER BY matches.matched DESC, cardinality(matches.missing) ASC NULLS FIRST,
-                        r.title, r.recipe_id
-               LIMIT 20""",
-            (ingredients, ingredients),
+                 AND jsonb_array_length(r.steps) > 0""",
         ).fetchall()
+        ranked = []
+        for row in rows:
+            score, used, missing, detail = ingredient_score(row, ingredients)
+            useful = set(used) - set(detail["matched_basic_seasonings"])
+            if useful:
+                # Keep seasoning matches visible, but prioritize the foods the user wants to use.
+                combined = 0.7 * score + 0.3 * len(useful) / len(available)
+                rank = (len(useful) == 1, -combined, -len(useful), len(missing), row["recipe_id"])
+                ranked.append((rank, {"used": used, "missing": missing, "match_reason": detail["reason"]}))
+        best = {rank[-1]: match for rank, match in sorted(ranked, key=lambda item: item[0])[:20]}
+        if not best:
+            return []
+        recipes_by_id = _recipes_by_id(conn, list(best))
+    return [{**recipes_by_id[recipe_id], **match} for recipe_id, match in best.items()
+            if recipe_id in recipes_by_id]
+
+
+def _recipes_by_id(conn, recipe_ids):
+    rows = conn.execute(
+        """SELECT r.recipe_id, r.title, d.name AS dish_name, r.verification, r.ingredients,
+                  r.steps, r.source
+           FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
+           WHERE r.recipe_id = ANY(%s) AND r.verification IN ('imported', 'verified')
+             AND jsonb_array_length(r.steps) > 0""",
+        (recipe_ids,),
+    ).fetchall()
+    return {row["recipe_id"]: row for row in rows}
+
+
+def recipe_by_id(recipe_id):
+    with read_catalog() as conn:
+        return _recipes_by_id(conn, [recipe_id]).get(recipe_id)
 
 
 # Tune against labeled examples before expanding the pilot catalog.

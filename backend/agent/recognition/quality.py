@@ -56,6 +56,7 @@ def ingredient_score(original, ingredients):
     basic = [v for k, v in facts['names'].items() if k not in have and k in facts['staples']]
     primary_missing = [v for k, v in facts['names'].items() if k in core - have]
     detail = {'score': round(score, 6), 'matched_count': len(facts['matched']),
+              'matched_basic_seasonings': [v for k, v in facts['names'].items() if k in have & facts['staples']],
               'utilization': round(utilization, 4), 'listed_coverage': round(coverage, 4),
               'explicit_core_coverage': round(core_coverage, 4) if core else None,
               'missing_basic_seasonings': basic, 'missing_explicit_core': primary_missing,

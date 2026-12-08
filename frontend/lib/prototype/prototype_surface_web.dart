@@ -20,9 +20,28 @@ class PrototypeSurface extends StatefulWidget {
 }
 
 class _PrototypeSurfaceState extends State<PrototypeSurface> {
+  static const _guestKey = 'oneshotcook.guest';
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
     showCookingVideo: (url) => showCookingVideoSheet(context, url),
+    readGuestToken: () {
+      try {
+        return web.window.sessionStorage.getItem(_guestKey);
+      } catch (_) {
+        return null;
+      }
+    },
+    writeGuestToken: (value) {
+      try {
+        if (value == null) {
+          web.window.sessionStorage.removeItem(_guestKey);
+        } else {
+          web.window.sessionStorage.setItem(_guestKey, value);
+        }
+      } catch (_) {
+        // The current page can still use its in-memory session.
+      }
+    },
   );
   web.HTMLIFrameElement? _iframe;
   late final JSFunction _listener = ((web.Event event) {

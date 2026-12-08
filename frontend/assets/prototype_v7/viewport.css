@@ -48,6 +48,7 @@
 [role='button']:focus-visible, button:focus-visible { outline: 2px solid #8a5208; outline-offset: 3px; }
 button:disabled { opacity: .48; cursor: default; }
 .stepper { font: inherit; font-weight: 800; border: 0; cursor: pointer; width: 34px; height: 34px; }
+.screen-back { align-self: flex-start; min-height: 44px; padding: 4px 12px; }
 .seg [role='button'], .card[role='button'], .micbar[role='button'] { cursor: pointer; }
 .card[aria-pressed='true'] .ck svg { visibility: visible; }
 .card[aria-pressed='false'] .ck svg { visibility: hidden; }

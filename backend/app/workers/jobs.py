@@ -12,6 +12,8 @@ from app.schemas.contracts import (
     PhotoOutput,
     PlanOutput,
     PlanningPreview,
+    ReferencePlanOutput,
+    Task,
 )
 from app.services import planning_preview
 from app.services.jobs import apply, fail_job
@@ -55,6 +57,52 @@ def recognize_ingredients(data):
     return IngredientRecognitionOutput.model_validate(result)
 
 
+def recognize_dish(data):
+    from agent.recognition.dish import recognize_dish as observe_dish
+    from agent.recognition.errors import RecognitionPermanentError
+
+    try:
+        observation = observe_dish(data["image_ref"])
+    except RecognitionPermanentError as exc:
+        if exc.retryable:
+            raise
+        raise Failure(500, exc.code, exc.message) from None
+    return MenuResult(
+        source="gemini",
+        detected_ingredients=[],
+        recipe_ids=[],
+        next_action={
+            "identified": "confirm_menu", "retake": "retake", "unclear": "search_by_name",
+        }[observation.status],
+        dish_name=observation.dish_name,
+        retake=observation.retake,
+    )
+
+
+def reference_plan(recipe_id):
+    from app.repositories.catalog import recipe_by_id
+
+    recipe = recipe_by_id(recipe_id)
+    if recipe is None:
+        raise Failure(404, "NOT_FOUND", "조리 순서가 있는 기준 레시피를 찾지 못했어요.")
+    steps = []
+    for index, step in enumerate(recipe["steps"], start=1):
+        if not isinstance(step, dict) or not isinstance(step.get("instruction"), str):
+            continue
+        instruction = step["instruction"].strip()
+        if instruction:
+            sequence = step.get("seq")
+            steps.append((sequence if isinstance(sequence, int) else index, instruction))
+    if not steps:
+        raise Failure(422, "PLAN_RULE_MISSING", "기준 레시피의 조리 순서를 확인해 주세요.")
+    steps.sort(key=lambda step: step[0])
+    return ReferencePlanOutput(
+        recipe_title=recipe["title"],
+        task_drafts=[Task(task_id=uid("task"), recipe_id=recipe_id, label=instruction)
+                     for _, instruction in steps],
+    )
+
+
 @queue.task(name="oneshotcook.process", bind=True, max_retries=2)
 def process(self, owner, job_id, attempt):
     execution_id = uid("exec")
@@ -87,8 +135,12 @@ def process(self, owner, job_id, attempt):
         if job["type"] == "menu_recognition":
             if data["kind"] == "ingredients_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_ingredients(data)
+            elif data["kind"] == "dish_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
+                result = recognize_dish(data)
             else:
                 result = MenuResult.model_validate(agent.run_menu_recognition(data))
+        elif plan and data.get("guide_mode") == "reference":
+            result = reference_plan(data["recipe_ids"][0])
         elif plan and data["recipe_ids"] == [planning_preview.SAMPLE_RECIPE_ID]:
             result = PlanningPreview.model_validate(planning_preview.run(data))
         elif plan:

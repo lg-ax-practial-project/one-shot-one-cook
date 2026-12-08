@@ -22,6 +22,7 @@ typedef IngredientRetake = ({
 typedef MenuRecognitionJob = ({
   String status,
   List<String> recipeIds,
+  String? dishName,
   List<String> detectedIngredients,
   List<UncertainIngredient> uncertainIngredients,
   IngredientRetake? retake,
@@ -131,6 +132,7 @@ class MenuRecognitionApi {
       return (
         status: status,
         recipeIds: const <String>[],
+        dishName: null,
         detectedIngredients: const <String>[],
         uncertainIngredients: const <UncertainIngredient>[],
         retake: null,
@@ -148,6 +150,7 @@ class MenuRecognitionApi {
       return (
         status: status,
         recipeIds: const <String>[],
+        dishName: null,
         detectedIngredients: [
           for (final item in ingredients) item['name'] as String,
         ],
@@ -165,14 +168,22 @@ class MenuRecognitionApi {
         errorMessage: null,
       );
     }
+    final retake = result['retake'] as Map<String, dynamic>?;
     return (
       status: status,
       recipeIds: List<String>.from(result['recipe_ids'] as List),
+      dishName: result['dish_name'] as String?,
       detectedIngredients: List<String>.from(
         result['detected_ingredients'] as List? ?? const [],
       ),
       uncertainIngredients: const <UncertainIngredient>[],
-      retake: null,
+      retake: retake == null
+          ? null
+          : (
+              reasonCode: retake['reason_code'] as String?,
+              reason: retake['reason'] as String,
+              guidance: retake['guidance'] as String,
+            ),
       errorMessage: null,
     );
   }
