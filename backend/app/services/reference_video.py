@@ -20,7 +20,8 @@ def find(query: str, *, cache: Redis) -> ReferenceVideos:
     menu = " ".join(query.split())
     demand(menu, "INVALID_INPUT", "메뉴 이름을 입력해 주세요.", 422)
     digest = sha256(menu.casefold().encode("utf-8")).hexdigest()
-    key = f"reference-video:v1:{digest}"
+    # Do not serve results cached before the new title aliases and filters.
+    key = f"reference-video:v2:{digest}"
     try:
         cached = cache.get(key)
         if cached is not None:

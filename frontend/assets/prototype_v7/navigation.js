@@ -1014,6 +1014,10 @@ function renderPlanVideos(data, guide) {
         void loadVideos();
       }, 100);
     }
+    const directSearch = button('YouTube에서 검색', 'btn t', async () => {
+      try { await callFlutter('openVideoSearch', {menu}); }
+      catch (error) { notice(error.message); }
+    });
     function select(video, buttons) {
       if (video) sessionVideos.set(key, video);
       else sessionVideos.delete(key);
@@ -1037,7 +1041,7 @@ function renderPlanVideos(data, guide) {
         if (!videos.length) {
           select(null, new Map());
           status.textContent = '맞는 영상을 찾지 못했어요. 영상 없이도 조리할 수 있어요.';
-          choices.replaceChildren(button('다른 이름으로 찾기', 'btn g', changeName), skip);
+          choices.replaceChildren(button('다른 이름으로 찾기', 'btn g', changeName), directSearch, skip);
           return;
         }
         const buttons = new Map();
@@ -1061,7 +1065,7 @@ function renderPlanVideos(data, guide) {
         loading.remove();
         if (!active()) return;
         status.textContent = error.message || '참고 영상을 찾지 못했어요.';
-        choices.replaceChildren(button('다시 찾기', 'btn g', loadVideos), skip);
+        choices.replaceChildren(button('다시 찾기', 'btn g', loadVideos), directSearch, skip);
       }
     }
     if (data.recipes.length > 1) group.append(el('b', '', recipe.label));

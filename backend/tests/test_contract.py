@@ -168,10 +168,13 @@ def test_reference_recipe_runs_through_completion_and_history(api, monkeypatch):
 
 
 def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, monkeypatch):
+    from hashlib import sha256
+
     from agent.reference_video.search import YouTubeClient
 
     cache = Mock()
-    entries = {}
+    digest = sha256("감자조림".encode()).hexdigest()
+    entries = {f"reference-video:v1:{digest}": '{"videos":[]}'}
     cache.get.side_effect = entries.get
     cache.setex.side_effect = lambda key, ttl, value: entries.update({key: value})
     monkeypatch.setattr(main, "redis", cache)
@@ -222,6 +225,7 @@ def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, mon
         assert api.get(path, params={"q": "없는 메뉴"}).json() == {"videos": []}
         assert api.get(path, params={"q": " "}).status_code == 422
         assert calls == ["search", "videos", "search"]
+        assert f"reference-video:v2:{digest}" in entries
 
 
 def test_reference_video_reports_missing_provider_config(api, monkeypatch):
