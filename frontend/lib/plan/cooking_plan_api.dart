@@ -44,6 +44,7 @@ class CookingPlanApi {
     required String salt,
     required String requestKey,
     required List<String> applianceIds,
+    bool reference = false,
   }) async {
     final response = await client
         .post(
@@ -57,10 +58,12 @@ class CookingPlanApi {
           body: jsonEncode({
             'recipe_ids': recipeIds,
             'servings': servings,
-            'preferences': {
-              for (final recipeId in recipeIds)
-                recipeId: {'spicy': spicy, 'salt': salt},
-            },
+            if (reference) 'guide_mode': 'reference',
+            if (!reference)
+              'preferences': {
+                for (final recipeId in recipeIds)
+                  recipeId: {'spicy': spicy, 'salt': salt},
+              },
             'appliance_ids': applianceIds,
           }),
         )
@@ -355,6 +358,8 @@ class CookingSession {
     this.recipeIds = const [],
     this.taskRecipes = const {},
     this.hold = 'none',
+    this.reference = false,
+    this.recipeTitle,
   });
 
   final String state;
@@ -363,6 +368,8 @@ class CookingSession {
   final List<String> recipeIds;
   final Map<String, String> taskRecipes;
   final String hold;
+  final bool reference;
+  final String? recipeTitle;
 
   List<String> get taskLabels => [for (final task in tasks) task.label];
 
@@ -374,6 +381,8 @@ class CookingSession {
       planVersion: data['plan_version'] as int,
       recipeIds: List<String>.from(data['recipe_ids'] as List? ?? const []),
       hold: data['hold'] as String? ?? 'none',
+      reference: data['guide_mode'] == 'reference',
+      recipeTitle: data['recipe_title'] as String?,
       taskRecipes: {
         for (final task in tasks)
           if (task['recipe_id'] is String)

@@ -77,18 +77,21 @@ class GeminiVisionProvider:
                   "무게/인분/신선도/부패/내부 상태를 확정하지 않는다. 확정 재료가 없으면 SUCCESS 금지. "
                   "선명한 비식재료는 NOT_INGREDIENT, 품질 부족은 RETAKE_REQUIRED와 이유/안내를 제안한다. "
                   "SUCCESS면 retake=null. 품질이 정상일 때 quality_issues=[].")
-        body = {"contents": [{"role": "user", "parts": [{"text": prompt}, {"inlineData": {
-            "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode("ascii")}}]}],
-            "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": VisionObservation.model_json_schema(),
-                                 "maxOutputTokens": 4096}}
         try:
-            text = generate_structured(self.model, body, timeout=timeout, client=self.client)
+            text = self.observe(image, prompt, VisionObservation, timeout=timeout)
             observation = VisionObservation.model_validate_json(text)
             result = finalize_observation(observation)
             self.observation = observation.model_dump(mode="json")
             return result.model_dump(mode="json")
         except (ValidationError, ValueError, KeyError, IndexError, TypeError):
             raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID") from None
+
+    def observe(self, image, prompt, schema, *, timeout):
+        body = {"contents": [{"role": "user", "parts": [{"text": prompt}, {"inlineData": {
+            "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode("ascii")}}]}],
+            "generationConfig": {"responseMimeType": "application/json",
+                                 "responseJsonSchema": schema.model_json_schema(), "maxOutputTokens": 4096}}
+        return generate_structured(self.model, body, timeout=timeout, client=self.client)
 
 
 def generate_structured(model, body, *, timeout=30, client=None):

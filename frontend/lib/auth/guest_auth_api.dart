@@ -44,6 +44,7 @@ class GuestAuthApi {
     ({
       String userId,
       bool privacyAccepted,
+      bool historyAccepted,
       List<String> applianceIds,
       String? activeSessionId,
     })
@@ -60,7 +61,7 @@ class GuestAuthApi {
         .timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 401) {
-      throw const GuestAuthException('체험 인증이 만료됐어. 다시 시작해줘.');
+      throw const GuestAuthException('체험 인증이 만료됐어. 다시 시작해줘.', expired: true);
     }
     if (response.statusCode != 200) {
       throw const GuestAuthException('체험 사용자 정보를 확인하지 못했어.');
@@ -74,6 +75,7 @@ class GuestAuthApi {
     return (
       userId: data['user_id'] as String,
       privacyAccepted: items?['privacy'] == true,
+      historyAccepted: items?['history_storage'] == true,
       applianceIds: List<String>.from(
         data['appliance_ids'] as List? ?? const [],
       ),
@@ -117,9 +119,10 @@ class GuestAuthApi {
 }
 
 class GuestAuthException implements Exception {
-  const GuestAuthException(this.message);
+  const GuestAuthException(this.message, {this.expired = false});
 
   final String message;
+  final bool expired;
 
   @override
   String toString() => message;

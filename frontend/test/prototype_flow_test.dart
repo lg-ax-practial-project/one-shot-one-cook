@@ -6,6 +6,49 @@ import 'package:http/testing.dart';
 import 'package:onecook/prototype/prototype_flow.dart';
 
 void main() {
+  for (final expired in [false, true]) {
+    test(expired ? '만료된 브라우저 체험을 제거한다' : '새로고침 후 진행 중인 체험을 되살린다', () async {
+      final writes = <String?>[];
+      final client = MockClient((request) async {
+        expect(request.url.path, '/v1/me');
+        expect(request.headers['Authorization'], 'Bearer guest_test');
+        if (expired) return http.Response('', 401);
+        return http.Response(
+          jsonEncode({
+            'user_id': 'user-test',
+            'active_session_id': 'active-session',
+            'appliance_ids': ['app_oven_01'],
+            'consent': {
+              'items': {'privacy': true, 'history_storage': true},
+            },
+          }),
+          200,
+        );
+      });
+      final flow = PrototypeFlow(
+        client: client,
+        readGuestToken: () => 'guest_test',
+        writeGuestToken: writes.add,
+      );
+      addTearDown(flow.dispose);
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': 1,
+          'action': 'restoreGuest',
+          'data': {},
+        }),
+      );
+      final data = jsonDecode(reply!)['data'];
+      expect(data['restored'], !expired);
+      expect(writes, expired ? [null] : isEmpty);
+      if (!expired) {
+        expect(data['hasActiveSession'], isTrue);
+        expect(data['appliances'], ['app_oven_01']);
+      }
+    });
+  }
+
   test('동의를 저장한 뒤 선택한 음식 사진과 서버 메뉴 후보를 연결한다', () async {
     final calls = <String>[];
     const image =

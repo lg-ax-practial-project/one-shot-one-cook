@@ -13,13 +13,14 @@ APPLIANCES = {"app_ind_01", "app_oven_01"}
 
 def create(db, owner, body):
     demand(
-        set(body.recipe_ids) <= RECIPES.keys()
+        body.guide_mode == "reference"
+        or set(body.recipe_ids) <= RECIPES.keys()
         or (config.PLANNING_FIXTURE and body.recipe_ids == [SAMPLE_RECIPE_ID]),
         "PLAN_RULE_MISSING",
         "지원할 테스트 메뉴를 선택해 주세요.",
         422,
     )
-    allowed = APPLIANCES if owner == "user_demo_01" else set()
+    allowed = demo_appliances(owner)
     demand(
         set(body.appliance_ids) <= allowed,
         "NOT_FOUND",
@@ -37,8 +38,9 @@ def create(db, owner, body):
         state="planning",
         plan_version=0,
         recipe_ids=body.recipe_ids,
+        guide_mode=body.guide_mode,
     ).model_dump()
-    s["_plan_input"] = body.model_dump()
+    s["_plan_input"] = body.model_dump(exclude_none=True)
     job = enqueue(db, owner, s, "plan", s["_plan_input"])
     write_session(db, owner, s, False)
     return {
@@ -47,6 +49,12 @@ def create(db, owner, body):
         "state": "planning",
         "plan_version": 0,
     }
+
+
+def demo_appliances(owner):
+    if owner == "user_demo_01" or (config.ENV == "dev" and owner.startswith("guest_")):
+        return APPLIANCES
+    return set()
 
 
 def version(s, value):
@@ -69,6 +77,8 @@ def start(db, owner, s, body):
 def replan(db, owner, s, body):
     version(s, body.plan_version)
     demand(s["state"] in ("ready", "plan_failed"))
+    demand(s.get("guide_mode") != "reference", "INVALID_INPUT",
+           "기준 레시피는 원본 인분과 취향으로 안내해요.", 422)
     data = s["_plan_input"]
     if body.servings is not None:
         data["servings"] = body.servings
@@ -96,6 +106,8 @@ def replan(db, owner, s, body):
 
 def photo(db, owner, s, version_value, task_id, parent, data, scenario):
     version(s, version_value)
+    demand(s.get("guide_mode") != "reference", "INVALID_INPUT",
+           "기준 레시피의 조리 상태는 직접 확인해 주세요.", 422)
     task = task_for(s, task_id)
     demand(
         s["state"] == "cooking" and task["state"] == "active" and s["hold"] == "none"

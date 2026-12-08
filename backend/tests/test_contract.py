@@ -54,6 +54,119 @@ def test_reference_recipe_recommendations(api, monkeypatch):
     assert api.get("/v1/catalog/recipes").status_code == 422
 
 
+def test_catalog_recommendations_use_edited_ingredients(monkeypatch):
+    from contextlib import nullcontext
+
+    def recipe(id_, title, names):
+        return {"recipe_id": id_, "title": title, "verification": "imported",
+                "ingredients": [{"name": name, "group": "주재료"} for name in names]}
+
+    pancakes = recipe("pancakes", "감자당근전", ["감자", "당근"])
+    curry = recipe("curry", "카레라이스", ["감자", "당근", "카레가루", "쌀"])
+    unrelated = recipe("unrelated", "다른 요리", ["소금", "물", "식용유", "소고기"])
+    conn = Mock()
+    conn.execute.return_value.fetchall.return_value = [pancakes, curry, unrelated]
+    monkeypatch.setattr(main.catalog, "read_catalog", lambda: nullcontext(conn))
+    monkeypatch.setattr(main.catalog, "_recipes_by_id",
+                        lambda _, ids: {row["recipe_id"]: row for row in [pancakes, curry]})
+
+    before = main.catalog.recommend_recipes(["감자", "당근", "소금", "물", "식용유"])
+    after = main.catalog.recommend_recipes(["감자", "당근", "카레 분말", "소금", "물", "식용유"])
+    assert [row["recipe_id"] for row in before] == ["pancakes", "curry"]
+    assert [row["recipe_id"] for row in after] == ["curry", "pancakes"]
+    assert after[0]["used"] == ["감자", "당근", "카레가루"]
+    assert after[0]["missing"] == ["쌀"]
+
+
+def test_curry_rice_title_is_ranked_above_other_curry_dishes(monkeypatch):
+    from contextlib import nullcontext
+
+    conn = Mock()
+    conn.execute.return_value.fetchall.return_value = [
+        {"recipe_id": "a", "title": "웰빙카레죽"},
+        {"recipe_id": "b", "title": "카레라이스"},
+    ]
+    monkeypatch.setattr(main.catalog, "read_catalog", lambda: nullcontext(conn))
+    assert main.catalog.recipes("카레")[0]["recipe_id"] == "b"
+    assert main.catalog.recipes("카레 라이스")[0]["recipe_id"] == "b"
+
+
+@pytest.mark.parametrize("observation", [
+    {"status": "identified", "dish_name": "카레라이스", "retake": None},
+    {"status": "identified", "dish_name": "치킨 가라아게", "retake": None},
+    {"status": "retake", "dish_name": None,
+     "retake": {"reason_code": "BLUR", "reason": "사진이 흐려요.",
+                "guidance": "접시 전체에 초점을 맞춰 주세요."}},
+    {"status": "unclear", "dish_name": None, "retake": None},
+])
+def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch, observation):
+    import json
+
+    from agent.recognition import vision
+
+    monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
+    monkeypatch.setenv("RECOGNITION_VISION_MODEL", "test-model")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+
+    def analyze(model, body, **kwargs):
+        assert model == "test-model"
+        assert "inlineData" in body["contents"][0]["parts"][1]
+        return json.dumps(observation)
+
+    monkeypatch.setattr(vision, "generate_structured", analyze)
+    photo = io.BytesIO()
+    Image.new("RGB", (64, 64), "gray").save(photo, "PNG")
+    accepted = api.post(
+        "/v1/menu-recognitions", data={"kind": "dish_photo"},
+        files={"photo": ("test.png", photo.getvalue(), "image/png")},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
+    assert accepted.status_code == 202
+    job_id = accepted.json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["status"] == "completed"
+    assert job["result"]["source"] == "gemini"
+    assert job["result"]["recipe_ids"] == []
+    assert job["result"]["dish_name"] == observation["dish_name"]
+    assert job["result"]["retake"] == observation["retake"]
+    assert job["result"]["next_action"] == {
+        "identified": "confirm_menu", "retake": "retake", "unclear": "search_by_name",
+    }[observation["status"]]
+
+
+def test_reference_recipe_runs_through_completion_and_history(api, monkeypatch):
+    monkeypatch.setattr(main.catalog, "recipe_by_id", lambda _: {
+        "title": "카레라이스", "steps": [
+            {"seq": 2, "instruction": "다음 단계"}, {"seq": 1, "instruction": "첫 단계"},
+        ],
+    })
+    request = {"guide_mode": "reference", "recipe_ids": ["recipe-demo"],
+               "servings": 1, "appliance_ids": []}
+    accepted = post(api, "/v1/sessions", request)
+    assert accepted.status_code == 202
+    session_id, job_id = (accepted.json()[field] for field in ("session_id", "job_id"))
+    process.run("user_demo_01", job_id, 0)
+    assert api.get(f"/v1/jobs/{job_id}").json()["status"] == "completed"
+    path = f"/v1/sessions/{session_id}"
+    state = api.get(path).json()
+    assert state["recipe_title"] == "카레라이스"
+    assert state["guide_mode"] == "reference"
+    assert [step["label"] for step in state["tasks"]] == ["첫 단계", "다음 단계"]
+    state = post(api, path + "/start", {"plan_version": state["plan_version"]}).json()
+    for current in state["tasks"]:
+        state = post(api, path + "/events", {
+            "type": "task_completed", "event_id": str(uuid4()),
+            "task_id": current["task_id"], "plan_version": state["plan_version"],
+        }).json()
+    state = post(api, path + "/finish", {"plan_version": state["plan_version"]}).json()
+    assert post(api, path + "/save", {"plan_version": state["plan_version"]}).status_code == 201
+    assert api.get("/v1/sessions").json()["items"][0]["session_id"] == session_id
+    main.app.dependency_overrides[main.owner] = lambda: "other_guest"
+    assert api.get(path).status_code == 404
+    assert api.get("/v1/sessions").json()["items"] == []
+
+
 def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, monkeypatch):
     from agent.reference_video.search import YouTubeClient
 

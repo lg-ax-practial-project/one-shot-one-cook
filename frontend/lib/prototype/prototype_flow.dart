@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../auth/guest_auth_api.dart';
@@ -73,6 +74,8 @@ class PrototypeFlow {
     bool? useProxy,
     this.captureTaskPhoto,
     this.showCookingVideo,
+    this.readGuestToken,
+    this.writeGuestToken,
   }) : _client = client ?? http.Client(),
        _ownsClient = client == null,
        _useProxy =
@@ -84,11 +87,14 @@ class PrototypeFlow {
   final http.Client _client;
   final Future<Uint8List?> Function()? captureTaskPhoto;
   final Future<void> Function(Uri watchUrl)? showCookingVideo;
+  final String? Function()? readGuestToken;
+  final void Function(String?)? writeGuestToken;
   final bool _ownsClient;
   final bool _useProxy;
   final _keys = <String, String>{};
   final _labels = <String, String>{};
   final _referenceSteps = <String, List<dynamic>>{};
+  final _referenceTitles = <String, String>{};
   final _picker = ImagePicker();
   SttService? _stt;
   CookingSpeechService? _tts;
@@ -217,6 +223,7 @@ class PrototypeFlow {
     void Function(String)? updateVoice,
   ) async {
     if (action == 'consent') return _consent(data);
+    if (action == 'restoreGuest') return _restoreGuest();
     if (!_agreed) throw const FormatException('먼저 개인정보 처리에 동의해 주세요.');
     switch (action) {
       case 'photoMenu':
@@ -254,6 +261,18 @@ class PrototypeFlow {
         }
         await showVideo(watchUrl);
         return <String, Object?>{};
+      case 'openVideoSearch':
+        final menu = (data['menu'] as String? ?? '').trim();
+        if (menu.isEmpty || menu.length > 100) {
+          throw const FormatException('메뉴 이름을 확인해 주세요.');
+        }
+        final url = Uri.https('www.youtube.com', '/results', {
+          'search_query': '$menu 만드는 법',
+        });
+        if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+          throw const FormatException('YouTube를 열지 못했어요.');
+        }
+        return <String, Object?>{};
       case 'referenceRecipes':
         final query = (data['query'] as String? ?? '').trim();
         if (query.isEmpty || query.length > 100) {
@@ -281,6 +300,17 @@ class PrototypeFlow {
         return {'items': _storeReferenceRecipes(recipes)};
       case 'createPlan':
         return _createPlan(data);
+      case 'createReferencePlan':
+        final id = data['recipeId'];
+        if (id is! String || !_referenceTitles.containsKey(id)) {
+          throw const FormatException('기준 레시피를 다시 선택해 주세요.');
+        }
+        return _createPlan({
+          'recipes': [id],
+          'servings': 1,
+          'spicy': 'normal',
+          'salt': 'normal',
+        }, reference: true);
       case 'resume':
         return _resume();
       case 'start':
@@ -387,12 +417,33 @@ class PrototypeFlow {
     _appliances = me.applianceIds;
     _activeSessionId = me.activeSessionId;
     if (!_agreed) throw const FormatException('저장된 동의 상태를 확인할 수 없어요.');
-    return {
-      'appliances': _appliances,
-      'hasActiveSession': _activeSessionId != null,
-    };
+    if (!_useProxy) writeGuestToken?.call(_token);
+    return _kitchen();
   }
 
+  Future<_Data> _restoreGuest() async {
+    final token = _useProxy ? null : readGuestToken?.call();
+    if (token == null || token.isEmpty) return {'restored': false};
+    try {
+      final me = await GuestAuthApi(client: _client).getMe(token);
+      if (!me.privacyAccepted) return {'restored': false};
+      _token = token;
+      _agreed = true;
+      _historyAllowed = me.historyAccepted;
+      _activeSessionId = me.activeSessionId;
+      _appliances = me.applianceIds;
+      return {'restored': true, ..._kitchen()};
+    } on GuestAuthException catch (error) {
+      if (!error.expired) rethrow;
+      writeGuestToken?.call(null);
+      return {'restored': false};
+    }
+  }
+
+  _Data _kitchen() => {
+    'appliances': _appliances,
+    'hasActiveSession': _activeSessionId != null,
+  };
   Future<_Photo?> _readPhoto(_Data data) async {
     final wire = data['bytes'];
     final Uint8List bytes;
@@ -489,6 +540,9 @@ class PrototypeFlow {
         ? <String, String>{}
         : await api.getRecipeLabels();
     final recognizedMenus = {for (final id in job.recipeIds) ?catalog[id]};
+    if (job.dishName case final String name when name.isNotEmpty) {
+      recognizedMenus.add(name);
+    }
     final batches = await Future.wait([
       for (final label in recognizedMenus) api.getCatalogRecipes(label),
     ]);
@@ -507,6 +561,7 @@ class PrototypeFlow {
           {'name': item.name, 'reason': item.reason},
       ],
       'recognized': recognizedMenus.isNotEmpty,
+      'dishName': job.dishName,
       'items': _storeReferenceRecipes(related.values),
       if (retake != null)
         'retake': {
@@ -546,7 +601,7 @@ class PrototypeFlow {
     throw const FormatException('아직 처리 중이에요. 잠시 후 같은 화면에서 다시 확인해 주세요.');
   }
 
-  Future<_Data> _createPlan(_Data data) async {
+  Future<_Data> _createPlan(_Data data, {bool reference = false}) async {
     final recipes = List<String>.from(data['recipes'] as List).toSet().toList();
     final applianceIds = List<String>.from(
       data['appliances'] as List? ?? const [],
@@ -557,7 +612,9 @@ class PrototypeFlow {
     const tastes = {'low', 'normal', 'high'};
     if (recipes.isEmpty ||
         recipes.length > 2 ||
-        !recipes.every(_labels.containsKey) ||
+        !recipes.every(
+          reference ? _referenceTitles.containsKey : _labels.containsKey,
+        ) ||
         servings is! int ||
         servings < 1 ||
         servings > 4 ||
@@ -570,8 +627,15 @@ class PrototypeFlow {
     if (_activeSessionId != null && _sessionId == null) {
       return _resume();
     }
-    final old = _session;
-    final input = jsonEncode([recipes, servings, spicy, salt, applianceIds]);
+    var old = _session;
+    final input = jsonEncode([
+      recipes,
+      servings,
+      spicy,
+      salt,
+      applianceIds,
+      reference,
+    ]);
     if (old?.state == 'cooking' ||
         old?.state == 'ready' && input == _planInput) {
       return _progress();
@@ -579,8 +643,21 @@ class PrototypeFlow {
     if (_planJob != null && _planInput != input) {
       throw const FormatException('계획이 진행 중이에요. 기존 설정으로 결과를 먼저 확인해 주세요.');
     }
-    final key = _key('plan:$input');
     final api = _plan;
+    if (_planJob == null &&
+        old?.state == 'ready' &&
+        (reference != old!.reference ||
+            reference && jsonEncode(recipes) != jsonEncode(_meal))) {
+      final previousId = _sessionId!;
+      await api.cancelSession(
+        previousId,
+        old.planVersion,
+        _key('cancel:$previousId'),
+      );
+      _clearSession();
+      old = null;
+    }
+    final key = _key('plan:$input');
     _planInput = input;
     if (_planJob == null && old?.state == 'ready') {
       if (jsonEncode(recipes) != jsonEncode(_meal)) {
@@ -603,6 +680,7 @@ class PrototypeFlow {
         salt: salt,
         requestKey: key,
         applianceIds: applianceIds,
+        reference: reference,
       );
       _sessionId = created.sessionId;
       _activeSessionId = created.sessionId;
@@ -641,7 +719,7 @@ class PrototypeFlow {
     _sessionId = id;
     _session = latest;
     _meal = latest.recipeIds;
-    _labels.addAll(await _menu.getRecipeLabels());
+    if (!latest.reference) _labels.addAll(await _menu.getRecipeLabels());
     if (latest.state == 'plan_failed') {
       await _plan.cancelSession(id, latest.planVersion, _key('cancel:$id'));
       _clearSession();
@@ -694,12 +772,14 @@ class PrototypeFlow {
     final session = _requireSession();
     return {
       'state': session.state,
+      'reference': session.reference,
       'hold': session.hold,
       'active': _active?.id,
       'shown': _current?.id,
       'reviewing': _reviewId != null,
       'recipes': [
-        for (final id in _meal) {'id': id, 'label': _labels[id] ?? id},
+        for (final id in _meal)
+          {'id': id, 'label': session.recipeTitle ?? _labels[id] ?? id},
       ],
       'tasks': [
         for (final task in session.tasks)
@@ -771,6 +851,7 @@ class PrototypeFlow {
       }
       final item = _displayRecipe(recipe);
       _referenceSteps[id] = item['steps'] as List;
+      if (item['title'] case final String title) _referenceTitles[id] = title;
       items.add(item);
     }
     return items;
@@ -959,13 +1040,20 @@ class PrototypeFlow {
     final details = await Future.wait(
       items.map((item) => _plan.getSession(item['session_id'] as String)),
     );
+    for (final detail in details) {
+      if (detail.recipeTitle case final String title when detail.reference) {
+        _referenceTitles[detail.recipeIds.single] = title;
+      }
+    }
     return {
       'items': [
         for (var index = 0; index < items.length; index++)
           {
             'savedAt': items[index]['saved_at'],
+            'reference': details[index].reference,
             'recipes': _recipeList({
-              for (final id in details[index].recipeIds) id: labels[id] ?? id,
+              for (final id in details[index].recipeIds)
+                id: details[index].recipeTitle ?? labels[id] ?? id,
             }),
           },
       ],

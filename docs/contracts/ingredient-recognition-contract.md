@@ -146,7 +146,14 @@ output = run_selected_menu_planning({
 - `runtime`을 넘기지 않으면 live 모드의 기본 `live_runtime()`이 실제 LLM·근거 검색을 쓸 수 있다. 외부 호출 없이 실행하려면 `runtime=RequestRuntime()`을 넘긴다.
 - 검수 데이터가 없는 레시피는 CURATED_MISSING/REFERENCE_ONLY로 LIMITED이며 가전 설정 계산 단계에 들어가지 않는다. 정상 결과이며 조리 시작은 불가하다.
 
-## 4. 최신 Backend(PR #35, #37, #42)와의 차이와 요청 사항
+## 4. 12/8 게스트 흐름 API
+
+- 재료 사진은 기존 `ingredients_photo`로 인식하고, 사용자가 확인한 최종 재료 목록을 `GET /v1/catalog/recipes?ingredient=…`에 넘긴다. 응답은 보유 재료 `used`, 미확인 재료 `missing`과 매칭 근거 `match_reason`을 포함한다. 기본 조미료만 겹친 후보는 제외한다.
+- 음식 사진 `dish_photo`는 Vision이 관찰한 `dish_name`, 재촬영이 필요할 때 `retake`를 반환한다. 앱은 메뉴 이름으로 카탈로그를 조회한다. 이름을 특정할 수 없으면 직접 입력할 수 있다. 카탈로그에 없는 이름은 실제 레시피를 추가하기 전까지 지원하지 않는다.
+- 카탈로그 레시피를 선택하면 `POST /v1/sessions`의 `guide_mode=reference`로 기준 레시피 세션을 만든다. 레시피 ID는 하나이며 취향과 가전 설정을 보내지 않는다. 원본 단계 순서대로 진행하고 사용자 확인으로 각 단계를 완료한다. 이력 저장에는 기존 별도 동의가 필요하다. 이 경로는 원본 안내를 제공하며 맞춤 계산, 조리 상태 판정, 가전 명령은 수행하지 않는다.
+- 기준 레시피 상태는 세션의 `guide_mode`, `recipe_title`로 식별한다. 이력 재조회와 다시 만들기에 같은 제목과 레시피 ID를 사용한다.
+
+## 5. 기존 Backend(PR #35, #37, #42)와의 차이와 요청 사항
 
 확인한 현재 상태:
 

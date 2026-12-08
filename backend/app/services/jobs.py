@@ -76,6 +76,8 @@ def apply(db, owner, s, job, result):
         demand(s["state"] == "planning", "STALE_JOB")
         if result.get("contract_version") == "planning-3.0":
             s.update(state="plan_failed", tasks=[])
+        elif s.get("guide_mode") == "reference":
+            s.update(state="ready", tasks=result["task_drafts"], recipe_title=result["recipe_title"])
         else:
             expected = s["recipe_ids"]
             demand(
