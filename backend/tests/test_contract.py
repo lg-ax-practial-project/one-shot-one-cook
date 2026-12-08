@@ -529,6 +529,34 @@ def send(api, path, s, body=b"", filename="normal_image", key=None):
     )
 
 
+@pytest.mark.parametrize(("text", "expected"), [
+    ("다음으로 넘어가자", "next_step"),
+    ("그럼 다음 단계로 진행해 주세요.", "next_step"),
+    ("다음엔 뭐 해야 해?", "cooking_question"),
+    ("지금 뭘 해야 해?", "cooking_question"),
+    ("다음으로 넘어가지 마", "no_action"),
+    ("다음으로 넘어가지 말라고 했어", "no_action"),
+    ("다음으로 넘어가자고 했어", "no_action"),
+    ("다음으로 넘어가자? 아직 아니야", "no_action"),
+    ("불났어, 다음으로 넘어가자", "no_action"),
+    ("다음", "no_action"),
+])
+def test_cooking_voice_intent_is_read_only(api, text, expected):
+    path, before = start(api)
+    response = api.post(path + "/voice-intent", json={"text": text})
+    assert response.status_code == 200
+    assert response.json() == {"intent": expected}
+    assert api.get(path).json() == before
+
+
+def test_cooking_voice_does_not_move_ready_or_other_users_session(api):
+    _, path = plan(api)
+    body = {"text": "다음으로 넘어가자"}
+    assert api.post(path + "/voice-intent", json=body).json() == {"intent": "no_action"}
+    main.app.dependency_overrides[main.owner] = lambda: "other_guest"
+    assert api.post(path + "/voice-intent", json=body).status_code == 404
+
+
 def test_queue_receipt_replay_and_conflict(api):
     key = str(uuid4())
     a = post(api, "/v1/sessions", PLAN, key)

@@ -153,6 +153,14 @@ class CookingAnswer(Model):
     state_changed: Literal[False] = False
 
 
+class CookingVoiceInput(Model):
+    text: str = Field(min_length=1, max_length=300, pattern=r"\S")
+
+
+class CookingVoiceIntent(Model):
+    intent: Literal["next_step", "cooking_question", "no_action"]
+
+
 class Created(Accepted):
     state: Literal["planning"] = "planning"
 
