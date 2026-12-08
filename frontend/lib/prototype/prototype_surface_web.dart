@@ -12,6 +12,9 @@ import 'prototype_asset.dart';
 import 'cooking_video_sheet.dart';
 import 'prototype_flow.dart';
 
+@JS('oneCookWakeControl')
+external JSPromise<JSAny?> _wakeControl(JSString action, JSFunction callback);
+
 class PrototypeSurface extends StatefulWidget {
   const PrototypeSurface({super.key});
 
@@ -71,8 +74,43 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       }
     }
 
+    final wire = (data as JSString).toDart;
+    final Object? message;
+    try {
+      message = jsonDecode(wire);
+    } on FormatException {
+      return;
+    }
+    if (message case {
+      'channel': 'oneCookWakeControl',
+      'id': final int id,
+      'action': final String action,
+    }) {
+      final emit = ((JSString type, JSString text) {
+        reply(
+          jsonEncode({
+            'channel': 'oneCookWakeEvent',
+            'type': type.toDart,
+            'text': text.toDart,
+          }),
+        );
+      }).toJS;
+      try {
+        await _wakeControl(action.toJS, emit).toDart;
+        reply(jsonEncode({'channel': 'oneCookReply', 'id': id, 'data': {}}));
+      } catch (_) {
+        reply(
+          jsonEncode({
+            'channel': 'oneCookReply',
+            'id': id,
+            'error': '호출어 모드를 사용할 수 없어요. 눌러서 말해 주세요.',
+          }),
+        );
+      }
+      return;
+    }
     final result = await _flow.handle(
-      (data as JSString).toDart,
+      wire,
       updateProgress: (id, stage) {
         final progress = jsonEncode({
           'channel': 'oneCookProgress',
@@ -91,6 +129,12 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
   @override
   void dispose() {
     web.window.removeEventListener('message', _listener);
+    unawaited(
+      _wakeControl(
+        'stop'.toJS,
+        (() {}).toJS,
+      ).toDart.catchError((Object _) => null),
+    );
     _flow.dispose();
     super.dispose();
   }

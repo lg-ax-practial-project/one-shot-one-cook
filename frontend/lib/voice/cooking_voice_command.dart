@@ -8,6 +8,7 @@ enum CookingVoiceCommand {
 }
 
 final _voiceSeparators = RegExp(r'''[\s.,!?…。，！？"'“”‘’]+''');
+final _questionMark = RegExp(r'[?？]');
 
 Future<CookingVoiceCommand> resolveCookingVoiceCommand(
   String transcript, {
@@ -16,6 +17,11 @@ Future<CookingVoiceCommand> resolveCookingVoiceCommand(
   final text = transcript.trim();
   if (text.isEmpty) return CookingVoiceCommand.unknown;
 
+  final compact = text.replaceAll(_voiceSeparators, '');
+  if (!_questionMark.hasMatch(text) &&
+      const {'다음', '다음으로넘어가자'}.contains(compact)) {
+    return CookingVoiceCommand.next;
+  }
   final local = _localCookingVoiceCommand(text);
   if (local != null) return local;
 

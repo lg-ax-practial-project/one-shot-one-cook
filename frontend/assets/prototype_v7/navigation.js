@@ -26,6 +26,8 @@ let session;
 let cookingScreen = 's07';
 let voicePlaying = false;
 let voiceRun = 0;
+let wakeEnabled = false;
+let voiceOverlay;
 let historyItems = [];
 let referenceGuide;
 let preferenceGuide;
@@ -103,6 +105,8 @@ function notice(message, duration = 3500) {
 
 function show(id) {
   if (!screens.has(id)) return;
+  hideVoiceOverlay();
+  if (wakeEnabled && !isCookingScreen(id)) void stopWakeListening();
   if (screenId) $('.request-loading', screens.get(screenId))?.remove();
   if (screenId === 's05' && id !== screenId) planLoading?.remove();
   if (screenId === 's09' && id !== screenId) {
@@ -172,6 +176,7 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
   } finally {
     hideSpinner();
     busy = false;
+    resumeWakeListening();
   }
 }
 
@@ -973,6 +978,13 @@ function arrangeCookingControls(screen) {
   video.classList.add('cooking-video');
   tools.before(video);
   tools.replaceChildren(repeat, mic, appliance);
+  if (!nativeHost) {
+    const wake = button('음성 모드 켜기', 'btn g wake-toggle', toggleWakeListening);
+    wake.setAttribute('aria-pressed', 'false');
+    const status = el('p', 'mu wake-status');
+    status.setAttribute('role', 'status');
+    tools.after(wake, status);
+  }
 }
 
 for (const screen of [screens.get('s07'), screens.get('s07t')]) {
@@ -988,6 +1000,30 @@ function showVoiceStatus(screen, message = '') {
     anchor.after(status);
   }
   status.textContent = message;
+}
+
+function showVoiceOverlay(source, title, hint) {
+  if (!voiceOverlay) {
+    const layer = el('div', 'voice-overlay');
+    const panel = el('div', 'voice-overlay-panel');
+    panel.setAttribute('role', 'status');
+    panel.setAttribute('aria-atomic', 'true');
+    const icon = el('span', 'voice-overlay-icon');
+    icon.innerHTML = '<svg aria-hidden="true"><use href="#i-mic"/></svg>';
+    panel.append(icon, el('b'), el('span', 'voice-overlay-hint'));
+    layer.append(panel);
+    document.body.append(layer);
+    voiceOverlay = layer;
+  }
+  voiceOverlay.dataset.source = source;
+  $('b', voiceOverlay).textContent = title;
+  $('.voice-overlay-hint', voiceOverlay).textContent = hint;
+}
+
+function hideVoiceOverlay(source) {
+  if (!voiceOverlay || (source && voiceOverlay.dataset.source !== source)) return;
+  voiceOverlay.remove();
+  voiceOverlay = undefined;
 }
 
 function renderVoice(screen, active, label) {
@@ -1013,28 +1049,106 @@ async function speak() {
   showVoiceStatus(screen);
   renderVoice(screen, true, '음성 안내 듣는 중');
   try {
+    if (wakeEnabled) await controlWake('pause');
+    if (voiceRun !== runId) return;
     const data = await callFlutter('speak');
     if (voiceRun === runId) showVoiceStatus(screen, data.voice);
   } catch (error) { if (voiceRun === runId) showVoiceStatus(screen, error.message); }
   finally {
-    if (voiceRun === runId) { voicePlaying = false; renderVoice(screen, false, '음성 안내 재생'); }
+    if (voiceRun === runId) {
+      voicePlaying = false;
+      renderVoice(screen, false, '음성 안내 재생');
+      resumeWakeListening();
+    }
   }
 }
 control($('#s07 .pp'), () => {
   if (voicePlaying) void stopVoice().catch((error) => notice(error.message));
   else void speak();
 });
-async function listenForCookingCommand() {
+function isCookingScreen(id) {
+  return id === 's07' || id === 's07t';
+}
+
+function controlWake(action) {
+  return callFlutter(action, {}, undefined, 'oneCookWakeControl');
+}
+
+function renderWakeStatus(message) {
+  for (const toggle of $$('.wake-toggle')) {
+    toggle.textContent = wakeEnabled ? '음성 모드 끄기' : '음성 모드 켜기';
+    toggle.setAttribute('aria-pressed', String(wakeEnabled));
+  }
+  for (const status of $$('.wake-status')) status.textContent = message;
+}
+
+async function stopWakeListening(message = '') {
+  wakeEnabled = false;
+  hideVoiceOverlay('wake');
+  renderWakeStatus(message);
+  await controlWake('stop').catch(() => {});
+}
+
+async function toggleWakeListening() {
+  if (wakeEnabled) return stopWakeListening();
+  if (busy || voicePlaying) {
+    notice('음성 안내나 요청이 끝난 뒤 켜 주세요.');
+    return;
+  }
+  wakeEnabled = true;
+  renderWakeStatus('호출어를 준비하고 있어요…');
+  try { await controlWake('start'); }
+  catch (error) { await stopWakeListening(error.message); }
+}
+
+function resumeWakeListening() {
+  if (wakeEnabled && !busy && !voicePlaying && isCookingScreen(screenId)) {
+    void controlWake('resume').catch((error) => stopWakeListening(error.message));
+  }
+}
+
+document.addEventListener('oneCookWakeEvent', ({detail}) => {
+  if (!wakeEnabled || !isCookingScreen(screenId)) return;
+  if (detail.type === 'off') {
+    wakeEnabled = false;
+    hideVoiceOverlay('wake');
+    renderWakeStatus(detail.text);
+  } else if (detail.type === 'command') {
+    hideVoiceOverlay('wake');
+    void handleCookingSpeech(detail.text);
+  } else {
+    renderWakeStatus(detail.text);
+    if (detail.type === 'listening' && !busy) {
+      showVoiceOverlay('wake', '듣고 있어요', '원하는 조리 명령을 말해 주세요');
+    } else if (detail.type === 'waiting') {
+      hideVoiceOverlay('wake');
+    }
+  }
+});
+
+function listenForCookingCommand() {
+  return handleCookingSpeech();
+}
+
+async function handleCookingSpeech(words) {
   if (busy) return;
   const screen = screens.get(screenId);
   const mic = $('.cooking-mic', screen);
   let camera = false;
   mic.disabled = true;
-  showVoiceStatus(screen, '마이크 준비 중…');
+  showVoiceStatus(screen, words ? `인식한 말 · ${words}` : '마이크 준비 중…');
+  showVoiceOverlay('command', words ? '명령을 확인하고 있어요' : '마이크 준비 중이에요',
+    words || '잠시만 기다려 주세요');
   try {
     await run(async (current) => {
+      if (wakeEnabled) {
+        renderWakeStatus('음성 명령을 처리하고 있어요…');
+        await controlWake('pause');
+      }
       await stopVoice();
-      const data = await callFlutter('listen');
+      const data = words
+        ? await callFlutter('wakeCommand', {text: words})
+        : await callFlutter('listen');
       if (!current()) return;
       const feedback = [data.answer, data.voiceStatus ?? data.voice].filter(Boolean).join('\n');
       showVoiceStatus(screen, feedback);
@@ -1045,13 +1159,23 @@ async function listenForCookingCommand() {
       onError: (error) => showVoiceStatus(screen, error.message || '다시 말해 주세요.'),
     });
   } finally {
+    hideVoiceOverlay('command');
     mic.disabled = false;
   }
   if (camera) openCamera();
 }
 
 document.addEventListener('oneCookVoice', (event) => {
-  if (['s07', 's07t'].includes(screenId)) showVoiceStatus(screens.get(screenId), event.detail);
+  if (!isCookingScreen(screenId)) return;
+  showVoiceStatus(screens.get(screenId), event.detail);
+  if (voiceOverlay?.dataset.source !== 'command') return;
+  if (event.detail.startsWith('듣는 중')) {
+    showVoiceOverlay('command', '듣고 있어요', '원하는 조리 명령을 말해 주세요');
+  } else if (event.detail.startsWith('인식한 말 · ')) {
+    showVoiceOverlay('command', '듣고 있어요', event.detail.slice('인식한 말 · '.length));
+  } else if (/^(처리 중|음성 명령을 확인|조리 단계 질문을 확인)/.test(event.detail)) {
+    showVoiceOverlay('command', '명령을 확인하고 있어요', '잠시만 기다려 주세요');
+  }
 });
 
 function sessionVideoKey(data, recipe) {
