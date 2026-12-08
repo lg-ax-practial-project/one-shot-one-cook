@@ -143,6 +143,16 @@ class CookingSpeech(Model):
     text: Annotated[str, Field(min_length=1, max_length=600)]
 
 
+class CookingQuestion(Model):
+    question: str = Field(min_length=1, max_length=300, pattern=r"\S")
+    task_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class CookingAnswer(Model):
+    answer: str
+    state_changed: Literal[False] = False
+
+
 class Created(Accepted):
     state: Literal["planning"] = "planning"
 

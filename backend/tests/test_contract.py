@@ -154,6 +154,15 @@ def test_reference_recipe_runs_through_completion_and_history(api, monkeypatch):
     assert state["guide_mode"] == "reference"
     assert [step["label"] for step in state["tasks"]] == ["첫 단계", "다음 단계"]
     state = post(api, path + "/start", {"plan_version": state["plan_version"]}).json()
+    before_questions = state
+    question = {"question": "다음엔 뭐 해야 해?", "task_id": state["tasks"][0]["task_id"]}
+    assert api.post(path + "/questions", json=question).json() == {
+        "answer": "다음 단계", "state_changed": False,
+    }
+    assert api.post(path + "/questions", json={"question": "지금 뭐 해?"}).json() == {
+        "answer": "첫 단계", "state_changed": False,
+    }
+    assert api.get(path).json() == before_questions
     for current in state["tasks"]:
         state = post(api, path + "/events", {
             "type": "task_completed", "event_id": str(uuid4()),

@@ -65,6 +65,22 @@ def version(s, value):
     )
 
 
+def answer_step_question(session, body):
+    selected = task_for(session, body.task_id) if body.task_id else None
+    if session["state"] != "cooking":
+        return {"answer": "조리를 시작한 뒤 현재 단계나 다음 단계를 물어봐 주세요."}
+    question = "".join(body.question.split())
+    if "다음" in question:
+        pending = next((step for step in session["tasks"] if step["state"] == "pending"), None)
+        return {"answer": pending["label"] if pending else "남은 단계가 없어요."}
+    if any(word in question for word in ("지금", "현재", "이번단계", "다시말")):
+        active = selected or next(
+            (step for step in session["tasks"] if step["state"] == "active"), None
+        )
+        return {"answer": active["label"] if active else "진행 중인 단계가 없어요."}
+    return {"answer": "현재 단계나 다음 단계에 대해 물어봐 주세요."}
+
+
 def start(db, owner, s, body):
     version(s, body.plan_version)
     demand(s["state"] == "ready" and s["tasks"])

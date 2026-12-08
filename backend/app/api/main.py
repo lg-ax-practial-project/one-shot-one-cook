@@ -16,6 +16,8 @@ from app.schemas.contracts import (
     Cancelled,
     ConsentAccepted,
     ConsentInput,
+    CookingAnswer,
+    CookingQuestion,
     CookingSpeech,
     Created,
     CreateSession,
@@ -260,6 +262,13 @@ def job(user: Owner, job_id: str):
 def session(user: Owner, session_id: str):
     with transaction(False) as db:
         return public(Session, read(db, "session", user, session_id))
+
+
+@api.post("/v1/sessions/{session_id}/questions", response_model=CookingAnswer)
+def cooking_question(user: Owner, session_id: str, body: CookingQuestion):
+    with transaction(False) as db:
+        current = read(db, "session", user, session_id)
+    return sessions.answer_step_question(current, body)
 
 
 def change(request, user, key, session_id, body, model, fn, event_id=None):
