@@ -13,6 +13,8 @@
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.2-1C3C3C?logo=langchain&logoColor=white)](backend/requirements-agent.txt)
 [![Celery](https://img.shields.io/badge/Celery-5.7-37814A?logo=celery&logoColor=white)](backend/requirements.txt)
 [![CI](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/workflows/ci.yml)
+[![Web Deploy](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/workflows/web-deploy.yml/badge.svg?branch=main)](https://github.com/lg-ax-practial-project/one-shot-one-cook/actions/workflows/web-deploy.yml)
+[![Security](https://img.shields.io/badge/security-ruff_%C2%B7_pip--audit_%C2%B7_ECR_scan-2E7D32?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 
 LG AX School 실전 프로젝트 · 팀 오맡기세(5MAKASE) 개발 저장소
 
