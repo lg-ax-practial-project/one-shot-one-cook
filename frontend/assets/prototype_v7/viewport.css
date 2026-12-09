@@ -60,11 +60,27 @@ button:disabled { opacity: .48; cursor: default; }
 }
 #app-dialog[open], .flow-list { display: grid; gap: 8px; }
 #app-dialog::backdrop { background: rgba(46, 34, 25, .48); }
-#s03c .sheet {
+#recipe-recommendation {
+  inset: auto 0 0;
+  background: none;
+}
+#recipe-recommendation .sheet {
   max-height: min(82dvh, 550px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  box-shadow: 0 -10px 24px -12px rgba(80, 40, 10, .35);
 }
+#recipe-recommendation.recipe-inline { position: static; }
+#recipe-recommendation.recipe-inline .sheet {
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.recipe-inline .grab { display: none; }
+.recipe-inline #recommended-menu { font-size: 28px; }
 .recipe-choice.btn { text-align: left; }
 .recommendation-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #dish-photo-results, #dish-photo-candidates, #ingredient-photo-results { display: grid; gap: 12px; }
@@ -123,6 +139,12 @@ button:disabled { opacity: .48; cursor: default; }
 .voice-status:empty { display: none; }
 .wake-status { margin: 0; }
 .wake-status:empty { display: none; }
+.gesture-status { margin: 0; }
+.gesture-status:empty { display: none; }
+.cooking-step-ingredients { margin-top: 8px; }
+.cooking-step-ingredients h2 { margin: 0; font-size: 16px; }
+.gesture-preparation-status { display: grid; justify-items: center; gap: 12px; }
+.gesture-preparation .btn { min-width: 112px; }
 .voice-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(28, 18, 11, .72); }
 .voice-overlay-panel { display: grid; justify-items: center; gap: 12px; width: min(100%, 310px); padding: 28px 20px; border-radius: 24px; background: #fff7ec; color: #2e2219; text-align: center; box-shadow: 0 12px 36px rgba(28, 18, 11, .3); }
 .voice-overlay-panel b { font-size: 24px; }
@@ -187,9 +209,14 @@ button:disabled { opacity: .48; cursor: default; }
 }
 
 
-.sub3 .cooking-mic { background: #2e2219; border-color: #2e2219; color: #fff7ec; padding-inline: 4px; }
+.sub3 .cooking-mic { color: #171717; padding-inline: 4px; }
 .sub3 .cooking-mic:disabled { opacity: .68; }
-.sub3 .cooking-mic svg { color: #f0a030; }
+.sub3 .cooking-mic svg { color: #d97513; }
+.cooking-topbar { display: flex; align-items: center; gap: 8px; }
+.cooking-topbar .screen-back { margin-right: auto; align-self: center; }
+.btn.cooking-mode { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; flex: none; }
+.btn.cooking-mode svg { width: 24px; height: 24px; }
+.btn.cooking-mode[aria-pressed='true'] { background: #fce9cc; color: #87510b; box-shadow: inset 0 0 0 1.5px #d97513; }
 
 .resume-cooking { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .resume-cooking .resume-arrow { margin-left: auto; font-size: 24px; line-height: 1; }
