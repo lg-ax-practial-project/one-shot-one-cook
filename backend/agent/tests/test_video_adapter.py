@@ -88,3 +88,27 @@ def test_mock_cooking_video_start_position_and_no_resubmission(monkeypatch):
     assert not app.exception and len(app.get('video'))==1
     assert app.get('video')[0].proto.start_time==10
     assert any('MOCK 영상 매핑' in w.value for w in app.warning)
+
+
+def test_shared_video_composite_menu_falls_back_to_base_dish(monkeypatch):
+    import agent.entrypoints as entrypoints
+    import playground.video_adapter as adapter
+    from agent.reference_video.search import VideoCandidate
+    video = {'video_id': 'abcdefghijk', 'title': '치킨 가라아게 카레', 'url': 'https://www.youtube.com/watch?v=abcdefghijk',
+             'duration_sec': 300}
+    monkeypatch.setattr(adapter, 'YouTubeClient', lambda: type('C', (), {'counts': {}})())
+    monkeypatch.setattr(adapter, 'shared_candidate', lambda client, url: [video])
+    monkeypatch.setattr(VideoCandidate, 'model_validate', classmethod(lambda cls, value: value))
+    monkeypatch.setattr(adapter, 'GeminiVideoProvider', lambda model: None)
+    monkeypatch.setattr(adapter, 'identify_shared_video', lambda v, p: {'identity': {'menu_name': '치킨 가라아게 카레'}, 'api_counts': {}})
+    asked = []
+    def lookup(request):
+        asked.append(request['text'])
+        return {'status': 'CANDIDATES', 'candidates': [{'recipe_id': 'MF-8-v1'}]} if request['text'] == '카레' else {'status': 'NO_MATCH', 'candidates': []}
+    monkeypatch.setattr(entrypoints, 'run_menu_recognition_detailed', lookup)
+    result = adapter.shared_operation('https://www.youtube.com/watch?v=abcdefghijk', 'm')(lambda *a: None)
+    assert asked == ['치킨 가라아게 카레', '카레']
+    assert result['db_lookup']['lookup_basis'] == 'BASE_DISH' and result['db_lookup']['identified_menu'] == '치킨 가라아게 카레'
+    monkeypatch.setattr(entrypoints, 'run_menu_recognition_detailed', lambda r: {'status': 'CANDIDATES', 'candidates': [{'recipe_id': 'X'}]})
+    exact = adapter.shared_operation('https://www.youtube.com/watch?v=abcdefghijk', 'm')(lambda *a: None)
+    assert 'lookup_basis' not in exact['db_lookup']

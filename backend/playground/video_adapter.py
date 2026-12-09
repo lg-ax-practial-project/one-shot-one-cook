@@ -176,7 +176,15 @@ def shared_operation(url, model):
         update("DB_MENU_CANDIDATES", {**client.counts, **result["api_counts"]})
         try:
             from agent.entrypoints import run_menu_recognition_detailed
-            result["db_lookup"] = run_menu_recognition_detailed({"kind": "TEXT", "text": result["identity"]["menu_name"]})
+            name = result["identity"]["menu_name"]
+            lookup = run_menu_recognition_detailed({"kind": "TEXT", "text": name})
+            base = name.split()[-1] if len(name.split()) > 1 else None
+            if lookup.get("status") == "NO_MATCH" and base:
+                # A composite video title (e.g. "치킨 가라아게 카레") may have no DB menu; Korean dish names end in
+                # the base dish, so offer DB recipes of that dish, labelled as a different recipe.
+                lookup = {**run_menu_recognition_detailed({"kind": "TEXT", "text": base}),
+                          "lookup_basis": "BASE_DISH", "lookup_text": base, "identified_menu": name}
+            result["db_lookup"] = lookup
         except Exception:
             result["db_lookup"] = {"status": "UNAVAILABLE", "candidates": [], "issues": ["DB_LOOKUP_UNAVAILABLE"], "statistics": {}}
         return result
