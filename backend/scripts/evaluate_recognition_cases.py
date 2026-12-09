@@ -143,7 +143,10 @@ def run(cases, group, *, baseline, local_db, recipes_by_id, check_recipe):
                         'popularity_score': r.get('popularity_score'), 'llm_review_status': r.get('llm_review_status'),
                         'constraint_check': r.get('constraint_check'),
                         'independent_constraint_hits': constraint['confirmed'] if constraint else None})
-        results.append({**row, 'actual_action': action, 'error': error, 'top': top, 'latency_sec': round(latency, 3),
+        pool = [{'recipe_id': r['recipe_id'], 'fit_score': r.get('fit_score'), 'fit_tier': r.get('fit_tier'),
+                 'popularity_score': r.get('popularity_score'), 'popularity_status': r.get('popularity_status'),
+                 'role_basis': r.get('role_basis'), 'constraint_check': bool(r.get('constraint_check'))} for r in rows[:30]]
+        results.append({**row, 'actual_action': action, 'error': error, 'top': top, 'pool': pool, 'latency_sec': round(latency, 3),
                         'issues': raw.get('issues', []),
                         'review_count': len(raw.get('review_candidates', []) or []),
                         'allergy_check_count': len(raw.get('allergy_check_candidates', []) or []),

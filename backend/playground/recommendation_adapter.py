@@ -45,11 +45,11 @@ def controls(st,confirmed,*,runner):
     mains=names[:1] if len(names)==1 else []
     if len(names)>=2:
         mode=st.selectbox('재료 활용 방식',[None,'MAIN_SELECTED','ALL_AVAILABLE'],
-            format_func=lambda x:{None:'활용 방식을 선택하세요','MAIN_SELECTED':'메인 직접 지정','ALL_AVAILABLE':'전체 보유 재료 활용'}[x],
+            format_func=lambda x:{None:'활용 방식을 선택하세요','MAIN_SELECTED':'꼭 사용하고 싶은 재료 선택','ALL_AVAILABLE':'전체 보유 재료 활용'}[x],
             key='recognition_selection_mode')
         if mode=='MAIN_SELECTED':
-            mains=st.multiselect('메인 재료 (제안은 수정 가능)',names,default=names[:1],key='recognition_main_ingredients')
-            st.caption('제안은 선택 편의를 위한 것이며 실제 레시피 MAIN 검증 결과가 아닙니다.')
+            mains=st.multiselect('꼭 사용하고 싶은 재료 (제안은 수정 가능)',names,default=names[:1],key='recognition_main_ingredients')
+            st.caption('고른 재료는 모두 레시피에 들어가고, 그중 하나 이상은 요리의 주재료여야 합니다. 제안은 선택 편의용입니다.')
     body={'confirmed_ingredients':names,'selection_mode':mode,'main_ingredients':mains}
     token=signature(body,os.getenv('RECOMMEND_ROLE_MODE','HEURISTIC'),os.getenv('RECOGNITION_LLM_REVIEW_MODE','OFF'))
     if st.session_state.get('recognition_recommendation_token')!=token:
@@ -79,4 +79,7 @@ def controls(st,confirmed,*,runner):
             st.session_state['recognition_candidates']+=planning_candidates(page['items'])
         except ValueError:st.warning('추천 조건이 변경되었거나 만료됐습니다. 다시 추천해 주세요.')
     if page and page['status']=='REVIEW_REQUIRED':
-        st.info('메인 재료·필수 조건을 확인할 수 없어 보류했습니다. 조건을 확인해 주세요.')
+        st.info('선택한 재료·필수 조건을 확인할 수 없어 보류했습니다. 조건을 확인해 주세요.')
+    result=st.session_state.get('recognition_result') or {}
+    if page and result.get('safety_notice'):
+        st.warning(result['safety_notice']+' 확인 필요 메뉴: '+', '.join(r['menu_name'] for r in result.get('allergy_check_candidates',[])))
