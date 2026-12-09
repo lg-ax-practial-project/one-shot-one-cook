@@ -317,7 +317,7 @@ const resumeIcon = el('span', 'ico');
 resumeIcon.innerHTML = '<svg aria-hidden="true"><use href="#i-play"/></svg>';
 const resumeArrow = el('span', 'resume-arrow', '›');
 resumeArrow.setAttribute('aria-hidden', 'true');
-resumeButton.append(resumeIcon, el('b', '', '진행 중인 조리가 있어요'), resumeArrow);
+resumeButton.append(resumeIcon, el('b', '', '조리 이어하기'), resumeArrow);
 resumeButton.hidden = true;
 menuCards[0].parentElement.before(resumeButton);
 
