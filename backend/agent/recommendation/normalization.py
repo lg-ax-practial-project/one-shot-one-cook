@@ -13,7 +13,13 @@ def compact(value):
 
 def ingredient_key(value):
     key = compact(value)
-    return compact(POLICY['ingredient_aliases'].get(key, key))
+    key = POLICY['ingredient_aliases'].get(key, key)
+    for prefix in POLICY.get('prep_prefixes', []):
+        if key.startswith(prefix) and len(key) > len(prefix):
+            stripped = key[len(prefix):]
+            key = POLICY['ingredient_aliases'].get(stripped, stripped)
+            break
+    return compact(key)
 
 
 def title_targets(query):

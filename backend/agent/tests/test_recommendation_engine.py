@@ -267,3 +267,13 @@ def test_d4_popularity_cannot_lift_a_check_required_candidate():
     result=rank_recipes([check,clean],{'confirmed_ingredients':['김치','밥'],'selection_mode':'ALL_AVAILABLE','popularity_enabled':True,
                         'hard_constraints':{'excluded_ingredients':['돼지고기']}},popularity=pop)
     assert [r['recipe_id'] for r in result['ranked_candidates']]==['A','B']
+
+
+def test_cuts_varieties_and_prep_compare_as_one_ingredient():
+    from agent.recommendation.normalization import ingredient_key
+    assert {ingredient_key(x) for x in ['닭', '닭다리살', '닭가슴살', '닭고기']} == {'닭고기'}
+    assert {ingredient_key(x) for x in ['소고기', '다진 쇠고기', '채썬쇠고기', '소갈비']} == {'쇠고기'}
+    assert {ingredient_key(x) for x in ['배추김치', '신김치', '묵은지']} == {'김치'}
+    assert ingredient_key('다진마늘') == '마늘' and ingredient_key('다진파') == '대파'
+    # Stock, bones and dish-defining cuts stay distinct.
+    assert ingredient_key('닭육수') != '닭고기' and ingredient_key('돼지갈비') != '돼지고기' and ingredient_key('백김치') != '김치'
