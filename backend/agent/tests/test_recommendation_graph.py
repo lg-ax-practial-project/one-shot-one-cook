@@ -88,3 +88,12 @@ def test_batch_review_never_forges_scores_ids_or_unreviewed_pages(monkeypatch,sc
         assert len(result['review_candidates'])==2
     else:
         assert not result['ranked_candidates']
+
+
+def test_zero_ingredients_without_taste_or_measured_popularity_asks_instead_of_listing(monkeypatch):
+    repo=Repository();result=run({'confirmed_ingredients':[]},repo)
+    assert result['status']=='WAIT_INPUT' and result['issues']==['INGREDIENTS_OR_PREFERENCES_REQUIRED']
+    assert repo.calls==0 and not result['ranked_candidates']
+    monkeypatch.setenv('RECOGNITION_POPULARITY_ENABLED','true')
+    unmeasured=run({'confirmed_ingredients':[]},repo)
+    assert unmeasured['status']=='WAIT_INPUT' and repo.calls==1 and not unmeasured['ranked_candidates']

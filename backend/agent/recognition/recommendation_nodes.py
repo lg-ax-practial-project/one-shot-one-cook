@@ -31,6 +31,11 @@ def prepare(state):
         origin='NO_INGREDIENTS'
     body['role_mode']=os.getenv('RECOMMEND_ROLE_MODE','HEURISTIC').strip().upper()
     body['popularity_enabled']=os.getenv('RECOGNITION_POPULARITY_ENABLED','false').lower()=='true'
+    if not names and not body.get('semantic_query') and not body['popularity_enabled']:
+        # Without ingredients, taste or measured popularity the order would be catalog ID order:
+        # ask for input instead of presenting an arbitrary list as a recommendation.
+        return {'recommendation_result':{'status':'WAIT_INPUT','issues':['INGREDIENTS_OR_PREFERENCES_REQUIRED']},
+                'route':'recommendation_finalize'}
     return {'recommendation_request':body,'legacy_recommendation':legacy,
             'recommendation_selection':{'origin':origin,'user_confirmed':origin=='USER'},
             'route':'recommendation_retrieve'}
@@ -46,6 +51,13 @@ def rank(state):
     result=rank_recipes(data['recipes'],state['recommendation_request'],
                         labels=data.get('labels',[]),popularity=data.get('popularity',[]))
     ranked=result['ranked_candidates']
+    request=state['recommendation_request']
+    if not request['confirmed_ingredients'] and not request.get('semantic_query') and not result['popularity_comparable']:
+        ranked=result['ranked_candidates']=result['candidates']=result['estimated_candidates']=[]
+        result.update(status='WAIT_INPUT',selection=state.get('recommendation_selection',{}),
+                      data_status=data.get('data_status',{}),issues=['INGREDIENTS_OR_PREFERENCES_REQUIRED'],
+                      recipe_snapshots={})
+        return {'recommendation_result':result}
     result.update(status='CANDIDATES' if ranked else 'REVIEW_REQUIRED' if result['review_candidates'] else 'NO_MATCH',
                   selection=state.get('recommendation_selection',{}),
                   data_status=data.get('data_status',{}),issues=[])
