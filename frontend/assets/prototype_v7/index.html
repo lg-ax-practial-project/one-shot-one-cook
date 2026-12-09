@@ -61,7 +61,6 @@
   <symbol id="i-bask" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-type" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10h1M11 10h1M15 10h2M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></symbol>
   <symbol id="i-ok"viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="ingr" viewBox="0 0 220 150">
@@ -307,13 +306,10 @@
      <button id="retake-dish-photo" type="button" class="btn t">다른 사진 선택</button>
     </section>
     <section id="ingredient-photo-results" hidden></section>
-   </div>
-   <div class="dim" id="recipe-recommendation">
-    <div class="sheet"><div class="grab"></div>
-     <div class="hd" id="recommended-menu"></div>
-     <div id="recipe-choices" class="recommendation-actions"></div>
+    <section id="recipe-recommendation" class="recommendation-content" hidden>
+     <div id="recipe-choices" class="recommendation-content"></div>
      <button id="choose-menu-again" class="btn t">다시 입력</button>
-    </div>
+    </section>
    </div>
   </div></div>
 <div class="scrn" id="s04" data-cap="S04 취향 설정"><div class="ph">
@@ -373,7 +369,6 @@
     </div>
     <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px">인덕션 6단 · 연동됨</span></div>
     <div class="step">양파가 갈색이 될 때까지 저어가며 볶아주세요</div>
-    <div class="vp"><button class="pp" type="button" aria-label="음성 안내 재생"><svg aria-hidden="true"><use href="#i-snd"/></svg></button><div style="flex:1;display:grid;gap:5px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>음성 안내 재생</span><span style="color:#6E5A4A">0:04 / 0:07</span></div><div class="bar" style="height:6px"><i style="width:57%"></i></div></div><span class="chip" style="padding:4px 8px">1.0x</span></div>
     <div class="sub3">
      <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
      <button class="btn g"><svg><use href="#i-play"/></svg>영상 보기</button>
