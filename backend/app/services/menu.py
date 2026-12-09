@@ -8,11 +8,6 @@ from app.services.sessions import RECIPES
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 
-# Integration seed only. Replace with the team's verified recipe repository.
-REQUIRED = {
-    "rcp_curry_v1": ["감자", "양파", "카레가루"],
-    "rcp_karaage_v1": ["닭다리살", "전분", "간장"],
-}
 
 
 def recipes(q):
@@ -25,26 +20,8 @@ def recipes(q):
 
 
 def recommendations(body):
-    have = {x.strip() for x in body.ingredients}
-    items = []
-    for recipe_id, required in REQUIRED.items():
-        used = [x for x in required if x in have]
-        if used:
-            items.append(
-                {
-                    "recipe_id": recipe_id,
-                    "label": RECIPES[recipe_id],
-                    "verified": False,
-                    "match_ratio": len(used) / len(required),
-                    "used": used,
-                    "missing": [x for x in required if x not in have],
-                }
-            )
-    return {
-        "items": sorted(
-            items, key=lambda x: (-len(x["used"]), len(x["missing"]), x["recipe_id"])
-        )
-    }
+    from app.services.recommendations import legacy_matches
+    return legacy_matches(body.ingredients)
 
 
 async def unpack(request):

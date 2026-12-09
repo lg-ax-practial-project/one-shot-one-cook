@@ -42,6 +42,8 @@ from app.schemas.contracts import (
 from app.services import catalog_embedding, consents, cooking_speech, cooking_voice, guests, menu, reference_video, sessions
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
+from app.services import recommendations as recommendation_service
+from app.schemas.recommendations import RecommendationInput, RecommendationPage
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -480,6 +482,16 @@ def catalog_recipes(
     if not query:
         raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
     return {"items": catalog.recipes(query)}
+
+
+@api.post('/v1/recommendations',response_model=RecommendationPage)
+def recommend(user: Owner,key: Key,body: RecommendationInput):
+    return recommendation_service.submit(user,key,body)
+
+
+@api.get('/v1/recommendations/{set_id}',response_model=RecommendationPage)
+def more_recommendations(user: Owner,set_id: str,cursor: Annotated[str,Query(min_length=1,max_length=100)]):
+    return recommendation_service.page(user,set_id,cursor)
 
 
 @api.post(

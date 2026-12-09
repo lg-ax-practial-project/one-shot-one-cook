@@ -58,14 +58,16 @@ def test_catalog_recommendations_use_edited_ingredients(monkeypatch):
     from contextlib import nullcontext
 
     def recipe(id_, title, names):
-        return {"recipe_id": id_, "title": title, "verification": "imported",
-                "ingredients": [{"name": name, "group": "주재료"} for name in names]}
+        return {"recipe_id": id_, "dish_id":"dish-"+id_,"version":1,"title": title, "verification": "imported",
+                "steps":[{"instruction":"원문 단계"}],
+                "ingredients": [{"key":str(i),"name": name, "group": "주재료"} for i,name in enumerate(names)]}
 
     pancakes = recipe("pancakes", "감자당근전", ["감자", "당근"])
     curry = recipe("curry", "카레라이스", ["감자", "당근", "카레가루", "쌀"])
     unrelated = recipe("unrelated", "다른 요리", ["소금", "물", "식용유", "소고기"])
     conn = Mock()
     conn.execute.return_value.fetchall.return_value = [pancakes, curry, unrelated]
+    conn.execute.return_value.fetchone.return_value={"roles":None,"popularity":None}
     monkeypatch.setattr(main.catalog, "read_catalog", lambda: nullcontext(conn))
     monkeypatch.setattr(main.catalog, "_recipes_by_id",
                         lambda _, ids: {row["recipe_id"]: row for row in [pancakes, curry]})

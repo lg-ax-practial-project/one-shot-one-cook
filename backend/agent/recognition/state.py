@@ -16,3 +16,9 @@ class RecognitionState(TypedDict, total=False):
     issues: list[str]
     trace: list[dict]
     output: dict
+    recommendation_request: dict
+    recommendation_result: dict
+    recommendation_data: dict
+    recommendation_selection: dict
+    compatibility: bool
+    legacy_recommendation: bool

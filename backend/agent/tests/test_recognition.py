@@ -126,12 +126,15 @@ class Repository:
     data_mode='live';max_distance=.5
     def __init__(self):
         self.original={'recipe_id':'R1','dish_id':'D1','version':1,'title':'감자전','verification':'imported',
-            'ingredients':[{'name':'감자'},{'name':'소금'}],'steps':[]}
+            'ingredients':[{'key':'p','name':'감자','group':'주재료'},{'key':'s','name':'소금','group':'양념'}],
+            'steps':[{'instruction':'감자를 익힌다.'}]}
         self.vector_calls=0;self.reads=0
     def by_id(self,q):return [deepcopy(self.original)] if q in {'R1','D1'} else []
     def by_title(self,q,exact=True):return [deepcopy(self.original)] if q=='감자전' else []
     def get_original(self,rid):self.reads+=1;return deepcopy(self.original) if rid=='R1' else None
     def get_curated(self,rid):return None
+    def recommendation_data(self,request,runtime):
+        return {'recipes':[deepcopy(self.original)],'labels':[],'popularity':[]}
     def vector_search(self,q,runtime):
         self.vector_calls+=1
         return [{**deepcopy(self.original),'cosine_distance':.2}]
@@ -151,10 +154,11 @@ def test_exact_lookup_uses_no_external_calls(query):
                                     {'kind':'INGREDIENTS','ingredients':[{'name':'감자'}]}])
 def test_confirmed_ingredients_do_not_reanalyze_images(query):
     repo=Repository();result=run_menu_recognition_detailed(query,repository=repo)
-    assert repo.vector_calls==1 and result['statistics']['vision_calls']==0
+    assert repo.vector_calls==0 and result['statistics']['vision_calls']==0
     candidate=result['candidates'][0]
     assert candidate['matched_ingredients']==['감자'] and candidate['additional_ingredients']==['소금']
-    assert candidate['cosine_distance']==.2 and 'similarity_score' not in candidate
+    assert candidate['cosine_distance'] is None and candidate['retrieval_method']=='exact_id'
+    assert result['statistics']['policy_version']=='recommendation/v4.1'
 
 
 def test_image_graph_stops_before_search(image_store):

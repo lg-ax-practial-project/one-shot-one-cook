@@ -536,6 +536,29 @@ void main() {
               },
             ],
           });
+        case '/v1/recommendations':
+          expect(request.method, 'POST');
+          final input = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(input['confirmed_ingredients'], ['감자', '카레가루']);
+          expect(input['selection_mode'], 'ALL_AVAILABLE');
+          return json({
+            'recommendation_set_id': 'set-1',
+            'status': 'CANDIDATES',
+            'has_more': false,
+            'next_cursor': null,
+            'items': [
+              {
+                'recipe_id': 'FS-384-v1',
+                'menu_name': '웰빙카레죽',
+                'title': '웰빙카레죽',
+                'steps': [
+                  {'seq': 1, 'instruction': '가루를 물에 푼다.'},
+                ],
+                'missing': ['양파'],
+                'recommendation_status': 'ESTIMATED',
+              },
+            ],
+          });
         case '/v1/catalog/recipes':
           final ingredients = request.url.queryParametersAll['ingredient'];
           switch (request.url.queryParameters['q']) {
@@ -688,6 +711,7 @@ void main() {
     );
     final recommended = await request('recommend', {
       'ingredients': [' 감자 ', '카레가루', '감자'],
+      'selectionMode': 'ALL_AVAILABLE',
     });
     expect(recommended['error'], isNull);
     expect(recommended['data']['items'][0]['recipe_id'], 'FS-384-v1');
@@ -706,12 +730,14 @@ void main() {
       '/v1/catalog/recipes',
       '/v1/reference-video',
       '/v1/catalog/recipes',
-      '/v1/catalog/recipes',
+      '/v1/recommendations',
     ]);
   });
 
-  test('구버전 서버에서도 추천을 기준 레시피 조리 단계와 연결한다', () async {
+  test('추천 API가 없는 서버에서 자체 추천 fallback을 실행하지 않는다', () async {
+    final paths = <String>[];
     final client = MockClient((request) async {
+      paths.add(request.url.path);
       http.Response json(Object body, [int status = 200]) =>
           http.Response.bytes(utf8.encode(jsonEncode(body)), status);
       switch ((request.method, request.url.path)) {
@@ -724,48 +750,10 @@ void main() {
               'items': {'privacy': true},
             },
           });
-        case ('GET', '/v1/catalog/recipes'):
-          if (request.url.queryParametersAll.containsKey('ingredient')) {
-            return json({
-              'error': {'code': 'INVALID_INPUT'},
-            }, 422);
-          }
-          expect(request.url.queryParameters['q'], '카레');
+        case ('POST', '/v1/recommendations'):
           return json({
-            'items': [
-              {
-                'recipe_id': 'no_match',
-                'title': '생선카레튀김',
-                'ingredients': [
-                  {'name': '생선'},
-                ],
-                'steps': [
-                  {'instruction': '생선을 튀긴다.'},
-                ],
-              },
-              {
-                'recipe_id': 'FS-384-v1',
-                'title': '웰빙카레죽',
-                'ingredients': [
-                  {'name': '감자'},
-                  {'name': '양파'},
-                ],
-                'steps': [
-                  {'instruction': '감자를 썬다.'},
-                ],
-              },
-            ],
-          });
-        case ('POST', '/v1/recipe-recommendations'):
-          expect(request.headers['Idempotency-Key'], isNotEmpty);
-          expect(jsonDecode(request.body), {
-            'ingredients': ['감자'],
-          });
-          return json({
-            'items': [
-              {'recipe_id': 'rcp_curry_v1', 'label': '카레', 'missing': []},
-            ],
-          });
+            'error': {'code': 'NOT_FOUND', 'message': '추천 API를 확인해 주세요.'},
+          }, 404);
         default:
           fail('Unexpected request ${request.method} ${request.url}');
       }
@@ -773,7 +761,6 @@ void main() {
     addTearDown(client.close);
     final flow = PrototypeFlow(client: client, useProxy: true);
     addTearDown(flow.dispose);
-
     Future<Map<String, dynamic>> request(
       String action,
       Map<String, Object?> data,
@@ -793,11 +780,10 @@ void main() {
     final result = await request('recommend', {
       'ingredients': ['감자'],
     });
-    expect(result['error'], isNull);
-    final item = (result['data']['items'] as List).single;
-    expect(item['recipe_id'], 'FS-384-v1');
-    expect(item['used'], ['감자']);
-    expect(item['missing'], ['양파']);
-    expect(item['steps'][0]['instruction'], '감자를 썰어요.');
+    expect(result['error'], isNotNull);
+    expect(paths.where((p) => p.contains('recommend')), [
+      '/v1/recommendations',
+    ]);
+    expect(paths, isNot(contains('/v1/catalog/recipes')));
   });
 }

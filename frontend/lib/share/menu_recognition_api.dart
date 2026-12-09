@@ -244,60 +244,37 @@ class MenuRecognitionApi {
     required String requestKey,
   }) async {
     final response = await _getCatalog({'ingredient': ingredients});
-    if (response.statusCode != 422) return _readCatalog(response);
+    return _readCatalog(response);
+  }
 
-    // Older servers require a menu name for the catalog search.
-    final suggestions = await recommendRecipes(
-      ingredients: ingredients,
-      requestKey: requestKey,
-    );
-    final batches = await Future.wait([
-      for (final label in suggestions.map((item) => item.label).toSet())
-        getCatalogRecipes(label),
-    ]);
-    final available = ingredients.map((name) => name.toLowerCase()).toSet();
-    final matches = <String, ({Map<String, dynamic> recipe, int matched})>{};
-    for (final recipe in batches.expand((batch) => batch)) {
-      final id = recipe['recipe_id'];
-      final steps = recipe['steps'];
-      final recipeIngredients = recipe['ingredients'];
-      if (id is! String ||
-          steps is! List ||
-          steps.isEmpty ||
-          recipeIngredients is! List) {
-        continue;
-      }
-      final names = {
-        for (final item in recipeIngredients)
-          if (item case {'name': String name} when name.trim().isNotEmpty)
-            name.trim(),
-      };
-      final missing = names
-          .where((name) => !available.contains(name.toLowerCase()))
-          .toList();
-      final matched = names.length - missing.length;
-      if (matched > 0) {
-        matches[id] = (
-          recipe: {
-            ...recipe,
-            'used': names
-                .where((name) => available.contains(name.toLowerCase()))
-                .toList(),
-            'missing': missing,
+  Future<Map<String, dynamic>> submitRecommendation({
+    required Map<String, dynamic> input,
+    required String requestKey,
+  }) async {
+    final response = await client
+        .post(
+          _uri(['recommendations']),
+          headers: {
+            ..._headers,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': requestKey,
           },
-          matched: matched,
-        );
-      }
-    }
-    final ranked = matches.values.toList()
-      ..sort((a, b) {
-        final byMatch = b.matched.compareTo(a.matched);
-        if (byMatch != 0) return byMatch;
-        return (a.recipe['missing'] as List).length.compareTo(
-          (b.recipe['missing'] as List).length,
-        );
-      });
-    return [for (final item in ranked.take(20)) item.recipe];
+          body: jsonEncode(input),
+        )
+        .timeout(const Duration(seconds: 40));
+    return _readResponse(response, expectedStatus: 200);
+  }
+
+  Future<Map<String, dynamic>> getRecommendationPage(
+    String setId,
+    String cursor,
+  ) async {
+    final uri = _uri(['recommendations', setId])
+        .replace(queryParameters: {'cursor': cursor});
+    final response = await client
+        .get(uri, headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    return _readResponse(response, expectedStatus: 200);
   }
 
   Future<http.Response> _getCatalog(Map<String, dynamic> query) {

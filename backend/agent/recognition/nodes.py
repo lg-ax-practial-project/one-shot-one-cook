@@ -27,7 +27,7 @@ def inspect_text(state, repository, runtime):
     if ',' in text or '，' in text:
         parts=[x.strip() for x in re.split('[,，]',text) if x.strip()]
         if parts and len(parts)<=60 and all(re.fullmatch(r'[가-힣A-Za-z ]{1,60}',x) for x in parts):
-            return {'ingredients':parts,'query':'요리: . 재료: '+', '.join(parts),'route':'retrieve_candidates'}
+            return {'ingredients':parts,'query':'요리: . 재료: '+', '.join(parts),'route':'recommendation_prepare'}
         return {'route':'finalize','issues':['INVALID_INGREDIENT_LIST']}
     if len(text)<=40 and not re.search(r'추천|만들|요리해|먹을|뭐|무엇|어떤|있어|있는데|해줘|주세요|싶어',text):
         rows=repository.by_title(text,exact=False)
@@ -59,7 +59,7 @@ def inspect_text(state, repository, runtime):
         names=list(dict.fromkeys(x.name for x in intent.ingredients))
         if any(name.casefold() not in text.casefold() for name in names):
             return {'route':'finalize','issues':['TEXT_INTENT_UNGROUNDED']}
-        return {'ingredients':names,'query':'요리: . 재료: '+', '.join(names),'route':'retrieve_candidates'}
+        return {'ingredients':names,'query':'요리: . 재료: '+', '.join(names),'route':'recommendation_prepare'}
     return {'route':'finalize','issues':['UNRELATED_OR_UNCLEAR_INPUT']}
 
 

@@ -1,6 +1,7 @@
 from typing import Literal
 
 from pydantic import Field, model_validator
+from .recommendation_schemas import RecommendationRequest
 
 from app.schemas.ingredient_recognition import (
     Ingredient,
@@ -31,16 +32,17 @@ class VisionObservation(Model):
 
 
 class MenuRecognitionInput(Model):
-    kind: Literal["MENU_ID", "TEXT", "IMAGE", "INGREDIENTS"]
+    kind: Literal["MENU_ID", "TEXT", "IMAGE", "INGREDIENTS", "RECOMMEND"]
     menu_id: str | None = Field(default=None, min_length=1, max_length=120)
     text: str | None = Field(default=None, min_length=1, max_length=500)
     image_ref: str | None = Field(default=None, min_length=1, max_length=180)
     ingredients: list[Ingredient] = Field(default_factory=list, max_length=60)
+    recommendation: RecommendationRequest | None = None
 
     @model_validator(mode="after")
     def matching_payload(self):
         values = {"MENU_ID": self.menu_id, "TEXT": self.text, "IMAGE": self.image_ref,
-                  "INGREDIENTS": self.ingredients}
+                  "INGREDIENTS": self.ingredients, "RECOMMEND": self.recommendation}
         if not values[self.kind] or any(v for k, v in values.items() if k != self.kind):
             raise ValueError("input kind and payload disagree")
         return self

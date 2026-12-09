@@ -1,0 +1,82 @@
+"""Development session adapter: Recognition execution and Backend page contract."""
+import os
+import time
+from uuid import uuid4
+
+from app.services.recommendations import TTL_SECONDS, _page
+from agent.recognition.errors import RecognitionPermanentError
+from playground.recognition_state import invalidate, signature, add_usage
+
+
+def start(state,result,token,*,clock=time.time):
+    ranked=result['ranked_candidates']
+    snapshot={'id':'dev_'+uuid4().hex,'token':token,'expires_at':clock()+TTL_SECONDS,
+              'result':result,'offset':0,'cursors':{uuid4().hex:n for n in range(5,len(ranked),5)}}
+    state['recognition_recommendation_set']=snapshot
+    return _page(snapshot)
+
+
+def more(state,token,*,clock=time.time):
+    snapshot=state['recognition_recommendation_set']
+    if snapshot['token']!=token or snapshot['expires_at']<=clock():
+        invalidate(state,'ingredients')
+        raise ValueError('RECOMMENDATION_EXPIRED_OR_CHANGED')
+    offset=snapshot['offset']+5
+    if offset>=len(snapshot['result']['ranked_candidates']):
+        raise ValueError('NO_MORE_CANDIDATES')
+    snapshot['offset']=offset
+    return _page(snapshot,offset,cache_hit=True)
+
+
+def planning_candidates(items):
+    return [{**row,'review_status':row.get('review_status','UNREVIEWED'),
+             'additional_ingredients':row['missing_ingredients']} for row in items]
+
+
+def controls(st,confirmed,*,runner):
+    names=list(dict.fromkeys(confirmed))
+    ingredient_token=signature(names)
+    if st.session_state.get('recognition_ingredient_token')!=ingredient_token:
+        invalidate(st.session_state,'ingredients')
+        for key in ['recognition_selection_mode','recognition_main_ingredients','recognition_selected_ids']:
+            st.session_state.pop(key,None)
+        st.session_state['recognition_ingredient_token']=ingredient_token
+    mode='MAIN_SELECTED' if len(names)==1 else None
+    mains=names[:1] if len(names)==1 else []
+    if len(names)>=2:
+        mode=st.selectbox('재료 활용 방식',[None,'MAIN_SELECTED','ALL_AVAILABLE'],
+            format_func=lambda x:{None:'활용 방식을 선택하세요','MAIN_SELECTED':'메인 직접 지정','ALL_AVAILABLE':'전체 보유 재료 활용'}[x],
+            key='recognition_selection_mode')
+        if mode=='MAIN_SELECTED':
+            mains=st.multiselect('메인 재료 (제안은 수정 가능)',names,default=names[:1],key='recognition_main_ingredients')
+            st.caption('제안은 선택 편의를 위한 것이며 실제 레시피 MAIN 검증 결과가 아닙니다.')
+    body={'confirmed_ingredients':names,'selection_mode':mode,'main_ingredients':mains}
+    token=signature(body,os.getenv('RECOMMEND_ROLE_MODE','HEURISTIC'),os.getenv('RECOGNITION_LLM_REVIEW_MODE','OFF'))
+    if st.session_state.get('recognition_recommendation_token')!=token:
+        invalidate(st.session_state,'ingredients')
+        st.session_state['recognition_recommendation_token']=token
+        st.session_state.pop('recognition_selected_ids',None)
+    snapshot=st.session_state.get('recognition_recommendation_set')
+    if snapshot and snapshot['expires_at']<=time.time():
+        invalidate(st.session_state,'ingredients')
+        st.info('추천이 만료됐습니다. 다시 추천해 주세요.')
+    if st.button('확정 재료로 메뉴 추천',key='recognition_recommend',disabled=not names or not mode or (mode=='MAIN_SELECTED' and not mains)):
+        try:
+            result=runner({'kind':'RECOMMEND','recommendation':body})
+            page=start(st.session_state,result,token)
+            st.session_state['recognition_confirmed']=names
+            st.session_state['recognition_result']=result
+            st.session_state['recognition_recommendation_page']=page
+            st.session_state['recognition_candidates']=planning_candidates(page['items'])
+            add_usage(st.session_state,result['statistics'])
+        except RecognitionPermanentError as exc:st.error(f'{exc.code}: {exc.message}')
+        except Exception:st.error('추천 저장소 연결과 실행 설정을 확인해 주세요.')
+    page=st.session_state.get('recognition_recommendation_page')
+    if page and page['has_more'] and st.button('다음 5개 더 보기',key='recognition_more'):
+        try:
+            page=more(st.session_state,token)
+            st.session_state['recognition_recommendation_page']=page
+            st.session_state['recognition_candidates']+=planning_candidates(page['items'])
+        except ValueError:st.warning('추천 조건이 변경되었거나 만료됐습니다. 다시 추천해 주세요.')
+    if page and page['status']=='REVIEW_REQUIRED':
+        st.info('메인 재료·필수 조건을 확인할 수 없어 보류했습니다. 조건을 확인해 주세요.')

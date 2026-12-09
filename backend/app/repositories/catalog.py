@@ -6,7 +6,8 @@ from psycopg.rows import dict_row
 
 from app.core import config
 from app.repositories.db import Failure
-from agent.recognition.quality import POLICY, compact, ingredient_key, ingredient_score, title_order, title_targets
+from agent.recognition.quality import title_order
+from agent.recommendation.normalization import compact, title_targets
 
 
 @contextmanager
@@ -53,37 +54,13 @@ def recipes(query):
 
 
 def recommend_recipes(ingredients):
-    staple_keys = {ingredient_key(name) for name in POLICY["basic_seasonings"]}
-    available = {ingredient_key(name) for name in ingredients} - staple_keys
-    if not available:
-        return []
-    with read_catalog() as conn:
-        rows = conn.execute(
-            """SELECT r.recipe_id, r.title, r.verification, r.ingredients
-               FROM oneshot.recipes r
-               WHERE r.verification IN ('imported', 'verified')
-                 AND jsonb_array_length(r.steps) > 0""",
-        ).fetchall()
-        ranked = []
-        for row in rows:
-            score, used, missing, detail = ingredient_score(row, ingredients)
-            useful = set(used) - set(detail["matched_basic_seasonings"])
-            if useful:
-                # Keep seasoning matches visible, but prioritize the foods the user wants to use.
-                combined = 0.7 * score + 0.3 * len(useful) / len(available)
-                rank = (len(useful) == 1, -combined, -len(useful), len(missing), row["recipe_id"])
-                ranked.append((rank, {"used": used, "missing": missing, "match_reason": detail["reason"]}))
-        best = {rank[-1]: match for rank, match in sorted(ranked, key=lambda item: item[0])[:20]}
-        if not best:
-            return []
-        recipes_by_id = _recipes_by_id(conn, list(best))
-    return [{**recipes_by_id[recipe_id], **match} for recipe_id, match in best.items()
-            if recipe_id in recipes_by_id]
+    from app.services.recommendations import legacy_catalog
+    return legacy_catalog(ingredients)
 
 
 def _recipes_by_id(conn, recipe_ids):
     rows = conn.execute(
-        """SELECT r.recipe_id, r.title, d.name AS dish_name, r.verification, r.ingredients,
+        """SELECT r.recipe_id, r.dish_id, r.version, r.title, d.name AS dish_name, r.verification, r.ingredients,
                   r.steps, r.source
            FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
            WHERE r.recipe_id = ANY(%s) AND r.verification IN ('imported', 'verified')

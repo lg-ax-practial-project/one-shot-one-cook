@@ -100,6 +100,9 @@ class PrototypeFlow {
   final _labels = <String, String>{};
   final _referenceSteps = <String, List<dynamic>>{};
   final _referenceTitles = <String, String>{};
+  final _recommendationContextId = const Uuid().v4();
+  int _recommendationRevision = 0;
+  String? _recommendationSetId;
   final _picker = ImagePicker();
   SttService? _stt;
   CookingSpeechService? _tts;
@@ -307,13 +310,47 @@ class PrototypeFlow {
             values.any((value) => value.isEmpty || value.length > 60)) {
           throw const FormatException('재료 이름을 하나 이상 확인해 주세요.');
         }
-        final scope = 'recommend:${jsonEncode(values)}';
-        final recipes = await _menu.recommendCatalogRecipes(
-          ingredients: values,
-          requestKey: _key(scope),
+        final revision = ++_recommendationRevision;
+        _recommendationSetId = null;
+        final result = await _menu.submitRecommendation(
+          input: {
+            'request_context_id': _recommendationContextId,
+            'request_revision': revision,
+            'confirmed_ingredients': values,
+            if (data['selectionMode'] != null)
+              'selection_mode': data['selectionMode'],
+            'main_ingredients': data['mainIngredients'] ?? <String>[],
+          },
+          requestKey: const Uuid().v4(),
         );
-        _keys.remove(scope);
-        return {'items': _storeReferenceRecipes(recipes)};
+        if (revision != _recommendationRevision) {
+          throw const FormatException('입력이 변경되어 이전 추천 결과를 폐기했어요.');
+        }
+        _recommendationSetId = result['recommendation_set_id'] as String;
+        return {
+          ...result,
+          'items': _storeReferenceRecipes(
+            (result['items'] as List).cast<_Data>(),
+          ),
+        };
+      case 'recommendMore':
+        final setId = data['setId'];
+        final cursor = data['cursor'];
+        if (setId is! String ||
+            setId != _recommendationSetId ||
+            cursor is! String) {
+          throw const FormatException('현재 추천에서 더 보기를 선택해 주세요.');
+        }
+        final result = await _menu.getRecommendationPage(setId, cursor);
+        if (setId != _recommendationSetId) {
+          throw const FormatException('이전 추천 결과를 폐기했어요.');
+        }
+        return {
+          ...result,
+          'items': _storeReferenceRecipes(
+            (result['items'] as List).cast<_Data>(),
+          ),
+        };
       case 'createPlan':
         return _createPlan(data, updateProgress);
       case 'createReferencePlan':
