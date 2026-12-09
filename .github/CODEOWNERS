@@ -4,3 +4,4 @@
 /backend/compose.yaml        @HBy-cloud @alsdldhkdwk3-commits
 /backend/compose.ec2.yaml    @HBy-cloud @alsdldhkdwk3-commits
 /backend/Dockerfile          @HBy-cloud @alsdldhkdwk3-commits
+/backend/.dockerignore       @HBy-cloud @alsdldhkdwk3-commits
