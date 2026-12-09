@@ -80,9 +80,6 @@ figcaption b{color:var(--ink)}
 .ctl .btn{min-height:58px}
 .sub3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .sub3 .btn{min-height:50px;flex-direction:column;gap:2px;font-size:12.5px}
-.vp{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 12px 8px 8px}
-.pp{width:44px;height:44px;border-radius:50%;border:0;background:#F0A030;color:#2E2219;display:grid;place-items:center;flex:none;cursor:pointer}
-.pp svg{width:20px;height:20px}
 .micbar{display:flex;align-items:center;gap:10px;background:#2E2219;color:#FFF7EC;border-radius:16px;padding:9px 12px;font-size:13px}
 .micbar .m{width:34px;height:34px;border-radius:50%;background:#F0A030;color:#2E2219;display:grid;place-items:center;flex:none}
 .micbar .m svg{width:18px;height:18px}

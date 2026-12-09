@@ -30,6 +30,8 @@ class PrototypeSurface extends StatefulWidget {
 
 class _PrototypeSurfaceState extends State<PrototypeSurface> {
   static const _guestKey = 'oneshotcook.guest';
+  static const _cookingTutorialKey = 'oneshotcook.cookingTutorial.v1';
+  late final bool _showCookingTutorial = _shouldShowCookingTutorial();
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
     showCookingVideo: (url, step) =>
@@ -64,6 +66,14 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     web.window.addEventListener('message', _listener);
   }
 
+  bool _shouldShowCookingTutorial() {
+    try {
+      return web.window.localStorage.getItem(_cookingTutorialKey) != 'seen';
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> _handle(web.MessageEvent event) async {
     final source = _iframe?.contentWindow;
     final data = event.data;
@@ -85,6 +95,19 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     try {
       message = jsonDecode(wire);
     } on FormatException {
+      return;
+    }
+    if (message case {
+      'channel': 'oneCookCookingTutorial',
+      'id': final int id,
+      'action': 'dismiss',
+    }) {
+      try {
+        web.window.localStorage.setItem(_cookingTutorialKey, 'seen');
+      } catch (_) {
+        // The current page still remembers the dismissal.
+      }
+      reply(jsonEncode({'channel': 'oneCookReply', 'id': id, 'data': {}}));
       return;
     }
     if (message
@@ -174,6 +197,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     final source = asset.replace(
       queryParameters: {
         'origin': web.window.location.origin,
+        if (_showCookingTutorial) 'cookingTutorial': '1',
         if (shared != null) 'shared': '$shared',
       },
     );
