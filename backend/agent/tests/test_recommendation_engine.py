@@ -146,3 +146,33 @@ def test_pantry_seasonings_are_listed_apart_and_do_not_count_as_missing_core():
     assert row['missing_ingredients']==['당근']
     assert row['missing_seasonings']==['간장','[절임용] 소금 약간','물']
     assert row['fit_components']['required_count']==3
+
+
+def _dish(rid, title, names, distance=None):
+    row={'recipe_id':rid,'dish_id':'D'+rid,'version':1,'title':title,'verification':'imported',
+         'steps':[{'instruction':'조리'}]*6,'ingredients':[{'key':str(i),'name':n,'group':'재료'} for i,n in enumerate(names)]}
+    if distance is not None:row['cosine_distance']=distance
+    return row
+
+
+def test_taste_keywords_filter_irrelevant_candidates_and_admit_unretrieved_matches():
+    rows=[_dish('A','매운락교무침',['락교','고춧가루'],.3),_dish('B','김치찌개',['김치','돼지고기','고춧가루']),
+          _dish('C','된장국',['된장','두부']),_dish('D','설탕시럽',['설탕'],.2)]
+    result=rank_recipes(rows,{'confirmed_ingredients':[],'semantic_query':'매콤한 국물 요리'})
+    assert [r['menu_name'] for r in result['ranked_candidates']]==['김치찌개']
+    top=result['ranked_candidates'][0]
+    assert top['recommendation_status']=='ESTIMATED' and top['preference_hits']==['국물','매운맛']
+    assert '취향 국물·매운맛' in top['reasons'][0]
+
+
+def test_negative_taste_never_admits_alone_and_korean_token_rules():
+    from agent.recommendation.engine import preference_terms
+    assert preference_terms({'semantic_query':'한국 음식'})==[]
+    assert preference_terms({'semantic_query':'아이가 먹을 순한 국'})==['국물','순한맛']
+    rows=[_dish('A','감자조림',['감자','간장']),_dish('B','떡볶이',['떡','고추장'],.1)]
+    assert [r['menu_name'] for r in rank_recipes(rows,{'confirmed_ingredients':[],'semantic_query':'순한 음식'})['ranked_candidates']]==[]
+
+
+def test_dessert_term_excludes_meat_and_seafood_dishes():
+    rows=[_dish('A','고등어 강정',['고등어','물엿']),_dish('B','잣 호두 강정',['잣','호두','물엿'])]
+    assert [r['menu_name'] for r in rank_recipes(rows,{'confirmed_ingredients':[],'semantic_query':'달콤한 디저트'})['ranked_candidates']]==['잣 호두 강정']

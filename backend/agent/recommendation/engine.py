@@ -27,6 +27,45 @@ def is_pantry(name):
     return pantry_key(name) in PANTRY
 
 
+def preference_terms(request, policy=None):
+    """Recognised taste terms in the preference text. Keyword rules on dish title/ingredients only."""
+    policy = policy or POLICY
+    text = ' '.join([str(request.get('semantic_query') or '')] + [str(v) for v in (request.get('preferences') or {}).values()])
+    tokens = {compact(t) for t in re.split(r'[\s,.;:!?/·]+', text) if t}
+    joined = compact(text)
+    found = []
+    for name, rule in policy.get('preference_terms', {}).items():
+        for trigger in rule['triggers']:
+            key = compact(trigger)
+            if (key in tokens) if len(key) == 1 else (key in joined):
+                found.append(name)
+                break
+    if '순한맛' in found and '매운맛' in found:
+        found.remove('순한맛')
+    return found
+
+
+def preference_hits(recipe, terms, policy=None):
+    """(positive hits, violated negative terms)."""
+    policy = policy or POLICY
+    title = compact(str(recipe.get('title') or ''))
+    keys = {pantry_key(i.get('name', '')) for i in recipe.get('ingredients') or [] if isinstance(i, dict)}
+    hits, violated = [], []
+    for name in terms:
+        rule = policy['preference_terms'][name]
+        if rule.get('ingredient_none'):
+            if keys & {ingredient_key(n) for n in rule['ingredient_none']}:
+                violated.append(name)
+            continue
+        ok = (any(title.endswith(compact(x)) for x in rule.get('title_suffix', []))
+              or any(compact(x) in title for x in rule.get('title_any', []))
+              or bool(keys & {ingredient_key(n) for n in rule.get('ingredient_any', [])})
+              or ('max_steps' in rule and 0 < len(recipe.get('steps') or []) <= rule['max_steps']))
+        ok = ok and not keys & {ingredient_key(n) for n in rule.get('exclude_ingredients', [])}
+        (hits if ok else violated).append(name)
+    return hits, violated
+
+
 TRUST = {'MANUAL':0, 'SOURCE':1, 'LLM':2, 'MANUAL_UNVERIFIED':2, 'HEURISTIC':3, 'UNKNOWN':4}
 
 
@@ -136,15 +175,25 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
         return {**base,'recommendation_status':status,'reasons':[reason]}
     distance = recipe.get('cosine_distance')
     semantic = None
+    terms = preference_terms(request, policy)
+    hits, violated = preference_hits(recipe, terms, policy) if terms else ([], [])
+    base.update(preference_terms=terms, preference_hits=hits)
+    if terms and violated:
+        # Irrelevant to the stated taste (e.g. 무침 for "국물"): never recommend, whatever the embedding says.
+        return {**base,'recommendation_status':'REJECTED','reasons':['PREFERENCE_MISMATCH:'+','.join(violated)]}
     if request.get('semantic_query'):
-        if not isinstance(distance,(int,float)) or not math.isfinite(distance) or not 0<=distance<=policy['max_cosine_distance']:
+        measured = isinstance(distance,(int,float)) and math.isfinite(distance)
+        if measured and 0<=distance<=policy['max_cosine_distance']:
+            semantic = 1-distance
+        elif measured or not hits:
+            # An explicit far distance, or no keyword evidence for an unretrieved recipe, is unverified taste.
             return {**base,'recommendation_status':'REVIEW_REQUIRED','reasons':['SEMANTIC_MATCH_UNVERIFIED']}
-        semantic = 1-distance
     base['semantic_score'] = semantic
+    taste = (' · 취향 ' + '·'.join(hits) + ' (요리명·재료 기준 추정)') if hits else ''
     if not have:
         return {**base,'fit_score':None,'fit_tier':None,'role_basis':'UNKNOWN',
-                'recommendation_status':'NORMAL','matched_core_count':0,'missing_core_count':0,
-                'reasons':['등록 원본 데이터 확인' + (' · 의미 검색 기준 통과' if semantic is not None else '')]}
+                'recommendation_status':'ESTIMATED' if hits else 'NORMAL','matched_core_count':0,'missing_core_count':0,
+                'reasons':['등록 원본 데이터 확인' + (' · 의미 검색 기준 통과' if semantic is not None else '') + taste]}
     mode = request.get('role_mode','HEURISTIC')
     facts, basis = roles_for(recipe, label_rows, mode)
     base['role_basis'] = basis
@@ -193,7 +242,7 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
                                 'utilization_denominator':min(len(available_core),len(core))},
                 recommendation_status=('ESTIMATED' if basis=='HEURISTIC' else 'NORMAL') if tier else 'REJECTED',
                 reasons=[f'핵심 재료 {len(matched)}종 활용 · 필수 핵심 {len(required&have)}/{len(required)}종 · 핵심 부족 {len(missing)}종'
-                         + (' · 역할/필수 여부 추정' if basis=='HEURISTIC' else '')])
+                         + (' · 역할/필수 여부 추정' if basis=='HEURISTIC' else '') + taste])
     return base
 
 
@@ -244,9 +293,10 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
         pop = -(row['popularity_sort_value'] if row['popularity_sort_value'] is not None else 0)
         fit = -(row['fit_score'] or 0)
         semantic = -(row['semantic_score'] or 0)
+        taste = -len(row.get('preference_hits') or [])
         rid = row['recipe_id']
         if request.get('semantic_query'):
-            return (tier,semantic,trust,pop,rid) if request.get('confirmed_ingredients') else (semantic,pop,rid)
+            return (tier,taste,semantic,trust,pop,rid) if request.get('confirmed_ingredients') else (taste,semantic,pop,rid)
         if not request.get('confirmed_ingredients'):
             return pop,rid
         return (tier,trust,-row['matched_core_count'],pop,fit,rid) if request.get('selection_mode')=='ALL_AVAILABLE' else (tier,trust,pop,fit,rid)
