@@ -131,6 +131,7 @@ function show(id) {
   const content = $('.scr', screens.get(id));
   if (content) content.scrollTop = 0;
   document.title = `원샷원쿡 · ${screens.get(id).dataset.cap}`;
+  updateGesturePreviewPosition();
 }
 
 const visited = new Set(['s00', 's00w']);
@@ -1346,7 +1347,10 @@ function arrangeCookingControls(screen) {
     gesture.innerHTML = '<svg aria-hidden="true"><use href="#i-hand-mode"/></svg>';
     setCookingModeButton(gesture, '손동작 모드', false);
     const heading = el('div', 'cooking-topbar');
-    heading.append(wake, gesture);
+    const previewSlot = el('span', 'gesture-preview-slot');
+    previewSlot.hidden = true;
+    previewSlot.setAttribute('aria-hidden', 'true');
+    heading.append(previewSlot, wake, gesture);
     $('.scr', screen).prepend(heading);
     const gestureStatus = el('p', 'mu gesture-status');
     gestureStatus.setAttribute('role', 'status');
@@ -1510,10 +1514,28 @@ function setCookingModeButton(button, mode, enabled) {
   button.setAttribute('aria-pressed', String(enabled));
 }
 
+function updateGesturePreviewPosition() {
+  if (!gestureEnabled || !hostOrigin || !isCookingScreen(screenId)) return;
+  const screen = screens.get(screenId);
+  const slot = $('.gesture-preview-slot', screen);
+  const bounds = slot.getBoundingClientRect();
+  const content = $('.scr', screen).getBoundingClientRect();
+  const visible = bounds.width > 0 && bounds.top >= Math.max(0, content.top)
+    && bounds.bottom <= Math.min(window.innerHeight, content.bottom);
+  window.parent.postMessage(JSON.stringify({
+    channel: 'oneCookGesturePreview',
+    x: bounds.left, y: bounds.top, width: visible ? bounds.width : 0,
+  }), hostOrigin);
+}
+
+window.addEventListener('resize', updateGesturePreviewPosition);
+document.addEventListener('scroll', updateGesturePreviewPosition, {capture: true, passive: true});
+
 function renderGestureStatus(message) {
   for (const toggle of $$('.gesture-toggle')) {
     setCookingModeButton(toggle, '손동작 모드', gestureEnabled);
   }
+  for (const slot of $$('.gesture-preview-slot')) slot.hidden = !gestureEnabled;
   for (const status of $$('.gesture-status')) status.textContent = message;
 }
 
@@ -1586,6 +1608,7 @@ document.addEventListener('oneCookGestureEvent', ({detail}) => {
     hideGesturePreparation();
     if (detail.type === 'off') gestureEnabled = false;
     renderGestureStatus(detail.text);
+    if (detail.type === 'ready') updateGesturePreviewPosition();
   }
 });
 
