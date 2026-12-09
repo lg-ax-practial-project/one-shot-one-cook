@@ -239,6 +239,11 @@ function inputDialog(title, label, value, submit, limit) {
   openDialog(title, [input, button('확인', 'btn', apply)]);
 }
 
+on('s00w', '로그인', () => go('login'));
+for (const provider of ['카카오', 'Google', 'LG ThinQ']) {
+  on('login', provider + '로 로그인', () => notice('로그인 연결을 준비 중이에요.'));
+}
+
 on('s00w', '시작하기', () => run(async (current) => {
   const result = await callFlutter('restoreGuest');
   if (!current()) return;
@@ -2060,6 +2065,7 @@ on('s12', '같은 메뉴 다시 만들기', () => {
 });
 
 const backTargets = {
+  login: () => 's00w',
   s01: () => 's00w',
   s02: () => 's01',
   s02f: () => 's02',
