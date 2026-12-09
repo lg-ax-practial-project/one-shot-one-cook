@@ -260,6 +260,104 @@ void main() {
     );
   });
 
+  for (final status in ['READY', 'LIMITED', 'BLOCKED']) {
+    test('상세 조리 계획 $status를 미리보기로 표시하고 세션을 정리한다', () async {
+      final preview = {
+        'contract_version': 'planning-3.0',
+        'plan_status': status,
+        'start_allowed': false,
+        'plan': {'target_servings': 2, 'execution_ready': status == 'READY'},
+      };
+      final requests = <String>[];
+      final client = MockClient((request) async {
+        http.Response json(Object body, [int status = 200]) =>
+            http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+        requests.add('${request.method} ${request.url.path}');
+        switch ((request.method, request.url.path)) {
+          case ('GET', '/v1/me'):
+            return json({
+              'user_id': 'guest_test',
+              'consent': {
+                'items': {'privacy': true},
+              },
+            });
+          case ('GET', '/v1/catalog/recipes'):
+            return json({
+              'items': [
+                {
+                  'recipe_id': 'MF-8-v1',
+                  'title': '카레라이스',
+                  'steps': [
+                    {'instruction': '끓여요.'},
+                  ],
+                },
+              ],
+            });
+          case ('POST', '/v1/sessions'):
+            expect(jsonDecode(request.body), {
+              'recipe_ids': ['MF-8-v1'],
+              'servings': 2,
+              'guide_mode': 'detailed',
+              'auto_generate': true,
+              'preferences': {
+                'MF-8-v1': {'spicy': 'low', 'salt': 'normal'},
+              },
+              'appliance_ids': [],
+            });
+            return json({
+              'session_id': 'ses_preview',
+              'job_id': 'job_preview',
+            }, 202);
+          case ('GET', '/v1/jobs/job_preview'):
+            return json({'status': 'completed'});
+          case ('GET', '/v1/sessions/ses_preview'):
+            return json({
+              'state': 'plan_failed',
+              'plan_version': 1,
+              'tasks': [],
+              'planning_result': preview,
+            });
+          case ('POST', '/v1/sessions/ses_preview/cancel'):
+            return json({'state': 'cancelled'});
+          default:
+            throw StateError('Unexpected request to $request');
+        }
+      });
+      addTearDown(client.close);
+      final flow = PrototypeFlow(
+        client: client,
+        readGuestToken: () => 'guest_test',
+      );
+      addTearDown(flow.dispose);
+      var id = 0;
+      Future<Map<String, dynamic>> request(
+        String action, [
+        Map<String, Object?> data = const {},
+      ]) async {
+        final reply = await flow.handle(
+          jsonEncode({
+            'channel': 'oneCookRequest',
+            'id': ++id,
+            'action': action,
+            'data': data,
+          }),
+        );
+        return jsonDecode(reply!) as Map<String, dynamic>;
+      }
+
+      await request('restoreGuest');
+      await request('referenceRecipes', {'query': '카레라이스'});
+      final result = await request('createDetailedPlan', {
+        'recipes': ['MF-8-v1'],
+        'servings': 2,
+        'spicy': 'low',
+        'salt': 'normal',
+      });
+      expect(result['data'], {'planningPreview': preview});
+      expect(requests.last, 'POST /v1/sessions/ses_preview/cancel');
+    });
+  }
+
   test('기준 레시피의 상태 확인은 현재 단계의 사진을 제출하고 재촬영 결과를 읽는다', () async {
     const sessionPath = '/v1/sessions/reference-session';
     var captures = 0;

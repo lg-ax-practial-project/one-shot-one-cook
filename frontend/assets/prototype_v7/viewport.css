@@ -68,6 +68,8 @@ button:disabled { opacity: .48; cursor: default; }
   background: #fff7ec;
 }
 #app-dialog[open], .flow-list { display: grid; gap: 8px; }
+#app-dialog h2 { margin: 4px 0 0; font-size: 16px; }
+.detailed-plan-steps { margin: 0; padding-left: 23px; overflow-wrap: anywhere; }
 #app-dialog::backdrop { background: rgba(46, 34, 25, .48); }
 .cooking-tutorial-title, .cooking-tutorial-intro { margin: 0 0 4px; }
 .cooking-tutorial-row { display: flex; gap: 12px; padding: 12px; border-radius: 16px; background: #f9ebd9; }
