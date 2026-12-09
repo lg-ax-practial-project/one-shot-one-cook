@@ -590,7 +590,7 @@ function showRecipeChoices(items, {
   go('s03c', replace);
 }
 
-function recommendationContent(items, name, details, showDetails, confirm) {
+function recommendationContent(items, name, details, showDetails, confirm, initialVisible = 5) {
   let selectedRecipe = items[0];
   showDetails(selectedRecipe);
   const submit = button('이 메뉴로 할게요', 'btn', () => confirm(selectedRecipe));
@@ -600,8 +600,8 @@ function recommendationContent(items, name, details, showDetails, confirm) {
   options.setAttribute('aria-label', '추천 메뉴');
   const pageSize = 5;
   let visibleCount = 0;
-  const appendOptions = () => {
-    const page = items.slice(visibleCount, visibleCount + pageSize);
+  const appendOptions = (count = pageSize) => {
+    const page = items.slice(visibleCount, visibleCount + count);
     const rows = page.map((recipe, index) => {
       const option = el('label', 'recommendation-option');
       const radio = el('input');
@@ -621,7 +621,7 @@ function recommendationContent(items, name, details, showDetails, confirm) {
     return rows[0];
   };
 
-  appendOptions();
+  appendOptions(Math.max(pageSize, initialVisible));
   if (visibleCount === items.length) return [options, details, submit];
 
   const more = button('더보기', 'btn g', () => {
@@ -681,7 +681,7 @@ function showIngredientRecommendations(items, page = {}) {
         recommendationIngredients(recipe, '사용할 재료', recipe.used, '일치하는 재료가 없어요.'),
         recommendationIngredients(recipe, '부족한 재료', recipe.missing, '부족한 재료가 없어요.'),
       );
-    }, (recipe) => selectReferenceRecipe(recipe, 's03c')),
+    }, (recipe) => selectReferenceRecipe(recipe, 's03c'), page.loaded ?? 5),
     button('재료 수정', 'btn t', () => go('s03k', true)),
   );
   if (page.has_more && page.next_cursor) {
@@ -690,7 +690,7 @@ function showIngredientRecommendations(items, page = {}) {
       try {
         const next = await callFlutter('recommendMore', {setId: page.recommendation_set_id, cursor: page.next_cursor});
         if (!current()) return;
-        showIngredientRecommendations(items.concat(next.items), next);
+        showIngredientRecommendations(items.concat(next.items), {...next, loaded: items.length + next.items.length});
       } finally { more.disabled = false; }
     }));
     ingredientPhotoResults.append(more);
