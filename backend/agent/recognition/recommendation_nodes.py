@@ -71,17 +71,15 @@ def finalize(state,runtime,repository):
     if state.get('legacy_recommendation'):
         from .schemas import MenuCandidate,MenuRecognitionOutput
         from .retrieval import review_status
-        from agent.recommendation.normalization import POLICY
         results=state['recommendation_result'];candidates=[];details={}
         for row in results['ranked_candidates'][:3]:
             original=results['recipe_snapshots'][row['recipe_id']]
             candidates.append(MenuCandidate(dish_id=row['dish_id'],recipe_id=row['recipe_id'],
                 recipe_version=row['recipe_version'],menu_name=row['menu_name'],
-                matched_ingredients=row['matched_ingredients'],additional_ingredients=row['missing_ingredients'],
+                matched_ingredients=row['matched_ingredients'],additional_ingredients=row['missing_ingredients']+row.get('missing_seasonings',[]),
                 retrieval_method='exact_id',review_status=review_status(repository,original)))
-            staples={ingredient_key(n) for n in POLICY['basic_seasonings']}
             details[row['recipe_id']]={**row,'reason':' · '.join(row['reasons']),
-                'missing_basic_seasonings':[n for n in row['missing_ingredients'] if ingredient_key(n) in staples],
+                'missing_basic_seasonings':row.get('missing_seasonings',[]),
                 'candidate_source':'db_ingredient_match'}
         issues=['INGREDIENT_ROLES_REQUIRE_REVIEW'] if not candidates and results['review_candidates'] else []
         return {'output':MenuRecognitionOutput(status='CANDIDATES' if candidates else 'LIMITED' if issues else 'NO_MATCH',

@@ -680,6 +680,9 @@ function showIngredientRecommendations(items, page = {}) {
         el('p', 'mu', (recipe.reasons ?? []).join(' · ')),
         recommendationIngredients(recipe, '사용할 재료', recipe.used, '일치하는 재료가 없어요.'),
         recommendationIngredients(recipe, '부족한 재료', recipe.missing, '부족한 재료가 없어요.'),
+        ...(recipe.missing_seasonings?.length
+          ? [recommendationIngredients(recipe, '집에 있는지 확인할 기본 양념', recipe.missing_seasonings, '')]
+          : []),
       );
     }, (recipe) => selectReferenceRecipe(recipe, 's03c'), page.loaded ?? 5),
     button('재료 수정', 'btn t', () => go('s03k', true)),

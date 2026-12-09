@@ -134,3 +134,15 @@ def test_heuristic_main_falls_back_to_title_named_ingredient_only_without_group_
     facts,_=roles_for(grouped,[],'HEURISTIC')
     assert {f['name']:f['role'] for f in facts}=={'연어':'SUB','양파':'MAIN'}
     assert roles_for(recipe,[],'STRICT')==(None,'UNKNOWN')
+
+
+def test_pantry_seasonings_are_listed_apart_and_do_not_count_as_missing_core():
+    r={**recipe(ingredients=[{'key':'p','name':'감자','group':'주재료'},{'key':'o','name':'양파','group':'재료'},
+                             {'key':'g','name':'간장','group':'재료'},{'key':'s','name':'[절임용] 소금 약간','group':'재료'},
+                             {'key':'w','name':'물','group':'재료'},{'key':'c','name':'당근','group':'재료'}])}
+    facts,_=roles_for(r,[],'HEURISTIC')
+    assert {f['name']:f['role'] for f in facts}['간장']=='SEASONING'
+    row=rank_recipes([r],request(selection_mode='MAIN_SELECTED',main_ingredients=['감자']))['ranked_candidates'][0]
+    assert row['missing_ingredients']==['당근']
+    assert row['missing_seasonings']==['간장','[절임용] 소금 약간','물']
+    assert row['fit_components']['required_count']==3

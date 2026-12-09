@@ -15,7 +15,8 @@ def _page(snapshot,offset=0,*,cache_hit=False):
     for row in result['ranked_candidates'][offset:offset+5]:
         source=result.get('recipe_snapshots',{}).get(row['recipe_id'],{})
         items.append({**source,**row,'title':row['menu_name'],'used':row['matched_ingredients'],
-                      'missing':row['missing_ingredients'],'match_reason':' · '.join(row['reasons'])})
+                      'missing':row['missing_ingredients'],'missing_seasonings':row.get('missing_seasonings',[]),
+                      'match_reason':' · '.join(row['reasons'])})
     cursor=next((key for key,value in snapshot['cursors'].items() if value==offset+5),None)
     return RecommendationPage(
         recommendation_set_id=snapshot['id'],status=result['status'],next_cursor=cursor,has_more=cursor is not None,

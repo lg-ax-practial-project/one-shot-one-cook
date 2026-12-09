@@ -2,6 +2,7 @@
 from collections import defaultdict
 import json
 import math
+import re
 from pathlib import Path
 from statistics import median
 
@@ -9,6 +10,23 @@ from .labels import content_hash, ROLES
 from .normalization import POLICY as NAMES, compact, ingredient_key
 
 POLICY = json.loads(Path(__file__).with_name('policy.json').read_text(encoding='utf-8'))
+PANTRY = None
+
+
+def pantry_key(name):
+    """Display/heuristic key: drop bracketed prefixes and vague amounts ("[절임용] 소금 약간")."""
+    name = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(name))
+    name = re.sub(r'(적당량|약간|조금|적당히)$', '', compact(name))
+    return ingredient_key(name)
+
+
+def is_pantry(name):
+    global PANTRY
+    if PANTRY is None:
+        PANTRY = {ingredient_key(n) for n in POLICY['pantry_seasonings'] + NAMES['basic_seasonings']}
+    return pantry_key(name) in PANTRY
+
+
 TRUST = {'MANUAL':0, 'SOURCE':1, 'LLM':2, 'MANUAL_UNVERIFIED':2, 'HEURISTIC':3, 'UNKNOWN':4}
 
 
@@ -37,8 +55,7 @@ def roles_for(recipe, labels, mode):
             facts.append({**item, 'role':row['role'],'required':row.get('is_required'),'basis':basis})
             continue
         group = compact(str(item.get('group') or ''))
-        staple = ingredient_key(item['name']) in {ingredient_key(n) for n in NAMES['basic_seasonings']}
-        seasoning = staple or group in {'양념','양념장','소스','양념재료'}
+        seasoning = is_pantry(item['name']) or group in {compact(g) for g in POLICY['seasoning_groups']}
         role = 'SEASONING' if seasoning else 'MAIN' if group == '주재료' else 'SUB'
         optional = group == '선택재료' or '선택' in str(item.get('amount_text') or '')
         facts.append({**item,'role':role,'required':not optional,'basis':'HEURISTIC'})
@@ -112,7 +129,8 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     names = {ingredient_key(i['name']):i['name'] for i in ingredients}
     have = {ingredient_key(n) for n in request.get('confirmed_ingredients', [])}
     base.update(matched_ingredients=[v for k,v in names.items() if k in have],
-                missing_ingredients=[v for k,v in names.items() if k not in have])
+                missing_ingredients=[v for k,v in names.items() if k not in have and not is_pantry(v)],
+                missing_seasonings=[v for k,v in names.items() if k not in have and is_pantry(v)])
     status, reason = _hard_checks(recipe, set(names), request)
     if status:
         return {**base,'recommendation_status':status,'reasons':[reason]}
@@ -132,10 +150,14 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     base['role_basis'] = basis
     if facts is None or any(i['role']=='UNKNOWN' or (i['role'] in {'MAIN','SUB'} and i['required'] is None) for i in facts):
         return {**base,'recommendation_status':'REVIEW_REQUIRED','reasons':['ROLE_OR_REQUIRED_UNKNOWN']}
+    base.update(missing_ingredients=[i['name'] for i in facts if i['role'] in {'MAIN','SUB'}
+                                     and ingredient_key(i['name']) not in have and not is_pantry(i['name'])],
+                missing_seasonings=[i['name'] for i in facts if (i['role'] == 'SEASONING' or is_pantry(i['name']))
+                                    and ingredient_key(i['name']) not in have])
     core = {ingredient_key(i['name']) for i in facts if i['role'] in {'MAIN','SUB'}}
     main = {ingredient_key(i['name']) for i in facts if i['role']=='MAIN'}
     required = {ingredient_key(i['name']) for i in facts if i['role'] in {'MAIN','SUB'} and i['required'] is True}
-    staples = {ingredient_key(n) for n in NAMES['basic_seasonings']}
+    staples = {ingredient_key(n) for n in NAMES['basic_seasonings']} | {ingredient_key(i['name']) for i in facts if is_pantry(i['name'])}
     core -= staples; main -= staples; required -= staples
     seasonings = {ingredient_key(i['name']) for i in facts if i['role']=='SEASONING'} - core
     available_core = have-staples-seasonings
