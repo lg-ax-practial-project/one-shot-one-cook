@@ -43,7 +43,8 @@ def test_heuristic_and_strict_never_mix_and_stale_labels_cannot_qualify():
 
 
 def test_required_group_is_not_main_and_explicit_main_must_be_main():
-    r=recipe(ingredients=[{'key':'p','name':'감자','group':'필수 재료'}])
+    # Title fallback (see test below) is excluded here: the title does not name the ingredient.
+    r={**recipe(ingredients=[{'key':'p','name':'감자','group':'필수 재료'}]),'title':'기본 볶음'}
     facts,_=roles_for(r,[], 'HEURISTIC')
     assert facts[0]['role']=='SUB' and facts[0]['required'] is True
     result=rank_recipes([r],request(confirmed_ingredients=['감자'],selection_mode='MAIN_SELECTED',main_ingredients=['감자']))
@@ -120,3 +121,16 @@ def test_engine_does_not_mutate_input_and_has_no_graph_db_http_imports():
         for node in ast.walk(tree):
             names=[x.name for x in node.names] if isinstance(node,ast.Import) else [node.module or ''] if isinstance(node,ast.ImportFrom) else []
             assert not any(x.startswith(('fastapi','psycopg','langgraph','httpx','agent.recognition','app.')) for x in names)
+
+
+def test_heuristic_main_falls_back_to_title_named_ingredient_only_without_group_main():
+    recipe={'recipe_id':'R1','dish_id':'D1','version':1,'title':'연어오븐구이','verification':'imported',
+            'steps':[{'instruction':'굽는다'}],
+            'ingredients':[{'key':'s','name':'연어','group':''},{'key':'o','name':'양파','group':''},
+                           {'key':'p','name':'파','group':''}]}
+    facts,basis=roles_for(recipe,[],'HEURISTIC')
+    assert basis=='HEURISTIC' and {f['name']:f['role'] for f in facts}=={'연어':'MAIN','양파':'SUB','파':'SUB'}
+    grouped={**recipe,'ingredients':[{**recipe['ingredients'][0],'group':'부재료'},{**recipe['ingredients'][1],'group':'주재료'}]}
+    facts,_=roles_for(grouped,[],'HEURISTIC')
+    assert {f['name']:f['role'] for f in facts}=={'연어':'SUB','양파':'MAIN'}
+    assert roles_for(recipe,[],'STRICT')==(None,'UNKNOWN')

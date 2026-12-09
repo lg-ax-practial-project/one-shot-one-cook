@@ -42,6 +42,14 @@ def roles_for(recipe, labels, mode):
         role = 'SEASONING' if seasoning else 'MAIN' if group == '주재료' else 'SUB'
         optional = group == '선택재료' or '선택' in str(item.get('amount_text') or '')
         facts.append({**item,'role':role,'required':not optional,'basis':'HEURISTIC'})
+    if not any(f['role'] == 'MAIN' for f in facts):
+        # No group marks a main ingredient: an ingredient named in the dish title is the
+        # estimated main (e.g. 연어 in 연어오븐구이). Still HEURISTIC, never verified.
+        title = compact(str(recipe.get('title') or ''))
+        for fact in facts:
+            name = compact(fact['name'])
+            if fact['basis'] == 'HEURISTIC' and fact['role'] == 'SUB' and len(name) >= 2 and name in title:
+                fact['role'] = 'MAIN'
     basis = max((r['basis'] for r in facts), key=lambda b: TRUST[b], default='UNKNOWN')
     return facts, basis
 
