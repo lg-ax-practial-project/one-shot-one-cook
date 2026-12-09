@@ -19,9 +19,9 @@
 1. **백업**: 공용 DB 관리자가 `oneshot` 스키마 전체를 덤프한다 (`pg_dump -n oneshot -Fc`). 덤프 파일 위치와 시각을 기록한다.
 2. **사전 확인 (읽기 전용)**: `SELECT recipe_id, version, count(*) FROM oneshot.recipes GROUP BY 1,2 HAVING count(*)>1;` 결과 0행이어야 한다.
 3. **마이그레이션**: `backend/migrations`에서 `DATABASE_URL=postgresql+psycopg://...` 설정 후 `python -m alembic upgrade 0003_recommendation_data`.
-4. **역할 라벨 검증만 실행** (쓰기 없음): `python scripts/load_recommendation_data.py --database-url <공용> roles <LLM 라벨 summary.json> --source LLM`
+4. **역할 라벨 검증만 실행** (쓰기 없음): `python scripts/load_recommendation_data.py --database-url <공용> roles backend/.local/recommendation-v5-data/llm-full-v2/summary.json --source LLM`
 5. **역할 라벨 적재**: 같은 명령에 `--apply --cp1-approved`. 이어서 사람 검수 25건을 `--source MANUAL`로 적재해 같은 key의 LLM 값을 덮어쓴다.
-6. **인기도 적재**: `python scripts/load_recommendation_data.py --database-url <공용> --apply --cp1-approved popularity load --rows <popularity-rows.full.json>`
+6. **인기도 적재**: `python scripts/load_recommendation_data.py --database-url <공용> --apply --cp1-approved popularity load --rows backend/.local/recommendation-v5-data/popularity-rows.full.json`
 7. **사후 확인**: 아래 4절의 쿼리.
 8. **기능 플래그는 별도 승인**: `RECOMMEND_ROLE_MODE`, `RECOGNITION_POPULARITY_ENABLED`, `RECOGNITION_LLM_REVIEW_MODE`는 운영 설정 변경이라 총괄 승인 후에만 바꾼다. 적재만으로는 운영 동작이 바뀌지 않는다 (기본값 HEURISTIC, 인기도 꺼짐, LLM 검토 꺼짐).
 
@@ -44,7 +44,16 @@ SELECT count(*) FROM oneshot.recipes;   -- 1,676 그대로
 
 ## 5. 로컬 사본에서 확인한 결과
 
-(최종 수치는 `docs/evidence/recognition/final/recognition-final-report.md` 참고)
+2026-12-09, 코드 05c8846 기준. 전체 근거는 `docs/evidence/recognition/final/recognition-final-report.md`.
+
+| 확인 항목 | 결과 |
+|---|---|
+| 역할 라벨 | LLM(ingredient-role/v2) 1,676개 레시피 17,860행 + 사람 검수 25개 레시피 304행 = 18,164행. 재료 key 불일치 0, 해시 누락 0 |
+| STRICT 커버리지 | 1,676/1,676 레시피 (100%) |
+| 인기도 | 1,676행: MEASURED 773, INSUFFICIENT_DATA 903 (FIXTURE 40행 삭제 후 적재) |
+| 멱등성 | 역할·인기도 모두 같은 파일 2회 적재 후 행 수·값 동일 |
+| 원본 | 적재 전후 `recipes` 해시 동일(`original_recipes_unchanged: true`) |
+| 사람 검수 대기 | 자동 검사 이상치 880개 레시피, 무작위 표본 40개, 시연 메뉴 35개 검수 CSV 준비. LLM 라벨은 `role_verified=false`로 적재 |
 
 ## 6. Planning·Cooking 영향
 

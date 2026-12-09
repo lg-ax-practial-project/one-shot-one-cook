@@ -1,0 +1,41 @@
+﻿file,code,case_id,attempt,origin,vision_model,quality_issues,model_proposed,observed_confirmed,observed_uncertain,branch_old_rule,branch_new_rule,new_confirmed_keys,expected,pass_old_rule,pass_new_rule,latency_sec,input_tokens,output_tokens
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-28,1,SYNTHETIC,gpt-4.1-mini,BLUR,SUCCESS,계란|우유|유제품|채소,고기|과일,WAIT_INPUT,RETAKE,,RETAKE,False,True,4.887,2222,99
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-28,2,SYNTHETIC,gpt-4.1-mini,BLUR,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,4.692,2222,113
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-28,3,SYNTHETIC,gpt-4.1-mini,BLUR,SUCCESS,계란,,CANDIDATES,CANDIDATES,달걀,RETAKE,False,False,2.518,2222,47
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-28,4,SYNTHETIC,gpt-4.1-mini,BLUR,SUCCESS,계란|우유,소스류|채소,WAIT_INPUT,WAIT_INPUT,달걀|우유,RETAKE,False,False,2.953,2222,96
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-28,5,SYNTHETIC,gpt-4.1-mini,BLUR|LOW_LIGHT,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,3.732,2222,95
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-29,1,SYNTHETIC,gpt-4.1-mini,,SUCCESS,계란|대파,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,3.877,2222,49
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-29,2,SYNTHETIC,gpt-4.1-mini,,SUCCESS,계란|대파,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,3.379,2222,49
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-29,3,SYNTHETIC,gpt-4.1-mini,,SUCCESS,파|계란,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,2.456,2222,48
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-29,4,SYNTHETIC,gpt-4.1-mini,,SUCCESS,계란|파,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,3.053,2222,48
+vision-before-x5.json,"before-code(1차, 9617bb6~6fb3710)",independent-29,5,SYNTHETIC,gpt-4.1-mini,,SUCCESS,계란|쪽파,,WAIT_INPUT,WAIT_INPUT,달걀|쪽파,WAIT_INPUT,True,True,3.629,2222,49
+vision-after-x5.json,after-code(개선),independent-28,1,SYNTHETIC,gpt-4.1-mini,BLUR,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,3.041,2222,97
+vision-after-x5.json,after-code(개선),independent-28,2,SYNTHETIC,gpt-4.1-mini,BLUR,SUCCESS,달걀|우유,채소|소스,WAIT_INPUT,WAIT_INPUT,달걀|우유,RETAKE,False,False,3.03,2222,95
+vision-after-x5.json,after-code(개선),independent-28,3,SYNTHETIC,gpt-4.1-mini,BLUR|LOW_LIGHT,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,3.226,2222,92
+vision-after-x5.json,after-code(개선),independent-28,4,SYNTHETIC,gpt-4.1-mini,BLUR|LOW_LIGHT,SUCCESS,계란,우유|야채|소스류,CANDIDATES,RETAKE,,RETAKE,False,True,3.871,2222,106
+vision-after-x5.json,after-code(개선),independent-28,5,SYNTHETIC,gpt-4.1-mini,BLUR|LOW_LIGHT,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,3.103,2222,92
+vision-after-x5.json,after-code(개선),independent-29,1,SYNTHETIC,gpt-4.1-mini,,SUCCESS,달걀|쪽파,,WAIT_INPUT,WAIT_INPUT,달걀|쪽파,WAIT_INPUT,True,True,2.501,2222,50
+vision-after-x5.json,after-code(개선),independent-29,2,SYNTHETIC,gpt-4.1-mini,,SUCCESS,대파|계란,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,2.953,2222,49
+vision-after-x5.json,after-code(개선),independent-29,3,SYNTHETIC,gpt-4.1-mini,,SUCCESS,달걀|쪽파,,WAIT_INPUT,WAIT_INPUT,달걀|쪽파,WAIT_INPUT,True,True,2.75,2222,50
+vision-after-x5.json,after-code(개선),independent-29,4,SYNTHETIC,gpt-4.1-mini,,SUCCESS,달걀|대파,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,3.112,2222,50
+vision-after-x5.json,after-code(개선),independent-29,5,SYNTHETIC,gpt-4.1-mini,,SUCCESS,달걀|쪽파,,WAIT_INPUT,WAIT_INPUT,달걀|쪽파,WAIT_INPUT,True,True,3.016,2222,50
+vision-public-after.json,after-code(개선),public-normal_01.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,LOW_LIGHT,SUCCESS,감자,,CANDIDATES,CANDIDATES,감자,CANDIDATES,True,True,1.977,1101,47
+vision-public-after.json,after-code(개선),public-normal_02.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,당근,,CANDIDATES,CANDIDATES,당근,CANDIDATES,True,True,2.938,2592,44
+vision-public-after.json,after-code(개선),public-normal_03.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,양파,,CANDIDATES,CANDIDATES,양파,CANDIDATES,True,True,2.047,1892,44
+vision-public-after.json,after-code(개선),public-normal_04.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,토마토,,CANDIDATES,CANDIDATES,토마토,CANDIDATES,True,True,3.077,2851,45
+vision-public-after.json,after-code(개선),public-normal_05.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,계란,,CANDIDATES,CANDIDATES,달걀,CANDIDATES,True,True,1.891,2267,44
+vision-public-after.json,after-code(개선),public-multiple_01.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,양파|당근|샐러리,,WAIT_INPUT,WAIT_INPUT,당근|셀러리|양파,WAIT_INPUT,True,True,2.47,2721,56
+vision-public-after.json,after-code(개선),public-multiple_02.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,당근|샐러리|양파|대파,,WAIT_INPUT,WAIT_INPUT,당근|대파|셀러리|양파,WAIT_INPUT,True,True,5.033,2462,61
+vision-public-after.json,after-code(개선),public-multiple_03.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,SUCCESS,당근|오이|대파|마늘,,WAIT_INPUT,WAIT_INPUT,당근|대파|마늘|오이,WAIT_INPUT,True,True,3.391,3008,59
+vision-public-after.json,after-code(개선),public-nonfood_01.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,NOT_INGREDIENT,,,OUT_OF_SCOPE,OUT_OF_SCOPE,,OUT_OF_SCOPE,True,True,2.714,2592,41
+vision-public-after.json,after-code(개선),public-nonfood_02.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,,NOT_INGREDIENT,,,OUT_OF_SCOPE,OUT_OF_SCOPE,,OUT_OF_SCOPE,True,True,3.076,2397,41
+vision-public-after.json,after-code(개선),public-blur_01.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,BLUR,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,2.464,1101,98
+vision-public-after.json,after-code(개선),public-blur_02.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,BLUR,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,2.561,2851,90
+vision-public-after.json,after-code(개선),public-dark_01.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,LOW_LIGHT,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,3.16,2592,92
+vision-public-after.json,after-code(개선),public-dark_02.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,LOW_LIGHT,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,2.291,1892,83
+vision-public-after.json,after-code(개선),public-occluded_01.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,OCCLUDED,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,2.097,1101,85
+vision-public-after.json,after-code(개선),public-occluded_02.jpg,1,PUBLIC_IMAGE,gpt-4.1-mini,OCCLUDED,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,2.978,1892,98
+media-r1-run1.json,before-code 초기 1회차,independent-28,1,SYNTHETIC,gpt-4.1-mini,BLUR,SUCCESS,계란|우유,야채|과일|소스류,WAIT_INPUT,RETAKE,,RETAKE,False,True,5.145,NOT_RECORDED,NOT_RECORDED
+media-r1-run1.json,before-code 초기 1회차,independent-29,1,SYNTHETIC,gpt-4.1-mini,,SUCCESS,대파|계란,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,3.584,NOT_RECORDED,NOT_RECORDED
+media-r1-run2.json,before-code 초기 2회차,independent-28,1,SYNTHETIC,gpt-4.1-mini,BLUR|LOW_LIGHT,RETAKE_REQUIRED,,,RETAKE,RETAKE,,RETAKE,True,True,6.162,2222,94
+media-r1-run2.json,before-code 초기 2회차,independent-29,1,SYNTHETIC,gpt-4.1-mini,,SUCCESS,달걀|대파,,WAIT_INPUT,WAIT_INPUT,달걀|대파,WAIT_INPUT,True,True,3.207,2222,50
