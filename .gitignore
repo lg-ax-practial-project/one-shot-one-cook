@@ -67,6 +67,7 @@ Thumbs.db
 # =========================
 # Temporary Files
 # =========================
+/.local/
 tmp/
 temp/
 *.tmp

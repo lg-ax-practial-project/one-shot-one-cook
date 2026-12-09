@@ -1,0 +1,12 @@
+{
+  "version": "recommendation/v4.1",
+  "coverage_weight": 0.6,
+  "utilization_weight": 0.4,
+  "tiers": {"A": 80, "B": 60, "C": 40},
+  "minimum_core_use": 2,
+  "relaxed_minimum_core_use": 1,
+  "maximum_missing_main": 1,
+  "relaxed_maximum_missing_main": 2,
+  "target_candidates": 5,
+  "max_cosine_distance": 0.5
+}
