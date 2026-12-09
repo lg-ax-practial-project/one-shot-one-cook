@@ -92,7 +92,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   Future<void> _recommendRecipes() async {
     if (_busy || _ingredients.isEmpty) return;
     if (_ingredients.length > 1 && _selectionMode == null) {
-      setState(() => _recommendationMessage = '메인 직접 지정 또는 전체 활용을 선택해 주세요.');
+      setState(() => _recommendationMessage = '꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.');
       return;
     }
     final mode = _ingredients.length == 1 ? 'MAIN_SELECTED' : _selectionMode;
@@ -100,7 +100,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
         ? (_ingredients.length == 1 ? _ingredients : _mainIngredients.toList())
         : <String>[];
     if (mode == 'MAIN_SELECTED' && mains.isEmpty) {
-      setState(() => _recommendationMessage = '메인 재료를 선택해 주세요.');
+      setState(() => _recommendationMessage = '꼭 사용하고 싶은 재료를 선택해 주세요.');
       return;
     }
     final revision = ++_recommendationRevision;
@@ -559,7 +559,7 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
                 items: const [
                   DropdownMenuItem(
                     value: 'MAIN_SELECTED',
-                    child: Text('메인 직접 지정'),
+                    child: Text('꼭 사용하고 싶은 재료 선택'),
                   ),
                   DropdownMenuItem(
                     value: 'ALL_AVAILABLE',
@@ -591,6 +591,11 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
                   ),
             ],
             if (_recommendationMessage != null) Text(_recommendationMessage!),
+            if (_recommendationPage?['safety_notice'] is String)
+              Text(
+                '${_recommendationPage!['safety_notice']} 확인 필요 메뉴: '
+                '${((_recommendationPage!['allergy_check_candidates'] as List?) ?? []).map((r) => (r as Map)['menu_name']).join(', ')}',
+              ),
 
             for (final recipe in _recommendations)
               ListTile(

@@ -28,7 +28,7 @@ class RecommendationRequest(Model):
             raise ValueError('Main selection required')
         if self.selection_mode=='ALL_AVAILABLE' and self.main_ingredients:
             raise ValueError('All-available mode cannot carry selected mains')
-        for key in ['excluded_ingredients','required_ingredients']:
+        for key in ['excluded_ingredients','required_ingredients','allergens']:
             value=self.hard_constraints.get(key,[])
             if not isinstance(value,list) or len(value)>60 or any(not isinstance(n,str) or not n.strip() or len(n)>60 for n in value):
                 raise ValueError('Ingredient constraints must be a bounded name list')

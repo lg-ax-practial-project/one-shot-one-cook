@@ -20,6 +20,9 @@ class RecommendationPage(Model):
     candidates: list[dict[str,JsonValue]] = Field(max_length=5)
     estimated_candidates: list[dict[str,JsonValue]] = Field(max_length=5)
     review_candidates: list[dict[str,JsonValue]]
+    # Allergy-unconfirmed candidates: shown with safety_notice, never auto-selected (evaluation-policy-v1 D4).
+    allergy_check_candidates: list[dict[str,JsonValue]] = Field(default_factory=list,max_length=10)
+    safety_notice: str | None = None
     selection: dict[str,JsonValue]
     issues: list[str]
     policy_version: str | None

@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import median
 
 from .labels import content_hash, ROLES
+from .constraints import SAFETY, check_recipe
 from .normalization import POLICY as NAMES, compact, ingredient_key
 
 POLICY = json.loads(Path(__file__).with_name('policy.json').read_text(encoding='utf-8'))
@@ -139,20 +140,22 @@ def _popularity(rows, request):
 
 def _hard_checks(recipe, names, request):
     hard = request.get('hard_constraints') or {}
-    excluded = {ingredient_key(n) for n in hard.get('excluded_ingredients', [])}
     required = {ingredient_key(n) for n in hard.get('required_ingredients', [])}
-    if names & excluded or not required.issubset(names):
-        return 'REJECTED', 'EXPLICIT_INGREDIENT_CONSTRAINT'
+    found = check_recipe(recipe, request)
+    if found['confirmed']:
+        return 'REJECTED', 'EXPLICIT_CONSTRAINT_CONFIRMED:' + ','.join(found['confirmed'][:3]), found
+    if not required.issubset(names):
+        return 'REJECTED', 'EXPLICIT_INGREDIENT_CONSTRAINT', found
     # Evidence must be supplied by validated source data, never inferred from preferences.
     evidence = recipe.get('verified_conditions') or {}
     for key, value in hard.items():
-        if key in {'excluded_ingredients','required_ingredients'}:
+        if key in {'excluded_ingredients','required_ingredients','allergens','spicy'}:
             continue
         if key not in evidence:
-            return 'REVIEW_REQUIRED', 'CONDITION_UNVERIFIED:' + key
+            return 'REVIEW_REQUIRED', 'CONDITION_UNVERIFIED:' + key, found
         if evidence[key] != value:
-            return 'REJECTED', 'EXPLICIT_CONDITION_MISMATCH:' + key
-    return None, None
+            return 'REJECTED', 'EXPLICIT_CONDITION_MISMATCH:' + key, found
+    return None, None, found
 
 
 def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy):
@@ -170,9 +173,13 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     base.update(matched_ingredients=[v for k,v in names.items() if k in have],
                 missing_ingredients=[v for k,v in names.items() if k not in have and not is_pantry(v)],
                 missing_seasonings=[v for k,v in names.items() if k not in have and is_pantry(v)])
-    status, reason = _hard_checks(recipe, set(names), request)
+    status, reason, found = _hard_checks(recipe, set(names), request)
     if status:
         return {**base,'recommendation_status':status,'reasons':[reason]}
+    if found['unknown'] or found['allergy_unknown']:
+        # D3/D4: cannot be confirmed safe from the registered data. Kept, but never ahead of clean candidates.
+        base['constraint_check'] = {'status':'CHECK_REQUIRED','unknown':found['unknown'],
+                                    'allergy_unknown':found['allergy_unknown']}
     distance = recipe.get('cosine_distance')
     semantic = None
     terms = preference_terms(request, policy)
@@ -218,7 +225,13 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     if request.get('selection_mode') == 'MAIN_SELECTED':
         if not selected or not selected.issubset(have):
             return {**base,'recommendation_status':'REJECTED','reasons':['INVALID_MAIN_SELECTION']}
-        if not selected.issubset(main):
+        # D2 ("꼭 사용하고 싶은 재료"): every selected ingredient is in the recipe and at least one of them is
+        # MAIN; a single selection must be MAIN. ALL_MAIN is the pre-v1 rule, kept only for comparison runs.
+        rule = request.get('main_selected_rule') or policy.get('main_selected_rule', 'ANY_MAIN')
+        if not selected.issubset(set(names)):
+            return {**base,'recommendation_status':'REJECTED','reasons':['SELECTED_INGREDIENT_MISSING']}
+        ok = selected.issubset(main) if rule == 'ALL_MAIN' or len(selected) == 1 else bool(selected & main)
+        if not ok:
             uncertain = basis=='HEURISTIC' and selected.issubset(core)
             return {**base,'recommendation_status':'REVIEW_REQUIRED' if uncertain else 'REJECTED',
                     'reasons':['MAIN_ROLE_UNCONFIRMED' if uncertain else 'SELECTED_MAIN_MISMATCH']}
@@ -288,6 +301,8 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
         if len(accepted)>=policy['target_candidates']:
             break
     def order(row):
+        return (1 if row.get('constraint_check') else 0,) + _order(row)
+    def _order(row):
         tier = {'A':0,'B':1,'C':2,None:3}[row['fit_tier']]
         trust = TRUST[row['role_basis']]
         pop = -(row['popularity_sort_value'] if row['popularity_sort_value'] is not None else 0)
@@ -301,7 +316,11 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
             return pop,rid
         return (tier,trust,-row['matched_core_count'],pop,fit,rid) if request.get('selection_mode')=='ALL_AVAILABLE' else (tier,trust,pop,fit,rid)
     ranked = sorted(accepted.values(),key=order)
-    return {'policy_version':policy['version'],'ranked_candidates':ranked,
+    # D4: allergy-unconfirmed candidates are never auto-selectable; they travel separately with a notice.
+    allergy = [r for r in ranked if (r.get('constraint_check') or {}).get('allergy_unknown')]
+    ranked = [r for r in ranked if r not in allergy]
+    return {'policy_version':policy['version'],'safety_policy_version':SAFETY['version'],'ranked_candidates':ranked,
+            'allergy_check_candidates':allergy,'safety_notice':SAFETY['allergy_notice'] if allergy else None,
             'candidates':[r for r in ranked if r['recommendation_status']=='NORMAL'],
             'estimated_candidates':[r for r in ranked if r['recommendation_status']=='ESTIMATED'],
             'review_candidates':sorted(held.values(),key=lambda r:r['recipe_id']),

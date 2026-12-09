@@ -23,6 +23,9 @@ def _page(snapshot,offset=0,*,cache_hit=False):
         items=items,candidates=[r for r in items if r['recommendation_status']=='NORMAL'],
         estimated_candidates=[r for r in items if r['recommendation_status']=='ESTIMATED'],
         review_candidates=result.get('review_candidates',[])[:10],selection=result.get('selection',{}),
+        allergy_check_candidates=[{'recipe_id':r['recipe_id'],'menu_name':r['menu_name'],'constraint_check':r.get('constraint_check')}
+                                  for r in result.get('allergy_check_candidates',[])[:10]],
+        safety_notice=result.get('safety_notice'),
         issues=result.get('issues',[]),policy_version=result.get('policy_version'),
         statistics=result.get('statistics',{}),cache_hit=cache_hit).model_dump(mode='json')
 

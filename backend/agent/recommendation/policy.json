@@ -1,5 +1,6 @@
 {
-  "version": "recommendation/v4.3",
+  "version": "recommendation/v4.4",
+  "main_selected_rule": "ANY_MAIN",
   "coverage_weight": 0.6,
   "utilization_weight": 0.4,
   "tiers": {

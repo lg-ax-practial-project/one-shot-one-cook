@@ -158,7 +158,7 @@ def test_confirmed_ingredients_do_not_reanalyze_images(query):
     candidate=result['candidates'][0]
     assert candidate['matched_ingredients']==['감자'] and candidate['additional_ingredients']==['소금']
     assert candidate['cosine_distance'] is None and candidate['retrieval_method']=='exact_id'
-    assert result['statistics']['policy_version']=='recommendation/v4.3'
+    assert result['statistics']['policy_version']=='recommendation/v4.4'
 
 
 def test_image_graph_stops_before_search(image_store):

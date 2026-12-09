@@ -176,3 +176,94 @@ def test_negative_taste_never_admits_alone_and_korean_token_rules():
 def test_dessert_term_excludes_meat_and_seafood_dishes():
     rows=[_dish('A','고등어 강정',['고등어','물엿']),_dish('B','잣 호두 강정',['잣','호두','물엿'])]
     assert [r['menu_name'] for r in rank_recipes(rows,{'confirmed_ingredients':[],'semantic_query':'달콤한 디저트'})['ranked_candidates']]==['잣 호두 강정']
+
+
+def dish(rid, title, *names):
+    return {'recipe_id':rid,'dish_id':'D'+rid,'version':1,'title':title,'verification':'imported',
+            'steps':[{'instruction':'익힌다'}],'ingredients':[{'key':f'k{i}','name':n,'group':'재료'} for i,n in enumerate(names)]}
+
+
+def role_labels(r, roles):
+    return [{'recipe_id':r['recipe_id'],'recipe_version':r['version'],'ingredient_key':i['key'],
+             'recipe_content_hash':content_hash(r),'role':roles.get(i['name'],'SUB'),'is_required':roles.get(i['name'])=='MAIN',
+             'role_source':'LLM','role_verified':False} for i in r['ingredients']]
+
+
+def test_d2_selected_ingredients_need_one_main_and_single_selection_must_be_main():
+    curry=dish('C','치킨카레','닭다리살','카레가루','감자','양파')
+    soup=dish('S','감자수프','감자','양파','우유')
+    lab=role_labels(curry,{'닭다리살':'MAIN'})+role_labels(soup,{'감자':'MAIN'})
+    ask=lambda sel,**kw: rank_recipes([curry,soup],{'confirmed_ingredients':['닭다리살','카레가루','감자','양파'],
+                                      'selection_mode':'MAIN_SELECTED','main_ingredients':sel,'role_mode':'STRICT',**kw},labels=lab)
+    assert [r['recipe_id'] for r in ask(['닭다리살','카레가루'])['candidates']]==['C']   # 카레가루 SUB is allowed with a MAIN
+    assert not ask(['닭다리살','카레가루'],main_selected_rule='ALL_MAIN')['candidates']   # pre-v1 rule for comparison
+    assert not ask(['카레가루'])['candidates']                                         # a single selection must be MAIN
+    assert [r['recipe_id'] for r in ask(['감자'])['candidates']]==['S']               # 감자 is SUB in the curry
+    assert not ask(['닭다리살','양파'],)['candidates'] or ask(['닭다리살','양파'])['candidates'][0]['recipe_id']=='C'
+    both=ask(['감자','닭다리살'])['candidates']
+    assert [r['recipe_id'] for r in both]==['C']                                       # soup lacks 닭다리살: every selection must be in the recipe
+
+
+def first_main(recipes, selected, **kw):
+    """STRICT run where each recipe's first ingredient is its (required) MAIN: isolates the constraint logic."""
+    lab=[x for r in recipes for x in role_labels(r,{r['ingredients'][0]['name']:'MAIN'})]
+    return rank_recipes(recipes,{'confirmed_ingredients':[selected],'selection_mode':'MAIN_SELECTED','main_ingredients':[selected],
+                                 'role_mode':'STRICT',**kw},labels=lab)
+
+
+def test_d3_no_spicy_rejects_confirmed_checks_unknown_and_avoids_substring_false_positives():
+    hot=dish('H','떡볶이','가래떡','고추장','어묵')
+    mild=dish('M','간장떡볶이','가래떡','간장','소고기')
+    kimchi=dish('K','김치떡볶이','가래떡','김치','간장')
+    paprika=dish('P','파프리카 떡볶이','가래떡','파프리카','피망','간장')
+    wasabi=dish('W','떡 꼬치','가래떡','고추냉이','간장')
+    ask=lambda **kw: first_main([hot,mild,kimchi,paprika,wasabi],'가래떡',**kw)
+    plain=ask()
+    assert {r['recipe_id'] for r in plain['ranked_candidates']}=={'H','M','K','P','W'}
+    from agent.recommendation.constraints import spicy_restricted
+    assert spicy_restricted({'semantic_query':'아이랑 먹을 안 매운 걸로'}) and spicy_restricted({'preferences':{'spicy':'none'}})
+    assert not spicy_restricted({'semantic_query':'아이가 먹을 담백한 요리'}) and not spicy_restricted({'preferences':{'spicy':'hot'}})
+    for restriction in ({'preferences':{'spicy':'none'}},{'hard_constraints':{'spicy':'none'}}):
+        result=ask(**restriction)
+        ids=[r['recipe_id'] for r in result['ranked_candidates']+result['review_candidates']]
+        assert 'H' not in ids
+        checked={r['recipe_id'] for r in result['ranked_candidates'] if r.get('constraint_check')}
+        assert checked=={'K','W'} and 'P' not in checked
+        order=[r['recipe_id'] for r in result['ranked_candidates']]
+        assert max(order.index(x) for x in ('M','P'))<min(order.index(x) for x in ('K','W'))
+    assert not ask(preferences={'target':'child'}).get('safety_notice')
+
+
+def test_d4_exclusion_aliases_derivatives_and_allergy_candidates_are_separated():
+    pork=dish('A','김치찌개','김치','삼겹살','두부')
+    tuna=dish('B','참치김치찌개','김치','참치','두부')
+    ham=dish('C','햄김치찌개','김치','햄','두부')
+    titled=dish('D','돼지김치찌개','김치','두부')
+    artichoke=dish('E','돼지감자 김치볶음','김치','돼지감자','간장')
+    ask=lambda hard: first_main([pork,tuna,ham,titled,artichoke],'김치',hard_constraints=hard)
+    result=ask({'excluded_ingredients':['돼지고기']})
+    ranked=[r['recipe_id'] for r in result['ranked_candidates']]
+    assert 'A' not in ranked and 'D' not in ranked
+    assert set(ranked)=={'B','C','E'} and ranked[-1]=='C' and result['ranked_candidates'][-1]['constraint_check']['status']=='CHECK_REQUIRED'
+    shrimp=dish('S','새우카레','감자','새우','카레가루')
+    jeot=dish('J','감자조림','감자','새우젓','간장')
+    seafood=dish('F','해물카레','감자','모듬해물','카레가루')
+    beef=dish('V','소고기카레','감자','소고기','카레가루')
+    allergy=first_main([shrimp,jeot,seafood,beef],'감자',hard_constraints={'allergens':['새우']})
+    assert [r['recipe_id'] for r in allergy['ranked_candidates']]==['V']
+    assert [r['recipe_id'] for r in allergy['allergy_check_candidates']]==['F'] and '성분표' in allergy['safety_notice']
+    assert 'F' not in [r['recipe_id'] for r in allergy['candidates']+allergy['estimated_candidates']]
+    generic=first_main([dish('O','오이고추 두부무침','두부','오이고추'),dish('Q','오이 두부무침','두부','오이')],'두부',
+                       hard_constraints={'excluded_ingredients':['오이']})
+    assert [(r['recipe_id'],bool(r.get('constraint_check'))) for r in generic['ranked_candidates']]==[('O',True)]
+
+
+def test_d4_popularity_cannot_lift_a_check_required_candidate():
+    clean=dish('A','김치볶음밥','김치','밥','참치'); check=dish('B','햄김치볶음밥','김치','밥','햄')
+    pop=[{'menu_id':'DB','score':100,'status':'MEASURED','source':'NAVER_DATALAB','region':'KR','period_start':'2025-12-01',
+          'period_end':'2026-11-30','normalization_version':'v'},
+         {'menu_id':'DA','score':1,'status':'MEASURED','source':'NAVER_DATALAB','region':'KR','period_start':'2025-12-01',
+          'period_end':'2026-11-30','normalization_version':'v'}]
+    result=rank_recipes([check,clean],{'confirmed_ingredients':['김치','밥'],'selection_mode':'ALL_AVAILABLE','popularity_enabled':True,
+                        'hard_constraints':{'excluded_ingredients':['돼지고기']}},popularity=pop)
+    assert [r['recipe_id'] for r in result['ranked_candidates']]==['A','B']

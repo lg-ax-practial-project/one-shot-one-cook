@@ -542,14 +542,14 @@ on('s03k', '이 재료로 메뉴 추천받기', () => run(async (current) => {
     if ($('#ingredient-name').value.trim()) return;
   }
   const selectionMode = ingredients.length === 1 ? 'MAIN_SELECTED' : $('#ingredient-selection input[name="ingredient-mode"]:checked')?.value;
-  if (ingredients.length > 1 && !selectionMode) { notice('메인 직접 지정 또는 전체 활용을 선택해 주세요.'); return; }
+  if (ingredients.length > 1 && !selectionMode) { notice('꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.'); return; }
   const mainIngredients = selectionMode === 'MAIN_SELECTED'
     ? (ingredients.length === 1 ? [...ingredients] : $$('#ingredient-main-options input:checked').map((input) => input.value)) : [];
-  if (selectionMode === 'MAIN_SELECTED' && !mainIngredients.length) { notice('메인으로 사용할 재료를 선택해 주세요.'); return; }
+  if (selectionMode === 'MAIN_SELECTED' && !mainIngredients.length) { notice('꼭 사용하고 싶은 재료를 선택해 주세요.'); return; }
   const result = await callFlutter('recommend', { ingredients, selectionMode, mainIngredients });
   if (!current()) return;
   if (result.items.length) showIngredientRecommendations(result.items, result);
-  else notice(result.status === 'REVIEW_REQUIRED' ? '메인 재료나 필수 조건을 확인할 수 없어요. 재료나 선택을 확인해 주세요.' : '이 재료에 맞는 기준 레시피가 없어요. 재료를 더 입력해 주세요.');
+  else notice(result.status === 'REVIEW_REQUIRED' ? '선택한 재료나 필수 조건을 확인할 수 없어요. 재료나 선택을 확인해 주세요.' : '이 재료에 맞는 기준 레시피가 없어요. 재료를 더 입력해 주세요.');
 }));
 
 const recipeChoices = $('#recipe-choices');
@@ -682,6 +682,9 @@ function showIngredientRecommendations(items, page = {}) {
       details.replaceChildren(
         el('p', 'mu', `${recipe.recommendation_status === 'ESTIMATED' ? '역할·필수 여부 추정 · ' : ''}${recipe.fit_tier ?? ''}${recipe.fit_score != null ? ' · 적합도 ' + Math.round(recipe.fit_score) : ''}`),
         el('p', 'mu', (recipe.reasons ?? []).join(' · ')),
+        ...(recipe.constraint_check
+          ? [el('p', 'mu', `제외·매운맛 조건 확인 필요: ${(recipe.constraint_check.unknown ?? []).map((x) => x.split(':').pop()).join(', ')}`)]
+          : []),
         recommendationIngredients(recipe, '사용할 재료', recipe.used, '일치하는 재료가 없어요.'),
         recommendationIngredients(recipe, '부족한 재료', recipe.missing, '부족한 재료가 없어요.'),
         ...(recipe.missing_seasonings?.length
@@ -689,6 +692,9 @@ function showIngredientRecommendations(items, page = {}) {
           : []),
       );
     }, (recipe) => selectReferenceRecipe(recipe, 's03c'), page.loaded ?? 5),
+    ...(page.safety_notice
+      ? [el('p', 'mu', `${page.safety_notice} 확인 필요 메뉴: ${(page.allergy_check_candidates ?? []).map((r) => r.menu_name).join(', ')}`)]
+      : []),
     button('재료 수정', 'btn t', () => go('s03k', true)),
   );
   if (page.has_more && page.next_cursor) {
