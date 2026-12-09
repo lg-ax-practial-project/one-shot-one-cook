@@ -257,3 +257,19 @@ def test_eval_rejects_path_escape(tmp_path):
     from agent.recognition.cli import sample_path
     outside=tmp_path.parent/'outside.jpg'
     with pytest.raises(RecognitionPermanentError):sample_path(outside,tmp_path)
+
+
+def test_branch_from_observation_partial_and_retake():
+    # Some ingredients clear despite blur: partial success, the rest stays for the user to confirm.
+    partial=finalize_observation(observation(ingredients=[{'name':'달걀'},{'name':'우유'}],quality_issues=['BLUR'],
+        uncertain_ingredients=[{'name':'소스류','reason':'흐림'},{'name':'채소','reason':'흐림'}]))
+    assert partial.status=='SUCCESS' and [x.name for x in partial.ingredients]==['달걀','우유']
+    # Categories are never confirmed; with blur most of the scene is unreadable -> retake with guidance.
+    blurred=finalize_observation(observation(ingredients=[{'name':'달걀'},{'name':'유제품'},{'name':'채소'}],quality_issues=['BLUR'],
+        uncertain_ingredients=[{'name':'고기','reason':'흐림'}]))
+    assert blurred.status=='RETAKE_REQUIRED' and blurred.retake.reason_code=='BLUR' and blurred.retake.guidance
+    # A clear photo is never sent to retake because of uncertain extras.
+    clear=finalize_observation(observation(ingredients=[{'name':'감자'}],uncertain_ingredients=[{'name':'고구마','reason':'비슷함'},{'name':'채소','reason':'?'}]))
+    assert clear.status=='SUCCESS'
+    only_category=finalize_observation(observation(ingredients=[{'name':'채소'}]))
+    assert only_category.status=='RETAKE_REQUIRED' and only_category.retake.reason_code=='UNIDENTIFIABLE'

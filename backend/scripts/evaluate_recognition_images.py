@@ -59,6 +59,8 @@ def main():
     parser.add_argument('--image', action='append', default=[], help='case_id=path')
     parser.add_argument('--video', action='append', default=[], help='case_id=youtube url')
     parser.add_argument('--video-model', default='')
+    parser.add_argument('--repeat', type=int, default=1, help='analyse each image this many times (same conditions)')
+    parser.add_argument('--skip-recommend', action='store_true')
     parser.add_argument('--origin', default='SYNTHETIC', help='SYNTHETIC or USER_PHOTO')
     parser.add_argument('--local-db')
     parser.add_argument('--output', type=Path, required=True)
@@ -73,12 +75,12 @@ def main():
     store = DevelopmentImageStore(ROOT / '.local/recognition-images/eval')
     repository = repository_factory(args.local_db)()
     results = []
-    for spec in args.image:
+    for spec, attempt in [(spec, n) for spec in args.image for n in range(1, args.repeat + 1)]:
         case_id, path = spec.split('=', 1)
         raw = Path(path).read_bytes()
         provider = OpenAIVisionProvider(client=UsageClient())
         started = time.perf_counter()
-        row = {'case_id': case_id, 'image_origin': args.origin, 'image_sha256': hashlib.sha256(raw).hexdigest(),
+        row = {'case_id': case_id, 'attempt': attempt, 'image_origin': args.origin, 'image_sha256': hashlib.sha256(raw).hexdigest(),
                'vision_model': provider.model, 'expected_action': gold[case_id]['expected_action']}
         try:
             detail = run_ingredient_recognition({'image_ref': store.save(raw)}, resolver=store, provider=provider, detailed=True)
@@ -99,7 +101,7 @@ def main():
                    observation=(lambda o: o.model_dump(mode='json') if hasattr(o, 'model_dump') else o)(analysis.get('observation')),
                    vision_api_calls=analysis.get('actual_api_calls'), vision_elapsed_sec=analysis.get('elapsed_sec'))
         row['vision_tokens'] = provider.client.usage
-        if keys:
+        if keys and not args.skip_recommend:
             follow = {}
             modes = [('ALL_AVAILABLE', [])] + ([('MAIN_SELECTED', names[:1])] if len(names) >= 2 else [])
             for mode, mains in modes:
@@ -115,7 +117,7 @@ def main():
         case_id, url = spec.split('=', 1)
         results.append(run_video(case_id, url, args.video_model, gold[case_id]['expected_action']))
     args.output.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding='utf-8')
-    print(json.dumps([{k: r.get(k) for k in ('case_id', 'vision_model', 'vision_status', 'actual_action', 'expected_action',
+    print(json.dumps([{k: r.get(k) for k in ('case_id', 'attempt', 'vision_model', 'vision_status', 'actual_action', 'expected_action',
                                               'recognised', 'uncertain', 'latency_sec', 'vision_tokens', 'identity', 'db_lookup_status', 'db_candidates', 'error')} for r in results], ensure_ascii=False))
 
 
