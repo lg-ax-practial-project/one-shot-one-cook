@@ -381,6 +381,8 @@ class PrototypeFlow {
         };
       case 'createPlan':
         return _createPlan(data, updateProgress);
+      case 'createDetailedPlan':
+        return _createPlan(data, updateProgress, detailed: true);
       case 'createReferencePlan':
         final id = data['recipeId'];
         if (id is! String || !_referenceTitles.containsKey(id)) {
@@ -798,6 +800,7 @@ class PrototypeFlow {
     _Data data,
     void Function(String) updateProgress, {
     bool reference = false,
+    bool detailed = false,
   }) async {
     final recipes = List<String>.from(data['recipes'] as List).toSet().toList();
     final applianceIds = List<String>.from(
@@ -810,7 +813,9 @@ class PrototypeFlow {
     if (recipes.isEmpty ||
         recipes.length > 2 ||
         !recipes.every(
-          reference ? _referenceTitles.containsKey : _labels.containsKey,
+          reference || detailed
+              ? _referenceTitles.containsKey
+              : _labels.containsKey,
         ) ||
         servings is! int ||
         servings < 1 ||
@@ -830,6 +835,7 @@ class PrototypeFlow {
       }
     }
     var old = _session;
+    if (detailed && old?.state == 'ready') return _activeChoice(old);
     if (old?.state == 'cooking' ||
         old?.state == 'planning' && _planJob == null) {
       return _activeChoice(old);
@@ -841,6 +847,7 @@ class PrototypeFlow {
       salt,
       applianceIds,
       reference,
+      detailed,
     ]);
     if (old?.state == 'ready' && input == _planInput) return _progress();
     if (_planJob != null && _planInput != input) {
@@ -886,8 +893,12 @@ class PrototypeFlow {
           requestKey: key,
           applianceIds: applianceIds,
           reference: reference,
+          detailed: detailed,
         );
       } on CookingPlanException catch (error) {
+        if (detailed && error.code == 'PLANNING_DISABLED') {
+          throw const FormatException('시연 서버에서 맞춤 계획 미리보기가 아직 열리지 않았어요.');
+        }
         if (error.code != 'ACTIVE_SESSION_EXISTS') rethrow;
         final me = await GuestAuthApi(client: _client).getMe(_token);
         _activeSessionId = me.activeSessionId;
@@ -914,6 +925,7 @@ class PrototypeFlow {
         session.tasks.isNotEmpty) {
       return _progress();
     }
+    final preview = session.planningResult;
     final reason = job.errorCode == null
         ? '작업 상태 · ${job.status} / 세션 상태 · ${session.state} / 조리 단계 · ${session.tasks.length}개'
         : '오류 코드 · ${job.errorCode}';
@@ -928,6 +940,9 @@ class PrototypeFlow {
       } on CookingPlanException {
         // Keep the failed session available for cleanup on the next attempt.
       }
+    }
+    if (detailed && job.status == 'completed' && preview != null) {
+      return {'planningPreview': preview};
     }
     throw FormatException('실행 가능한 조리 계획을 받지 못했어요.\n$reason\n작업 ID · $jobId');
   }

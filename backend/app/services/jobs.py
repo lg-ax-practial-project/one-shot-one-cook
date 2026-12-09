@@ -74,7 +74,11 @@ def abandon(db, owner, s, job):
 def apply(db, owner, s, job, result):
     if job["type"] == "plan":
         demand(s["state"] == "planning", "STALE_JOB")
-        if result.get("contract_version") == "planning-3.0":
+        if s.get("guide_mode") == "detailed":
+            demand(result.get("contract_version") == "planning-3.0"
+                   and result.get("start_allowed") is False, "AGENT_CONTRACT_ERROR")
+            s.update(state="plan_failed", tasks=[], planning_result=result)
+        elif result.get("contract_version") == "planning-3.0":
             s.update(state="plan_failed", tasks=[])
         elif s.get("guide_mode") == "reference":
             s.update(state="ready", tasks=result["task_drafts"], recipe_title=result["recipe_title"])

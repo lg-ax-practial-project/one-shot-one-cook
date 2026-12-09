@@ -45,6 +45,7 @@ class CookingPlanApi {
     required String requestKey,
     required List<String> applianceIds,
     bool reference = false,
+    bool detailed = false,
   }) async {
     final response = await client
         .post(
@@ -59,6 +60,7 @@ class CookingPlanApi {
             'recipe_ids': recipeIds,
             'servings': servings,
             if (reference) 'guide_mode': 'reference',
+            if (detailed) ...{'guide_mode': 'detailed', 'auto_generate': true},
             if (!reference)
               'preferences': {
                 for (final recipeId in recipeIds)
@@ -402,6 +404,7 @@ class CookingSession {
     this.hold = 'none',
     this.reference = false,
     this.recipeTitle,
+    this.planningResult,
   });
 
   final String state;
@@ -412,6 +415,7 @@ class CookingSession {
   final String hold;
   final bool reference;
   final String? recipeTitle;
+  final Map<String, dynamic>? planningResult;
 
   List<String> get taskLabels => [for (final task in tasks) task.label];
 
@@ -425,6 +429,7 @@ class CookingSession {
       hold: data['hold'] as String? ?? 'none',
       reference: data['guide_mode'] == 'reference',
       recipeTitle: data['recipe_title'] as String?,
+      planningResult: data['planning_result'] as Map<String, dynamic>?,
       taskRecipes: {
         for (final task in tasks)
           if (task['recipe_id'] is String)

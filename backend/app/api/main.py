@@ -22,7 +22,7 @@ from app.schemas.contracts import (
     CookingVoiceInput,
     CookingVoiceIntent,
     Created,
-    CreateSession,
+    SessionCreateRequest,
     ErrorResponse,
     Event,
     History,
@@ -245,7 +245,7 @@ def ready():
 
 
 @api.post("/v1/sessions", response_model=Created, status_code=202)
-def create(request: Request, user: Owner, key: Key, body: CreateSession):
+def create(request: Request, user: Owner, key: Key, body: SessionCreateRequest):
     return mutate(
         request,
         user,

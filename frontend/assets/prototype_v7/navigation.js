@@ -815,9 +815,9 @@ function preferences() {
     $('b', cards[2]).textContent = selected[1].label;
     $('.mu', cards[2]).textContent = '함께 조리 계획에 포함돼요.';
   }
-  $('#s04 .chip').textContent = preferenceGuide
-    ? '기준 레시피 · 원본 조리 순서로 안내해요'
-    : '인원과 입맛을 선택해 주세요';
+  $('#s04 .chip').textContent = '인원과 입맛을 선택해 주세요';
+  $('#s04 .ft .btn').textContent = preferenceGuide ? '기준 레시피로 조리하기' : '레시피 만들기';
+  $('#detailed-plan-preview').hidden = !preferenceGuide;
   go('s04');
 }
 
@@ -927,6 +927,11 @@ function requestPlan(action, payload, summary, from, guide) {
         go(from, true);
         return offerNewCooking(() => requestPlan(action, payload, summary, from, guide));
       }
+      if (result.planningPreview) {
+        go(from, true);
+        showDetailedPlan(result.planningPreview);
+        return;
+      }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
       referenceGuide = guide;
       renderSession(result, true);
@@ -945,10 +950,52 @@ on('s04', '레시피 만들기', () => {
   const summary = [plan.servings + '인분', '맵기 ' + preferenceLabels.spicy[plan.spicy],
     '짠맛 ' + preferenceLabels.salt[plan.salt]].join(' · ');
   if (preferenceGuide) {
-    return requestPlan('createReferencePlan', {recipeId: preferenceGuide.recipeId, servings}, summary, 's04', preferenceGuide);
+    return requestPlan('createReferencePlan', {recipeId: preferenceGuide.recipeId, servings}, '원본 분량과 조리 순서', 's04', preferenceGuide);
   }
   return requestPlan('createPlan', plan, summary, 's04');
 });
+control($('#detailed-plan-preview'), () => {
+  if (!preferenceGuide) return;
+  return requestPlan('createDetailedPlan', {
+    recipes: [preferenceGuide.recipeId], servings, spicy, salt, appliances: [],
+  }, `${servings}인분 · 가전 없이 미리보기`, 's04');
+});
+
+function showDetailedPlan(result) {
+  const {plan} = result;
+  const content = [
+    el('p', 'mu', '미리보기에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
+  ];
+  if (plan.target_servings) content.push(el('b', '', `${plan.target_servings}인분`));
+  const ingredients = (plan.ingredients ?? []).filter((item) => item.name);
+  if (ingredients.length) {
+    content.push(el('h2', '', '재료 분량'), ingredientList(ingredients.map((item) => ({
+      name: item.name,
+      amount_text: item.calculable && !item.reference_only && (item.display_text || item.adjusted_quantity != null)
+        ? item.display_text || `${item.adjusted_quantity}${item.unit ?? ''}`
+        : item.amount_text ? `${item.amount_text} (원본)` : '분량 정보 없음',
+    }))));
+  }
+  const steps = (plan.cooking_tasks ?? []).filter((task) => task.instruction);
+  if (steps.length) {
+    const list = el('ol', 'flow-list detailed-plan-steps');
+    list.append(...steps.map((task) => el('li', '', task.instruction)));
+    content.push(el('h2', '', '조리 단계'), list);
+  }
+  const issues = [...new Set((plan.validation_issues ?? []).map((issue) => issue.reason).filter(Boolean))];
+  if (issues.length) {
+    const list = el('ul', 'flow-list detailed-plan-steps');
+    list.append(...issues.map((issue) => el('li', '', issue)));
+    content.push(el('h2', '', '확인이 필요한 내용'), list);
+  }
+  const title = {
+    READY: '맞춤 계획 미리보기',
+    LIMITED: '일부 항목을 확인해 주세요',
+    BLOCKED: '맞춤 계획을 만들지 못했어요',
+  }[result.plan_status] ?? '맞춤 계획 미리보기';
+  openDialog(title, content);
+}
+
 const editPlanButton = textButton('s06', '취향 수정');
 control(editPlanButton, () => {
   if (session?.local) {

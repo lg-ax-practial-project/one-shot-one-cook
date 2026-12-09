@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Annotated, Literal
 
 from pydantic import UUID4, BaseModel, ConfigDict, Field, model_validator
@@ -36,7 +38,7 @@ class CreateSession(Model):
     servings: int = Field(ge=1, le=4)
     preferences: dict[str, Preference] = Field(default_factory=dict)
     appliance_ids: list[str] = Field(max_length=8)
-    guide_mode: Literal["reference"] | None = None
+    guide_mode: Literal["reference", "detailed"] | None = None
 
     @model_validator(mode="after")
     def valid_ids(self):
@@ -50,6 +52,16 @@ class CreateSession(Model):
             len(self.recipe_ids) != 1 or self.preferences or self.appliance_ids
         ):
             raise ValueError("reference guide takes one recipe, without personalization or devices")
+        return self
+
+
+class SessionCreateRequest(CreateSession):
+    auto_generate: bool = Field(default=False, strict=True)
+
+    @model_validator(mode="after")
+    def validate_generation_mode(self):
+        if self.auto_generate and self.guide_mode != "detailed":
+            raise ValueError("auto_generate requires detailed guide mode")
         return self
 
 
@@ -72,8 +84,9 @@ class Session(Version):
     tasks: list[Task] = Field(default_factory=list)
     active_jobs: list[str] = Field(default_factory=list)
     saved_at: str | None = None
-    guide_mode: Literal["reference"] | None = None
+    guide_mode: Literal["reference", "detailed"] | None = None
     recipe_title: str | None = None
+    planning_result: DetailedPlanResult | None = None
 
 
 class Accepted(Version):
@@ -203,7 +216,7 @@ class AgentContext(Model):
     task_id: str | None
 
 
-class AgentPlanInput(CreateSession, AgentContext):
+class AgentPlanInput(SessionCreateRequest, AgentContext):
     pass
 
 
@@ -332,6 +345,32 @@ class MenuPlanPreview(Model):
     issues: list[dict]
 
 
+class DetailedPlanPayload(PreviewPlan):
+    data_mode: Literal["live"]
+    execution_ready: bool
+    plan_status: Literal["READY", "LIMITED", "BLOCKED"]
+    cooking_tasks: list[dict]
+    appliance_settings: list[dict]
+
+
+class DetailedPlanResult(Model):
+    contract_version: Literal["planning-3.0"]
+    task_drafts: list[dict] = Field(max_length=0)
+    plan: DetailedPlanPayload
+    plan_status: Literal["READY", "LIMITED", "BLOCKED"]
+    execution_trace: list[dict]
+    start_allowed: Literal[False] = False
+
+    @model_validator(mode="after")
+    def consistent_status(self):
+        if self.plan_status != self.plan.plan_status or self.plan.execution_ready != (self.plan_status == "READY"):
+            raise ValueError("detailed planning status and readiness must agree")
+        return self
+
+
+Session.model_rebuild()
+
+
 class Question(Model):
     question_id: str
     message: str
@@ -381,7 +420,7 @@ class Job(Model):
     status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
     stage: str | None = None
     result: (
-        PlanOutput | ReferencePlanOutput | PlanningPreview | PhotoOutput | MenuResult | IngredientRecognitionOutput
-        | MenuPlanPreview | None
+        PlanOutput | ReferencePlanOutput | PlanningPreview | DetailedPlanResult | PhotoOutput | MenuResult
+        | IngredientRecognitionOutput | MenuPlanPreview | None
     ) = None
     error: Error | None = None

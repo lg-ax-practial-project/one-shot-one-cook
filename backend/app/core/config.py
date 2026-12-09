@@ -11,6 +11,7 @@ ENV = os.getenv("APP_ENV", "local")
 # Read-only Agent menu plan preview (DB first, external web recipe fallback). Off unless enabled.
 AGENT_MENU_PLANNING = os.getenv("AGENT_MENU_PLANNING", "").strip() == "1"
 PLANNING_FIXTURE = ENV in {"local", "test"} and os.getenv("PLANNING_FIXTURE") == "1"
+DETAILED_PLANNING_ENABLED = os.getenv("DETAILED_PLANNING_ENABLED") == "1"
 GUEST_DAILY_LIMIT = int(os.getenv("GUEST_DAILY_LIMIT", "0"))
 GUEST_TTL_SECONDS = int(os.getenv("GUEST_TTL_SECONDS", "3600"))
 if GUEST_DAILY_LIMIT < 0 or not 1 <= GUEST_TTL_SECONDS <= 86400:

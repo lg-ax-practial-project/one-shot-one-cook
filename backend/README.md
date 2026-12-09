@@ -37,6 +37,23 @@ FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발�
 
 ### 로컬 조리 계획 미리보기
 
+실제 Planning Agent 연동을 로컬에서 확인하려면 API와 워커 양쪽에
+`DETAILED_PLANNING_ENABLED=1`을 설정하고 `requirements.txt`와
+`requirements-agent.txt`를 설치한다. 실제 DB는 읽기 전용으로 사용한다.
+OpenAI 호출을 시험할 때는 워커에 `OPENAI_API_KEY`와 `PLANNING_LLM_MODEL`을 넣는다.
+
+기존 `POST /v1/sessions` 요청에 `guide_mode: "detailed"`를 보내면
+상세 작업을 접수한다. `auto_generate: true`를 함께 보내면 Agent의 자동 정제 경로를 사용한다.
+예시 요청은 `{"guide_mode":"detailed","auto_generate":true,"recipe_ids":["MF-8-v1"],"servings":2,"appliance_ids":[]}`이다.
+`appliance_ids`는 요청 소유자에게 등록된 ID만 받는다.
+`GET /v1/jobs/{job_id}`의 `result`와
+`GET /v1/sessions/{session_id}`의 `planning_result`에서 같은 계획을 조회할 수 있다.
+자동 정제 경로의 가전 안내는 공식 가이드가 제공되는 경우
+`plan.recipe_analysis[].appliance_guidance`에 포함된다.
+정제 여부는 `execution_trace`의 `generate_plan`과 `plan.cooking_tasks`에서 확인한다.
+현재 상세 계획은 조회 전용이어서 `start_allowed: false`를 반환한다.
+기존 상태 계약에서는 세션이 `plan_failed`이며, 상세 업무 결과는 `plan_status`로 확인한다.
+
 Agent 소스가 있는 이 폴더에서 개발 환경에 `requirements.txt`와 `requirements-agent.txt`를 설치한다. Redis를 띄운 뒤 API와 워커에 같은 `DATA_DIR`, `CELERY_BROKER_URL`, 개발 토큰 두 개, `APP_ENV=local`, `PLANNING_FIXTURE=1`을 설정한다. API는 `python -m uvicorn app.api.main:app --host 0.0.0.0 --port 8080`, Linux 워커는 `python -m celery -A app.workers.broker:queue worker --concurrency=1`로 실행한다. 기본 Compose 이미지는 기존 시연용 고정 응답을 사용한다.
 
 1. 동의한 테스트 사용자로 `POST /v1/sessions`에 `{"recipe_ids":["fixture-prep-a"],"servings":2,"appliance_ids":[]}`를 보낸다.

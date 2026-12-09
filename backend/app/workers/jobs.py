@@ -16,7 +16,7 @@ from app.schemas.contracts import (
     ReferencePlanOutput,
     Task,
 )
-from app.services import planning_preview
+from app.services import detailed_planning, planning_preview
 from app.services.jobs import apply, fail_job
 from app.services.reference_photo import check_reference_photo
 from app.workers.broker import queue
@@ -128,6 +128,13 @@ def process(self, owner, job_id, attempt):
         if not job or job.get("execution_expires_at", 0) > time.time():
             return
         plan = job["type"] in ("plan", "menu_plan")
+        detailed = job["type"] == "plan" and job["input"].get("guide_mode") == "detailed"
+        if detailed and job.get("detailed_invocation_reserved"):
+            fail_job(db, owner, s, job, "PLAN_INTERRUPTED")
+            write_session(db, owner, s)
+            return
+        if detailed:
+            job["detailed_invocation_reserved"] = True
         job.update(
             status="processing",
             stage="loading_recipe" if plan else "photo_check",
@@ -155,11 +162,13 @@ def process(self, owner, job_id, attempt):
                 result = MenuResult.model_validate(agent.run_menu_recognition(data))
         elif plan and data.get("guide_mode") == "reference":
             result = reference_plan(data["recipe_ids"][0])
+        elif detailed:
+            result = detailed_planning.run(owner, data, job["deadline"] - time.time())
         elif plan and data["recipe_ids"] == [planning_preview.SAMPLE_RECIPE_ID]:
             result = PlanningPreview.model_validate(planning_preview.run(data))
         elif plan:
             result = PlanOutput.model_validate(
-                agent.run_plan(AgentPlanInput.model_validate(data).model_dump())
+                agent.run_plan(AgentPlanInput.model_validate(data).model_dump(exclude={"auto_generate"}))
             )
         elif s.get("guide_mode") == "reference":
             task = task_for(s, job["task_id"])
@@ -188,7 +197,7 @@ def process(self, owner, job_id, attempt):
                     apply(db, owner, s, job, result.model_dump())
         return
     except (TimeoutError, ConnectionError, SoftTimeLimitExceeded) as exc:
-        if self.request.retries < 2 and time.time() + 2 < job["deadline"]:
+        if not detailed and self.request.retries < 2 and time.time() + 2 < job["deadline"]:
             with transaction() as db:
                 _, pending = current(db, owner, job_id, attempt, execution_id)
                 if pending is None:
