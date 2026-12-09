@@ -33,12 +33,11 @@
   <link rel="manifest" href="manifest.json">
   <style>
     .hand-gesture-preview {
-      position: fixed; z-index: 1000; top: max(12px, env(safe-area-inset-top));
-      right: 12px; width: min(24vw, 140px); aspect-ratio: 4 / 3; object-fit: cover;
-      border: 2px solid #fff7ec; border-radius: 12px; background: #1e1712;
+      position: fixed; z-index: 1000; aspect-ratio: 16 / 9; object-fit: cover;
+      box-sizing: border-box; border: 2px solid #fff7ec; border-radius: 9px; background: #1e1712;
       transform: scaleX(-1); pointer-events: none; opacity: 0;
     }
-    .hand-gesture-preview.is-ready { opacity: 1; }
+    .hand-gesture-preview.is-ready.is-positioned { opacity: 1; }
   </style>
 </head>
 <body>

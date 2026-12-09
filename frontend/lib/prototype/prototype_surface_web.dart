@@ -21,6 +21,9 @@ external JSPromise<JSAny?> _gestureControl(
   JSFunction callback,
 );
 
+@JS('oneCookPositionGesturePreview')
+external void _positionGesturePreview(JSNumber x, JSNumber y, JSNumber width);
+
 class PrototypeSurface extends StatefulWidget {
   const PrototypeSurface({super.key});
 
@@ -95,6 +98,20 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     try {
       message = jsonDecode(wire);
     } on FormatException {
+      return;
+    }
+    if (message case {
+      'channel': 'oneCookGesturePreview',
+      'x': final num x,
+      'y': final num y,
+      'width': final num width,
+    }) {
+      final iframeBounds = _iframe!.getBoundingClientRect();
+      _positionGesturePreview(
+        (iframeBounds.left + x).toJS,
+        (iframeBounds.top + y).toJS,
+        width.toJS,
+      );
       return;
     }
     if (message case {

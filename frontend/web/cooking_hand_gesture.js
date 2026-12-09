@@ -156,6 +156,14 @@
     }
   }
 
+  window.oneCookPositionGesturePreview = (x, y, width) => {
+    if (!preview) return;
+    preview.style.left = x + 'px';
+    preview.style.top = y + 'px';
+    preview.style.width = width + 'px';
+    preview.classList.toggle('is-positioned', width > 0);
+  };
+
   window.oneCookGestureControl = async (action, callback) => {
     if (action === 'stop') stop();
     if (action !== 'start') return;
