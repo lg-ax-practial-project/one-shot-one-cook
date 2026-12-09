@@ -193,7 +193,7 @@ jobs:
 
       # Same dependency file the backend Dockerfile installs
       - name: Audit dependencies
-        run: /tmp/ci-check/bin/pip-audit -r backend/requirements.txt
+        run: /tmp/ci-check/bin/pip-audit --strict -r backend/requirements.txt
 
   # Tell ecr-push whether this main commit touched the backend image
   changes:
