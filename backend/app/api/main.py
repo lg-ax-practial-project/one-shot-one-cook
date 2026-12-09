@@ -32,6 +32,7 @@ from app.schemas.contracts import (
     Me,
     MenuAccepted,
     MenuLink,
+    MenuPlanRequest,
     RecipeSearch,
     ReferenceVideos,
     Replan,
@@ -572,6 +573,14 @@ async def recognize(request: Request, user: Owner, key: Key):
         action,
         202,
     )
+
+
+@api.post("/v1/menu-plans", response_model=MenuAccepted, status_code=202,
+          responses={503: {"model": ErrorResponse}})
+def menu_plan(request: Request, user: Owner, key: Key, body: MenuPlanRequest):
+    """Read-only Agent plan preview for a menu name (DB first, unreviewed web recipe fallback)."""
+    return mutate(request, user, key, body.model_dump(), MenuAccepted,
+                  lambda db: menu.submit_plan_preview(db, user, body), 202)
 
 
 app.include_router(api)

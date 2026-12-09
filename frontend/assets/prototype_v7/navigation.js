@@ -393,6 +393,10 @@ function askName() {
     run(async (current) => {
       const result = await callFlutter('referenceRecipes', { query: name });
       if (!current()) return;
+      if (!result.items.length) {
+        offerMenuPlan(name);
+        return;
+      }
       showRecipeChoices(result.items);
     });
   }, 100);
@@ -725,6 +729,7 @@ function renderDishPhotoCandidates() {
     if (!recipe) {
       card.append(el('h2', '', name));
       card.append(el('p', 'mu', '조리 단계가 있는 레시피를 찾지 못했어요.'));
+      card.append(button('웹 레시피로 조리 계획 보기', 'btn g', () => menuPlanPreview(name)));
       return card;
     }
 
@@ -1080,6 +1085,63 @@ function showReferenceChoices(title, items) {
   openDialog(title, items.length
     ? items.map((recipe) => button(recipe.title, 'btn g', () => showReferenceRecipe(recipe, back)))
     : [el('div', 'mu', '검색된 기준 레시피가 없어요.')]);
+}
+
+function offerMenuPlan(name) {
+  openDialog(`${name} · 등록되지 않은 메뉴`, [
+    el('div', 'mu', '등록된 기준 레시피가 없어요. 웹에서 레시피를 찾아 조리 계획을 미리 볼 수 있어요.'),
+    button('웹 레시피로 조리 계획 보기', 'btn', () => menuPlanPreview(name)),
+  ]);
+}
+
+const planStatusLabels = {
+  READY: '조리 계획 준비됨', LIMITED: '일부 정보 부족 · 참고용', BLOCKED: '조리 계획을 만들 수 없음',
+};
+
+function menuPlanPreview(name) {
+  if (dialog.open) dialog.close();
+  run(async (current) => {
+    const preview = await callFlutter('menuPlanPreview', {menu: name, servings: 2});
+    if (current()) showMenuPlanPreview(preview);
+  });
+}
+
+function showMenuPlanPreview(preview) {
+  const children = [];
+  if (!preview.plan_status) {
+    children.push(el('div', 'mu', '웹에서도 믿을 만한 레시피를 찾지 못했어요. 다른 메뉴 이름으로 찾아보세요.'));
+    const similar = (preview.db_partial_titles ?? []).map((item) => item.title).filter(Boolean);
+    if (similar.length) children.push(el('div', 'mu', `비슷한 등록 메뉴 · ${similar.join(', ')}`));
+    openDialog(preview.menu, children);
+    return;
+  }
+  children.push(el('b', '', planStatusLabels[preview.plan_status] ?? preview.plan_status));
+  const external = preview.external_source;
+  children.push(el('div', 'mu', external
+    ? '웹 레시피 · 검수 전 자료예요. 분량과 순서를 직접 확인해 주세요.'
+    : '등록된 기준 레시피로 만든 계획이에요.'));
+  if (external?.url) {
+    const link = el('a', 'mu', external.page_title || external.url);
+    link.href = external.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    children.push(link);
+  }
+  for (const issue of preview.issues ?? []) children.push(el('div', 'mu', `· ${issue.reason || issue.code}`));
+  const ingredients = (preview.ingredients ?? []).filter((item) => item.name);
+  if (ingredients.length) {
+    children.push(el('b', '', '재료'), el('div', 'mu',
+      ingredients.map((item) => item.amount ? `${item.name} ${item.amount}` : item.name).join(', ')));
+  }
+  if (preview.tools?.length) children.push(el('b', '', '도구'), el('div', 'mu', preview.tools.join(', ')));
+  const tasks = preview.tasks ?? [];
+  const lines = tasks.length ? tasks.map((task) => task.instruction || task.label) : (preview.source_steps ?? []);
+  const steps = el('ol', 'plan-preview-steps');
+  for (const line of lines) steps.append(el('li', 'mu', line));
+  children.push(el('b', '', tasks.length ? `조리 순서 ${tasks.length}단계`
+    : lines.length ? '원문 레시피 순서 · 조리 계획은 만들지 못했어요' : '조리 순서를 만들지 못했어요'), steps,
+    el('div', 'mu', '미리보기예요. 조리 안내 시작은 등록된 기준 레시피에서만 할 수 있어요.'));
+  openDialog(`${preview.title || preview.menu} 조리 계획`, children);
 }
 
 function referenceSteps(recipe) {

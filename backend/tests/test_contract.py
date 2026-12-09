@@ -778,3 +778,26 @@ def test_failed_agent_result_is_not_applied(api, monkeypatch):
 def test_auth_required(api):
     main.app.dependency_overrides.clear()
     assert api.get("/v1/me").json()["error"]["code"] == "AUTH_REQUIRED"
+
+
+def test_menu_plan_preview_is_read_only_and_off_by_default(api, monkeypatch):
+    body = {"menu": "치킨 가라아게", "servings": 2}
+    assert post(api, "/v1/menu-plans", body).json()["error"]["code"] == "FEATURE_DISABLED"
+    monkeypatch.setattr(config, "AGENT_MENU_PLANNING", True)
+    preview = {"schema_version": "menu-plan-preview/v1", "menu": "치킨 가라아게", "origin": "external",
+               "plan_status": "READY", "executable": False, "issues": [],
+               "tasks": [{"task_id": "t1", "label": "PREP", "instruction": "손질", "depends_on": []}],
+               "external_source": {"url": "https://example.com/r", "human_reviewed": False}}
+    import agent.entrypoints
+    monkeypatch.setattr(agent.entrypoints, "run_menu_plan_preview", lambda data: {**preview, "menu": data["menu"]})
+    accepted = post(api, "/v1/menu-plans", body)
+    assert accepted.status_code == 202 and accepted.json()["session_id"] is None
+    job_id = accepted.json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["type"] == "menu_plan" and job["status"] == "completed"
+    assert job["result"]["executable"] is False and job["result"]["tasks"][0]["task_id"] == "t1"
+    monkeypatch.setattr(agent.entrypoints, "run_menu_plan_preview", lambda data: {**preview, "executable": True})
+    job_id = post(api, "/v1/menu-plans", body).json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    assert api.get(f"/v1/jobs/{job_id}").json()["error"]["code"] == "AGENT_CONTRACT_ERROR"

@@ -299,6 +299,34 @@ class PrototypeFlow {
         }
         final received = await _menu.getCatalogRecipes(query);
         return {'items': _storeReferenceRecipes(received)};
+      case 'menuPlanPreview':
+        final menu = (data['menu'] as String? ?? '').trim();
+        final servings = data['servings'] ?? 2;
+        if (menu.isEmpty ||
+            menu.length > 60 ||
+            servings is! int ||
+            servings < 1 ||
+            servings > 4) {
+          throw const FormatException('메뉴 이름과 인분을 확인해 주세요.');
+        }
+        final jobId = await _menu.submitMenuPlan(
+          menu: menu,
+          servings: servings,
+          requestKey: const Uuid().v4(),
+        );
+        for (var attempt = 0; attempt < 150; attempt++) {
+          final job = await _menu.getJobData(jobId);
+          final status = job['status'];
+          if (status == 'completed') return job['result'] as _Data;
+          if (status == 'failed') {
+            final error = job['error'] as _Data?;
+            throw FormatException(
+              error?['message'] as String? ?? '조리 계획을 만들지 못했어요.',
+            );
+          }
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+        throw const FormatException('조리 계획 확인이 오래 걸리고 있어요. 잠시 후 다시 시도해 주세요.');
       case 'recommend':
         final values = (data['ingredients'] as List)
             .cast<String>()

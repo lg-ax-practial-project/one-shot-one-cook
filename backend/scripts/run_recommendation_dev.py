@@ -22,8 +22,13 @@ def prepare(vision_model=None):
                       CELERY_BROKER_URL='redis://127.0.0.1:56379/0',GUEST_DAILY_LIMIT='100',
                       RECOGNITION_VISION_PROVIDER='openai',
                       AGENT_MODULE='agent.entrypoints',RECOMMEND_ROLE_MODE='HEURISTIC',
-                      RECOGNITION_POPULARITY_ENABLED='false',RECOGNITION_LLM_REVIEW_MODE='OFF')
+                      RECOGNITION_POPULARITY_ENABLED='false',RECOGNITION_LLM_REVIEW_MODE='OFF',
+                      AGENT_MENU_PLANNING='1')
     if vision_model:os.environ['RECOGNITION_VISION_MODEL']=vision_model
+    # .env may hold the display name ("GPT-6.1 Terra"); the API needs the model id. Process-local only.
+    for key in ('PLANNING_LLM_MODEL','RECOGNITION_LLM_MODEL'):
+        value=os.getenv(key,'').strip()
+        if ' ' in value:os.environ[key]=value.lower().replace(' ','-')
     if not os.getenv('DATABASE_URL'):
         from psycopg.conninfo import make_conninfo
         required=['DB_HOST','DB_NAME','DB_USER','DB_PASSWORD']

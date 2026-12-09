@@ -215,8 +215,11 @@ def search_query(menu):
     return f'{clean} 레시피 재료 만드는 법'
 
 
-def verify_extraction(extraction, body, menu):
-    """Return (accepted_recipe_parts, issues). Only verbatim facts survive."""
+def verify_extraction(extraction, body, menu, page_title=None):
+    """Return (accepted_recipe_parts, issues). Only verbatim facts survive.
+
+    The menu match may use the search provider's page title (page metadata, not model output)
+    when the extracted dish name is not quoted verbatim in the body."""
     page = normalize_text(body)
     page_compact = compact(page)
     issues = []
@@ -262,7 +265,10 @@ def verify_extraction(extraction, body, menu):
         else:
             issues.append('SERVINGS_UNVERIFIED')
     title = extraction.dish_name if extraction.dish_name and present(extraction.dish_name_quote or extraction.dish_name) else None
-    match = menu_match(menu, title or '', [x.name for x in ingredients])
+    names = [x.name for x in ingredients]
+    match = menu_match(menu, title or '', names)
+    if not match['matched'] and page_title:
+        match = {**menu_match(menu, page_title, names), 'title_source': 'page_title'}
     if not match['matched']:
         issues.append('MENU_MISMATCH')
     measured = sum(1 for x in ingredients if x.amount_text and re.search(r'\d', x.amount_text))
@@ -384,7 +390,7 @@ def find_external_recipe(menu, *, runtime=None, now=None):
             if exc.code in {'API_BUDGET_EXHAUSTED', 'LLM_PURPOSE_BUDGET', 'EXTERNAL_DEADLINE', 'DEVELOPMENT_BUDGET_EXHAUSTED'}:
                 stopped = exc.code;break
             continue
-        parts, found = verify_extraction(extraction, page, menu)
+        parts, found = verify_extraction(extraction, page, menu, page_title=candidate['title'])
         events.append({'action': 'verify', 'url': candidate['url'], 'issues': found,
                        'ingredients': len(extraction.ingredients), 'steps': len(extraction.steps)})
         if parts is None:

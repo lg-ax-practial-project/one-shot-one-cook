@@ -8,6 +8,7 @@ from app.schemas.contracts import (
     AgentPhotoInput,
     AgentPlanInput,
     IngredientRecognitionOutput,
+    MenuPlanPreview,
     MenuResult,
     PhotoOutput,
     PlanOutput,
@@ -35,7 +36,7 @@ def current(db, owner, job_id, attempt, execution_id=None):
             owner,
             s,
             job,
-            "PLAN_TIMEOUT" if job["type"] == "plan" else "ANALYSIS_TIMEOUT",
+            "PLAN_TIMEOUT" if job["type"] in ("plan", "menu_plan") else "ANALYSIS_TIMEOUT",
         )
         write_session(db, owner, s)
         return None, None
@@ -82,6 +83,14 @@ def recognize_dish(data):
     )
 
 
+def menu_plan_preview(data):
+    from agent.entrypoints import run_menu_plan_preview
+
+    if not config.AGENT_MENU_PLANNING:
+        raise Failure(503, "FEATURE_DISABLED", "메뉴 조리 계획 미리보기가 꺼져 있어요.")
+    return MenuPlanPreview.model_validate(run_menu_plan_preview(data))
+
+
 def reference_plan(recipe_id):
     from app.repositories.catalog import recipe_by_id
 
@@ -118,7 +127,7 @@ def process(self, owner, job_id, attempt):
             raise
         if not job or job.get("execution_expires_at", 0) > time.time():
             return
-        plan = job["type"] == "plan"
+        plan = job["type"] in ("plan", "menu_plan")
         job.update(
             status="processing",
             stage="loading_recipe" if plan else "photo_check",
@@ -135,7 +144,9 @@ def process(self, owner, job_id, attempt):
             "job_id": job_id,
             "task_id": job["task_id"],
         }
-        if job["type"] == "menu_recognition":
+        if job["type"] == "menu_plan":
+            result = menu_plan_preview(job["input"])
+        elif job["type"] == "menu_recognition":
             if data["kind"] == "ingredients_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_ingredients(data)
             elif data["kind"] == "dish_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
@@ -168,7 +179,7 @@ def process(self, owner, job_id, attempt):
             if job:
                 job.pop("execution_id", None)
                 job.pop("execution_expires_at", None)
-                if job["type"] == "menu_recognition":
+                if job["type"] in ("menu_recognition", "menu_plan"):
                     job.update(
                         status="completed", stage=None, result=result.model_dump()
                     )

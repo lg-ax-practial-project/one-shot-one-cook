@@ -49,6 +49,12 @@ def run_selected_menu_planning(data: dict, *, repository=None, **planning_option
     return plan_selected_menu(data, repository=repository, **planning_options)
 
 
+def run_menu_plan_preview(data: dict, **options) -> dict:
+    """Read-only app preview (menu-plan-preview/v1): DB first, external fallback, never executable."""
+    from .recognition.app_planning import menu_plan_preview
+    return menu_plan_preview(data, **options)
+
+
 def to_backend_output(plan) -> PlanOutput:
     # Even READY cannot be flattened into C0: it would discard execution DAG and
     # retain only labels. No unvalidated tasks or appliance commands can escape.

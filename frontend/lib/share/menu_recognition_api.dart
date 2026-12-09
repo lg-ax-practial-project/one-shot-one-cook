@@ -265,6 +265,33 @@ class MenuRecognitionApi {
     return _readResponse(response, expectedStatus: 200);
   }
 
+  /// Read-only Agent plan preview (menu-plan-preview/v1). Never creates a session.
+  Future<String> submitMenuPlan({
+    required String menu,
+    required int servings,
+    required String requestKey,
+  }) async {
+    final response = await client
+        .post(
+          _uri(['menu-plans']),
+          headers: {
+            ..._headers,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': requestKey,
+          },
+          body: jsonEncode({'menu': menu, 'servings': servings}),
+        )
+        .timeout(const Duration(seconds: 15));
+    return _readResponse(response, expectedStatus: 202)['job_id'] as String;
+  }
+
+  Future<Map<String, dynamic>> getJobData(String jobId) async {
+    final response = await client
+        .get(_uri(['jobs', jobId]), headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    return _readResponse(response, expectedStatus: 200);
+  }
+
   Future<Map<String, dynamic>> getRecommendationPage(
     String setId,
     String cursor,

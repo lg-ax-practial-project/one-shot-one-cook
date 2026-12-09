@@ -304,3 +304,5 @@ button:disabled { opacity: .48; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .cooking-action-scenes * { animation: none; }
 }
+#app-dialog { overflow-y: auto; }
+.plan-preview-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }

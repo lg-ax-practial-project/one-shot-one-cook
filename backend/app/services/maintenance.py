@@ -33,7 +33,7 @@ def sweep():
                     if job["session_id"]
                     else None
                 )
-                code = "PLAN_TIMEOUT" if job["type"] == "plan" else "ANALYSIS_TIMEOUT"
+                code = "PLAN_TIMEOUT" if job["type"] in ("plan", "menu_plan") else "ANALYSIS_TIMEOUT"
                 fail_job(db, row["owner"], session, job, code)
                 write_session(db, row["owner"], session)
                 continue

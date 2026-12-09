@@ -76,6 +76,14 @@ async def unpack(request):
         return {"kind": kind, "sha256": digest}, data
 
 
+def submit_plan_preview(db, owner, body):
+    from app.core import config
+
+    demand(config.AGENT_MENU_PLANNING, "FEATURE_DISABLED", "메뉴 조리 계획 미리보기가 꺼져 있어요.", 503)
+    job = enqueue(db, owner, None, "menu_plan", body.model_dump())
+    return {"job_id": job["job_id"], "session_id": None, "plan_version": None}
+
+
 def submit(db, owner, payload, data):
     values = {"kind": payload["kind"]}
     if data:
