@@ -205,6 +205,57 @@ def test_reference_recipe_runs_through_completion_and_history(api, monkeypatch):
     assert api.get("/v1/sessions").json()["items"] == []
 
 
+@pytest.mark.parametrize("auto_generate", [None, True])
+def test_detailed_plan_round_trips_and_cannot_start(api, monkeypatch, auto_generate):
+    from app.services import detailed_planning
+    from app.schemas.contracts import DetailedPlanResult
+
+    monkeypatch.setattr(config, "DETAILED_PLANNING_ENABLED", True)
+    result = DetailedPlanResult.model_validate({
+        "contract_version": "planning-3.0",
+        "task_drafts": [],
+        "plan_status": "LIMITED",
+        "execution_trace": [{"node": "validate_plan"}],
+        "plan": {
+            "data_mode": "live", "execution_ready": False, "plan_status": "LIMITED",
+            "cooking_tasks": [{"task_id": "step-1", "appliance_setting_ref": "heat-1"}],
+            "appliance_settings": [{
+                "setting_id": "heat-1", "task_ids": ["step-1"], "final_setting": None,
+                "candidate_setting": {"heat_level": 6},
+            }],
+            "validation_issues": [{
+                "code": "APPLIANCE_UNVERIFIED", "location": "heat-1",
+                "reason": "검증 필요", "severity": "limitation",
+            }],
+        },
+    })
+    run = Mock(return_value=result)
+    monkeypatch.setattr(detailed_planning, "run", run)
+    request = {
+        "guide_mode": "detailed", "recipe_ids": ["catalog-recipe"],
+        "servings": 2, "appliance_ids": ["registered-device"],
+    }
+    if auto_generate is not None:
+        request["auto_generate"] = auto_generate
+    response = post(api, "/v1/sessions", request)
+    assert response.status_code == 202
+    accepted = response.json()
+    process.run("user_demo_01", accepted["job_id"], 0)
+    process.run("user_demo_01", accepted["job_id"], 0)
+    assert run.call_count == 1 and run.call_args.args[0] == "user_demo_01"
+    assert run.call_args.args[1].get("auto_generate") is auto_generate
+    path = f"/v1/sessions/{accepted['session_id']}"
+    job = api.get(f"/v1/jobs/{accepted['job_id']}").json()
+    session = api.get(path).json()
+    assert job["status"] == "completed"
+    assert job["result"] == session["planning_result"] == result.model_dump()
+    assert session["state"] == "plan_failed" and not session["tasks"]
+    assert post(api, path + "/start", {"plan_version": session["plan_version"]}).status_code == 409
+    main.app.dependency_overrides[main.owner] = lambda: "other_guest"
+    assert api.get(path).status_code == 404
+    assert api.get(f"/v1/jobs/{accepted['job_id']}").status_code == 404
+
+
 def test_reference_session_photo_uses_current_step_and_supports_retake(api, monkeypatch):
     monkeypatch.setattr(main.catalog, "recipe_by_id", lambda _: {
         "title": "카레라이스", "steps": [

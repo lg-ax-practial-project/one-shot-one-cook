@@ -12,21 +12,25 @@ APPLIANCES = {"app_ind_01", "app_oven_01"}
 
 
 def create(db, owner, body):
+    detailed = body.guide_mode == "detailed"
+    if detailed:
+        demand(config.DETAILED_PLANNING_ENABLED, "PLANNING_DISABLED", "상세 조리 계획을 사용할 수 없어요.", 503)
     demand(
         body.guide_mode == "reference"
+        or detailed
         or set(body.recipe_ids) <= RECIPES.keys()
         or (config.PLANNING_FIXTURE and body.recipe_ids == [SAMPLE_RECIPE_ID]),
         "PLAN_RULE_MISSING",
         "지원할 테스트 메뉴를 선택해 주세요.",
         422,
     )
-    allowed = demo_appliances(owner)
-    demand(
-        set(body.appliance_ids) <= allowed,
-        "NOT_FOUND",
-        "등록한 가전을 확인해 주세요.",
-        404,
-    )
+    if not detailed:
+        demand(
+            set(body.appliance_ids) <= demo_appliances(owner),
+            "NOT_FOUND",
+            "등록한 가전을 확인해 주세요.",
+            404,
+        )
     existing = db.execute(
         """SELECT 1 FROM records WHERE kind='session' AND owner=?
         AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
@@ -41,6 +45,8 @@ def create(db, owner, body):
         guide_mode=body.guide_mode,
     ).model_dump()
     s["_plan_input"] = body.model_dump(exclude_none=True)
+    if not body.auto_generate:
+        s["_plan_input"].pop("auto_generate")
     job = enqueue(db, owner, s, "plan", s["_plan_input"])
     write_session(db, owner, s, False)
     return {
@@ -83,6 +89,8 @@ def answer_step_question(session, body):
 
 def start(db, owner, s, body):
     version(s, body.plan_version)
+    demand(s.get("guide_mode") != "detailed", "PLAN_NOT_EXECUTABLE",
+           "상세 계획은 조회만 할 수 있어요.", 409)
     demand(s["state"] == "ready" and s["tasks"])
     s["state"] = "cooking"
     s["tasks"][0]["state"] = "active"
@@ -109,6 +117,7 @@ def replan(db, owner, s, body):
             {k: v.model_dump() for k, v in body.preferences.items()}
         )
     s.update(state="planning", tasks=[])
+    s.pop("planning_result", None)
     s["plan_version"] += 1
     job = enqueue(db, owner, s, "plan", data)
     write_session(db, owner, s, False)

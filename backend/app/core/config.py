@@ -9,6 +9,7 @@ AGENT = os.getenv("AGENT_MODULE", "app.services.fixture_agent")
 INGREDIENT_RECOGNITION_ENABLED = bool(os.getenv("RECOGNITION_VISION_PROVIDER", "").strip())
 ENV = os.getenv("APP_ENV", "local")
 PLANNING_FIXTURE = ENV in {"local", "test"} and os.getenv("PLANNING_FIXTURE") == "1"
+DETAILED_PLANNING_ENABLED = os.getenv("DETAILED_PLANNING_ENABLED") == "1"
 GUEST_DAILY_LIMIT = int(os.getenv("GUEST_DAILY_LIMIT", "0"))
 GUEST_TTL_SECONDS = int(os.getenv("GUEST_TTL_SECONDS", "3600"))
 if GUEST_DAILY_LIMIT < 0 or not 1 <= GUEST_TTL_SECONDS <= 86400:
