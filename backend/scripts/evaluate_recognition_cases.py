@@ -96,6 +96,8 @@ def normalize_output(output):
         action = 'CANDIDATES'
     elif 'UNRELATED_INPUT' in issues:
         action = 'OUT_OF_SCOPE'
+    elif {'RECOMMENDATION_DETAILS_REQUIRED', 'NON_SEASONING_INGREDIENT_REQUIRED'} & set(issues):
+        action = 'WAIT_INPUT'
     elif 'UNRELATED_OR_UNCLEAR_INPUT' in issues:
         action = 'UNCLEAR'
     elif status == 'NO_MATCH':
@@ -240,6 +242,9 @@ def main():
     recipes = {r['recipe_id']: r for r in json.loads(args.recipes.read_text(encoding='utf-8'))}
     results = run(cases, group, baseline=args.baseline, local_db=args.local_db, recipes_by_id=recipes, check_recipe=check_recipe)
     sha = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=args.code_root, capture_output=True, text=True).stdout.strip()
+    marker = args.code_root.resolve().parent / 'SHA'
+    if args.code_root.resolve() != ROOT and marker.exists():
+        sha = 'export:' + marker.read_text(encoding='utf-8').strip()
     summary = {'group': group, 'code_root': str(args.code_root), 'code_sha': sha or 'EXPORTED_TREE',
                'models': {k: os.getenv(k) for k in ('RECOGNITION_LLM_MODEL', 'PLANNING_LLM_MODEL')},
                'local_db': bool(args.local_db), 'metrics': metrics(results, cases)}

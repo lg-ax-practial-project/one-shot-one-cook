@@ -1,7 +1,7 @@
 """Recognition owns recommendation execution. Pure policy lives in recommendation/."""
 import os
 
-from agent.recommendation.engine import rank_recipes
+from agent.recommendation.engine import is_pantry, rank_recipes
 from agent.recommendation.normalization import ingredient_key
 
 
@@ -10,7 +10,8 @@ def prepare(state):
     if legacy:
         from .recommendation_schemas import RecommendationRequest
         names=state.get('ingredients') or [i.name for i in state['request'].ingredients]
-        body=RecommendationRequest(confirmed_ingredients=names,selection_mode='ALL_AVAILABLE').model_dump()
+        body=RecommendationRequest(confirmed_ingredients=names,selection_mode='ALL_AVAILABLE',
+                                   hard_constraints=state.get('text_conditions') or {}).model_dump()
     else:
         body=state['request'].recommendation.model_dump()
     names=list({ingredient_key(n):n.strip() for n in body['confirmed_ingredients']}.values())
@@ -24,6 +25,10 @@ def prepare(state):
                 'selection':{'modes':['MAIN_SELECTED','ALL_AVAILABLE'],'ingredients':names,
                              'suggested_main_ingredients':names[:1],'suggestion_verified':False}},
                 'route':'recommendation_finalize'}
+    if names and all(is_pantry(n) for n in names):
+        # Only salt/sugar/oil-like staples: no dish can be chosen from them, so ask for a main ingredient.
+        return {'recommendation_result':{'status':'WAIT_INPUT','issues':['NON_SEASONING_INGREDIENT_REQUIRED']},
+                'legacy_recommendation':legacy,'route':'recommendation_finalize'}
     origin='COMPATIBILITY' if state.get('compatibility') or legacy else 'USER'
     if len(names)==1 and body['selection_mode'] is None:
         body.update(selection_mode='MAIN_SELECTED',main_ingredients=names);origin='DEFAULT_SINGLE_INGREDIENT'
@@ -72,7 +77,7 @@ def finalize(state,runtime,repository):
         from .schemas import MenuCandidate,MenuRecognitionOutput
         from .retrieval import review_status
         results=state['recommendation_result'];candidates=[];details={}
-        for row in results['ranked_candidates'][:3]:
+        for row in results.get('ranked_candidates',[])[:3]:
             original=results['recipe_snapshots'][row['recipe_id']]
             candidates.append(MenuCandidate(dish_id=row['dish_id'],recipe_id=row['recipe_id'],
                 recipe_version=row['recipe_version'],menu_name=row['menu_name'],
@@ -81,10 +86,15 @@ def finalize(state,runtime,repository):
             details[row['recipe_id']]={**row,'reason':' · '.join(row['reasons']),
                 'missing_basic_seasonings':row.get('missing_seasonings',[]),
                 'candidate_source':'db_ingredient_match'}
-        issues=['INGREDIENT_ROLES_REQUIRE_REVIEW'] if not candidates and results['review_candidates'] else []
+        issues=(['INGREDIENT_ROLES_REQUIRE_REVIEW'] if not candidates and results.get('review_candidates') else
+                list(results.get('issues') or []) if results.get('status')=='WAIT_INPUT' else [])
+        if results.get('allergy_check_candidates'):
+            issues.append('ALLERGY_CHECK_REQUIRED')
         return {'output':MenuRecognitionOutput(status='CANDIDATES' if candidates else 'LIMITED' if issues else 'NO_MATCH',
             candidates=candidates,issues=issues,statistics={**runtime.stats(),'recommendation_details':details,
-            'selection':results['selection'],'policy_version':results['policy_version']}).model_dump(mode='json')}
+            'selection':results.get('selection',{}),'policy_version':results.get('policy_version'),
+            **({'allergy_check_candidates':[{'recipe_id':r['recipe_id'],'menu_name':r['menu_name']} for r in results['allergy_check_candidates']],
+                'safety_notice':results.get('safety_notice')} if results.get('allergy_check_candidates') else {})}).model_dump(mode='json')}
     result={'schema_version':'recommendation/v1','ranked_candidates':[],'candidates':[],
             'estimated_candidates':[],'review_candidates':[],**state['recommendation_result'],
             'statistics':runtime.stats(),'execution_trace':state.get('trace',[])}

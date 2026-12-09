@@ -32,7 +32,12 @@ class RecommendationRequest(Model):
             value=self.hard_constraints.get(key,[])
             if not isinstance(value,list) or len(value)>60 or any(not isinstance(n,str) or not n.strip() or len(n)>60 for n in value):
                 raise ValueError('Ingredient constraints must be a bounded name list')
-        # Preferences need semantic retrieval; silently dropping them would be a false success.
-        if self.preferences and not self.semantic_query:
-            self.semantic_query='; '.join(f'{k}: {v}' for k,v in self.preferences.items())[:500]
+        # A preference the deterministic rules recognise (no-spicy restriction, known taste terms) is applied by
+        # them; any other preference needs semantic retrieval, because silently dropping it would be a false success.
+        from agent.recommendation.constraints import spicy_restricted
+        from agent.recommendation.engine import preference_terms
+        unexplained={k:v for k,v in self.preferences.items()
+                     if not (k=='spicy' and spicy_restricted({'preferences':{k:v}})) and not preference_terms({'preferences':{k:v}})}
+        if unexplained and not self.semantic_query:
+            self.semantic_query='; '.join(f'{k}: {v}' for k,v in unexplained.items())[:500]
         return self
