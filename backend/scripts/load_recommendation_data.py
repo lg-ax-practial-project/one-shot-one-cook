@@ -23,9 +23,13 @@ from agent.recommendation.labels import content_hash, validate_labels
 
 SNAPSHOT = ROOT / '.local/recommendation-v4-review/catalog-snapshot.json'
 POPULARITY_SOURCE = 'NAVER_DATALAB_SEARCH'
-NORMALIZATION_VERSION = 'datalab-anchor-v1'
+NORMALIZATION_VERSION = 'datalab-anchor-log-v1'
 STATUSES = {'MEASURED', 'UNMEASURED', 'INSUFFICIENT_DATA', 'FAILED', 'STALE'}
-DATALAB_URL = 'https://openapi.naver.com/v1/datalab/search'
+# NAVER API HUB (NCP API Gateway) is the current product; the legacy developers.naver.com endpoint is kept.
+DATALAB_ENDPOINTS = {
+    'hub': ('https://naverapihub.apigw.ntruss.com/search-trend/v1/search', 'X-NCP-APIGW-API-KEY-ID', 'X-NCP-APIGW-API-KEY'),
+    'openapi': ('https://openapi.naver.com/v1/datalab/search', 'X-Naver-Client-Id', 'X-Naver-Client-Secret'),
+}
 
 
 def load_snapshot(path):
@@ -73,65 +77,94 @@ ROLE_UPSERT = """INSERT INTO oneshot.recipe_ingredient_roles
 
 # ---------------------------------------------------------------- popularity
 
+def search_key(title):
+    return ' '.join(str(title).split())
+
+
 def popularity_template(recipes):
-    dishes = {}
+    """One search term per exact (space-normalized) dish name. Same-name dishes share the query but keep
+    their own DB ids; a generic menu's popularity is never spread to differently named variants."""
+    terms = {}
     for recipe in recipes.values():
-        dishes.setdefault(recipe['dish_id'], recipe['title'])
-    return [{'menu_id': dish_id, 'menu_name': title, 'search_terms': [title]} for dish_id, title in sorted(dishes.items())]
+        term = search_key(recipe['title'])
+        entry = terms.setdefault(term, {'term_id': 't' + hashlib.sha256(term.encode()).hexdigest()[:12],
+                                        'search_terms': [term], 'menu_ids': []})
+        if recipe['dish_id'] not in entry['menu_ids']:
+            entry['menu_ids'].append(recipe['dish_id'])
+    return [terms[k] for k in sorted(terms)]
 
 
 def datalab_batches(terms, anchor, size=4):
-    """DataLab compares at most 5 keyword groups per request: anchor + 4 menus, so ratios share a scale."""
+    """DataLab compares at most 5 keyword groups per request: anchor + 4 terms, so ratios share a scale."""
     for start in range(0, len(terms), size):
         yield [{'groupName': anchor, 'keywords': [anchor]}] + [
-            {'groupName': t['menu_id'], 'keywords': t['search_terms'][:20]} for t in terms[start:start + size]]
+            {'groupName': t['term_id'], 'keywords': t['search_terms'][:20]} for t in terms[start:start + size]]
 
 
-def collect(terms, *, anchor, start, end, region, transport, now=None):
-    """Raw collection only; normalization is a separate, reproducible step."""
-    batches = []
+def collect(terms, *, anchor, start, end, region, transport, now=None, previous=None, save=None):
+    """Raw collection only (normalization is a separate step). Resumable: batches already in ``previous``
+    are not requested again. A failed request stops the run and is recorded; nothing is retried here."""
+    raw = previous or {'schema_version': 'datalab-raw/v2', 'source': POPULARITY_SOURCE, 'anchor_keyword': anchor,
+                       'region': region, 'period_start': start, 'period_end': end, 'time_unit': 'month', 'batches': []}
+    if (raw['anchor_keyword'], raw['period_start'], raw['period_end']) != (anchor, start, end):
+        raise ValueError('RAW_FILE_FROM_ANOTHER_COHORT')
+    done = {tuple(g['groupName'] for g in b['request']['keywordGroups']) for b in raw['batches'] if 'response' in b}
+    raw['batches'] = [b for b in raw['batches'] if 'response' in b]
     for groups in datalab_batches(terms, anchor):
+        if tuple(g['groupName'] for g in groups) in done:
+            continue
         body = {'startDate': start, 'endDate': end, 'timeUnit': 'month', 'keywordGroups': groups}
-        batches.append({'request': body, 'response': transport(body),
-                        'collected_at': (now or datetime.now(timezone.utc)).isoformat()})
-    return {'schema_version': 'datalab-raw/v1', 'source': POPULARITY_SOURCE, 'anchor_keyword': anchor,
-            'region': region, 'period_start': start, 'period_end': end, 'batches': batches}
+        stamp = (now or datetime.now(timezone.utc)).isoformat()
+        try:
+            raw['batches'].append({'request': body, 'response': transport(body), 'collected_at': stamp})
+        except Exception as exc:  # keep what was collected; the caller re-runs to resume
+            raw['batches'].append({'request': body, 'error': type(exc).__name__ + ':' + str(exc)[:200], 'collected_at': stamp})
+            if save:
+                save(raw)
+            raise
+        if save:
+            save(raw)
+    return raw
 
 
 def normalize(raw, terms):
-    """Anchor-relative: ratio(menu)/ratio(anchor) in the same batch, then 0-100 against the cohort max.
+    """Index each term against the anchor in the same request (anchor = 100), then log-scale to 0-100.
 
-    A menu without data, or a batch whose anchor is zero, is never given a measured score.
+    score = 100 * log1p(index) / log1p(max index). Zero or missing volume -> INSUFFICIENT_DATA,
+    failed request -> FAILED, never requested -> UNMEASURED. None of them receives a score.
     """
-    names = {t['menu_id']: t['search_terms'] for t in terms}
-    rows, relative = [], {}
+    by_term = {t['term_id']: t for t in terms}
+    results, failed = {}, set()
     for batch in raw['batches']:
+        ids = [g['groupName'] for g in batch['request']['keywordGroups'][1:]]
+        if 'response' not in batch:
+            failed.update(ids)
+            continue
         series = {r['title']: [p['ratio'] for p in r.get('data', [])] for r in batch['response'].get('results', [])}
         anchor = sum(series.get(raw['anchor_keyword'], []))
-        for group in batch['request']['keywordGroups'][1:]:
-            menu_id = group['groupName']
-            total = sum(series.get(menu_id, []))
-            entry = {'menu_id': menu_id, 'raw_ratio': total, 'collected_at': batch['collected_at'],
-                     'raw_data': {'anchor_sum': anchor, 'menu_sum': total, 'points': series.get(menu_id, [])}}
-            if anchor > 0 and series.get(menu_id):
-                relative[menu_id] = total / anchor
-            rows.append(entry)
-    top = max(relative.values(), default=0)
+        for term_id in ids:
+            total = sum(series.get(term_id, []))
+            results[term_id] = {'anchor_sum': anchor, 'menu_sum': total, 'points': series.get(term_id, []),
+                                'index': 100 * total / anchor if anchor > 0 and total > 0 else None,
+                                'collected_at': batch['collected_at']}
+    top = max((r['index'] for r in results.values() if r['index'] is not None), default=None)
+    cohort = '|'.join([POPULARITY_SOURCE, raw['region'], raw['period_start'], raw['period_end'], NORMALIZATION_VERSION])
     out = []
-    for entry in rows:
-        rel = relative.get(entry['menu_id'])
-        measured = rel is not None and top > 0
-        cohort = '|'.join([POPULARITY_SOURCE, raw['region'], raw['period_start'], raw['period_end'], NORMALIZATION_VERSION])
-        out.append({'id': hashlib.sha256((cohort + '|' + entry['menu_id']).encode()).hexdigest()[:32],
-                    'menu_id': entry['menu_id'], 'source': POPULARITY_SOURCE,
-                    'search_terms': names[entry['menu_id']], 'region': raw['region'],
-                    'period_start': raw['period_start'], 'period_end': raw['period_end'],
-                    'raw_ratio': entry['raw_ratio'], 'anchor_keyword': raw['anchor_keyword'],
-                    'raw_data': entry['raw_data'] if measured else {},
-                    'score': round(100 * rel / top, 4) if measured else None,
-                    'status': 'MEASURED' if measured else 'INSUFFICIENT_DATA',
-                    'normalization_version': NORMALIZATION_VERSION,
-                    'collected_at': entry['collected_at'] if measured else None})
+    for term in terms:
+        result = results.get(term['term_id'])
+        measured = bool(result and result['index'] is not None and top)
+        status = ('MEASURED' if measured else 'INSUFFICIENT_DATA' if result else
+                  'FAILED' if term['term_id'] in failed else 'UNMEASURED')
+        for menu_id in term['menu_ids']:
+            out.append({'id': hashlib.sha256((cohort + '|' + menu_id).encode()).hexdigest()[:32],
+                        'menu_id': menu_id, 'source': POPULARITY_SOURCE, 'search_terms': term['search_terms'],
+                        'region': raw['region'], 'period_start': raw['period_start'], 'period_end': raw['period_end'],
+                        'raw_ratio': result['menu_sum'] if result else None, 'anchor_keyword': raw['anchor_keyword'],
+                        'raw_data': {**{k: result[k] for k in ('anchor_sum', 'menu_sum', 'points', 'index')},
+                                     'term_id': term['term_id'], 'shared_by': len(term['menu_ids'])} if measured else {},
+                        'score': round(100 * math.log1p(result['index']) / math.log1p(top), 4) if measured else None,
+                        'status': status, 'normalization_version': NORMALIZATION_VERSION,
+                        'collected_at': result['collected_at'] if measured else None})
     return out
 
 
@@ -214,10 +247,12 @@ def main(argv=None):
     pop.add_argument('--raw', type=Path)
     pop.add_argument('--rows', type=Path)
     pop.add_argument('--output', type=Path)
-    pop.add_argument('--anchor', default='김치찌개')
+    pop.add_argument('--anchor', default='카레')
     pop.add_argument('--start')
     pop.add_argument('--end')
     pop.add_argument('--region', default='KR')
+    pop.add_argument('--limit', type=int, help='pilot: first N terms only')
+    pop.add_argument('--api', choices=sorted(DATALAB_ENDPOINTS), default='hub')
     args = parser.parse_args(argv)
     recipes = load_snapshot(args.snapshot)
 
@@ -246,13 +281,23 @@ def main(argv=None):
         import httpx
 
         def transport(body):
-            response = httpx.post(DATALAB_URL, json=body, timeout=20,
-                                  headers={'X-Naver-Client-Id': client_id, 'X-Naver-Client-Secret': secret})
+            url, id_header, secret_header = DATALAB_ENDPOINTS[args.api]
+            response = httpx.post(url, json=body, timeout=20, headers={id_header: client_id, secret_header: secret})
             response.raise_for_status()  # no automatic retry: re-run explicitly
             return response.json()
         terms = json.loads(args.terms.read_text(encoding='utf-8'))
-        report = write(collect(terms, anchor=args.anchor, start=args.start, end=args.end,
-                               region=args.region, transport=transport))
+        if args.limit:
+            terms = terms[:args.limit]
+        if not args.output:
+            parser.error('--output is required')
+        previous = json.loads(args.output.read_text(encoding='utf-8')) if args.output.exists() else None
+        def save(raw):
+            temp = args.output.with_suffix('.tmp')
+            temp.write_text(json.dumps(raw, ensure_ascii=False), encoding='utf-8')
+            os.replace(temp, args.output)
+        raw = collect(terms, anchor=args.anchor, start=args.start, end=args.end, region=args.region,
+                      transport=transport, previous=previous, save=save)
+        report = {'output': str(args.output), 'batches': len(raw['batches'])}
     elif args.step == 'normalize':
         rows = normalize(json.loads(args.raw.read_text(encoding='utf-8')), json.loads(args.terms.read_text(encoding='utf-8')))
         report = {**validate_popularity(rows, {r['dish_id'] for r in recipes.values()}), **write(rows)}

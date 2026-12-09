@@ -36,18 +36,24 @@ def test_role_rows_validate_identity_and_never_self_verify_llm():
         role_rows(labels(recipe_id='R9'), recipes(), source='LLM')
 
 
-def test_popularity_is_anchor_relative_and_missing_data_is_never_measured():
-    terms = popularity_template({'A': {'dish_id': 'D1', 'title': '감자볶음'}, 'B': {'dish_id': 'D2', 'title': '김치전'}})
+def test_popularity_is_anchor_indexed_log_scaled_and_missing_data_is_never_measured():
+    recipes = {'A': {'dish_id': 'D1', 'title': '감자볶음'}, 'B': {'dish_id': 'D2', 'title': '김치전'},
+               'C': {'dish_id': 'D3', 'title': '감자  볶음'}, 'E': {'dish_id': 'D4', 'title': '호박전'}}
+    terms = popularity_template(recipes)
+    assert [t['menu_ids'] for t in terms if t['search_terms'] == ['감자 볶음']] == [['D3']]
+    ids = {t['search_terms'][0]: t['term_id'] for t in terms}
     def transport(body):
-        data = {'김치찌개': [50, 50], 'D1': [25, 25], 'D2': []}
+        data = {'카레': [50, 50], ids['감자볶음']: [25, 25], ids['김치전']: [], ids['감자 볶음']: [100, 100], ids['호박전']: [0, 0]}
         return {'results': [{'title': g['groupName'], 'data': [{'ratio': v} for v in data[g['groupName']]]}
                             for g in body['keywordGroups']]}
-    raw = collect(terms, anchor='김치찌개', start='2026-09-01', end='2026-10-31', region='KR', transport=transport)
+    raw = collect(terms, anchor='카레', start='2025-12-01', end='2026-11-30', region='KR', transport=transport)
     rows = normalize(raw, terms)
     by = {r['menu_id']: r for r in rows}
-    assert by['D1']['status'] == 'MEASURED' and by['D1']['score'] == 100
-    assert by['D2']['status'] == 'INSUFFICIENT_DATA' and by['D2']['score'] is None and by['D2']['raw_data'] == {}
-    assert validate_popularity(rows, {'D1', 'D2'}) == {'rows': 2, 'measured': 1, 'cohorts': 1}
+    assert by['D3']['score'] == 100 and 0 < by['D1']['score'] < 100 and by['D1']['raw_data']['index'] == 50
+    assert by['D2']['status'] == by['D4']['status'] == 'INSUFFICIENT_DATA' and by['D2']['score'] is None
+    assert validate_popularity(rows, {'D1', 'D2', 'D3', 'D4'})['measured'] == 2
+    assert collect(terms, anchor='카레', start='2025-12-01', end='2026-11-30', region='KR',
+                   transport=lambda body: 1 / 0, previous=raw) is raw  # resume: nothing requested again
     with pytest.raises(ValueError):
         validate_popularity(rows, {'D1'})
     with pytest.raises(ValueError):
