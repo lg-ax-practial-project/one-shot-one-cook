@@ -1,5 +1,6 @@
 *
 !requirements.txt
+!requirements-agent.txt
 !app/
 !app/**
 !tests/
