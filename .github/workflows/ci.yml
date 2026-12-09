@@ -195,33 +195,6 @@ jobs:
       - name: Audit dependencies
         run: /tmp/ci-check/bin/pip-audit --strict -r backend/requirements.txt
 
-  # Tell ecr-push whether this main commit touched the backend image
-  changes:
-    name: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      backend: ${{ steps.diff.outputs.backend }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 2 # current commit + its parent (main is squash-only)
-          persist-credentials: false
-
-      # Manual runs always push; if the diff itself fails, treat it as changed (old behavior)
-      - name: Detect backend changes
-        id: diff
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = "push" ] && git diff --quiet HEAD^ HEAD -- backend/ .github/workflows/ci.yml; then
-            echo "backend=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-          fi
-
   ci-pass:
     name: ci-pass
     runs-on: ubuntu-latest
@@ -247,8 +220,8 @@ jobs:
   ecr-push:
     name: ecr-push
     runs-on: ubuntu-latest
-    needs: [backend-test, ci-pass, changes]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.backend == 'true'
+    needs: [backend-test, ci-pass]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     timeout-minutes: 15
 
     # Only this job may request a GitHub OIDC token (least privilege)
@@ -257,13 +230,50 @@ jobs:
       id-token: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Assume the AWS role via OIDC (no stored access keys; role ARN kept in Secrets)
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ECR_PUSH_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      # Compare against ECR because pending CI runs can be replaced; decide first so skipped runs do no image work.
+      - name: Decide whether to publish the backend image
+        id: decide
+        run: |
+          set -euo pipefail
+          LATEST=$(aws ecr describe-images --repository-name cooking-ai-backend --region ap-southeast-2 --filter tagStatus=TAGGED --query 'sort_by(imageDetails,&imagePushedAt)[-1].imageTags[0]' --output text)
+
+          if [[ ! "$LATEST" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$LATEST^{commit}"; then
+            publish=true
+            echo "Publishing because ECR has no usable commit tag."
+          elif git merge-base --is-ancestor HEAD "$LATEST"; then
+            publish=false
+            echo "Skipping because ECR already has this commit or a newer one."
+          elif git diff --quiet "$LATEST" HEAD -- backend/ .github/workflows/ci.yml; then
+            publish=false
+            echo "Skipping because the backend has not changed since the latest publication."
+          else
+            publish=true
+            echo "Publishing because the backend or its CI workflow changed since the latest publication."
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
       - name: Download tested image
+        if: steps.decide.outputs.publish == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: backend-image
 
       # Load the exact image backend-test tested; stop before push if it differs
       - name: Load and verify tested image
+        if: steps.decide.outputs.publish == 'true'
         env:
           EXPECTED_ID: ${{ needs.backend-test.outputs.image-id }}
         run: |
@@ -274,19 +284,14 @@ jobs:
             exit 1
           fi
 
-      # Assume the AWS role via OIDC (no stored access keys; role ARN kept in Secrets)
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
-        with:
-          role-to-assume: ${{ secrets.AWS_ECR_PUSH_ROLE_ARN }}
-          aws-region: ap-southeast-2
-
       - name: Log in to Amazon ECR
+        if: steps.decide.outputs.publish == 'true'
         id: ecr
         uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
 
       # Tag the tested image with the commit SHA (repository uses immutable tags)
       - name: Push tested image
+        if: steps.decide.outputs.publish == 'true'
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/cooking-ai-backend:${{ github.sha }}
         run: |
