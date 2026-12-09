@@ -50,6 +50,9 @@ def run_video(case_id, url, model, expected):
             'db_lookup_status': lookup.get('status'), 'db_lookup_issues': lookup.get('issues'),
             'db_candidates': [{'recipe_id': c.get('recipe_id'), 'menu_name': c.get('menu_name') or c.get('title')}
                               for c in (lookup.get('candidates') or [])[:5]],
+            'lookup_basis': lookup.get('lookup_basis'), 'requires_user_confirmation': lookup.get('requires_user_confirmation'),
+            'components': [{'text': p['text'], 'status': p['status'], 'same_identity': [c.get('menu_name') for c in p['candidates']]}
+                           for p in lookup.get('components', [])],
             'result_keys': sorted(result)}
 
 
