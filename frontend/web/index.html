@@ -31,6 +31,15 @@
 
   <title>onecook</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    .hand-gesture-preview {
+      position: fixed; z-index: 1000; top: max(12px, env(safe-area-inset-top));
+      right: 12px; width: min(24vw, 140px); aspect-ratio: 4 / 3; object-fit: cover;
+      border: 2px solid #fff7ec; border-radius: 12px; background: #1e1712;
+      transform: scaleX(-1); pointer-events: none; opacity: 0;
+    }
+    .hand-gesture-preview.is-ready { opacity: 1; }
+  </style>
 </head>
 <body>
   <!--
@@ -42,6 +51,7 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="cooking_wake_word.js"></script>
+  <script src="cooking_hand_gesture.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

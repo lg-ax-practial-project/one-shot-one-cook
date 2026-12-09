@@ -53,6 +53,9 @@
   </symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="4" y="13" width="4" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="13" width="4" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-voice-mode" viewBox="0 0 24 24"><path d="M15.3 5.8a8 8 0 1 0 0 12.4L8 12Z" fill="currentColor"/><path d="M16.3 9.7a3.4 3.4 0 0 1 0 4.6M19.5 7.3a6.8 6.8 0 0 1 0 9.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-hand-mode" viewBox="0 0 24 24"><path d="M6.3 13.3V6.6a1.35 1.35 0 1 1 2.7 0v4.6-7a1.35 1.35 0 1 1 2.7 0v7-6.3a1.35 1.35 0 1 1 2.7 0v6.3-4a1.35 1.35 0 1 1 2.7 0v7.7a6.1 6.1 0 0 1-11 3.7l-2.4-3.3a1.5 1.5 0 0 1 2.2-2l.4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-bask" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
@@ -295,7 +298,7 @@
    <div class="ft"><button class="btn">이 재료로 메뉴 추천받기</button></div>
   </div></div>
 <div class="scrn" id="s03c" data-cap="S03 메뉴 추천"><div class="ph">
-   <div class="scr"><div class="pic" style="height:220px"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></div>
+   <div class="scr"><div class="pic" style="height:220px" hidden><svg aria-hidden="true" viewBox="0 0 220 150"><use/></svg></div>
     <section id="dish-photo-results" hidden>
      <h1 class="hd">사진 속 메뉴 후보</h1>
      <div id="dish-photo-candidates"></div>
@@ -305,8 +308,8 @@
     </section>
     <section id="ingredient-photo-results" hidden></section>
    </div>
-   <div class="dim" style="top:auto;position:absolute;inset:auto 0 0 0;background:none">
-    <div class="sheet" style="box-shadow:0 -10px 24px -12px rgba(80,40,10,.35)"><div class="grab"></div>
+   <div class="dim" id="recipe-recommendation">
+    <div class="sheet"><div class="grab"></div>
      <div class="hd" id="recommended-menu"></div>
      <div id="recipe-choices" class="recommendation-actions"></div>
      <button id="choose-menu-again" class="btn t">다시 입력</button>
@@ -370,7 +373,7 @@
     </div>
     <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px">인덕션 6단 · 연동됨</span></div>
     <div class="step">양파가 갈색이 될 때까지 저어가며 볶아주세요</div>
-    <div class="vp"><button class="pp" type="button" aria-label="음성 안내 일시정지"><svg><use href="#i-pause"/></svg></button><div style="flex:1;display:grid;gap:5px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>음성 안내 듣는 중</span><span style="color:#6E5A4A">0:04 / 0:07</span></div><div class="bar" style="height:6px"><i style="width:57%"></i></div></div><span class="chip" style="padding:4px 8px">1.0x</span></div>
+    <div class="vp"><button class="pp" type="button" aria-label="음성 안내 재생"><svg aria-hidden="true"><use href="#i-snd"/></svg></button><div style="flex:1;display:grid;gap:5px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>음성 안내 재생</span><span style="color:#6E5A4A">0:04 / 0:07</span></div><div class="bar" style="height:6px"><i style="width:57%"></i></div></div><span class="chip" style="padding:4px 8px">1.0x</span></div>
     <div class="sub3">
      <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
      <button class="btn g"><svg><use href="#i-play"/></svg>영상 보기</button>

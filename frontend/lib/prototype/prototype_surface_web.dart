@@ -15,6 +15,12 @@ import 'prototype_flow.dart';
 @JS('oneCookWakeControl')
 external JSPromise<JSAny?> _wakeControl(JSString action, JSFunction callback);
 
+@JS('oneCookGestureControl')
+external JSPromise<JSAny?> _gestureControl(
+  JSString action,
+  JSFunction callback,
+);
+
 class PrototypeSurface extends StatefulWidget {
   const PrototypeSurface({super.key});
 
@@ -81,29 +87,38 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     } on FormatException {
       return;
     }
-    if (message case {
-      'channel': 'oneCookWakeControl',
-      'id': final int id,
-      'action': final String action,
-    }) {
+    if (message
+        case {
+          'channel': final String channel,
+          'id': final int id,
+          'action': final String action,
+        }
+        when channel == 'oneCookWakeControl' ||
+            channel == 'oneCookGestureControl') {
+      final gesture = channel == 'oneCookGestureControl';
       final emit = ((JSString type, JSString text) {
         reply(
           jsonEncode({
-            'channel': 'oneCookWakeEvent',
+            'channel': gesture ? 'oneCookGestureEvent' : 'oneCookWakeEvent',
             'type': type.toDart,
             'text': text.toDart,
           }),
         );
       }).toJS;
       try {
-        await _wakeControl(action.toJS, emit).toDart;
+        await (gesture
+                ? _gestureControl(action.toJS, emit)
+                : _wakeControl(action.toJS, emit))
+            .toDart;
         reply(jsonEncode({'channel': 'oneCookReply', 'id': id, 'data': {}}));
       } catch (_) {
         reply(
           jsonEncode({
             'channel': 'oneCookReply',
             'id': id,
-            'error': '호출어 모드를 사용할 수 없어요. 눌러서 말해 주세요.',
+            'error': gesture
+                ? '손동작 모드를 사용할 수 없어요. 다음 버튼을 이용해 주세요.'
+                : '호출어 모드를 사용할 수 없어요. 눌러서 말해 주세요.',
           }),
         );
       }
@@ -131,6 +146,12 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     web.window.removeEventListener('message', _listener);
     unawaited(
       _wakeControl(
+        'stop'.toJS,
+        (() {}).toJS,
+      ).toDart.catchError((Object _) => null),
+    );
+    unawaited(
+      _gestureControl(
         'stop'.toJS,
         (() {}).toJS,
       ).toDart.catchError((Object _) => null),

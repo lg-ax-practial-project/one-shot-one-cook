@@ -24,8 +24,8 @@ function receiveFlutter(wire) {
   if (typeof wire !== 'string') return;
   let message;
   try { message = JSON.parse(wire); } catch { return; }
-  if (message?.channel === 'oneCookWakeEvent') {
-    document.dispatchEvent(new CustomEvent('oneCookWakeEvent', {detail: message}));
+  if (message?.channel === 'oneCookWakeEvent' || message?.channel === 'oneCookGestureEvent') {
+    document.dispatchEvent(new CustomEvent(message.channel, {detail: message}));
     return;
   }
   if (message?.channel === 'oneCookVoice') {

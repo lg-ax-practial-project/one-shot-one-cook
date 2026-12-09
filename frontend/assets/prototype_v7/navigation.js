@@ -27,6 +27,10 @@ let cookingScreen = 's07';
 let voicePlaying = false;
 let voiceRun = 0;
 let wakeEnabled = false;
+let gestureEnabled = false;
+let gestureStopPending;
+let gesturePreparationOverlay;
+const cookingIngredientLookups = new Map();
 let voiceOverlay;
 let historyItems = [];
 let referenceGuide;
@@ -107,6 +111,7 @@ function show(id) {
   if (!screens.has(id)) return;
   hideVoiceOverlay();
   if (wakeEnabled && !isCookingScreen(id)) void stopWakeListening();
+  if (gestureEnabled && !isCookingScreen(id)) void stopGestureMode();
   if (screenId) $('.request-loading', screens.get(screenId))?.remove();
   if (screenId === 's05' && id !== screenId) planLoading?.remove();
   if (screenId === 's09' && id !== screenId) {
@@ -350,7 +355,7 @@ function askName() {
     run(async (current) => {
       const result = await callFlutter('referenceRecipes', { query: name });
       if (!current()) return;
-      showRecipeChoices(result.items);
+      showRecipeChoices(result.items, {inline: true});
     });
   }, 100);
 }
@@ -493,13 +498,17 @@ const ingredientPhotoResults = $('#ingredient-photo-results');
 const dishPhotoCandidates = $('#dish-photo-candidates');
 const addPhotoDishButton = $('#add-photo-dish');
 const cookPhotoDishesButton = $('#cook-photo-dishes');
-const recipeSheet = $('#s03c .dim');
+const recipeSheet = $('#recipe-recommendation');
+const recipeScreen = recipeSheet.parentElement;
 let dishPhotoGroups = [];
 const checkedPhotoDishes = new Set();
 let recipeRetryScreen = 's03';
 control(chooseMenuAgain, () => go(recipeRetryScreen, true));
 
-function showRecipeChoices(items, {videoUrl, replace = false, retryScreen = 's03', dishName} = {}) {
+function showRecipeChoices(items, {
+  videoUrl, replace = false, retryScreen = 's03', dishName, inline = false,
+  recommended = items[0],
+} = {}) {
   if (!items.length) {
     if (replace) go(retryScreen, true);
     notice(retryScreen === 's03k'
@@ -512,11 +521,11 @@ function showRecipeChoices(items, {videoUrl, replace = false, retryScreen = 's03
   recipeRetryScreen = retryScreen;
   dishPhotoResults.hidden = true;
   ingredientPhotoResults.hidden = true;
+  recipeSheet.classList.toggle('recipe-inline', inline);
+  (inline ? $('.scr', recipeScreen) : recipeScreen).append(recipeSheet);
   recipeSheet.hidden = false;
-  setPhoto($('#s03c .pic'), null);
-  $('#s03c .pic').hidden = false;
+  renderRecipeArtwork(recommended);
   chooseMenuAgain.textContent = retryScreen === 's03k' ? '재료 수정' : '다시 입력';
-  const [recommended] = items;
   const choose = (recipe) => selectReferenceRecipe(recipe, 's03c', videoUrl);
   $('#recommended-menu').textContent = dishName ? `사진 속 메뉴 후보 · ${dishName}` : recommended.title;
   recipeChoices.replaceChildren(
@@ -525,11 +534,33 @@ function showRecipeChoices(items, {videoUrl, replace = false, retryScreen = 's03
     button('이 메뉴로 할게요', 'btn', () => choose(recommended)),
     ...(items.length > 1 ? [button('다른 후보 보기', 'btn g', () => openDialog('기준 레시피 선택', items.map((recipe) => {
       const choice = el('div', 'card');
-      choice.append(button(recipe.title, 'btn g recipe-choice', () => choose(recipe)), ...recipeMatch(recipe));
+      choice.append(button(recipe.title, 'btn g recipe-choice', () => {
+        if (!inline) return choose(recipe);
+        dialog.close();
+        showRecipeChoices(items, {inline: true, recommended: recipe});
+        $('.scr', recipeScreen).scrollTop = 0;
+      }), ...recipeMatch(recipe));
       return choice;
     })))] : []),
   );
   go('s03c', replace);
+}
+
+function recipeArtwork(recipe) {
+  const names = [recipe.dish_name, recipe.title].map((name) => (name ?? '').toLowerCase().replace(/\s+/g, ''));
+  if (names.some((name) => /^(?:(?:치킨|소고기|돼지고기)?카레(?:라이스)?|커리라이스)$/.test(name))) return '#dish';
+  if (names.some((name) => /^(?:바삭한)?(?:치킨|닭고기|닭튀김)가라아게$/.test(name))) return '#kara';
+  return null;
+}
+
+function renderRecipeArtwork(recipe) {
+  const preview = $('#s03c .pic');
+  setPhoto(preview, null);
+  const icon = recipeArtwork(recipe);
+  preview.hidden = !icon;
+  const illustration = $('use', preview);
+  if (icon) illustration.setAttribute('href', icon);
+  else illustration.removeAttribute('href');
 }
 
 function showDishPhotoResults(groups) {
@@ -1135,6 +1166,7 @@ function renderSession(data, replace = false) {
   }
   if (data.state !== 'cooking') { notice('현재 조리 상태를 다시 확인해 주세요.'); return; }
   const task = data.tasks.find((item) => item.id === data.shown);
+  if (!data.active && gestureEnabled) void stopGestureMode();
   const readyToFinish = !data.active && data.tasks.length && data.tasks.every((item) => item.state === 'done');
   const done = data.tasks.filter((item) => item.state === 'done').length;
   const showTip = /카레.*(?:풀어|저어)/.test(task?.label ?? '');
@@ -1150,6 +1182,7 @@ function renderSession(data, replace = false) {
     return row;
   }));
   $('.step', viewport).textContent = readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.label ?? '현재 단계를 확인해 주세요.';
+  renderStepIngredients(viewport, data, task);
   renderCookingAction(viewport, task?.label);
   const chip = $('.pic .chip', viewport);
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
@@ -1158,6 +1191,8 @@ function renderSession(data, replace = false) {
   textButton(cookingScreen, '다시 듣기').disabled = !task;
   $('.ctl button:last-child', viewport).textContent = readyToFinish ? '조리 완료' : '다음';
   $('.cooking-camera', viewport).disabled = !data.active || data.reviewing;
+  const gestureToggle = $('.gesture-toggle', viewport);
+  if (gestureToggle) gestureToggle.disabled = !data.active;
   $('.cooking-camera-group', viewport).hidden = data.local === true;
   $('.ctl', viewport).classList.toggle('combined-cooking-controls', data.local === true);
   renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
@@ -1211,16 +1246,29 @@ function arrangeCookingControls(screen) {
   $('.ctl', screen).replaceChildren(previous, camera, next);
   const mic = button('눌러서 말하기', 'btn g cooking-mic', listenForCookingCommand);
   mic.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true"><use href="#i-mic"/></svg>');
+  repeat.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true"><use href="#i-headphones"/></svg>');
   const tools = $('.sub3', screen);
   video.classList.add('cooking-video');
   tools.before(video);
   tools.replaceChildren(repeat, mic, appliance);
+  const ingredients = el('section', 'cooking-step-ingredients');
+  ingredients.hidden = true;
+  tools.after(ingredients);
   if (!nativeHost) {
-    const wake = button('음성 모드 켜기', 'btn g wake-toggle', toggleWakeListening);
-    wake.setAttribute('aria-pressed', 'false');
+    const wake = button('', 'btn g cooking-mode wake-toggle', toggleWakeListening);
+    wake.innerHTML = '<svg aria-hidden="true"><use href="#i-voice-mode"/></svg>';
+    setCookingModeButton(wake, '음성 모드', false);
     const status = el('p', 'mu wake-status');
     status.setAttribute('role', 'status');
-    tools.after(wake, status);
+    const gesture = button('', 'btn g cooking-mode gesture-toggle', toggleGestureMode);
+    gesture.innerHTML = '<svg aria-hidden="true"><use href="#i-hand-mode"/></svg>';
+    setCookingModeButton(gesture, '손동작 모드', false);
+    const heading = el('div', 'cooking-topbar');
+    heading.append(wake, gesture);
+    $('.scr', screen).prepend(heading);
+    const gestureStatus = el('p', 'mu gesture-status');
+    gestureStatus.setAttribute('role', 'status');
+    ingredients.after(status, gestureStatus);
   }
 }
 
@@ -1237,6 +1285,48 @@ function showVoiceStatus(screen, message = '') {
     anchor.after(status);
   }
   status.textContent = message;
+}
+
+function ingredientsMentionedInStep(label, ingredients) {
+  const compact = (text) => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const instruction = compact(label);
+  return ingredients.filter((item) => {
+    const name = compact(item.name);
+    const stepName = name === '완두콩' ? '완두' : name;
+    return stepName.length >= 2 && instruction.includes(stepName);
+  });
+}
+
+function renderStepIngredients(screen, data, task) {
+  const section = $('.cooking-step-ingredients', screen);
+  section.hidden = true;
+  section.replaceChildren();
+  if (!task) return;
+  const recipe = data.recipes.find((item) => item.id === task.recipeId)
+    ?? (data.recipes.length === 1 ? data.recipes[0] : null);
+  if (!recipe) return;
+  const populate = (ingredients) => {
+    if (session !== data) return;
+    const matched = ingredientsMentionedInStep(task.label, ingredients.filter((item) => typeof item.name === 'string'));
+    if (!matched.length) return;
+    section.append(el('h2', '', '이 단계에서 사용할 재료'),
+      ingredientList(matched.map(({name}) => ({name}))));
+    section.hidden = false;
+  };
+  const ingredients = recipe.ingredients ?? matchingReferenceGuide(data, recipe)?.recipe?.ingredients;
+  if (Array.isArray(ingredients)) {
+    populate(ingredients);
+  } else if (data.reference && recipe.label) {
+    if (!cookingIngredientLookups.has(recipe.id)) {
+      cookingIngredientLookups.set(recipe.id, callFlutter('referenceRecipes', {query: recipe.label})
+        .then(({items}) => items.find((item) => item.recipe_id === recipe.id)?.ingredients ?? [])
+        .catch(() => {
+          cookingIngredientLookups.delete(recipe.id);
+          return [];
+        }));
+    }
+    void cookingIngredientLookups.get(recipe.id).then(populate);
+  }
 }
 
 function showVoiceOverlay(source, title, hint) {
@@ -1267,7 +1357,7 @@ function renderVoice(screen, active, label) {
   const play = $('.pp', screen);
   if (!play) return;
   play.setAttribute('aria-label', active ? '음성 안내 멈추기' : '음성 안내 재생');
-  $('use', play).setAttribute('href', active ? '#i-pause' : '#i-play');
+  $('use', play).setAttribute('href', active ? '#i-pause' : '#i-snd');
   play.nextElementSibling.querySelector('span').textContent = label;
 }
 
@@ -1311,14 +1401,99 @@ function isCookingScreen(id) {
   return id === 's07' || id === 's07t';
 }
 
+function setCookingModeButton(button, mode, enabled) {
+  const label = mode + (enabled ? ' 끄기' : ' 켜기');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', String(enabled));
+}
+
+function renderGestureStatus(message) {
+  for (const toggle of $$('.gesture-toggle')) {
+    setCookingModeButton(toggle, '손동작 모드', gestureEnabled);
+  }
+  for (const status of $$('.gesture-status')) status.textContent = message;
+}
+
+function showGesturePreparation() {
+  if (gesturePreparationOverlay) return;
+  const layer = el('div', 'voice-overlay gesture-preparation');
+  const panel = el('div', 'voice-overlay-panel');
+  const status = el('div', 'gesture-preparation-status');
+  status.setAttribute('role', 'status');
+  const spinner = el('span', 'request-loading-spinner');
+  spinner.setAttribute('aria-hidden', 'true');
+  status.append(spinner, el('b', '', '손동작 인식 준비 중'),
+    el('span', 'voice-overlay-hint', '카메라와 인식 기능을 준비하고 있어요.'));
+  const cancel = button('취소', 'btn g', () => { void stopGestureMode(); });
+  panel.append(status, cancel);
+  layer.append(panel);
+  document.body.append(layer);
+  gesturePreparationOverlay = layer;
+  cancel.focus({preventScroll: true});
+}
+
+function hideGesturePreparation() {
+  if (!gesturePreparationOverlay) return;
+  const restoreFocus = gesturePreparationOverlay.contains(document.activeElement);
+  gesturePreparationOverlay.remove();
+  gesturePreparationOverlay = undefined;
+  if (restoreFocus && isCookingScreen(screenId)) {
+    $('.gesture-toggle', screens.get(screenId))?.focus({preventScroll: true});
+  }
+}
+
+async function startGestureMode() {
+  gestureEnabled = true;
+  renderGestureStatus('');
+  showGesturePreparation();
+  try {
+    await callFlutter('start', {}, undefined, 'oneCookGestureControl');
+  } catch (error) {
+    if (gestureEnabled) void stopGestureMode(error.message);
+  }
+}
+
+function stopGestureMode(message = '') {
+  gestureEnabled = false;
+  hideGesturePreparation();
+  renderGestureStatus(message);
+  gestureStopPending = callFlutter('stop', {}, undefined, 'oneCookGestureControl').catch(() => {});
+  return gestureStopPending;
+}
+
+function toggleGestureMode() {
+  if (gestureEnabled) return stopGestureMode();
+  if (busy || !session?.active) return;
+  return startGestureMode();
+}
+
+document.addEventListener('oneCookGestureEvent', ({detail}) => {
+  if (!gestureEnabled || !isCookingScreen(screenId)) return;
+  if (detail.type === 'next' || detail.type === 'previous') {
+    if (!busy && session?.active) {
+      if (detail.type === 'previous' &&
+          session.tasks.findIndex((task) => task.id === session.shown) <= 0) {
+        renderGestureStatus('첫 단계예요.');
+        return;
+      }
+      renderGestureStatus(detail.type === 'next' ? '👍 다음 단계 손동작을 인식했어요.' : '');
+      void sessionAction(detail.type);
+    }
+  } else {
+    hideGesturePreparation();
+    if (detail.type === 'off') gestureEnabled = false;
+    renderGestureStatus(detail.text);
+  }
+});
+
 function controlWake(action) {
   return callFlutter(action, {}, undefined, 'oneCookWakeControl');
 }
 
 function renderWakeStatus(message) {
   for (const toggle of $$('.wake-toggle')) {
-    toggle.textContent = wakeEnabled ? '음성 모드 끄기' : '음성 모드 켜기';
-    toggle.setAttribute('aria-pressed', String(wakeEnabled));
+    setCookingModeButton(toggle, '음성 모드', wakeEnabled);
   }
   for (const status of $$('.wake-status')) status.textContent = message;
 }
@@ -1655,6 +1830,7 @@ function checkCookingPhoto(retry = false) {
   photoLoading?.remove();
   photoLoading = null;
   run(async (current, hideSpinner) => {
+    await gestureStopPending;
     await stopVoice();
     const data = await callFlutter('photoTask', {retry: retry === true}, (stage) => {
       if (!current()) return;
@@ -1845,7 +2021,8 @@ for (const [id, target] of Object.entries(backTargets)) {
     if (!busy) go(target(), true);
   });
   back.setAttribute('aria-label', '뒤로 가기');
-  $('.scr', screens.get(id)).prepend(back);
+  const screen = screens.get(id);
+  ($('.cooking-topbar', screen) ?? $('.scr', screen)).prepend(back);
 }
 
 show('s00');
