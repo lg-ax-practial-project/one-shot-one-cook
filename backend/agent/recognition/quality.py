@@ -1,19 +1,5 @@
 """Deterministic comparison and ranking. No inferred ingredient identity/popularity."""
-import json
-import re
-import unicodedata
-from pathlib import Path
-
-POLICY = json.loads(Path(__file__).with_name('search_policy.json').read_text(encoding='utf-8'))
-
-
-def compact(value):
-    return re.sub(r'\s+', '', unicodedata.normalize('NFKC', value)).casefold()
-
-
-def ingredient_key(value):
-    key = compact(value)
-    return compact(POLICY['ingredient_aliases'].get(key, key))
+from agent.recommendation.normalization import POLICY, compact, ingredient_key, title_targets
 
 
 def ingredient_facts(original, ingredients):
@@ -73,11 +59,6 @@ def ingredient_order(row, ingredients):
     # Multiple ingredients first; never require every available item to be used.
     tier = 0 if len(matched) >= min(2, len({ingredient_key(x) for x in ingredients})) else 1
     return tier, -score, -len(matched), len(compact(row.get('title', ''))), row['recipe_id']
-
-
-def title_targets(query):
-    key = compact(query)
-    return POLICY['menu_aliases'].get(key, []) + POLICY['query_defaults'].get(key, [])
 
 
 def title_order(row, query):
