@@ -18,17 +18,15 @@ permissions:
   contents: read
 
 jobs:
-  web-deploy:
-    name: web-deploy
+  web-build:
+    name: web-build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The AWS role trusts main only
     if: github.ref == 'refs/heads/main'
 
-    # Only this job may request a GitHub OIDC token
+    # Keep repository and dependency code outside the OIDC job.
     permissions:
       contents: read
-      id-token: write
 
     steps:
       - name: Checkout repository
@@ -50,6 +48,33 @@ jobs:
           flutter pub get
           flutter build web --release
 
+      - name: Upload web build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: onecook-web
+          path: frontend/build/web
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  web-publish:
+    name: web-publish
+    needs: web-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.ref == 'refs/heads/main'
+
+    # Only the job that publishes static files can request AWS credentials.
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download web build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: onecook-web
+          path: web-artifact
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -59,7 +84,7 @@ jobs:
       # Upload new files and remove files that no longer exist in the build
       # Entry files are re-uploaded with no-cache so browsers always check for a new version
       - name: Upload to S3
-        working-directory: frontend/build/web
+        working-directory: web-artifact
         env:
           BUCKET: ${{ vars.WEB_BUCKET_NAME }}
         run: |
