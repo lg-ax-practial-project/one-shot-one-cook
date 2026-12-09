@@ -21,6 +21,7 @@ void main() {
     expect(screens, [
       's00',
       's00w',
+      'login',
       's01',
       's02',
       's02f',
