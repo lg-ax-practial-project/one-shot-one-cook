@@ -380,6 +380,11 @@ def generate(state,runtime):
     originals=state.get('original_recipes',[])
     if runtime is None or runtime.llm is None or not originals:
         return {'cooking_tasks':[],'validation_issues':issues+[Issue(code='AUTOGEN_UNAVAILABLE',location='generation',reason='자동 생성 Provider와 원본을 확인하세요.')]}
+    from .context import recipe_ref_issues
+    ref_issues=recipe_ref_issues(state['request'],originals)
+    if ref_issues:
+        # Never spend a model call on a recipe version the user did not select.
+        return {'cooking_tasks':[],'stages':[],'ingredients':[],'calculation_trace':[],'validation_issues':issues+ref_issues}
     errors={};by_id={}
     try:
         for raw in originals:
@@ -431,6 +436,14 @@ def generate(state,runtime):
     if parallel:analysis['parallel_cooking']=parallel
     analysis['tool_inventory']={'required':[{ 'resource_id':t.resource_id,'quantity':t.quantity,'name':t.name} for t in tools],
         'confirmed_capacities':state.get('capacities',{}),'confirmation_task_id':prepare_id,'default_capacity_is_not_ownership':True}
+    from .context import ingredient_availability,provenance,tool_availability
+    analysis['input_context']=provenance(state['request'],originals)
+    analysis['ingredient_availability']=ingredient_availability(state['request'],rows)
+    analysis['tool_availability']=tool_availability(state['request'],tools)
+    if analysis['ingredient_availability'].get('not_recognized'):
+        notes.append(notice('INGREDIENT_NOT_RECOGNIZED','ingredients','사진·입력에서 확인되지 않은 재료가 있습니다: '+', '.join(analysis['ingredient_availability']['not_recognized'][:12])+'. 준비 여부를 확인하세요.','CONDITIONAL'))
+    if analysis['tool_availability'].get('not_declared'):
+        notes.append(notice('TOOL_NOT_DECLARED','tools','보유 도구 목록에 없는 도구가 있습니다: '+', '.join(analysis['tool_availability']['not_declared'])+'. 준비 여부를 확인하세요.','CONDITIONAL'))
     return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,
         'cooking_tasks':tasks,'required_tools':tools,'stages':stages,'validation_issues':issues,
         'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[],
