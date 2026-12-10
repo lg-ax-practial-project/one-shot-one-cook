@@ -44,6 +44,13 @@ def run_menu_recognition_detailed(data: dict, *, repository=None, resolver=None,
     return recognize_menu(data, repository=repository, resolver=resolver, provider=provider, runtime=runtime, compatibility=compatibility)
 
 
+def run_menu_request(data: dict, **options) -> dict:
+    """Agent common path (menu-request/v1): Recognition, then the identical DB menu or, when none exists for a
+    specific menu, the existing menu-source step (external recipe under its own budget). Recognition output unchanged."""
+    from .recognition.menu_flow import run_menu_request as run
+    return run(data, **options)
+
+
 def run_video_link_recognition(data: dict, **options) -> dict:
     """Shared YouTube link → Gemini menu identity → same-identity DB menus (video-link-recognition/v1)."""
     from .recognition.video_link import recognize_video_link

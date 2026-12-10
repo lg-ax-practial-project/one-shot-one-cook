@@ -55,12 +55,16 @@ def test_streamlit_remains_interactive_during_worker_and_old_menu_result_not_app
         def run(update):entered.set();release.wait(10);return result()
         return run
     monkeypatch.setattr(panel,'recipe_operation',operation)
+    monkeypatch.setenv('REFERENCE_VIDEO_MODEL','test-model')
+    import playground.recognition_panel as recognition
+    monkeypatch.setattr(recognition,'recipe_base',lambda rid:1)
     app=AppTest.from_file(str(Path(__file__).resolve().parents[2]/'playground/main.py')).run(timeout=20)
-    app.text_input(key='reference_video_model').set_value('test-model').run(timeout=20)
     app.session_state['recognition_candidates']=[{'recipe_id':'DB-R','recipe_version':1,'menu_name':'밥','review_status':'UNREVIEWED'}]
     app.run(timeout=20)
     try:
         app.multiselect(key='recognition_selected_ids').set_value(['DB-R']).run(timeout=20)
+        assert not entered.wait(0.5)  # selecting a menu alone never calls YouTube/Gemini
+        app.button(key='recognition_video_request').click().run(timeout=20)
         assert entered.wait(2)
         assert jobs.snapshot(selected_job_key('DB-R',1,'test-model'))['status']=='RUNNING'
         app.selectbox(key='cooking_source').set_value('TEST_FIXTURE 계획').run(timeout=20)

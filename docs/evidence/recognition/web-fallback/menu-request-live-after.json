@@ -1,0 +1,1137 @@
+{
+ "generated_at": "2026-12-10T06:44:56+00:00",
+ "cases": [
+  {
+   "id": "T01",
+   "input": {
+    "kind": "TEXT",
+    "text": "카레라이스"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "DB_MATCH",
+   "decision": "DB_MATCH",
+   "decision_reason": "IDENTICAL_DB_MENU",
+   "menu": "카레라이스",
+   "recognition_status": "CANDIDATES",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [
+    [
+     "MF-8-v1",
+     "카레라이스"
+    ]
+   ],
+   "web_triggered": false,
+   "source_status": "FOUND",
+   "source_origin": "db",
+   "source_issues": null,
+   "source_url": null,
+   "source_title": null,
+   "base_servings": null,
+   "ingredients": 0,
+   "steps": 0,
+   "measured_ingredients": 0,
+   "web_api_usage": null,
+   "failure_reasons": null,
+   "candidates": [],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 1093.091
+    }
+   ],
+   "elapsed_sec": 1.59
+  },
+  {
+   "id": "T02",
+   "input": {
+    "kind": "TEXT",
+    "text": "완자전"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "완자전",
+   "recognition_status": "NO_MATCH",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [],
+   "web_triggered": true,
+   "source_status": "FOUND",
+   "source_origin": "external",
+   "source_issues": [],
+   "source_url": "https://m.blog.naver.com/ppunwife/223341585507",
+   "source_title": "동그랑땡(24개)",
+   "base_servings": "None",
+   "ingredients": 22,
+   "steps": 9,
+   "measured_ingredients": 20,
+   "web_api_usage": {
+    "search_calls": 1,
+    "extract_calls": 1,
+    "documents": 3,
+    "llm_calls": 1,
+    "retries": 0,
+    "input_tokens": 2459,
+    "output_tokens": 1451,
+    "advanced_documents": 0,
+    "basic_documents": 3,
+    "elapsed_sec": 22.815
+   },
+   "failure_reasons": {
+    "body_incomplete": 2
+   },
+   "candidates": [
+    {
+     "query": 1,
+     "url": "https://m.10000recipe.com/recipe/6952821",
+     "title": "손으로 빚지않는 세상에서 가장 쉬운 완자전",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 671,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://www.10000recipe.com/recipe/7025890",
+     "title": "고기완자 만들기 광장시장 맛집 순희네 빈대떡 고기 완자전 반죽 레시피 오늘 뭐먹지 간장소스 양파절임 만드는법",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1850,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://m.blog.naver.com/ppunwife/223341585507",
+     "title": "씹는 맛이 좋은 돼지고기 동그랑땡 만드는 법 수제 동그랑땡 동그랑땡 반죽 고기 완자전, 명절 음식 : 네이버 블로그",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 2558,
+     "result": "verified"
+    }
+   ],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 194.282
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 22815.204
+    }
+   ],
+   "elapsed_sec": 23.04,
+   "planning": {
+    "plan_status": "LIMITED",
+    "execution_ready": false,
+    "elapsed_sec": 48.03,
+    "tasks": 0,
+    "missing_fields": [
+     {
+      "code": "BASE_SERVINGS_MISSING",
+      "location": "ext-d6967c76734c97b9",
+      "required_from": "recipe_source_or_review"
+     }
+    ],
+    "validation_issues": [
+     {
+      "code": "AUTOGEN_SOURCE_VALIDATION",
+      "severity": "limitation",
+      "reason": "자동 생성 근거 검증을 통과하지 못했습니다."
+     }
+    ],
+    "api_usage": {
+     "llm_calls": 2,
+     "input_tokens": 7252,
+     "output_tokens": 3828
+    }
+   }
+  },
+  {
+   "id": "T03",
+   "input": {
+    "kind": "TEXT",
+    "text": "완자전 만드는 법 알려줘"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "완자전",
+   "recognition_status": "NO_MATCH",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 1,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 426,
+    "output_tokens": 60
+   },
+   "db_candidates": [],
+   "web_triggered": true,
+   "source_status": "FOUND",
+   "source_origin": "external",
+   "source_issues": [],
+   "source_url": "https://m.blog.naver.com/ppunwife/223341585507",
+   "source_title": "동그랑땡(24개)",
+   "base_servings": "None",
+   "ingredients": 22,
+   "steps": 9,
+   "measured_ingredients": 20,
+   "web_api_usage": {
+    "search_calls": 1,
+    "extract_calls": 1,
+    "documents": 3,
+    "llm_calls": 1,
+    "retries": 0,
+    "input_tokens": 2459,
+    "output_tokens": 1687,
+    "advanced_documents": 0,
+    "basic_documents": 3,
+    "elapsed_sec": 23.789
+   },
+   "failure_reasons": {
+    "body_incomplete": 2
+   },
+   "candidates": [
+    {
+     "query": 1,
+     "url": "https://m.10000recipe.com/recipe/6952821",
+     "title": "손으로 빚지않는 세상에서 가장 쉬운 완자전",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 671,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://www.10000recipe.com/recipe/7025890",
+     "title": "고기완자 만들기 광장시장 맛집 순희네 빈대떡 고기 완자전 반죽 레시피 오늘 뭐먹지 간장소스 양파절임 만드는법",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1850,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://m.blog.naver.com/ppunwife/223341585507",
+     "title": "씹는 맛이 좋은 돼지고기 동그랑땡 만드는 법 수제 동그랑땡 동그랑땡 반죽 고기 완자전, 명절 음식 : 네이버 블로그",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 2558,
+     "result": "verified"
+    }
+   ],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 3816.464
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 23997.163
+    }
+   ],
+   "elapsed_sec": 27.82,
+   "planning": {
+    "plan_status": "BLOCKED",
+    "execution_ready": false,
+    "elapsed_sec": 34.79,
+    "tasks": 17,
+    "missing_fields": [
+     {
+      "code": "BASE_SERVINGS_MISSING",
+      "location": "ext-d6967c76734c97b9",
+      "required_from": "recipe_source_or_review"
+     }
+    ],
+    "validation_issues": [
+     {
+      "code": "BASE_SERVINGS_UNKNOWN",
+      "severity": "limitation",
+      "reason": "기준 인분을 입력하세요. 원본량을 유지하며 환산하지 않습니다."
+     },
+     {
+      "code": "RAW_FOOD_WITHOUT_HEAT",
+      "severity": "error",
+      "reason": "육류·어패류 가열 작업을 확인하지 못했습니다."
+     },
+     {
+      "code": "SAFETY_MEASUREMENT_MISSING",
+      "severity": "error",
+      "reason": "자동 생성 계획의 최종 독립 검증을 통과하지 못했습니다."
+     }
+    ],
+    "api_usage": {
+     "llm_calls": 1,
+     "input_tokens": 2609,
+     "output_tokens": 2178
+    }
+   }
+  },
+  {
+   "id": "T05-1",
+   "input": {
+    "kind": "TEXT",
+    "text": "동그랑땡"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "동그랑땡",
+   "recognition_status": "CANDIDATES",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [
+    [
+     "MF-185-v1",
+     "김치동그랑땡"
+    ],
+    [
+     "MF-195453-v1",
+     "콩비지동그랑땡"
+    ]
+   ],
+   "web_triggered": true,
+   "source_status": "FOUND",
+   "source_origin": "external",
+   "source_issues": [],
+   "source_url": "https://www.10000recipe.com/recipe/6836977",
+   "source_title": "돼지고기 동그랑땡 만들기",
+   "base_servings": "4",
+   "ingredients": 16,
+   "steps": 10,
+   "measured_ingredients": 12,
+   "web_api_usage": {
+    "search_calls": 1,
+    "extract_calls": 1,
+    "documents": 4,
+    "llm_calls": 1,
+    "retries": 0,
+    "input_tokens": 6612,
+    "output_tokens": 1278,
+    "advanced_documents": 0,
+    "basic_documents": 4,
+    "elapsed_sec": 27.875
+   },
+   "failure_reasons": {
+    "not_tried": 5
+   },
+   "candidates": [
+    {
+     "query": 1,
+     "url": "https://hls3790.tistory.com/1633",
+     "title": "설명절요리~명절의 빠지면 서운한 동그랑땡 만들기/김진옥요리가좋다",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1797,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://slds2.tistory.com/3026",
+     "title": "황금비율 동그랑땡 레시피, 정말 맛있는 동그랑땡 만드는법(Feat ...",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 2366,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://wegive.co.kr/wezine/detail/1246",
+     "title": "추석 명절 음식 소고기 돼지고기 동그랑땡 만드는 법 | 위기브 wegive",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 3949,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://www.10000recipe.com/recipe/6836977",
+     "title": "돼지고기 동그랑땡 만들기 - 만개의레시피",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 9075,
+     "result": "verified"
+    },
+    {
+     "query": 1,
+     "url": "https://m.blog.naver.com/juhyun9909/223584709401",
+     "title": "돼지고기 동그랑땡 만들기 동그랑땡 쉽고 맛있게 만드는 방법 추석음식",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://www.10000recipe.com/recipe/7043738",
+     "title": "소고기 돼지고기 동그랑땡 만들기 소고기 두부 동그랑땡 반죽 재료 양념",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "not_tried"
+    }
+   ],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 678.882
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 27875.955
+    }
+   ],
+   "elapsed_sec": 28.56,
+   "planning": {
+    "plan_status": "LIMITED",
+    "execution_ready": false,
+    "elapsed_sec": 53.73,
+    "tasks": 0,
+    "missing_fields": [],
+    "validation_issues": [
+     {
+      "code": "AUTOGEN_SOURCE_VALIDATION",
+      "severity": "limitation",
+      "reason": "자동 생성 근거 검증을 통과하지 못했습니다."
+     }
+    ],
+    "api_usage": {
+     "llm_calls": 2,
+     "input_tokens": 6938,
+     "output_tokens": 4174
+    }
+   }
+  },
+  {
+   "id": "T05-2",
+   "input": {
+    "kind": "TEXT",
+    "text": "감바스"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "감바스",
+   "recognition_status": "NO_MATCH",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [],
+   "web_triggered": true,
+   "source_status": "FOUND",
+   "source_origin": "external",
+   "source_issues": [
+    "AMOUNT_UNVERIFIED_KEPT_AS_UNKNOWN"
+   ],
+   "source_url": "https://www.epochtimes.kr/2023/11/667327.html",
+   "source_title": "바쁜 평일 퇴근 후 저녁으로 5분 안에 만들 수 있는 ‘새우 감바스’",
+   "base_servings": "4",
+   "ingredients": 10,
+   "steps": 4,
+   "measured_ingredients": 5,
+   "web_api_usage": {
+    "search_calls": 1,
+    "extract_calls": 1,
+    "documents": 4,
+    "llm_calls": 1,
+    "retries": 0,
+    "input_tokens": 1931,
+    "output_tokens": 820,
+    "advanced_documents": 0,
+    "basic_documents": 4,
+    "elapsed_sec": 19.694
+   },
+   "failure_reasons": {
+    "not_tried": 2,
+    "body_incomplete": 1,
+    "body_missing": 1
+   },
+   "candidates": [
+    {
+     "query": 1,
+     "url": "https://www.epochtimes.kr/2023/11/667327.html",
+     "title": "바쁜 평일 퇴근 후 저녁으로 5분 안에 만들 수 있는 ‘새우 감바스’ – 에포크타임스",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1807,
+     "result": "verified"
+    },
+    {
+     "query": 1,
+     "url": "https://onionsayyo.tistory.com/32",
+     "title": "캠핑 요리 레시피 - 엄청 쉬운 감바스 만드는 법",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1643,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://m.cafe.daum.net/lookspeedmania/_know/3944?listURI=%2Flookspeedmania%2F_know",
+     "title": "새우 감바스 레시피 감바스 알 아히요 만들기 재료 - 지식 게시판 - ★ Car Sound Mania ★ 카 오디오 패키지 하우스",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 2085,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://brunch.co.kr/@moviekitchen/13",
+     "title": "<와인 페어링> 감바스 만들기",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "body_missing"
+    },
+    {
+     "query": 1,
+     "url": "https://be-sensitive.tistory.com/277",
+     "title": "감바스 만들기 감바스 알 아히요 간단 재료 레시피",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "not_tried"
+    }
+   ],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 401.898
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 19694.86
+    }
+   ],
+   "elapsed_sec": 20.1,
+   "planning": {
+    "plan_status": "READY",
+    "execution_ready": true,
+    "elapsed_sec": 17.73,
+    "tasks": 10,
+    "missing_fields": [],
+    "validation_issues": [],
+    "api_usage": {
+     "llm_calls": 1,
+     "input_tokens": 1848,
+     "output_tokens": 1304
+    }
+   }
+  },
+  {
+   "id": "T05-3",
+   "input": {
+    "kind": "TEXT",
+    "text": "마파두부"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "마파두부",
+   "recognition_status": "CANDIDATES",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [
+    [
+     "MF-383-v1",
+     "마파두부덮밥"
+    ]
+   ],
+   "web_triggered": true,
+   "source_status": "FOUND",
+   "source_origin": "external",
+   "source_issues": [],
+   "source_url": "https://www.wikifoodie.co.kr/news/articleView.html?idxno=12043",
+   "source_title": "마파두부 레시피 총정리",
+   "base_servings": "None",
+   "ingredients": 20,
+   "steps": 10,
+   "measured_ingredients": 20,
+   "web_api_usage": {
+    "search_calls": 1,
+    "extract_calls": 1,
+    "documents": 4,
+    "llm_calls": 1,
+    "retries": 0,
+    "input_tokens": 2140,
+    "output_tokens": 1007,
+    "advanced_documents": 0,
+    "basic_documents": 4,
+    "elapsed_sec": 21.438
+   },
+   "failure_reasons": {
+    "not_tried": 2,
+    "body_incomplete": 2
+   },
+   "candidates": [
+    {
+     "query": 1,
+     "url": "https://www.wikifoodie.co.kr/news/articleView.html?idxno=12043",
+     "title": "한국인이면 무조건 좋아할 '한국식' 마파두부 만드는 법 < 요리레시피 < 기사본문 - 위키푸디",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 2076,
+     "result": "verified"
+    },
+    {
+     "query": 1,
+     "url": "https://www.joongang.co.kr/article/24127895",
+     "title": "[쿠킹]중식 어렵다? 중식대가의 30분 완성, 마파두부 레시피 | 중앙일보",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 2807,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://www.gokorea.kr/news/articleView.html?idxno=240713",
+     "title": "[자취생 간단 요리 추천] 자취생도 집밥 먹을 수 있다! 백종원 김치볶음밥, 마파두부 만드는 법은? < 문화&라이프공감 < 기사본문 - 공감신문",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1096,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://want2fly0328-3.tistory.com/entry/%EB%A7%88%ED%8C%8C%EB%91%90%EB%B6%80%EC%9D%98-%EC%9C%A0%EB%9E%98-%EB%8B%A4%EC%96%91%ED%95%9C-%EC%A2%85%EB%A5%98-%EA%B7%B8%EB%A6%AC%EA%B3%A0-%EC%A7%91%EC%97%90%EC%84%9C-%EC%89%BD%EA%B2%8C-%EB%A7%8C%EB%93%9C%EB%8A%94-%EB%B2%95",
+     "title": "마파두부의 유래, 다양한 종류, 그리고 집에서 쉽게 만드는 법",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1936,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://www.fsnews.co.kr/news/articleView.html?idxno=54520",
+     "title": "마파두부 - 대한급식신문",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "not_tried"
+    }
+   ],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 433.368
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 21439.106
+    }
+   ],
+   "elapsed_sec": 21.88,
+   "planning": {
+    "plan_status": "LIMITED",
+    "execution_ready": false,
+    "elapsed_sec": 60.0,
+    "tasks": 0,
+    "missing_fields": [
+     {
+      "code": "BASE_SERVINGS_MISSING",
+      "location": "ext-127b422e4be1402b",
+      "required_from": "recipe_source_or_review"
+     }
+    ],
+    "validation_issues": [
+     {
+      "code": "EXTERNAL_DEADLINE",
+      "severity": "limitation",
+      "reason": "자동 생성 근거 검증을 통과하지 못했습니다."
+     }
+    ],
+    "api_usage": {
+     "llm_calls": 2,
+     "input_tokens": 2393,
+     "output_tokens": 2123
+    }
+   }
+  },
+  {
+   "id": "T05-4",
+   "input": {
+    "kind": "TEXT",
+    "text": "에그인헬"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "에그인헬",
+   "recognition_status": "NO_MATCH",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [],
+   "web_triggered": true,
+   "source_status": "FOUND",
+   "source_origin": "external",
+   "source_issues": [],
+   "source_url": "https://myph0ne.tistory.com/entry/%EB%8B%A4%EC%9D%B4%EC%96%B4%ED%8A%B8-%EC%9D%8C%EC%8B%9D-%EC%97%90%EA%B7%B8%EC%9D%B8%ED%97%AC-%EC%9E%AC%EB%A3%8C-%EB%A0%88%EC%8B%9C%ED%94%BC-%EC%83%A5%EC%8A%88%EC%B9%B4-%EB%A7%8C%EB%93%A4%EA%B8%B0",
+   "source_title": null,
+   "base_servings": "1",
+   "ingredients": 10,
+   "steps": 7,
+   "measured_ingredients": 8,
+   "web_api_usage": {
+    "search_calls": 1,
+    "extract_calls": 1,
+    "documents": 4,
+    "llm_calls": 1,
+    "retries": 0,
+    "input_tokens": 1943,
+    "output_tokens": 1134,
+    "advanced_documents": 0,
+    "basic_documents": 4,
+    "elapsed_sec": 20.569
+   },
+   "failure_reasons": {
+    "not_tried": 4,
+    "body_incomplete": 1
+   },
+   "candidates": [
+    {
+     "query": 1,
+     "url": "https://myph0ne.tistory.com/entry/%EB%8B%A4%EC%9D%B4%EC%96%B4%ED%8A%B8-%EC%9D%8C%EC%8B%9D-%EC%97%90%EA%B7%B8%EC%9D%B8%ED%97%AC-%EC%9E%AC%EB%A3%8C-%EB%A0%88%EC%8B%9C%ED%94%BC-%EC%83%A5%EC%8A%88%EC%B9%B4-%EB%A7%8C%EB%93%A4%EA%B8%B0",
+     "title": "다이어트 음식 에그인헬 재료 레시피 샥슈카 만들기",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 1590,
+     "result": "verified"
+    },
+    {
+     "query": 1,
+     "url": "https://m.blog.naver.com/weeeunjee/222209676071",
+     "title": "에그인헬 레시피 :: 단순하고 쉽게 만들기 - 네이버 블로그",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 3606,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://semie.cooking/recipe-lab/archive/simple-egg-in-hell",
+     "title": "왕초보도 만드는 에그인헬 | 새미네부엌 플랫폼",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 383,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://wtable.co.kr/recipes/W5qR2FNGXJgVrNUU46S43BH5",
+     "title": "샥슈카(에그인헬) - 우리의식탁 | 레시피",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": 714,
+     "result": "body_incomplete"
+    },
+    {
+     "query": 1,
+     "url": "https://brunch.co.kr/@295f964e471741e/134",
+     "title": "브런치메뉴 에그인헬 레시피",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "not_tried"
+    },
+    {
+     "query": 1,
+     "url": "https://m.10000recipe.com/recipe/6846641",
+     "title": "에그인헬 만드는 법",
+     "title_match": "TITLE_CONTAINS_MENU",
+     "body_chars": null,
+     "result": "not_tried"
+    }
+   ],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 374.955
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 20570.027
+    }
+   ],
+   "elapsed_sec": 20.95,
+   "planning": {
+    "plan_status": "LIMITED",
+    "execution_ready": false,
+    "elapsed_sec": 50.84,
+    "tasks": 0,
+    "missing_fields": [],
+    "validation_issues": [
+     {
+      "code": "AUTOGEN_SOURCE_VALIDATION",
+      "severity": "limitation",
+      "reason": "자동 생성 근거 검증을 통과하지 못했습니다."
+     }
+    ],
+    "api_usage": {
+     "llm_calls": 2,
+     "input_tokens": 5854,
+     "output_tokens": 3514
+    }
+   }
+  },
+  {
+   "id": "T06",
+   "input": {
+    "kind": "TEXT",
+    "text": "감자, 양파, 돼지고기"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "NO_FALLBACK",
+   "decision": "NO_FALLBACK",
+   "decision_reason": "NOT_A_SPECIFIC_MENU",
+   "menu": null,
+   "recognition_status": "CANDIDATES",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "recommendation_prepare",
+    "recommendation_retrieve",
+    "recommendation_rank",
+    "recommendation_review",
+    "recommendation_finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [
+    [
+     "MF-71-v1",
+     "감자탕"
+    ],
+    [
+     "MF-213-v1",
+     "삼겹살치즈구이"
+    ],
+    [
+     "MF-293-v1",
+     "감자그라탕"
+    ]
+   ],
+   "web_triggered": false,
+   "source_status": null,
+   "source_origin": null,
+   "source_issues": null,
+   "source_url": null,
+   "source_title": null,
+   "base_servings": null,
+   "ingredients": 0,
+   "steps": 0,
+   "measured_ingredients": 0,
+   "web_api_usage": null,
+   "failure_reasons": null,
+   "candidates": [],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 2416.59
+    }
+   ],
+   "elapsed_sec": 2.42
+  },
+  {
+   "id": "T17",
+   "input": {
+    "kind": "DISH_PHOTO",
+    "image_ref": "name-injected"
+   },
+   "dish_name_injected": "치킨 가라아게 카레",
+   "expected_decision": "COMPONENT_DISHES",
+   "decision": "COMPONENT_DISHES",
+   "decision_reason": "COMPOSITE_DISH_COMPONENTS_IN_DB",
+   "menu": "치킨 가라아게 카레",
+   "recognition_status": "NO_MATCH",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [],
+   "web_triggered": false,
+   "source_status": null,
+   "source_origin": null,
+   "source_issues": null,
+   "source_url": null,
+   "source_title": null,
+   "base_servings": null,
+   "ingredients": 0,
+   "steps": 0,
+   "measured_ingredients": 0,
+   "web_api_usage": null,
+   "failure_reasons": null,
+   "candidates": [],
+   "component_lookup": {
+    "identified_menu": "치킨 가라아게 카레",
+    "components": [
+     {
+      "text": "치킨 가라아게",
+      "status": "CANDIDATES",
+      "candidates": [
+       {
+        "dish_id": "dish-maff-chicken-karaage",
+        "recipe_id": "maff-chicken-karaage-v1",
+        "recipe_version": 1,
+        "menu_name": "치킨 가라아게",
+        "matched_ingredients": [],
+        "additional_ingredients": [
+         "닭다리살",
+         "박력분",
+         "감자전분",
+         "달걀",
+         "생강",
+         "마늘",
+         "간장",
+         "소금",
+         "후추",
+         "참기름",
+         "튀김용 기름"
+        ],
+        "retrieval_method": "exact_title",
+        "cosine_distance": null,
+        "review_status": "UNREVIEWED"
+       }
+      ]
+     },
+     {
+      "text": "카레",
+      "status": "CANDIDATES",
+      "candidates": [
+       {
+        "dish_id": "dish-mf-8",
+        "recipe_id": "MF-8-v1",
+        "recipe_version": 1,
+        "menu_name": "카레라이스",
+        "matched_ingredients": [],
+        "additional_ingredients": [
+         "쇠고기",
+         "감자",
+         "양파",
+         "당근",
+         "완두콩",
+         "카레",
+         "우유",
+         "밥",
+         "소금",
+         "통후추"
+        ],
+        "retrieval_method": "title",
+        "cosine_distance": null,
+        "review_status": "UNREVIEWED"
+       }
+      ]
+     }
+    ],
+    "candidates": [
+     {
+      "dish_id": "dish-maff-chicken-karaage",
+      "recipe_id": "maff-chicken-karaage-v1",
+      "recipe_version": 1,
+      "menu_name": "치킨 가라아게",
+      "matched_ingredients": [],
+      "additional_ingredients": [
+       "닭다리살",
+       "박력분",
+       "감자전분",
+       "달걀",
+       "생강",
+       "마늘",
+       "간장",
+       "소금",
+       "후추",
+       "참기름",
+       "튀김용 기름"
+      ],
+      "retrieval_method": "exact_title",
+      "cosine_distance": null,
+      "review_status": "UNREVIEWED"
+     },
+     {
+      "dish_id": "dish-mf-8",
+      "recipe_id": "MF-8-v1",
+      "recipe_version": 1,
+      "menu_name": "카레라이스",
+      "matched_ingredients": [],
+      "additional_ingredients": [
+       "쇠고기",
+       "감자",
+       "양파",
+       "당근",
+       "완두콩",
+       "카레",
+       "우유",
+       "밥",
+       "소금",
+       "통후추"
+      ],
+      "retrieval_method": "title",
+      "cosine_distance": null,
+      "review_status": "UNREVIEWED"
+     }
+    ],
+    "requires_user_confirmation": true
+   },
+   "trace": [
+    {
+     "step": "recognize_dish",
+     "elapsed_ms": 0.002
+    },
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 255.001
+    },
+    {
+     "step": "component_lookup",
+     "elapsed_ms": 2838.089
+    }
+   ],
+   "elapsed_sec": 3.12
+  },
+  {
+   "id": "T19",
+   "input": {
+    "kind": "TEXT",
+    "text": "완자전"
+   },
+   "dish_name_injected": null,
+   "expected_decision": "WEB_FALLBACK",
+   "decision": "WEB_FALLBACK",
+   "decision_reason": "NO_IDENTICAL_DB_MENU",
+   "menu": "완자전",
+   "recognition_status": "NO_MATCH",
+   "recognition_nodes": [
+    "validate_input",
+    "inspect_text",
+    "validate_candidates",
+    "finalize"
+   ],
+   "recognition_calls": {
+    "llm_calls": 0,
+    "vision_calls": 0,
+    "embedding_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "db_candidates": [],
+   "web_triggered": false,
+   "source_status": "NOT_FOUND",
+   "source_origin": null,
+   "source_issues": [
+    "DB_NOT_REGISTERED"
+   ],
+   "source_url": null,
+   "source_title": null,
+   "base_servings": null,
+   "ingredients": 0,
+   "steps": 0,
+   "measured_ingredients": 0,
+   "web_api_usage": null,
+   "failure_reasons": null,
+   "candidates": [],
+   "component_lookup": null,
+   "trace": [
+    {
+     "step": "recognition_graph",
+     "elapsed_ms": 265.193
+    },
+    {
+     "step": "resolve_menu_source",
+     "elapsed_ms": 0.005
+    }
+   ],
+   "elapsed_sec": 0.27
+  }
+ ]
+}
