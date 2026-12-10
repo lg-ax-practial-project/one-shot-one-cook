@@ -268,6 +268,14 @@ void main() {
         'start_allowed': false,
         'plan': {'target_servings': 2, 'execution_ready': status == 'READY'},
       };
+      final withAppliance = status == 'READY';
+      final registered = {
+        'appliance_id': 'registered-123',
+        'model_code': 'BEF3WBQT',
+        'display_name': 'LG 인덕션',
+        'appliance_type': 'induction',
+        'connection': 'not_connected',
+      };
       final requests = <String>[];
       final client = MockClient((request) async {
         http.Response json(Object body, [int status = 200]) =>
@@ -277,10 +285,31 @@ void main() {
           case ('GET', '/v1/me'):
             return json({
               'user_id': 'guest_test',
+              'appliance_ids': [],
               'consent': {
                 'items': {'privacy': true},
               },
             });
+          case ('GET', '/v1/appliance-models'):
+            return json({
+              'items': [
+                {
+                  'model_code': 'BEF3WBQT',
+                  'display_name': 'LG 인덕션',
+                  'appliance_type': 'induction',
+                },
+              ],
+            });
+          case ('GET', '/v1/user-appliances'):
+            return json({'items': []});
+          case ('POST', '/v1/user-appliances'):
+            expect(request.headers['Authorization'], 'Bearer guest_test');
+            expect(request.headers['Idempotency-Key'], isNotEmpty);
+            expect(jsonDecode(request.body), {
+              'model_code': 'BEF3WBQT',
+              'source': 'catalog',
+            });
+            return json(registered, 201);
           case ('GET', '/v1/catalog/recipes'):
             return json({
               'items': [
@@ -302,7 +331,7 @@ void main() {
               'preferences': {
                 'MF-8-v1': {'spicy': 'low', 'salt': 'normal'},
               },
-              'appliance_ids': [],
+              'appliance_ids': withAppliance ? ['registered-123'] : [],
             });
             return json({
               'session_id': 'ses_preview',
@@ -345,13 +374,31 @@ void main() {
         return jsonDecode(reply!) as Map<String, dynamic>;
       }
 
-      await request('restoreGuest');
+      final restored = await request('restoreGuest');
+      expect(restored['data']['restored'], isTrue);
+      expect(restored['data']['appliances'], isEmpty);
+      expect((await request('userAppliances'))['data']['items'], isEmpty);
+      String? selectedId;
+      if (withAppliance) {
+        expect(
+          (await request(
+            'applianceModels',
+          ))['data']['items'].single['model_code'],
+          'BEF3WBQT',
+        );
+        final result = await request('registerAppliance', {
+          'modelCode': ' bef3wbqt ',
+        });
+        expect(result['data']['item'], registered);
+        selectedId = result['data']['item']['appliance_id'] as String;
+      }
       await request('referenceRecipes', {'query': '카레라이스'});
       final result = await request('createDetailedPlan', {
         'recipes': ['MF-8-v1'],
         'servings': 2,
         'spicy': 'low',
         'salt': 'normal',
+        'appliances': [?selectedId],
       });
       expect(result['data'], {'planningPreview': preview});
       expect(requests.last, 'POST /v1/sessions/ses_preview/cancel');
