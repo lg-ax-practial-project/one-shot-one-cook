@@ -328,24 +328,36 @@ def propose(runtime,originals,errors_out):
     data={'recipes':[public_recipe(x) for x in originals]}
     batch=ask(runtime,'recipe',PROMPT,data,ProposalBatch)
     source_map={x['recipe_id']:x for x in originals}
-    batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
-    by_id={x.recipe_id:x for x in batch.recipes}
+    # Keep the model's proposal separate from Python-generated preparation tasks
+    # and source supplements. Repair should edit only the model-owned fields.
+    by_id={p.recipe_id:bind_source_supplements(p,source_map[p.recipe_id])
+           for p in batch.recipes if p.recipe_id in source_map}
     errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
     if len(by_id)!=len(originals) or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
     if any(errors.values()):
         # Repair is limited to explicit validation errors; quantities remain
         # Python-owned, and no safety/validation condition is relaxed.
-        previous=by_id
+        previous={p.recipe_id:p for p in batch.recipes}
         targets={rid:[{'task_id':t.local_id,'source_step':t.source_step,'field':'instruction',
                       'requirement':'원문 가열 동작을 생략하지 말고 명시적으로 조리하라고 안내하세요.'}
-                     for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in by_id.items()}
+                     for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in previous.items()}
         for raw in originals:
             rid=raw['recipe_id']
-            if 'INGREDIENT_COVERAGE' in errors.get(rid,[]) and rid in by_id:
+            recipe_errors=errors.get(rid,[])
+            if 'INGREDIENT_COVERAGE' in recipe_errors and rid in by_id:
                 used={k for t in by_id[rid].tasks for k in t.ingredient_keys}
                 missing=[x['key'] for x in raw.get('ingredients',[]) if x['key'] not in used]
                 targets[rid].append({'field':'ingredient_keys','missing_ingredient_keys':missing,
                     'requirement':'누락된 재료 키를 원문에서 그 재료를 사용하는 작업에 배정하세요. 원문이 채소·야채·양념처럼 묶어 부르는 경우 해당 작업입니다.'})
+            if {'DUPLICATE_TASK','DEPENDENCY_REFERENCE','INVALID_DAG'}.intersection(recipe_errors):
+                targets[rid].append({'field':'local_id,depends_on',
+                    'requirement':'중복 단계 ID를 고유하게 고치세요. 의존성은 앞 단계의 실제 ID만 사용하세요. 참조가 모호하면 원문 순서대로 연결하세요.'})
+            if {'EXTRA_INGREDIENT_ALREADY_LISTED','EXTRA_INGREDIENT_SOURCE','EXTRA_INGREDIENT_DUPLICATE'}.intersection(recipe_errors):
+                targets[rid].append({'field':'extra_ingredients,ingredient_keys',
+                    'requirement':'목록에 있는 재료는 기존 키를 사용하세요. 원문 단계에서 정확히 인용할 수 없는 추가 재료는 제거하고 extra-N 참조를 갱신하세요.'})
+            if 'OBSERVATION_CANNOT_CERTIFY_SAFETY' in recipe_errors:
+                targets[rid].append({'field':'completion_condition',
+                    'requirement':'겉색이나 질감 등 관찰한 상태만 적고 내부 익힘이나 안전을 확정하지 마세요. 별도 안전 단계는 Python이 추가합니다.'})
         batch=ask(runtime,'recipe',PROMPT,{**data,'previous':batch.model_dump(mode='json'),'repair_only':errors,'repair_targets':targets},ProposalBatch)
         for proposed in batch.recipes:
             if errors.get(proposed.recipe_id)==['COOKING_INSTRUCTION_MISSING']:
