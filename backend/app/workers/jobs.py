@@ -83,6 +83,29 @@ def recognize_dish(data):
     )
 
 
+def recognize_link(data):
+    from agent.entrypoints import run_video_link_recognition
+    from agent.recognition.video_link import VideoLinkError
+
+    try:
+        found = run_video_link_recognition({"url": data["url"]})
+    except VideoLinkError as exc:
+        logging.getLogger(__name__).warning("Video link recognition failed code=%s calls=%s", exc.code, exc.api_counts)
+        message = "유튜브 요리 영상 링크만 분석할 수 있어요." if exc.code in {
+            "VIDEO_UNSUPPORTED", "INVALID_VIDEO_URL"} else "영상에서 메뉴를 확인하지 못했어요. 다른 링크로 다시 시도해 주세요."
+        raise Failure(422, exc.code, message) from None
+    lookup = found["db_lookup"]
+    candidates = [{"recipe_id": c["recipe_id"], "title": c.get("menu_name"), "menu_name": c.get("menu_name"),
+                   "recipe_version": c.get("recipe_version")}
+                  for c in lookup.get("candidates", []) if c.get("recipe_id")][:10]
+    return MenuResult(
+        source="gemini-video", detected_ingredients=[], recipe_ids=[c["recipe_id"] for c in candidates],
+        next_action="confirm_menu" if candidates else "search_by_name", dish_name=found["identity"]["menu_name"],
+        candidates=candidates, lookup_basis=lookup.get("lookup_basis") if candidates else None,
+        notice=found["notice"],
+    )
+
+
 def menu_plan_preview(data):
     from agent.entrypoints import run_menu_plan_preview
 
@@ -158,6 +181,8 @@ def process(self, owner, job_id, attempt):
                 result = recognize_ingredients(data)
             elif data["kind"] == "dish_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_dish(data)
+            elif data["kind"] == "link" and config.VIDEO_LINK_RECOGNITION_ENABLED:
+                result = recognize_link(data)
             else:
                 result = MenuResult.model_validate(agent.run_menu_recognition(data))
         elif plan and data.get("guide_mode") == "reference":

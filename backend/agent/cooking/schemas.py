@@ -25,7 +25,23 @@ class CookingContext(Model):
         return self
 
 
+class SafetyRequirement(Model):
+    """Fixed measured safety gate (e.g. core temperature held for a duration). Never satisfied by a photo or a plan."""
+    kind: Literal['CORE_TEMPERATURE']
+    minimum_c: float=Field(gt=0,le=300)
+    hold_sec: int=Field(ge=1,le=3600,strict=True)
+
+
+class SafetyMeasurement(Model):
+    """User-entered thermometer reading. Recorded as reported; the rule compares it to the fixed minimum."""
+    temperature_c: float=Field(ge=-50,le=300)
+    held_sec: int=Field(ge=0,le=7200,strict=True)
+    method: Literal['FOOD_THERMOMETER']
+
+
 class TaskPolicy(Model):
+    origin: Literal['REVIEWED','GENERATED']='REVIEWED'  # GENERATED: code-validated generated plan, not human reviewed.
+    safety_requirements: list[SafetyRequirement]=Field(default_factory=list,max_length=4)
     min_elapsed_sec: int=Field(default=0,ge=0,strict=True)
     confirmation: Literal['NONE','USER_CONFIRMATION','SAFETY_REQUIRED']='NONE'
     confirmation_code: str|None=Field(default=None,min_length=1,max_length=100)
@@ -41,6 +57,9 @@ class TaskPolicy(Model):
         if self.confirmation!='NONE' and (not self.confirmation_code or not self.confirmation_instruction):
             raise ValueError('required confirmation needs verified instructions')
         if self.manual_alternative and not self.manual_alternative_verified:raise ValueError('unverified alternative')
+        if self.safety_requirements and (self.confirmation!='SAFETY_REQUIRED' or self.confirmation_code!='CORE_MEASUREMENT_REQUIRED'):
+            raise ValueError('measured safety requirements need a required measurement confirmation')
+        if self.origin=='GENERATED' and self.vision_checkpoint is not None:raise ValueError('generated observation is not a reviewed checkpoint')
         return self
 
 
@@ -54,6 +73,7 @@ class TaskCheck(Model):
     instruction: str
     image_ref: str|None=Field(default=None,pattern=r'^photos/img_[a-f0-9]{32}\.(jpg|png|webp)$')
     observation: CookingCheckResult|None=None  # Agent decision result of an OPTIONAL_VISION check only.
+    measurement: SafetyMeasurement|None=None  # Required-measurement confirmation record only.
     user_decision: CheckDecision|None=None
     confirmed_at: AwareDatetime|None=None
 
@@ -141,6 +161,7 @@ class EventPayload(Model):
     decision: CheckDecision|None=None  # check_confirmed answer for an OPTIONAL_VISION result.
     confirmed_extra_sec: int|None=Field(default=None,gt=0,strict=True)
     check_result: CookingCheckResult|None=None  # Trusted Backend re-application of an earlier result only.
+    measurement: SafetyMeasurement|None=None  # check_confirmed of a CORE_MEASUREMENT_REQUIRED check only.
 
 
 class CookingEvent(Model):

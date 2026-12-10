@@ -309,6 +309,8 @@ class CookingPlanApi {
     required String taskId,
     required String eventId,
     required String requestKey,
+    bool safetyConfirmed = false,
+    ({double temperatureC, int heldSec})? measurement,
   }) async {
     final endpoint = ApiConfig.endpoint(['sessions', sessionId, 'events']);
     final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
@@ -327,6 +329,13 @@ class CookingPlanApi {
             'plan_version': planVersion,
             'task_id': taskId,
             'event_id': eventId,
+            if (safetyConfirmed) 'safety_confirmed': true,
+            if (measurement != null)
+              'measurement': {
+                'temperature_c': measurement.temperatureC,
+                'held_sec': measurement.heldSec,
+                'method': 'FOOD_THERMOMETER',
+              },
           }),
         )
         .timeout(const Duration(seconds: 15));
@@ -405,6 +414,7 @@ class CookingSession {
     this.reference = false,
     this.recipeTitle,
     this.planningResult,
+    this.cooking,
   });
 
   final String state;
@@ -416,6 +426,29 @@ class CookingSession {
   final bool reference;
   final String? recipeTitle;
   final Map<String, dynamic>? planningResult;
+
+  /// Agent Cooking view (`agent-cooking-view/v1`); null for the existing cooking flow.
+  final Map<String, dynamic>? cooking;
+
+  /// Recipe titles of a detailed plan, so a resumed session never shows a raw recipe id.
+  Map<String, String> get planTitles {
+    final recipes = (planningResult?['plan']?['recipes'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>();
+    return {
+      for (final recipe in recipes)
+        if (recipe['recipe_id'] case String id)
+          if (recipe['title'] case String title) id: title,
+    };
+  }
+
+  /// Required confirmations of the current Agent step: TAP, SAFETY_CONFIRMATION or MEASUREMENT.
+  List<Map<String, dynamic>> get requiredConfirmations {
+    final actions = (cooking?['current_actions'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    if (actions.isEmpty) return const [];
+    return (actions.first['required_confirmations'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
 
   List<String> get taskLabels => [for (final task in tasks) task.label];
 
@@ -430,6 +463,7 @@ class CookingSession {
       reference: data['guide_mode'] == 'reference',
       recipeTitle: data['recipe_title'] as String?,
       planningResult: data['planning_result'] as Map<String, dynamic>?,
+      cooking: data['cooking'] as Map<String, dynamic>?,
       taskRecipes: {
         for (final task in tasks)
           if (task['recipe_id'] is String)

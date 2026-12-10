@@ -453,7 +453,7 @@ class PrototypeFlow {
       case 'previous':
         return _previous();
       case 'next':
-        return _next();
+        return _next(data);
       case 'finish':
         final session = _requireSession();
         if (session.state == 'cooking' &&
@@ -718,14 +718,23 @@ class PrototypeFlow {
     final dishGroups = query.kind == 'dish_photo'
         ? await _lookupDishRecipes(api, recipeLabels, dishName)
         : null;
+    final candidates = job.candidateTitles;
     final batches =
         dishGroups?.values ??
         await Future.wait([
-          for (final label in recognizedMenus) api.getCatalogRecipes(label),
+          // A shared video names DB menus of the same identity; show only those.
+          for (final label
+              in candidates.isEmpty
+                  ? recognizedMenus
+                  : candidates.values.toSet())
+            api.getCatalogRecipes(label),
         ]);
     final related = <String, _Data>{};
     for (final recipe in batches.expand((batch) => batch)) {
-      if (recipe['recipe_id'] case String id) related[id] = recipe;
+      if (recipe['recipe_id'] case String id
+          when candidates.isEmpty || candidates.containsKey(id)) {
+        related[id] = recipe;
+      }
     }
     final retake = job.retake;
     final advice = ingredientRetakeCopy[retake?.reasonCode];
@@ -739,6 +748,7 @@ class PrototypeFlow {
       ],
       'recognized': recognizedMenus.isNotEmpty,
       'dishName': dishName,
+      if (job.notice case String notice) 'notice': notice,
       if (dishGroups != null)
         'dishGroups': [
           for (final group in dishGroups.entries)
@@ -1078,7 +1088,14 @@ class PrototypeFlow {
       'reviewing': _reviewId != null,
       'recipes': [
         for (final id in _meal)
-          {'id': id, 'label': session.recipeTitle ?? _labels[id] ?? id},
+          {
+            'id': id,
+            'label':
+                session.recipeTitle ??
+                _labels[id] ??
+                session.planTitles[id] ??
+                id,
+          },
       ],
       'tasks': [
         for (final task in session.tasks)
@@ -1103,7 +1120,7 @@ class PrototypeFlow {
     return _progress();
   }
 
-  Future<_Data> _next() async {
+  Future<_Data> _next([_Data data = const {}]) async {
     final session = _requireSession();
     if (_reviewId != null) {
       _reviewId = null;
@@ -1114,7 +1131,35 @@ class PrototypeFlow {
     if (session.hold != 'none') {
       throw const FormatException('사진 결과나 안전 안내를 먼저 확인해 주세요.');
     }
-    final scope = '$_sessionId:${session.planVersion}:${task.id}';
+    // Agent Cooking: a safety step needs an explicit confirmation or a thermometer reading.
+    final required = {
+      for (final check in session.requiredConfirmations)
+        check['requires'] as String: check['instruction'] as String? ?? '',
+    };
+    final safetyConfirmed = data['safetyConfirmed'] == true;
+    final reading = data['measurement'];
+    final measurement = reading is Map
+        ? (
+            temperatureC: (reading['temperatureC'] as num).toDouble(),
+            heldSec: (reading['heldSec'] as num).toInt(),
+          )
+        : null;
+    if ((required.containsKey('SAFETY_CONFIRMATION') && !safetyConfirmed) ||
+        (required.containsKey('MEASUREMENT') && measurement == null)) {
+      return {
+        ..._progress(),
+        'confirmation': {
+          'kind': required.containsKey('MEASUREMENT')
+              ? 'MEASUREMENT'
+              : 'SAFETY_CONFIRMATION',
+          'instruction':
+              required['MEASUREMENT'] ?? required['SAFETY_CONFIRMATION'],
+        },
+      };
+    }
+    final scope =
+        '$_sessionId:${session.planVersion}:${task.id}'
+        '${measurement == null ? '' : ':${measurement.temperatureC}:${measurement.heldSec}'}';
     _session = await _versioned(
       () => _plan.completeTask(
         sessionId: _sessionId!,
@@ -1122,6 +1167,8 @@ class PrototypeFlow {
         taskId: task.id,
         eventId: _key('step-event:$scope'),
         requestKey: _key('step:$scope'),
+        safetyConfirmed: safetyConfirmed,
+        measurement: measurement,
       ),
     );
     return _progress();

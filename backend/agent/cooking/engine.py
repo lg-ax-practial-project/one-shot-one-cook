@@ -6,7 +6,7 @@ from uuid import uuid5,NAMESPACE_URL
 from agent.planning.scheduler import compatible
 from .schemas import (CookingState,TaskProgress,ApplianceProgress,TaskCheck,CookingResponse,EventResult,
                       EventReceipt,ProposedChange,Command)
-from .validator import (CookingRejected,fingerprint,plan_hash,policy_hash,capacities_for,
+from .validator import (CookingRejected,fingerprint,plan_hash,policy_hash,capacities_for,measurement_satisfies,
                         validate_plan,validate_state,validate_event,validate_proposal)
 from .events import validate_snapshot_event
 from .checks import required_check
@@ -45,6 +45,14 @@ def code_message(code):
       'DUPLICATE_EVENT':'이미 처리된 이벤트입니다. 새 변경이나 전송은 제안하지 않습니다.',
       'APPLIANCE_END_UNCONFIRMED':'가전 종료 상태가 아직 확인되지 않았습니다. 기기 상태를 확인해 주세요.',
       'STATE_EXTENSION_INVALID':'추가 조리 기록이 계획·작업 상태와 맞지 않습니다.',
+      'SAFETY_MEASUREMENT_REQUIRED':'식품용 온도계로 잰 중심온도와 그 온도를 유지한 시간을 입력해 주세요. 확인 버튼만으로는 완료할 수 없습니다.',
+      'SAFETY_MEASUREMENT_UNMET':'중심온도나 유지 시간이 기준에 못 미칩니다. 계속 가열한 뒤 다시 재 주세요.',
+      'MEASUREMENT_NOT_EXPECTED':'이 확인 항목에는 온도 측정값을 받지 않습니다.',
+      'GENERATED_POLICY_INVALID':'자동 생성 계획의 조리 진행 규칙을 확인할 수 없습니다.',
+      'GENERATED_POLICY_UNVALIDATED':'코드 검증을 통과하지 않은 자동 생성 계획은 조리를 시작할 수 없습니다.',
+      'GENERATED_POLICY_RULES_CHANGED':'안전 기준이 바뀌었습니다. 조리 계획을 다시 만들어 주세요.',
+      'GENERATED_POLICY_MISMATCH':'자동 생성 계획의 확인 규칙이 작업과 맞지 않습니다.',
+      'GENERATED_SAFETY_RULE_INVALID':'자동 생성 계획의 안전 측정 기준이 고정 기준보다 약합니다.',
     }.get(code) or recognition_message(code) or '처리 결과 코드: '+code
 
 
@@ -179,6 +187,12 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
             if check.check_status!='PENDING_CONFIRMATION':raise CookingRejected('CHECK_ALREADY_CONFIRMED')
             if not payload.user_confirmed:raise CookingRejected('CONFIRMATION_REQUIRED')
             if current.state!='active' or current.started_at is None:raise CookingRejected('TASK_NOT_STARTED')
+            if check.check_type=='SAFETY_REQUIRED' and policy.safety_requirements:
+                # A tap is not a measurement: the fixed minimum temperature and holding time must both be met.
+                if payload.measurement is None:raise CookingRejected('SAFETY_MEASUREMENT_REQUIRED')
+                if not measurement_satisfies(policy,payload.measurement):raise CookingRejected('SAFETY_MEASUREMENT_UNMET')
+                check.measurement=payload.measurement
+            elif payload.measurement is not None:raise CookingRejected('MEASUREMENT_NOT_EXPECTED')
             check.check_status='CONFIRMED';check.confirmed_at=now;current.task_revision+=1
     else:raise CookingRejected('EVENT_NOT_SUPPORTED')
     if all(p.state=='done' for p in state.tasks):

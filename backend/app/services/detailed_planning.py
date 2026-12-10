@@ -58,4 +58,8 @@ def run(owner, data, seconds):
     if result.plan_status == "READY":
         demand(not validate_appliance_plan(plan.appliance_settings, plan.cooking_tasks, "live"),
                "AGENT_CONTRACT_ERROR")
-    return DetailedPlanResult.model_validate(result.model_dump(mode="json"))
+    from app.services import agent_cooking
+    output = result.model_dump(mode="json")
+    output["start_allowed"] = agent_cooking.startable(
+        output, session_id=data.get("session_id") or "dry-run", plan_id=data.get("job_id") or "dry-run")
+    return DetailedPlanResult.model_validate(output)
