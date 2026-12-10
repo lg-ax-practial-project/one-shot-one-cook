@@ -6,6 +6,104 @@
 - 최종 코드: `claude/planning-p1-task7-eval`(PR #145~#152 스택의 끝)
 - 모델: 실행 환경변수 `PLANNING_LLM_MODEL`, 프롬프트 `planning-extraction-3.1`(변경 없음), 안전 규칙 `cooking-safety/2026-12-11`
 
+## 0. 중단 체크포인트 (2026-12-11 요청 10개 항목)
+
+작업은 중단 상태다. 새 기능 구현, 실제 LLM 호출, PR 병합은 하지 않는다. 미완성 코드는 main에 병합하지 않았다.
+
+### 0-1. TASK-0~6 구현·테스트 결과
+
+| TASK | 내용 | 테스트(전체 backend, Docker·네트워크 없음) |
+|---|---|---|
+| 0 | 평가 도구·스냅샷 15·라벨 초안·케이스 37, 실제 호출 25회 Baseline | 평가 도구 단위 6건, 전체 통과 |
+| 1 | Planning 입력 Context(출처·버전·재료·도구 가용성) | 신규 9건, 전체 974 passed |
+| 2 | 실행 판정 분리·부분 복구 | 신규·수정 테스트, 전체 978 passed |
+| 3 | 인분 3모드·분량 단일화·분석 재사용 | 신규 파일, 전체 986 passed |
+| 4 | 온도계 보유/미보유/미확인, 공식 대체 절차 | 신규 10건, 전체 996 passed, 1 skipped, 3 xfailed |
+| 5 | 가전 설정 구분·연결·재검증·전송 조건 | 신규 4건, 전체 1000 passed |
+| 6 | 영상 구간 연결(연결만) | 신규 5건, 전체 1005 passed |
+| 7(진행분) | 재생 평가 오류 수정 | 신규 3건, 전체 1008 passed, 1 skipped, 3 xfailed |
+
+회귀 통과 수는 정확도가 아니다. 상세는 §2·§5.
+
+### 0-2. PR·브랜치·커밋·선행 관계
+
+PR마다 앞 TASK 브랜치를 base로 쌓았다. 병합은 #146부터 순서대로만 가능하다.
+
+| PR | 상태 | 브랜치 | 최신 커밋 | base(선행) |
+|---|---|---|---|---|
+| #145 | **MERGED**(main `c7ab52e`) | `claude/planning-p1-task0-baseline` | 8c7336a | main |
+| #146 | OPEN | `claude/planning-p1-task1-context` | 51c7b64 | main |
+| #147 | OPEN | `claude/planning-p1-task2-assessment` | 3bbe116 | #146 |
+| #148 | OPEN | `claude/planning-p1-task3-servings` | c9c03cd | #147 |
+| #149 | OPEN | `claude/planning-p1-task4-thermometer` | be0ea89 | #148 |
+| #150 | OPEN | `claude/planning-p1-task5-appliance` | c391a38 | #149 |
+| #151 | OPEN | `claude/planning-p1-task6-video` | 9d50c8d | #150 |
+| #152 | OPEN | `claude/planning-p1-task7-eval` | 이 문서 커밋 | #151 |
+
+모두 MERGEABLE, 담당자 j-wonee 지정과 리뷰 요청을 마쳤다. #152는 중단 요청 직후에 열었다. 새 기능은 없고, 이미 커밋한 TASK-7 수정과 이 문서를 보존하기 위한 PR이다.
+
+### 0-3. TASK-7 진행 상태
+
+| 단계 | 상태 |
+|---|---|
+| 최종 코드 재생 평가(42건, 유료 0) | 완료 |
+| 재생으로 찾은 오류 수정(D08 순환, 어패류 이름, 찌기·데치기, 완료형) | 완료·커밋(69852cf) |
+| 새 실제 LLM 평가(라이브 15건) | **1건(D01) 후 중단** |
+| 전후 비교 | 재생 기준만 완료(§1). 실제 호출 기준은 NOT_MEASURED |
+| 최종 보고 | 이 체크포인트로 대체. 실제 평가 재개 후 갱신 |
+
+### 0-4. 수정 완료 파일 / 미완료
+
+- 완료(모두 커밋·푸시):
+  - `backend/agent/planning/`: context.py, recovery.py, assessment.py, servings.py, safety_check.py, safety_alternatives.json, safety_rules.json, video_link.py, appliance/guidance.py, autogen.py, nodes.py, schemas.py, evaluation/*
+  - 테스트: test_planning_context/servings/thermometer/appliance_binding/video_link/phase1_fixes/evaluation.py. 기존 test_autogen·test_cooking_generated_policy·test_external_recipe는 의도한 동작 변경에 맞춰 수정
+  - 문서: `docs/planning/contracts/` 5건, baseline·dev-task·이 문서
+- 미완료(코드 없음): 실제 LLM 평가 결과 반영, Playground 전용 표시(2차 후보), 다른 영역 연동(§6 요청)
+
+### 0-5. 커밋되지 않은 변경
+
+없음. 8개 worktree 모두 `git status` 깨끗함(2026-12-11 확인). 단, Git에서 제외되는 로컬 평가 결과 파일은 0-10의 `.local` 경로에만 있다.
+
+### 0-6. 실행 중인 테스트·프로세스
+
+없음. 실제 LLM 평가 프로세스와 Docker 컨테이너는 종료했다(`docker ps` 결과 없음). 실행용 임시 키 파일(scratchpad `llm.env`)은 삭제했다.
+
+### 0-7. 실제 LLM 호출 횟수·남은 예산
+
+| 구간 | 상한 | 사용 |
+|---|---|---|
+| TASK-0 Baseline | 30 | 25(성공 18, 실패 7) |
+| TASK-7 평가 | 60 | 기록 1 + 미기록 최대 1(중단 때 끊긴 호출, 과금 여부 불명) |
+| 영상 등 기타 유료 | - | 0 |
+| **TASK-7 남은 예산** | | **58회 이상 59회 이하** |
+
+### 0-8. 확인된 문제·계약 변경 요청
+
+- 문제: §7(모델 응답 시간 vs Backend 45초 제한, 첫 호출 실패 시 계획 없음, 두 메뉴 예산, 달걀 규칙 범위, 라벨 미검토, 안전 규칙 버전 갱신 영향)
+- 계약 요청: §6과 `docs/planning/contracts/` 5건(context, assessment, servings, appliance-binding, video-link). 다른 영역 코드는 수정하지 않았다.
+
+### 0-9. 재개 시 가장 먼저 할 일
+
+1. `git fetch` 후 #146~#152 상태 확인. main이 바뀌었으면 #146부터 순서대로 최신 main을 반영하고 전체 테스트를 실행한다.
+2. 사용자 승인을 받은 뒤 실제 LLM 평가를 재개한다(§4-1 명령, D01 기록 재사용, 남은 예산 내).
+3. 결과로 §1·§4를 채워 최종 보고서로 바꾼다.
+4. 병합은 사용자 승인 후 #146부터 순서대로 한다.
+
+### 0-10. 재개에 필요한 파일 경로
+
+저장소 루트는 `C:/Users/admin/Documents/AJS/LG_AX_School/LGAX5팀_오맡기세/one-shot-one-cook`다. TASK별 worktree는 `.worktrees/planning-p1`(task0), `-t1`~`-t7`이다.
+
+| 종류 | 경로 |
+|---|---|
+| 재구성 지시서 | `docs/planning/planning-phase1-dev-task.md`(main과 모든 TASK 브랜치에 커밋돼 보존). 요청에 적힌 `claude/planning-phase1-dev-task.md`라는 파일은 없으며, 이 파일을 가리키는 것으로 보았다 |
+| Phase A 보고서 | `docs/planning/planning-current-status-report.md`, `docs/planning/planning-baseline-test-plan.md` |
+| Baseline 보고 | `docs/planning/planning-phase1-baseline.md` |
+| 계약 문서 | `docs/planning/contracts/planning-{context,assessment,servings,appliance-binding,video-link}-v1.md` |
+| 평가 데이터 | `backend/agent/planning/evaluation/data/`(recipes/ 15건, labels.json, cases.json 42건) |
+| LLM 응답 기록 | `.../data/recordings/baseline-20261211.jsonl`(25회), `.../final-20261211.jsonl`(1회) |
+| 평가 결과(로컬, Git 제외) | `.worktrees/planning-p1/backend/.local/planning-eval/baseline-*.json·csv`, `.worktrees/planning-p1-t7/backend/.local/planning-eval/final-replay.json·csv` |
+| 평가 실행기 | `backend/agent/planning/evaluation/runner.py`(`--mode live|replay`) |
+
 ## 1. 핵심 요약
 
 | 항목 | Baseline | 1차 개발 후 | 근거 |
