@@ -3,7 +3,7 @@
 - 작업 브랜치: `claude/project-thread-8x47ja` (worktree `.worktrees/web-fallback`)
 - 기준: Playground 브랜치 `ce95d78`(origin/feat/streamlit-agent-playground, 미병합) + `origin/main` `b88ffdf` 병합
 - 원자료: `menu-request-live-after.json`(개선 후 실제 호출), `external-recipe-live-before.json`(개선 전 실제 호출), `t04-dish-photo-live.json`(T04 실제 음식 사진, 12/10 추가)
-- 갱신(2026-12-10, 문서 전용): T04 결과 반영, 최종 지표 7건 기준으로 갱신, 5절 검증 건수 정정(4→3, 원자료 기준), 10절 배포 설정 확인 추가. 과거 원자료 JSON은 수정하지 않았다. 통합 보고서는 `../final/recognition-final-performance-report.md`
+- 갱신(2026-12-10, 문서 전용): 웹 단계·전체 경로 시간과 토큰 증가율 구분, READY와 실제 조리 실행 구분, T04 결과 반영, 최종 지표 7건 기준으로 갱신, 5절 검증 건수 정정(4→3, 원자료 기준), 10절 배포 설정 확인 추가. 과거 원자료 JSON은 수정하지 않았다. 통합 보고서는 `../final/recognition-final-performance-report.md`
 - 실행 환경: 로컬 Docker `oneshotcook-api-local`, 공용 DB 읽기 전용, Tavily·OpenAI 실제 호출, 가전 명령 없음, DB 쓰기 없음
 
 ## 1. TASK-0 연결 구조 확인
@@ -71,7 +71,8 @@ Mock·단위 테스트로 확인한 분기(실제 외부 호출 아님): T07 재
 | 필수 정보 확보 (재료 ≥3, 계량 ≥2, 단계 ≥2) | 6/6 |
 | 기준 인분 원문 확보 | 3/6 (동그랑땡 4, 감바스 4, 에그인헬 1) |
 | Planning 전달 성공 (계약 오류 없이 계획 반환) | 6/6 |
-| READY 판정율 | 1/6 (LIMITED 4, BLOCKED 1) |
+| READY 판정율 | 1/6 (LIMITED 4, BLOCKED 1). 측정 당시 Planning 코드 b88ffdf |
+| 실제 Cooking 실행 가능 | 0/6. 외부 레시피 계획은 READY여도 `executable=false` 미리보기라 조리 세션을 시작할 수 없음 (계약상) |
 | 같은 요청 내 중복 호출 | DB 제목 조회 1회/요청, 웹 검색 1회/요청, Streamlit 재렌더 재호출 0 |
 | Advanced 추출 실제 발생 | 1/7 (T04, 문서 2건). 나머지는 Mock으로 검증 |
 | 호출 상한 내 종료 (실제) | 7/7. 상한 도달은 1/7 (T04: LLM 3·문서 6 상한에서 `CALL_LIMIT_REACHED`로 종료) |
@@ -82,11 +83,16 @@ Mock·단위 테스트로 확인한 분기(실제 외부 호출 아님): T07 재
 | Tavily search / extract 호출 | 5 / 5 | 5 / 5 |
 | 추출 문서 수 | 10 | 19 |
 | 구조화 LLM 호출 | 6 | 5 |
-| 토큰 (입력/출력) | 13,451 / 5,427 | 15,085 / 5,690 |
-| 응답시간 평균 / 최대 | 20.8s / 25.4s (웹 단계만) | 22.9s / 28.6s (Recognition 포함 전체) |
+| 입력 토큰 | 13,451 | 15,085 (+12.1%) |
+| 출력 토큰 | 5,427 | 5,690 (+4.8%) |
+| 전체 토큰 | 18,878 | 20,775 (약 +10.1%) |
+| 웹 단계 시간 평균 / 최대 (같은 범위) | 20.8s / 25.4s | 22.5s / 27.9s (+1.7s) |
+| 전체 경로 시간 평균 / 최대 | NOT_MEASURED (공통 경로 없음) | 22.9s / 28.6s |
 
-- 전체 개선 후 실행 6건(웹): 평균 23.7s, P95 ≈ 최대 28.6s(n=6). T04 포함 7건: 평균 25.6s, 최대 36.6s(T04). Planning 17.7s~60.0s(평균 44.2s).
-- 웹 단계(`resolve_menu_source`)만 비교하면 같은 5개 메뉴 평균 22.5s. 개선 전(20.8s)과 측정 범위가 달라 개선율은 계산하지 않는다.
+- 웹 단계(`resolve_menu_source`) 시간: 웹 실행 6건 평균 22.7s, T04 포함 7건 평균 23.8s, 최대 30.5s(T04).
+- 전체 경로 시간(Vision·Recognition 포함): 웹 실행 6건 평균 23.7s, T04 포함 7건 평균 25.6s, 최대 36.6s(T04).
+- 개선 전후 비교는 웹 단계끼리만 한다(20.8s → 22.5s, +1.7s). 전체 경로는 개선 전 값이 없다.
+- Planning 17.7s~60.0s(평균 44.2s)는 위 시간에 포함되지 않는다.
 - 비교 조건 차이: 개선 전은 `resolve_menu_source`만, 개선 후는 Recognition 포함 전체 경로. 검색 결과는 시점에 따라 달라짐.
 - 미측정: 사람 기준 동일 메뉴 검수, T04 메뉴명 정답 여부(사람 검수 필요), 독립 평가셋(이번 메뉴는 개발용 사례), Cooking 실제 시작, Vision 토큰(통계에 집계되지 않음).
 

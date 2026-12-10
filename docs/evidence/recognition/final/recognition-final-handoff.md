@@ -6,6 +6,8 @@
 - 상태 표기
   - 코드 연결: CONNECTED / PARTIAL / NOT_CONNECTED / NOT_VERIFIED
   - 실제 실행: PASSED / FAILED / NOT_MEASURED (기존 기록이 있는 것만 PASSED)
+- 팀원 개발용 압축 계약(확정/협의 구분, 결과 분기, Planning 전달)은 `recognition-integration-contract.md`에 있다. 이 문서는 그 근거다.
+- 12/10 분류: 메뉴명·완성 음식 사진의 같은 메뉴 정책 우회(3절 3·6번)는 **필수 연동 항목**이다. 웹 자동 전환·문장 NO_MATCH 웹 안내는 권장 항목이다.
 - 수정 금지 확인: Recognition·Planning·Cooking·Backend·Frontend·Streamlit 구현, API·DB 계약, 배포·환경 설정은 이 문서 작업에서 바꾸지 않았다.
 
 ## 1. 현재 main에 반영된 Recognition 기능
@@ -42,10 +44,10 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | 재료 사진 | `photoMenu` → `submitIngredientPhoto` | `POST /v1/menu-recognitions` (multipart `kind=ingredients_photo`) → Celery | `run_ingredient_recognition` | 예 (관찰·분기 분리) | CONNECTED (`RECOGNITION_VISION_PROVIDER` 설정 시, dev compose에 `openai` 있음) | PASSED: 흐린 사진 재촬영 2종 (로컬 E2E 12/10). 정상 재료 사진 앱 흐름은 NOT_MEASURED | 없음. 정상 사진 1회 확인 (QA) |
 | 2 | 재료 목록 → 추천 | `recommend` → `submitRecommendation` | `POST /v1/recommendations` | `run_menu_recognition_detailed({'kind':'RECOMMEND'})` | 예. 단 역할 모드 HEURISTIC·인기도 OFF·LLM 검토 OFF (기본값, dev 미설정) | CONNECTED | PASSED: 재료 3개 추천 5개 4.0초 (로컬 dev 서버, 9617bb6) | STRICT 적용은 CP-1 적재·플래그 승인 후 (데이터·총괄) |
-| 3 | 메뉴명 텍스트 | `searchMenu` (문장이 아니면) → `getCatalogRecipes` | `GET /v1/catalog/recipes?q=` | 없음 (`app/repositories/catalog.recipes` 제목 부분 일치 + 별칭) | 아니오 (Recognition의 "같은 메뉴" 규칙 미사용) | PARTIAL | PASSED: 카레라이스 검색·선택 (로컬 E2E) | 부분 일치 결과(예: 동그랑땡 → 김치동그랑땡)가 같은 메뉴처럼 보임. 공통 경로 연결 여부 결정 (Backend·Frontend) |
+| 3 | 메뉴명 텍스트 | `searchMenu` (문장이 아니면) → `getCatalogRecipes` | `GET /v1/catalog/recipes?q=` | 없음 (`app/repositories/catalog.recipes` 제목 부분 일치 + 별칭) | 아니오 (Recognition의 "같은 메뉴" 규칙 미사용) | PARTIAL | PASSED: 카레라이스 검색·선택 (로컬 E2E) | **필수 연동.** 부분 일치 결과(예: 동그랑땡 → 김치동그랑땡)가 같은 메뉴처럼 보임. 연동 계약서 2.2 A (Backend·Frontend) |
 | 4 | 자연어 메뉴 지정 | `searchMenu` (`isMenuSentence`) → `recognizeText` | `POST /v1/recognitions/text` (동기, `TEXT_RECOGNITION_ENABLED`) | `run_menu_recognition_detailed({'kind':'TEXT'})` | 예 | PARTIAL (NO_MATCH 뒤 웹 레시피 안내 없음. 503이면 제목 검색으로 대체) | PASSED: 6개 문장 (로컬, 12/10). dev는 플래그 미설정 → NOT_VERIFIED | 6.2절 (Backend·Frontend) |
 | 5 | 자연어 재료 추천 | 4와 같음 | 4와 같음 | 같은 TEXT 경로 → 추천 노드 | 예 | CONNECTED (플래그 켰을 때) | PASSED: "닭고기로 안 매운 요리 추천해줘" 9.2초 (로컬) | dev 플래그 켜기 (배포·총괄) |
-| 6 | 완성 음식 사진 | `photoMenu` → `submitDishPhoto` → `_lookupDishRecipes` | `POST /v1/menu-recognitions` (`kind=dish_photo`) → Celery `jobs.recognize_dish` → 앱이 `GET /v1/catalog/recipes`로 메뉴명마다 조회 | `recognize_dish` (메뉴명만). Recognition Graph·`run_menu_request` 미사용 | 부분 (Vision은 최신, DB 조회·구성 요리 분리는 앱 문자열 규칙) | PARTIAL | 흐린 음식 사진 재촬영 PASSED (로컬). 실제 음식 사진의 앱 흐름은 NOT_MEASURED. Agent 직접 T04는 레시피 확보 실패 | 6.1절 (Backend·Frontend) |
+| 6 | 완성 음식 사진 | `photoMenu` → `submitDishPhoto` → `_lookupDishRecipes` | `POST /v1/menu-recognitions` (`kind=dish_photo`) → Celery `jobs.recognize_dish` → 앱이 `GET /v1/catalog/recipes`로 메뉴명마다 조회 | `recognize_dish` (메뉴명만). Recognition Graph·`run_menu_request` 미사용 | 부분 (Vision은 최신, DB 조회·구성 요리 분리는 앱 문자열 규칙) | PARTIAL | 흐린 음식 사진 재촬영 PASSED (로컬). 실제 음식 사진의 앱 흐름은 NOT_MEASURED. Agent 직접 T04는 레시피 확보 실패 | **필수 연동.** 연동 계약서 2.2 B (Backend·Frontend) |
 | 7 | DB에 있는 특정 메뉴 | 3과 같음 | 3과 같음 | 없음 | 아니오 (제목 검색) | CONNECTED (결과 표시) | PASSED (카레라이스·치킨 가라아게 로컬 E2E) | 없음 |
 | 8 | DB 미등록 메뉴 NO_MATCH | 메뉴명: `offerMenuPlan` 대화상자. 문장: 안내 문구만. 음식 사진: 카드 + 버튼 | 3·4·6 | 3·4·6 | 입력마다 다름 | PARTIAL (문장 입력은 웹 안내 없음) | PASSED: 짜장면 → 웹 미리보기 제안 (로컬, 9617bb6). "마라샹궈 만들고 싶어" → NO_MATCH (로컬 12/10) | 6.2절 |
 | 9 | 웹 레시피 검색 | `menuPlanPreview` (사용자가 "웹 레시피로 조리 계획 보기"를 눌러야 실행) | `POST /v1/menu-plans` | `run_menu_plan_preview` → `find_external_recipe` | 예 (#138 탐색 개선 자동 반영) | PARTIAL (수동 실행만. 자동 실행은 Agent `run_menu_request`에만 있음) | 수동 버튼 PASSED (짜장면 85.5초, #138 이전 코드). #138 이후 앱 실행 NOT_MEASURED | 6.1·6.3절 |
@@ -182,7 +184,9 @@ DB 장애면 `RecognitionTemporaryError('CATALOG_UNAVAILABLE')`가 나고 웹 �
 
 ## 6. 담당별 후속 작업
 
-### 6.1 Frontend: 음식 사진 NO_MATCH 뒤 웹 레시피 자동 전환 (선택)
+### 6.1 Frontend: 음식 사진 NO_MATCH 뒤 웹 레시피 자동 전환 (권장)
+
+> 음식 사진의 DB 조회를 Recognition 같은 메뉴 정책으로 바꾸는 작업은 **필수**이며 연동 계약서 2.2 B에 있다. 이 절은 그 뒤의 웹 전환만 다룬다.
 
 - **현재 구현 위치:** `frontend/assets/prototype_v7/navigation.js` `renderDishPhotoCandidates()`(848행)와 `menuPlanPreview(name)`(1344행), `frontend/lib/prototype/prototype_flow.dart` `case 'menuPlanPreview'`.
 - **현재 상태:** PARTIAL. 레시피 없는 이름마다 카드에 버튼만 표시한다.
@@ -196,7 +200,9 @@ DB 장애면 `RecognitionTemporaryError('CATALOG_UNAVAILABLE')`가 나고 웹 �
 - **완료 판정:** 위 두 조건, 기존 Flutter 테스트 통과, 실패 시 "웹에서도 믿을 만한 레시피를 찾지 못했어요" 안내 표시.
 - **시간:** 앱 대기 약 300초 이상, 실측 97초 이내. 진행 문구에 "웹 레시피를 찾고 있어요(최대 1~2분)"를 권장한다.
 
-### 6.2 Backend·Frontend: 문장·메뉴명 입력 NO_MATCH 뒤 웹 레시피 연결 (선택)
+### 6.2 Backend·Frontend: 문장·메뉴명 입력 NO_MATCH 뒤 웹 레시피 연결 (메뉴명 DB 조회는 필수, 웹 연결은 권장)
+
+> 확정·협의 구분과 권장안(`run_menu_request(..., allow_external=False)` 동기 호출 + 기존 `/v1/menu-plans`)은 연동 계약서 2.2 A에 있다. 아래 "공통 경로 방안"의 Celery 작업 추가보다 그 안이 변경 범위가 작다.
 
 - **현재 상태:**
   - 문장(`isMenuSentence` 참)이 NO_MATCH면 `navigation.js` `askName()`이 "조건에 맞는 레시피를 찾지 못했어요"만 표시하고 웹 안내를 하지 않는다.
@@ -265,7 +271,7 @@ verification: "external_unreviewed"
 **Planning 담당에게 전달할 사항:**
 
 1. 외부 레시피는 `base_servings`가 null일 수 있다. 앱의 `/v1/menu-plans` 경로는 사용자 원본 인분을 받지 않는다(`MenuPlanRequest`에 필드 없음).
-2. 외부 레시피 계획은 `executable=false` 미리보기라 READY여도 조리 세션을 시작할 수 없다. 이것은 Backend 계약의 의도이며, 실행을 원하면 별도 합의가 필요하다.
+2. 외부 레시피 계획은 `executable=false` 미리보기라 READY여도 조리 세션을 시작할 수 없다(실제 Cooking 실행 가능 0/6, READY 1/6과 구분). 이것은 Backend 계약의 의도이며, 실행을 원하면 별도 합의가 필요하다.
 3. Recognition은 외부 레시피의 안전 정보(가열 온도 등)를 생성하지 않는다. 원문에 없으면 없는 그대로 넘긴다.
 
 ## 8. 실행·검증 체크리스트 (담당자용)
