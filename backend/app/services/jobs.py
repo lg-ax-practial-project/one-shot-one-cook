@@ -25,7 +25,7 @@ def enqueue(db, owner, s, kind, data, task_id=None):
         **public,
         "input": data,
         "attempt": 0,
-        "deadline": time.time() + (300 if kind == "plan" else 90),
+        "deadline": time.time() + (300 if kind in ("plan", "menu_plan") else 90),
     }
     put(db, "job", owner, job_id, job)
     if s is not None:

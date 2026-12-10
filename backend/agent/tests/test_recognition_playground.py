@@ -47,6 +47,8 @@ def test_sample_ingredient_edit_recommend_select_plan_and_no_rerender_calls(monk
     assert app.session_state['recognition_vision']['analysis']['provider']=='mock'
     app.text_input(key='recognition_edit').set_value('감자, 양파').run(timeout=25)
     app.multiselect(key='recognition_uncertain_choices').set_value(['대파']).run(timeout=25)
+    assert button(app,'확정 재료로 메뉴 추천').disabled
+    app.selectbox(key='recognition_selection_mode').set_value('ALL_AVAILABLE').run(timeout=25)
     button(app,'확정 재료로 메뉴 추천').click().run(timeout=25)
     assert not app.exception and calls['vision']==1 and calls['recommend']==1
     assert app.session_state['recognition_confirmed']==['감자','양파','대파']
@@ -63,6 +65,7 @@ def test_sample_ingredient_edit_recommend_select_plan_and_no_rerender_calls(monk
 def test_new_input_clears_vision_candidates_and_plan(monkeypatch,tmp_path):
     app,calls=setup(monkeypatch,tmp_path)
     button(app,'입력 분석').click().run(timeout=25)
+    app.selectbox(key='recognition_selection_mode').set_value('ALL_AVAILABLE').run(timeout=25)
     button(app,'확정 재료로 메뉴 추천').click().run(timeout=25)
     assert app.session_state['recognition_candidates']
     app.selectbox(key='recognition_kind').set_value('메뉴명').run(timeout=25)

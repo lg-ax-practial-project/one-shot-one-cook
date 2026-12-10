@@ -1,0 +1,609 @@
+﻿prompt_version,recipe_id,title,ingredient,human_role,llm_role,human_required,llm_required,role_match,main_match,required_match,llm_reason
+ingredient-role/v1,MF-8-v1,카레라이스,쇠고기,SUB,MAIN,False,False,False,False,True,카레의 중심 고기 재료이지만 생략하거나 대체할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,감자,SUB,SUB,False,False,True,True,True,카레에 넣는 채소이며 생략할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,양파,SUB,SUB,False,False,True,True,True,카레에 넣는 채소이며 생략할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,당근,SUB,SUB,False,False,True,True,True,카레에 넣는 채소이며 생략할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,완두콩,SUB,SUB,False,False,True,True,True,카레에 넣는 부재료로 생략할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,카레,MAIN,SEASONING,True,True,False,False,True,카레의 맛과 소스를 만드는 데 필요하다.
+ingredient-role/v1,MF-8-v1,카레라이스,우유,SEASONING,SEASONING,False,False,True,True,True,카레 맛을 부드럽게 조절하며 생략할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,밥,MAIN,MAIN,True,True,True,True,True,카레라이스의 중심이 되는 밥이다.
+ingredient-role/v1,MF-8-v1,카레라이스,소금,SEASONING,SEASONING,False,False,True,True,True,마지막에 간을 맞추는 재료로 생략할 수 있다.
+ingredient-role/v1,MF-8-v1,카레라이스,통후추,SEASONING,SEASONING,False,False,True,True,True,마지막에 향과 간을 더하며 생략할 수 있다.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,닭다리살,MAIN,MAIN,True,True,True,True,True,가라아게의 중심 재료예요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,박력분,SUB,SUB,False,False,True,True,True,튀김옷 재료지만 감자전분만으로도 입힐 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,감자전분,SUB,SUB,False,False,True,True,True,튀김옷 재료지만 박력분만으로도 입힐 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,달걀,SUB,SUB,False,False,True,True,True,튀김옷을 돕지만 생략할 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,생강,SEASONING,SEASONING,False,False,True,True,True,밑간의 향을 더하지만 생략할 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,마늘,SEASONING,SEASONING,False,False,True,True,True,밑간의 향을 더하지만 생략할 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,간장,SEASONING,SEASONING,False,True,True,True,False,밑간의 주된 간을 내요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,소금,SEASONING,SEASONING,False,False,True,True,True,간을 더하지만 간장으로 간할 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,후추,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 조미료로 생략할 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,참기름,SEASONING,SEASONING,False,False,True,True,True,밑간에 향을 더하지만 생략할 수 있어요.
+ingredient-role/v1,maff-chicken-karaage-v1,치킨 가라아게,튀김용 기름,SEASONING,SUB,False,True,False,True,False,닭을 튀기는 데 필요한 조리용 기름이에요.
+ingredient-role/v1,MF-320-v1,김치볶음밥,김치,MAIN,MAIN,True,True,True,True,True,김치볶음밥의 중심 재료이다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,밥,MAIN,MAIN,True,True,True,True,True,볶음밥을 이루는 중심 재료이다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,감자,SUB,SUB,False,False,True,True,True,함께 볶는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,양파,SUB,SUB,False,False,True,True,True,풍미를 더하는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,햄,SUB,SUB,False,False,True,True,True,함께 볶는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,식용유,SEASONING,SEASONING,False,True,True,True,False,재료를 팬에 볶는 데 사용한다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,소금,SEASONING,SEASONING,False,False,True,True,True,간을 맞추는 재료로 생략 가능하다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향과 간을 더하는 재료로 생략 가능하다.
+ingredient-role/v1,MF-320-v1,김치볶음밥,계란,SUB,SUB,False,False,True,True,True,완성된 볶음밥 위에 얹는 부재료이다.
+ingredient-role/v1,MF-97-v1,계란말이,계란,MAIN,MAIN,True,True,True,True,True,계란말이의 중심 재료이다.
+ingredient-role/v1,MF-97-v1,계란말이,다진파,SUB,SUB,False,False,True,True,True,계란물에 넣는 부재료로 생략할 수 있다.
+ingredient-role/v1,MF-97-v1,계란말이,다진마늘,SEASONING,SEASONING,False,False,True,True,True,계란물에 향을 더하며 생략할 수 있다.
+ingredient-role/v1,MF-97-v1,계란말이,소금,SEASONING,SEASONING,False,False,True,True,True,간을 맞추며 생략할 수 있다.
+ingredient-role/v1,MF-97-v1,계란말이,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향을 더하며 생략할 수 있다.
+ingredient-role/v1,MF-97-v1,계란말이,물,SUB,SEASONING,False,False,False,True,True,다시마 국물을 만드는 데 쓰며 생략할 수 있다.
+ingredient-role/v1,MF-97-v1,계란말이,식용유,SEASONING,SEASONING,False,False,True,True,True,"팬에 두르는 기름으로, 코팅 팬 등을 이용하면 생략할 수 있다."
+ingredient-role/v1,MF-97-v1,계란말이,다시마,SEASONING,SEASONING,False,False,True,True,True,국물에 감칠맛을 더하며 생략할 수 있다.
+ingredient-role/v1,MF-482-v1,두부조림,두부,MAIN,MAIN,True,True,True,True,True,조림의 중심 재료이다.
+ingredient-role/v1,MF-482-v1,두부조림,청고추,SUB,SUB,False,False,True,True,True,"소스에 넣는 고추로, 생략 가능하다."
+ingredient-role/v1,MF-482-v1,두부조림,홍고추,SUB,SUB,False,False,True,True,True,"소스에 넣는 고추로, 생략 가능하다."
+ingredient-role/v1,MF-482-v1,두부조림,다진마늘,SEASONING,SEASONING,False,False,True,True,True,소스에 향을 더하며 생략 가능하다.
+ingredient-role/v1,MF-482-v1,두부조림,굴소스,SEASONING,SEASONING,False,True,True,True,False,조림 소스의 주된 간을 낸다.
+ingredient-role/v1,MF-482-v1,두부조림,물,SUB,SEASONING,False,True,False,True,False,굴소스를 희석해 조림 소스를 만든다.
+ingredient-role/v1,MF-482-v1,두부조림,참기름,SEASONING,SEASONING,False,False,True,True,True,마무리 향을 더하며 생략 가능하다.
+ingredient-role/v1,MF-482-v1,두부조림,소금,SEASONING,SEASONING,False,False,True,True,True,두부 밑간에 쓰지만 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,배추김치,MAIN,MAIN,True,True,True,True,True,김치찌개의 중심이 되는 재료다.
+ingredient-role/v1,MF-56-v1,김치찌개,돼기고기,SUB,MAIN,False,False,False,False,True,김치와 함께 중심이 되는 재료지만 김치찌개 자체에는 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,가래떡,SUB,SUB,False,False,True,True,True,찌개에 넣는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,대파,SUB,SUB,False,False,True,True,True,찌개에 풍미를 더하는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,다진마늘,SEASONING,SEASONING,False,False,True,True,True,풍미를 더하는 양념으로 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,참기름,SEASONING,SEASONING,False,False,True,True,True,고소한 향을 더하는 기름으로 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,육수,SUB,SEASONING,False,False,False,True,True,국물과 맛을 내며 물로 대체할 수 있다.
+ingredient-role/v1,MF-56-v1,김치찌개,고춧가루,SEASONING,SEASONING,False,False,True,True,True,매운맛과 색을 더하는 양념으로 생략 가능하다.
+ingredient-role/v1,MF-56-v1,김치찌개,생강즙,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,멸치,SEASONING,SEASONING,False,False,True,True,True,육수의 맛을 내며 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,다시마,SEASONING,SEASONING,False,False,True,True,True,육수의 감칠맛을 내며 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,표고버섯,SUB,SUB,False,False,True,True,True,육수와 건더기에 쓰이는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,애호박,SUB,SUB,False,False,True,True,True,찌개 건더기로 쓰이며 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,청고추,SUB,SUB,False,False,True,True,True,매운맛을 더하는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,홍고추,SUB,SUB,False,False,True,True,True,색과 맛을 더하는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,두부,SUB,MAIN,False,False,False,False,True,주요 건더기지만 된장찌개 자체에는 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,순창콩된장,MAIN,SEASONING,True,True,False,False,True,된장찌개의 기본 간과 맛을 내는 필수 재료다.
+ingredient-role/v1,MF-445-v1,된장찌개,고춧가루,SEASONING,SEASONING,False,False,True,True,True,매운맛과 색을 더하며 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향과 맛을 더하며 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,대파,SUB,SUB,False,False,True,True,True,향을 더하는 부재료로 생략 가능하다.
+ingredient-role/v1,MF-445-v1,된장찌개,참기름,SEASONING,SEASONING,False,False,True,True,True,고소한 향을 더하는 기름으로 생략 가능하다.
+ingredient-role/v1,MF-334-v1,감자수프,감자,MAIN,MAIN,True,True,True,True,True,감자수프의 중심 재료이다.
+ingredient-role/v1,MF-334-v1,감자수프,양파,SUB,SUB,False,False,True,True,True,볶아 풍미를 더하지만 생략할 수 있다.
+ingredient-role/v1,MF-334-v1,감자수프,대파,SUB,SUB,False,False,True,True,True,볶아 풍미를 더하지만 생략할 수 있다.
+ingredient-role/v1,MF-334-v1,감자수프,버터,SEASONING,SEASONING,False,False,True,True,True,"재료를 볶고 풍미를 더하는 기름으로, 생략할 수 있다."
+ingredient-role/v1,MF-334-v1,감자수프,육수,SUB,SUB,False,True,True,True,False,수프를 끓이는 국물 바탕이다.
+ingredient-role/v1,MF-334-v1,감자수프,계란노른자,SUB,SUB,False,False,True,True,True,수프에 농도와 풍미를 더하지만 생략할 수 있다.
+ingredient-role/v1,MF-334-v1,감자수프,생크림,SUB,SUB,False,False,True,True,True,노른자와 섞어 부드러움을 더하지만 생략할 수 있다.
+ingredient-role/v1,MF-334-v1,감자수프,소금,SEASONING,SEASONING,False,False,True,True,True,간을 맞추는 재료로 생략할 수 있다.
+ingredient-role/v1,MF-334-v1,감자수프,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향과 간을 더하는 재료로 생략할 수 있다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,연어,MAIN,MAIN,True,True,True,True,True,오븐구이의 중심 재료이다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,양파,SUB,SUB,False,False,True,True,True,크림소스에 넣는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,토마토,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,파프리카,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,당근,SUB,SUB,False,False,True,True,True,곁들이는 채소이나 조리 단계에는 등장하지 않는다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,마늘,SUB,SEASONING,False,False,False,True,True,소스에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,청피망,SUB,SUB,False,False,True,True,True,볶아 곁들이는 채소로 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,레몬,SEASONING,SEASONING,False,False,True,True,True,연어 마리네이드에 산미를 더하며 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,소금,SEASONING,SEASONING,False,False,True,True,True,연어의 간을 맞추며 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,후춧가루,SEASONING,SEASONING,False,False,True,True,True,연어에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,생크림,SEASONING,SEASONING,False,True,True,True,False,제시된 크림소스를 만드는 재료이다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,화이트크림,SEASONING,SEASONING,False,True,True,True,False,제시된 크림소스의 바탕 재료이다.
+ingredient-role/v1,FS-571-v1,연어오븐구이,버터,SEASONING,SEASONING,False,False,True,True,True,양파와 마늘을 볶는 데 쓰이며 생략 가능하다.
+ingredient-role/v1,MF-337-v1,계란찜,계란,MAIN,MAIN,True,True,True,True,True,계란찜의 중심 재료다.
+ingredient-role/v1,MF-337-v1,계란찜,시금치,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략할 수 있다.
+ingredient-role/v1,MF-337-v1,계란찜,당근,SUB,SUB,False,False,True,True,True,식감과 색을 더하는 채소다.
+ingredient-role/v1,MF-337-v1,계란찜,옥수수통조림,SUB,SUB,False,False,True,True,True,식감과 맛을 더하는 부재료다.
+ingredient-role/v1,MF-337-v1,계란찜,다진파,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v1,MF-337-v1,계란찜,소금,SEASONING,SEASONING,False,False,True,True,True,간을 위한 재료로 생략할 수 있다.
+ingredient-role/v1,MF-337-v1,계란찜,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향과 맛을 더하는 양념이다.
+ingredient-role/v1,MF-337-v1,계란찜,설탕,SEASONING,SEASONING,False,False,True,True,True,단맛을 더하는 양념이다.
+ingredient-role/v1,MF-337-v1,계란찜,물,SUB,SEASONING,False,True,False,True,False,계란물의 농도와 부드러운 식감을 위한 물이다.
+ingredient-role/v1,MF-337-v1,계란찜,청정원맛선생,SEASONING,SEASONING,False,False,True,True,True,맛을 더하는 조미료로 생략할 수 있다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,우엉,MAIN,MAIN,True,True,True,True,True,말이의 속을 이루는 중심 재료이다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,돼지고기,MAIN,MAIN,True,True,True,True,True,우엉을 감싸는 중심 재료이다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,간장,SEASONING,SEASONING,True,True,True,True,True,조림 양념의 기본 간을 낸다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,다시물,SEASONING,SEASONING,False,False,True,True,True,조림에 맛과 수분을 더하며 물로 대체할 수 있다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,고춧가루,SEASONING,SEASONING,False,False,True,True,True,매운맛을 더하며 생략할 수 있다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,정종,SEASONING,SEASONING,False,False,True,True,True,향과 풍미를 더하며 생략할 수 있다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,설탕,SEASONING,SEASONING,False,False,True,True,True,조림에 단맛을 더하며 생략할 수 있다.
+ingredient-role/v1,MF-423-v1,돼지고기우엉말이조림,생강즙,SEASONING,SEASONING,False,False,True,True,True,향을 더하고 잡내를 줄이며 생략할 수 있다.
+ingredient-role/v1,MF-333-v1,기스면,닭다리,MAIN,MAIN,True,True,True,True,True,닭육수와 닭살을 만드는 중심 재료다.
+ingredient-role/v1,MF-333-v1,기스면,대파,SEASONING,SEASONING,False,False,True,True,True,육수의 향을 내며 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,생강,SEASONING,SEASONING,False,False,True,True,True,육수의 향을 내고 잡내를 줄이며 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,맛술,SEASONING,SEASONING,False,False,True,True,True,육수의 잡내를 줄이는 조미 재료로 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,물,SUB,SEASONING,False,True,False,True,False,닭육수를 내고 면을 삶는 데 필요하다.
+ingredient-role/v1,MF-333-v1,기스면,소면,MAIN,MAIN,True,True,True,True,True,기스면의 중심인 면 재료다.
+ingredient-role/v1,MF-333-v1,기스면,중국부추,SUB,SUB,False,False,True,True,True,국물에 넣는 채소 부재료로 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,당근,SUB,SUB,False,False,True,True,True,국물에 넣는 채소 부재료로 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,간장,SEASONING,SEASONING,False,False,True,True,True,육수의 간을 맞추며 소금으로 간하면 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,소금,SEASONING,SEASONING,False,False,True,True,True,육수의 간을 맞추며 간장으로 간하면 생략 가능하다.
+ingredient-role/v1,MF-333-v1,기스면,후춧가루,SEASONING,SEASONING,False,False,True,True,True,육수에 향과 맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-799-v1,채소 커리를 곁들인 팬케익,.,UNKNOWN,UNKNOWN,,,True,True,True,재료명이 마침표로만 표기되어 조리 단계의 특정 재료와 연결할 수 없음.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,소고기,MAIN,MAIN,True,True,True,True,True,롤의 중심 재료인 소고기 볶음에 필요하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,저염간장,SEASONING,SEASONING,False,False,True,True,True,소고기 양념용이며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,소고기에 향을 더하는 양념으로 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,설탕,SEASONING,SEASONING,False,False,True,True,True,소고기 양념의 단맛을 내며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,파프리카,SUB,SUB,False,False,True,True,True,롤에 넣는 채소로 개별 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,오이,SUB,SUB,False,False,True,True,True,롤에 넣는 채소로 개별 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,적양배추,SUB,SUB,False,False,True,True,True,롤에 넣는 채소로 개별 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,사과,SUB,SUB,False,False,True,True,True,롤 속에 들어가는 과일로 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,설탕,SEASONING,SEASONING,False,False,True,True,True,사과를 담그는 설탕물에 사용하며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,팽이버섯,SUB,SUB,False,False,True,True,True,롤에 넣는 버섯으로 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,무순,SUB,SUB,False,False,True,True,True,롤에 넣는 채소로 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,단호박,MAIN,MAIN,True,True,True,True,True,메뉴의 중심 재료이며 단호박 전병에 필요하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,밀가루,SUB,SUB,True,True,True,True,True,단호박 전병 반죽을 만드는 데 필요하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,소금,SEASONING,SEASONING,False,False,True,True,True,전병 반죽의 간을 맞추며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,소스에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,다진 양파,SEASONING,SEASONING,False,False,True,True,True,소스에 향과 맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,올리브오일,SEASONING,SEASONING,False,True,True,True,False,소스의 기본 재료이며 전병을 굽는 데도 쓰인다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,설탕,SEASONING,SEASONING,False,False,True,True,True,소스의 단맛을 내며 생략 가능하다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,식초,SEASONING,SEASONING,False,True,True,True,False,곁들이는 소스의 기본 산미를 낸다.
+ingredient-role/v1,FS-537-v1,단호박소고기롤,소금,SEASONING,SEASONING,False,False,True,True,True,소스의 간을 맞추며 생략 가능하다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,새우,MAIN,MAIN,True,True,True,True,True,메뉴의 중심 재료인 새우이다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,버터,SEASONING,SEASONING,False,False,True,True,True,새우와 고기를 구울 때 풍미를 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,소고기,MAIN,MAIN,True,True,True,True,True,스테이크의 중심 재료이다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,로즈마리,SEASONING,SEASONING,False,False,True,True,True,고기에 향을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,소금,SEASONING,SEASONING,False,False,True,True,True,고기에 간을 한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,후춧가루,SEASONING,SEASONING,False,False,True,True,True,고기에 향과 맛을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,와인,SEASONING,SEASONING,False,True,True,True,False,졸인 소스의 기본 재료이다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,설탕,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,당근,SEASONING,SEASONING,False,False,True,True,True,다져 넣어 소스에 맛을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,양파,SEASONING,SEASONING,False,False,True,True,True,다져 넣어 소스에 맛을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,토마토,SEASONING,SEASONING,False,False,True,True,True,다져 넣어 소스에 맛을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,마늘,SEASONING,SEASONING,False,False,True,True,True,다져 넣어 소스에 향을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,대파,SEASONING,SEASONING,False,False,True,True,True,다져 넣어 소스에 향을 더한다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,발사믹소스,SEASONING,SEASONING,False,True,True,True,False,졸인 소스의 주요 맛을 낸다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,아스파라거스,SUB,SUB,False,False,True,True,True,구워서 곁들이는 채소이다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,브로컬리,SUB,SUB,False,False,True,True,True,구워서 곁들이는 채소이다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,새송이,SUB,SUB,False,False,True,True,True,구워서 곁들이는 버섯이다.
+ingredient-role/v1,FS-506-v1,새우와스테이크,가지,SUB,SUB,False,False,True,True,True,구워서 곁들이는 채소이다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,밥,MAIN,MAIN,True,True,True,True,True,라이스버거의 중심 재료다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,맛간장,SEASONING,SEASONING,False,False,True,True,True,밥에 간을 더하며 생략할 수 있다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,전분가루,SUB,SUB,False,,True,True,False,라이스버거의 결착을 돕는 것으로 보이나 필수 여부는 불명확하다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,팽이버섯,SUB,SUB,False,False,True,True,True,라이스버거에 식감과 풍미를 더한다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,흰후추,SEASONING,SEASONING,False,False,True,True,True,라이스버거에 향을 더하는 조미료다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,달걀,SUB,SUB,False,,True,True,False,라이스버거의 결착과 풍미에 쓰이나 필수 여부는 불명확하다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,다진소고기,MAIN,MAIN,True,False,True,True,False,떡갈비의 중심 고기지만 돼지고기만으로도 만들 수 있다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,다진돼지고기,MAIN,MAIN,False,False,True,True,True,떡갈비의 중심 고기지만 소고기만으로도 만들 수 있다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,다진양파,SUB,SUB,False,False,True,True,True,떡갈비에 식감과 풍미를 더한다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,다진쪽파,SUB,SUB,False,False,True,True,True,떡갈비에 식감과 향을 더한다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,맛간장,SEASONING,SEASONING,False,False,True,True,True,떡갈비에 간을 더하는 조미료다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,후추,SEASONING,SEASONING,False,False,True,True,True,떡갈비에 향을 더하는 조미료다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,토마토,SUB,SUB,False,True,True,True,False,곁들이는 토마토겉절이의 중심 재료다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,미나리,SUB,SUB,False,False,True,True,True,겉절이에 향과 식감을 더하며 생략할 수 있다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,맛간장,SEASONING,SEASONING,False,False,True,True,True,겉절이에 간을 더하는 조미료다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,청고추,SUB,SUB,False,False,True,True,True,겉절이에 매운맛과 식감을 더한다.
+ingredient-role/v1,FS-398-v1,라이스버거떡갈비,홍고추,SUB,SUB,False,False,True,True,True,겉절이에 매운맛과 색감을 더한다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,닭고기,MAIN,MAIN,True,True,True,True,True,메뉴의 중심인 닭고기다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,무,SUB,SUB,False,False,True,True,True,함께 조리는 채소로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,당근,SUB,SUB,False,False,True,True,True,함께 조리는 채소로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,양파,SUB,SUB,False,False,True,True,True,함께 조리는 채소로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,홍고추,SUB,SUB,False,False,True,True,True,마무리 고명으로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,청고추,SUB,SUB,False,False,True,True,True,마무리 고명으로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,무청시래기,MAIN,MAIN,True,True,True,True,True,메뉴의 중심인 시래기다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,후추,SEASONING,SEASONING,False,False,True,True,True,풍미를 더하는 양념으로 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,저염간장,SEASONING,SEASONING,True,True,True,True,True,조림의 주요 간을 내는 양념이다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,설탕,SEASONING,SEASONING,False,False,True,True,True,단맛을 더하며 물엿이 있어 생략 가능하다.
+ingredient-role/v1,FS-3082-v1,시래기닭조림,물엿,SEASONING,SEASONING,False,False,True,True,True,단맛과 윤기를 더하지만 생략 가능하다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,쌀,MAIN,MAIN,True,True,True,True,True,비빔밥의 밥을 짓는 중심 재료다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,바지락,SUB,SUB,False,True,True,True,False,육수를 내고 살을 볶아 밥에 넣는다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,다진쇠고기,SUB,SUB,False,True,True,True,False,바지락살과 함께 다져 볶는다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,물,SUB,SEASONING,False,True,False,True,False,바지락 육수를 만드는 데 쓴다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,참기름,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 기름이며 사용 단계가 명시되지 않았다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,흰후추,SEASONING,SEASONING,False,False,True,True,True,풍미를 더하는 조미료이며 생략할 수 있다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,다진마늘,SEASONING,SEASONING,False,,True,True,False,양념 재료이나 구체적인 사용 단계와 필수 여부가 불명확하다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,애호박,SUB,MAIN,False,True,False,False,False,볶아서 밥 위에 올리는 중심 채소다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,양파,SUB,MAIN,False,True,False,False,False,채 썰어 볶아 올리는 채소 고명이다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,오이,SUB,MAIN,False,True,False,False,False,채 썰어 볶아 올리는 채소 고명이다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,당근,SUB,MAIN,False,True,False,False,False,채 썰어 볶아 올리는 채소 고명이다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,표고,SUB,MAIN,False,True,False,False,False,채 썰어 볶아 올리는 채소류 고명이다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,두부,SUB,SUB,False,True,True,True,False,마지막에 올리는 두부볶음의 주재료다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,함초,SUB,SUB,False,True,True,True,False,두부와 함께 치대어 볶음에 넣는다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,깻잎,SUB,SUB,False,True,True,True,False,두부와 함께 치대어 볶음에 넣는다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,양파,SUB,SUB,False,True,True,True,False,다져서 두부볶음에 넣는 부재료다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,다진파,SEASONING,SEASONING,False,,True,True,False,두부볶음의 향미 재료이나 사용 단계가 명시되지 않았다.
+ingredient-role/v1,FS-329-v1,채소비빔밥,다진마늘,SEASONING,SEASONING,False,,True,True,False,두부볶음의 양념 재료이나 사용 단계가 명시되지 않았다.
+ingredient-role/v1,FS-399-v1,고추김치,오이고추,MAIN,MAIN,True,True,True,True,True,소를 채우는 고추김치의 중심 재료이다.
+ingredient-role/v1,FS-399-v1,고추김치,영양부추,SUB,SUB,False,False,True,True,True,소를 구성하는 채소이며 다른 채소로 소를 만들 수 있다.
+ingredient-role/v1,FS-399-v1,고추김치,연근,SUB,SUB,False,False,True,True,True,"소에 넣는 채소로, 생략해도 다른 채소로 소를 만들 수 있다."
+ingredient-role/v1,FS-399-v1,고추김치,무,SUB,SUB,False,False,True,True,True,"소에 넣는 채소로, 생략해도 다른 채소로 소를 만들 수 있다."
+ingredient-role/v1,FS-399-v1,고추김치,해물육수,SEASONING,SEASONING,False,True,True,True,False,고추와 채소를 절이고 마무리할 절임물의 바탕이다.
+ingredient-role/v1,FS-399-v1,고추김치,어간장,SEASONING,SEASONING,False,True,True,True,False,절임물에 짠맛과 감칠맛을 더한다.
+ingredient-role/v1,FS-399-v1,고추김치,고춧가루,SEASONING,SEASONING,True,True,True,True,True,김치 소의 매운맛과 색을 내는 핵심 양념이다.
+ingredient-role/v1,FS-399-v1,고추김치,생강청,SEASONING,SEASONING,False,False,True,True,True,소에 단맛과 생강 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-399-v1,고추김치,통깨,SEASONING,SEASONING,False,False,True,True,True,소에 고소한 맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,오이,MAIN,MAIN,True,True,True,True,True,초절임의 중심 재료이다.
+ingredient-role/v1,FS-824-v1,오이초절임,통마늘,SEASONING,SEASONING,False,False,True,True,True,절임에 마늘 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,생강,SEASONING,SEASONING,False,False,True,True,True,절임에 생강 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,말린 홍고추,SEASONING,SEASONING,False,False,True,True,True,매운 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,양조식초,MAIN,SEASONING,True,True,False,False,True,초절임의 산미를 내는 핵심 소스 재료이다.
+ingredient-role/v1,FS-824-v1,오이초절임,설탕,SEASONING,SEASONING,False,True,True,True,False,초절임소스의 단맛과 산미 균형을 이룬다.
+ingredient-role/v1,FS-824-v1,오이초절임,두반장,SEASONING,SEASONING,False,False,True,True,True,소스에 매운맛과 감칠맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,고추기름,SEASONING,SEASONING,False,False,True,True,True,소스에 매운 향을 더하는 기름으로 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,물,SUB,SEASONING,False,False,False,True,True,소스의 농도를 조절하며 생략 가능하다.
+ingredient-role/v1,FS-824-v1,오이초절임,소금,SEASONING,SEASONING,False,True,True,True,False,오이를 절여 수분을 빼는 데 사용한다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,오징어,MAIN,MAIN,True,True,True,True,True,순대의 몸통을 이루는 중심 재료이다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,오곡밥,MAIN,MAIN,True,True,True,True,True,오징어 속을 채우는 중심 재료이다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,데친 취나물,SUB,SUB,False,False,True,True,True,밥소에 섞는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,간장,SEASONING,SEASONING,False,False,True,True,True,밥소에 간을 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,밥소의 풍미를 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,후추,SEASONING,SEASONING,False,False,True,True,True,밥소에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,참기름 1 소스: 데쳐서 다진 취나물,UNKNOWN,UNKNOWN,,,True,True,True,참기름과 소스용 취나물이 한 항목에 섞여 역할과 필수 여부를 구분하기 어렵다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,청양고추,SEASONING,SEASONING,False,False,True,True,True,소스에 매운맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,간장,SEASONING,SEASONING,False,False,True,True,True,소스에 간을 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,참기름,SEASONING,SEASONING,False,False,True,True,True,소스에 고소한 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,설탕,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,소스의 풍미를 더하며 생략 가능하다.
+ingredient-role/v1,FS-752-v1,오징어오곡밥순대,된장,SEASONING,SEASONING,False,True,True,True,False,취나물된장소스의 주된 양념이다.
+ingredient-role/v1,FS-542-v1,삼겹선,삼겹살,MAIN,MAIN,True,True,True,True,True,요리명의 중심인 삼겹살이다.
+ingredient-role/v1,FS-542-v1,삼겹선,정종,SEASONING,SEASONING,False,False,True,True,True,삼겹살 숙성 시 풍미와 잡내 제거에 쓰며 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,소금,SEASONING,SEASONING,False,False,True,True,True,삼겹살 밑간용으로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,후춧가루,SEASONING,SEASONING,False,False,True,True,True,삼겹살 밑간용 향신료로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,생강즙,SEASONING,SEASONING,False,False,True,True,True,삼겹살 숙성 시 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,조,SUB,SUB,False,False,True,True,True,쌀과 함께 밥을 짓는 곡물로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,쌀,SUB,SUB,,True,True,True,False,조리법에서 밥을 짓는 기본 곡물이다.
+ingredient-role/v1,FS-542-v1,삼겹선,양파,SUB,SUB,False,False,True,True,True,채 썰어 준비하는 채소로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,파프리카,SUB,SUB,False,False,True,True,True,채 썰어 준비하는 채소로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,당근,SUB,SUB,False,False,True,True,True,채 썰어 준비하는 채소로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,새송이버섯,SUB,SUB,False,False,True,True,True,데쳐 채 써는 버섯 부재료로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,표고버섯,SUB,SUB,False,False,True,True,True,데쳐 채 써는 버섯 부재료로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,깻잎,SUB,SUB,False,False,True,True,True,채 썰어 향을 더하는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,파,SUB,SUB,False,False,True,True,True,파채로 준비하는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,설탕,SEASONING,SEASONING,False,True,True,True,False,조리법의 소스에서 단맛을 내는 기본 재료다.
+ingredient-role/v1,FS-542-v1,삼겹선,식초,SEASONING,SEASONING,False,True,True,True,False,조리법의 소스에서 신맛을 내는 기본 재료다.
+ingredient-role/v1,FS-542-v1,삼겹선,레몬,SEASONING,SEASONING,False,False,True,True,True,소스에 신맛과 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,소금,SEASONING,SEASONING,False,False,True,True,True,소스의 간을 조절하며 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,고춧가루,SEASONING,SEASONING,False,False,True,True,True,소스에 매운맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-542-v1,삼겹선,매실액,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛과 풍미를 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,홍합,SUB,SUB,False,False,True,True,True,국물과 고명에 쓰이는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,숙주,MAIN,MAIN,True,True,True,True,True,메뉴명에 드러난 중심 재료다.
+ingredient-role/v1,FS-549-v1,숙주라면,청경채,SUB,SUB,False,False,True,True,True,함께 끓이는 채소로 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,청고추,SUB,SEASONING,False,False,False,True,True,매운맛을 더하는 재료이며 완성 단계에는 쓰이지 않는다.
+ingredient-role/v1,FS-549-v1,숙주라면,홍고추,SUB,SEASONING,False,False,False,True,True,매운맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,고춧가루,SEASONING,SEASONING,False,False,True,True,True,국물에 매운맛과 색을 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,굴소스,SEASONING,SEASONING,False,False,True,True,True,국물의 간과 풍미를 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,라면,MAIN,MAIN,True,True,True,True,True,라면 요리를 이루는 중심 재료다.
+ingredient-role/v1,FS-549-v1,숙주라면,대파,SUB,SEASONING,False,False,False,True,True,마무리에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,달걀,SUB,SUB,False,False,True,True,True,국물에 풀어 넣는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,멸치,SEASONING,SEASONING,False,False,True,True,True,걸러 내는 육수의 감칠맛을 내며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,건새우,SEASONING,SEASONING,False,False,True,True,True,걸러 내는 육수에 풍미를 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,무,SEASONING,SEASONING,False,False,True,True,True,걸러 내는 육수에 맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,양파,SEASONING,SEASONING,False,False,True,True,True,걸러 내는 육수에 단맛과 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-549-v1,숙주라면,마늘,SEASONING,SEASONING,False,False,True,True,True,걸러 내는 육수에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,단호박,MAIN,MAIN,True,True,True,True,True,국의 이름과 바탕을 이루는 중심 재료다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,배추,MAIN,MAIN,True,True,True,True,True,국의 이름에 쓰인 중심 건더기다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,새송이버섯,SUB,SUB,False,False,True,True,True,건더기로 넣는 부재료이며 생략 가능하다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,홍고추,SUB,SEASONING,False,False,False,True,True,마무리 맛과 색을 더하며 생략 가능하다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,대파,SEASONING,SEASONING,False,False,True,True,True,육수에 향을 내고 건져내며 생략 가능하다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,양파,SEASONING,SEASONING,False,False,True,True,True,육수에 맛을 내고 건져내며 생략 가능하다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,물,SUB,SEASONING,False,True,False,True,False,국물과 육수를 만드는 데 필요하다.
+ingredient-role/v1,FS-286-v1,단호박배추된장국,된장,MAIN,SEASONING,True,True,False,False,True,된장국의 기본 맛을 내는 재료다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,통조림 햄,MAIN,MAIN,True,True,True,True,True,부대찌개의 중심 재료인 햄이다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,우유,SEASONING,SUB,False,False,False,True,True,햄을 담가두는 전처리 재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,실곤약,SUB,SUB,False,False,True,True,True,찌개에 넣는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,양파,SUB,SUB,False,False,True,True,True,찌개의 채소 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,느타리버섯,SUB,SUB,False,False,True,True,True,찌개에 넣는 버섯으로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,표고버섯,SUB,SUB,False,False,True,True,True,찌개에 넣는 버섯으로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,팽이버섯,SUB,SUB,False,False,True,True,True,찌개에 넣는 버섯으로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,청양고추,SUB,SEASONING,False,False,False,True,True,매운맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,붉은 고추,SUB,SUB,False,False,True,True,True,고추 고명과 채소 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,감자,SUB,SUB,False,False,True,True,True,찌개의 채소 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,무,SUB,SUB,False,False,True,True,True,찌개의 채소 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,두부,SUB,SUB,False,False,True,True,True,찌개에 넣는 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,애호박,SUB,SUB,False,False,True,True,True,찌개의 채소 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,깻잎,SUB,SUB,False,False,True,True,True,향을 더하는 채소 부재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,쑥갓,SUB,SUB,False,False,True,True,True,마무리에 넣는 향채로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,완자 다진 돼지고기,SUB,MAIN,False,True,False,False,False,찌개에 넣는 완자의 중심 재료다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,다진 파,SEASONING,SEASONING,False,False,True,True,True,완자의 향을 내며 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,완자의 향을 내며 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,후춧가루,SEASONING,SEASONING,False,False,True,True,True,완자에 향을 더하며 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,소금,SEASONING,SEASONING,False,False,True,True,True,완자에 간을 하며 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,밀가루,SUB,SUB,False,False,True,True,True,완자에 입히는 재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,달걀노른자,SUB,SUB,False,False,True,True,True,완자에 입히는 재료로 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,사골육수,SUB,SEASONING,True,True,False,True,True,찌개 국물의 바탕과 맛을 이룬다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,다시마,SEASONING,SEASONING,False,False,True,True,True,육수에 감칠맛을 더하며 생략 가능하다.
+ingredient-role/v1,FS-277-v1,나가사키부대찌개,들깻가루,SEASONING,SEASONING,False,False,True,True,True,마무리에 고소한 맛을 더하며 생략 가능하다.
+ingredient-role/v2,MF-8-v1,카레라이스,쇠고기,SUB,SUB,False,False,True,True,True,다른 고기로 바꾸거나 빼도 카레라이스다.
+ingredient-role/v2,MF-8-v1,카레라이스,감자,SUB,SUB,False,False,True,True,True,감자를 빼도 카레라이스의 정체성은 유지된다.
+ingredient-role/v2,MF-8-v1,카레라이스,양파,SUB,SUB,False,False,True,True,True,양파는 생략하거나 다른 채소로 대체할 수 있다.
+ingredient-role/v2,MF-8-v1,카레라이스,당근,SUB,SUB,False,False,True,True,True,당근을 빼도 카레라이스다.
+ingredient-role/v2,MF-8-v1,카레라이스,완두콩,SUB,SUB,False,False,True,True,True,완두콩은 생략 가능한 부재료다.
+ingredient-role/v2,MF-8-v1,카레라이스,카레,MAIN,MAIN,True,True,True,True,True,카레 맛은 요리의 정체성을 결정한다.
+ingredient-role/v2,MF-8-v1,카레라이스,우유,SEASONING,SUB,False,False,False,True,True,우유는 소스를 부드럽게 하지만 생략해도 카레라이스다.
+ingredient-role/v2,MF-8-v1,카레라이스,밥,MAIN,MAIN,True,True,True,True,True,밥은 카레라이스를 이루는 핵심 재료다.
+ingredient-role/v2,MF-8-v1,카레라이스,소금,SEASONING,SEASONING,False,False,True,True,True,간을 맞추는 양념으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-8-v1,카레라이스,통후추,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략해도 된다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,닭다리살,MAIN,MAIN,True,True,True,True,True,닭고기는 치킨 가라아게의 정체성을 결정한다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,박력분,SUB,SUB,False,False,True,True,True,"튀김옷 재료로, 다른 가루로 대체할 수 있다."
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,감자전분,SUB,SUB,False,False,True,True,True,"튀김옷 재료로, 다른 전분이나 가루로 대체할 수 있다."
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,달걀,SUB,SUB,False,False,True,True,True,튀김옷을 입히는 부재료로 생략할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,생강,SEASONING,SEASONING,False,False,True,True,True,밑간에 향을 더하며 생략할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,마늘,SEASONING,SEASONING,False,False,True,True,True,밑간에 향을 더하며 생략할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,간장,SEASONING,SEASONING,False,False,True,True,True,밑간용 양념으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,소금,SEASONING,SEASONING,False,False,True,True,True,간을 내는 양념으로 대체할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,후추,SEASONING,SEASONING,False,False,True,True,True,향을 내는 양념으로 생략할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,참기름,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 기름으로 생략할 수 있다.
+ingredient-role/v2,maff-chicken-karaage-v1,치킨 가라아게,튀김용 기름,SEASONING,SEASONING,False,False,True,True,True,조리용 기름으로 종류를 대체할 수 있다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,김치,MAIN,MAIN,True,True,True,True,True,김치볶음밥의 정체성을 결정하는 재료다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,밥,MAIN,MAIN,True,True,True,True,True,볶음밥의 정체성을 결정하는 재료다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,감자,SUB,SUB,False,False,True,True,True,감자를 빼거나 바꿔도 김치볶음밥이다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,양파,SUB,SUB,False,False,True,True,True,양파를 빼거나 바꿔도 김치볶음밥이다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,햄,SUB,SUB,False,False,True,True,True,햄을 빼거나 바꿔도 김치볶음밥이다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,식용유,SEASONING,SEASONING,False,False,True,True,True,볶는 데 쓰는 기름으로 요리 정체성을 결정하지 않는다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,소금,SEASONING,SEASONING,False,False,True,True,True,간을 맞추는 양념으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향을 내는 양념으로 생략해도 같은 요리다.
+ingredient-role/v2,MF-320-v1,김치볶음밥,계란,SUB,SEASONING,False,False,False,True,True,계란프라이 고명은 생략해도 김치볶음밥이다.
+ingredient-role/v2,MF-97-v1,계란말이,계란,MAIN,MAIN,True,True,True,True,True,계란은 계란말이의 정체성을 결정한다.
+ingredient-role/v2,MF-97-v1,계란말이,다진파,SUB,SUB,False,False,True,True,True,다진 파는 생략해도 계란말이이다.
+ingredient-role/v2,MF-97-v1,계란말이,다진마늘,SEASONING,SEASONING,False,False,True,True,True,마늘은 향을 더하며 생략할 수 있다.
+ingredient-role/v2,MF-97-v1,계란말이,소금,SEASONING,SEASONING,False,False,True,True,True,소금은 간을 내며 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-97-v1,계란말이,후춧가루,SEASONING,SEASONING,False,False,True,True,True,후추는 향을 더하며 생략할 수 있다.
+ingredient-role/v2,MF-97-v1,계란말이,물,SUB,SUB,False,False,True,True,True,"다시마 국물에 쓰는 물로, 생략해도 계란말이이다."
+ingredient-role/v2,MF-97-v1,계란말이,식용유,SEASONING,SEASONING,False,False,True,True,True,"조리용 기름으로, 생략하거나 대체해도 정체성은 유지된다."
+ingredient-role/v2,MF-97-v1,계란말이,다시마,SEASONING,SEASONING,False,False,True,True,True,국물에 감칠맛을 더하며 생략해도 계란말이이다.
+ingredient-role/v2,MF-482-v1,두부조림,두부,MAIN,MAIN,True,True,True,True,True,두부는 두부조림의 정체성을 결정한다.
+ingredient-role/v2,MF-482-v1,두부조림,청고추,SUB,SUB,False,False,True,True,True,청고추를 빼도 두부조림이다.
+ingredient-role/v2,MF-482-v1,두부조림,홍고추,SUB,SUB,False,False,True,True,True,홍고추를 빼도 두부조림이다.
+ingredient-role/v2,MF-482-v1,두부조림,다진마늘,SEASONING,SEASONING,False,False,True,True,True,마늘은 향을 내는 양념으로 생략해도 두부조림이다.
+ingredient-role/v2,MF-482-v1,두부조림,굴소스,SEASONING,SEASONING,False,False,True,True,True,굴소스는 조림의 간을 내며 다른 양념으로 대체할 수 있다.
+ingredient-role/v2,MF-482-v1,두부조림,물,SUB,SUB,False,False,True,True,True,"조림 소스에 쓰는 물로, 요리 정체성을 결정하지 않는다."
+ingredient-role/v2,MF-482-v1,두부조림,참기름,SEASONING,SEASONING,False,False,True,True,True,마무리 향을 내며 생략해도 두부조림이다.
+ingredient-role/v2,MF-482-v1,두부조림,소금,SEASONING,SEASONING,False,False,True,True,True,밑간용 양념으로 다른 간으로 대체할 수 있다.
+ingredient-role/v2,MF-56-v1,김치찌개,배추김치,MAIN,MAIN,True,True,True,True,True,김치찌개의 정체성을 결정하는 김치다.
+ingredient-role/v2,MF-56-v1,김치찌개,돼기고기,SUB,SUB,False,False,True,True,True,돼지고기는 빼거나 다른 재료로 바꿔도 김치찌개다.
+ingredient-role/v2,MF-56-v1,김치찌개,가래떡,SUB,SUB,False,False,True,True,True,가래떡은 생략해도 김치찌개다.
+ingredient-role/v2,MF-56-v1,김치찌개,대파,SUB,SUB,False,False,True,True,True,대파는 생략하거나 대체해도 김치찌개다.
+ingredient-role/v2,MF-56-v1,김치찌개,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향을 내는 양념으로 생략해도 김치찌개다.
+ingredient-role/v2,MF-56-v1,김치찌개,참기름,SEASONING,SEASONING,False,False,True,True,True,풍미를 내는 기름으로 생략해도 김치찌개다.
+ingredient-role/v2,MF-56-v1,김치찌개,육수,SUB,SUB,False,False,True,True,True,국물용 육수는 물 등으로 대체할 수 있다.
+ingredient-role/v2,MF-56-v1,김치찌개,고춧가루,SEASONING,SEASONING,False,False,True,True,True,매운맛과 색을 내지만 생략해도 김치찌개다.
+ingredient-role/v2,MF-56-v1,김치찌개,생강즙,SEASONING,SEASONING,False,False,True,True,True,향을 내는 양념으로 생략해도 김치찌개다.
+ingredient-role/v2,MF-445-v1,된장찌개,멸치,SEASONING,SUB,False,False,False,True,True,"육수를 내는 재료로, 다른 육수로 대체해도 된장찌개다."
+ingredient-role/v2,MF-445-v1,된장찌개,다시마,SEASONING,SUB,False,False,False,True,True,"육수를 내는 재료로, 생략하거나 대체할 수 있다."
+ingredient-role/v2,MF-445-v1,된장찌개,표고버섯,SUB,SUB,False,False,True,True,True,"육수와 건더기에 쓰이는 버섯으로, 생략해도 된장찌개다."
+ingredient-role/v2,MF-445-v1,된장찌개,애호박,SUB,SUB,False,False,True,True,True,"건더기 채소로, 생략하거나 다른 채소로 바꿀 수 있다."
+ingredient-role/v2,MF-445-v1,된장찌개,청고추,SUB,SUB,False,False,True,True,True,"건더기와 매운맛을 더하며, 생략해도 된장찌개다."
+ingredient-role/v2,MF-445-v1,된장찌개,홍고추,SUB,SUB,False,False,True,True,True,"건더기와 색을 더하며, 생략해도 된장찌개다."
+ingredient-role/v2,MF-445-v1,된장찌개,두부,SUB,SUB,False,False,True,True,True,두부를 빼거나 다른 건더기로 바꿔도 된장찌개다.
+ingredient-role/v2,MF-445-v1,된장찌개,순창콩된장,MAIN,MAIN,True,True,True,True,True,된장은 된장찌개의 정체성을 결정한다. 제품은 바꿀 수 있다.
+ingredient-role/v2,MF-445-v1,된장찌개,고춧가루,SEASONING,SEASONING,False,False,True,True,True,매운맛과 색을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,MF-445-v1,된장찌개,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,MF-445-v1,된장찌개,대파,SUB,SEASONING,False,False,False,True,True,향을 더하는 재료로 생략해도 된장찌개다.
+ingredient-role/v2,MF-445-v1,된장찌개,참기름,SEASONING,SEASONING,False,False,True,True,True,고소한 향을 더하는 기름으로 생략할 수 있다.
+ingredient-role/v2,MF-334-v1,감자수프,감자,MAIN,MAIN,True,True,True,True,True,감자는 감자수프의 정체성을 결정한다.
+ingredient-role/v2,MF-334-v1,감자수프,양파,SUB,SUB,False,False,True,True,True,양파는 풍미를 더하는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-334-v1,감자수프,대파,SUB,SUB,False,False,True,True,True,대파는 풍미를 더하는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-334-v1,감자수프,버터,SEASONING,SEASONING,False,False,True,True,True,버터는 볶는 데 쓰는 기름으로 대체할 수 있다.
+ingredient-role/v2,MF-334-v1,감자수프,육수,SUB,SUB,False,False,True,True,True,"육수는 수프의 국물로, 다른 국물이나 물로 대체할 수 있다."
+ingredient-role/v2,MF-334-v1,감자수프,계란노른자,SUB,SUB,False,False,True,True,True,계란노른자는 질감과 풍미를 더하며 생략할 수 있다.
+ingredient-role/v2,MF-334-v1,감자수프,생크림,SUB,SUB,False,False,True,True,True,생크림은 부드러운 질감을 더하며 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-334-v1,감자수프,소금,SEASONING,SEASONING,False,False,True,True,True,소금은 간을 위한 양념이다.
+ingredient-role/v2,MF-334-v1,감자수프,후춧가루,SEASONING,SEASONING,False,False,True,True,True,후춧가루는 향을 더하는 양념이다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,연어,MAIN,MAIN,True,True,True,True,True,연어가 요리의 정체성을 결정한다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,양파,SUB,SUB,False,False,True,True,True,소스에 들어가는 채소로 생략해도 연어오븐구이다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,토마토,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,파프리카,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,당근,SUB,SUB,False,False,True,True,True,부재료인 채소로 없어도 연어오븐구이다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,마늘,SUB,SEASONING,False,False,False,True,True,소스에 향을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,청피망,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,레몬,SEASONING,SEASONING,False,False,True,True,True,연어의 마리네이드에 향을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,소금,SEASONING,SEASONING,False,False,True,True,True,간을 위한 양념으로 생략해도 요리 정체성은 유지된다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향을 위한 양념으로 생략할 수 있다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,생크림,SEASONING,SUB,False,False,False,True,True,곁들이는 크림소스의 재료로 없어도 연어오븐구이다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,화이트크림,SEASONING,SUB,False,False,False,True,True,곁들이는 크림소스의 재료로 없어도 연어오븐구이다.
+ingredient-role/v2,FS-571-v1,연어오븐구이,버터,SEASONING,SEASONING,False,False,True,True,True,볶는 데 쓰는 기름으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-337-v1,계란찜,계란,MAIN,MAIN,True,True,True,True,True,계란이 계란찜의 정체성을 결정한다.
+ingredient-role/v2,MF-337-v1,계란찜,시금치,SUB,SUB,False,False,True,True,True,생략하거나 다른 채소로 바꿔도 계란찜이다.
+ingredient-role/v2,MF-337-v1,계란찜,당근,SUB,SUB,False,False,True,True,True,생략하거나 다른 채소로 바꿔도 계란찜이다.
+ingredient-role/v2,MF-337-v1,계란찜,옥수수통조림,SUB,SUB,False,False,True,True,True,생략하거나 다른 부재료로 바꿔도 계란찜이다.
+ingredient-role/v2,MF-337-v1,계란찜,다진파,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,MF-337-v1,계란찜,소금,SEASONING,SEASONING,False,False,True,True,True,간을 내는 양념으로 대체하거나 생략할 수 있다.
+ingredient-role/v2,MF-337-v1,계란찜,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,MF-337-v1,계란찜,설탕,SEASONING,SEASONING,False,False,True,True,True,맛을 조절하는 양념으로 생략할 수 있다.
+ingredient-role/v2,MF-337-v1,계란찜,물,SUB,SUB,False,False,True,True,True,계란물에 섞는 부재료로 육수 등으로 대체할 수 있다.
+ingredient-role/v2,MF-337-v1,계란찜,청정원맛선생,SEASONING,SEASONING,False,False,True,True,True,맛을 더하는 조미료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,우엉,MAIN,MAIN,True,True,True,True,True,"우엉말이의 중심 재료로, 없으면 요리명이 달라진다."
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,돼지고기,MAIN,MAIN,True,True,True,True,True,"우엉을 감싸는 돼지고기로, 없으면 요리 정체성이 달라진다."
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,간장,SEASONING,SEASONING,True,False,True,True,False,조림의 간을 내며 다른 양념으로 대체할 수 있다.
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,다시물,SEASONING,SUB,False,False,False,True,True,"조림에 쓰는 육수로, 물이나 다른 육수로 대체할 수 있다."
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,고춧가루,SEASONING,SEASONING,False,False,True,True,True,매운맛과 색을 더하며 생략해도 우엉말이조림이다.
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,정종,SEASONING,SEASONING,False,False,True,True,True,"풍미를 더하는 조리술로, 생략하거나 대체할 수 있다."
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,설탕,SEASONING,SEASONING,False,False,True,True,True,"단맛을 내는 양념으로, 생략하거나 대체할 수 있다."
+ingredient-role/v2,MF-423-v1,돼지고기우엉말이조림,생강즙,SEASONING,SEASONING,False,False,True,True,True,"향을 더하는 양념으로, 생략해도 요리 정체성은 유지된다."
+ingredient-role/v2,MF-333-v1,기스면,닭다리,MAIN,MAIN,True,False,True,True,False,닭고기는 기스면의 정체성을 이루지만 닭다리는 다른 닭 부위로 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,대파,SEASONING,SEASONING,False,False,True,True,True,육수에 향을 내며 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,생강,SEASONING,SEASONING,False,False,True,True,True,육수의 향과 잡내 제거에 쓰이며 생략할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,맛술,SEASONING,SEASONING,False,False,True,True,True,육수의 향을 위한 양념으로 생략할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,물,SUB,SUB,False,False,True,True,True,"육수를 만드는 물로, 요리 정체성을 결정하지 않는다."
+ingredient-role/v2,MF-333-v1,기스면,소면,MAIN,MAIN,True,False,True,True,False,면은 기스면의 정체성을 이루지만 소면은 다른 면으로 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,중국부추,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략하거나 다른 채소로 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,당근,SUB,SUB,False,False,True,True,True,곁들이는 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,간장,SEASONING,SEASONING,False,False,True,True,True,국물의 간을 맞추며 생략하거나 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,소금,SEASONING,SEASONING,False,False,True,True,True,국물의 간을 맞추며 다른 양념으로 대체할 수 있다.
+ingredient-role/v2,MF-333-v1,기스면,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,FS-799-v1,채소 커리를 곁들인 팬케익,.,UNKNOWN,UNKNOWN,,,True,True,True,재료명이 점으로만 표기되어 조리 단계의 어느 재료인지 확인할 수 없습니다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,소고기,MAIN,MAIN,True,True,True,True,True,요리명에 명시된 소고기로 롤의 정체성을 결정한다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,저염간장,SEASONING,SEASONING,False,False,True,True,True,소고기에 간을 하는 양념으로 대체할 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,소고기에 향을 더하는 양념이다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,설탕,SEASONING,SEASONING,False,False,True,True,True,소고기에 단맛을 더하는 양념이다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,파프리카,SUB,SUB,False,False,True,True,True,롤 속 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,오이,SUB,SUB,False,False,True,True,True,롤 속 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,적양배추,SUB,SUB,False,False,True,True,True,롤 속 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,사과,SUB,SUB,False,False,True,True,True,롤에 넣는 부재료로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,설탕,SEASONING,SEASONING,False,False,True,True,True,사과를 담그는 설탕물에 쓰이며 생략할 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,팽이버섯,SUB,SUB,False,False,True,True,True,롤 속 버섯으로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,무순,SUB,SUB,False,False,True,True,True,롤 속 채소로 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,단호박,MAIN,MAIN,True,True,True,True,True,요리명에 명시된 단호박으로 전병의 정체성을 결정한다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,밀가루,SUB,SUB,True,False,True,True,False,단호박 전병의 반죽 재료로 다른 가루로 대체할 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,소금,SEASONING,SEASONING,False,False,True,True,True,전병 반죽에 간을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,소스에 향을 더하는 양념이다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,다진 양파,SEASONING,SEASONING,False,False,True,True,True,소스에 풍미를 더하며 생략하거나 바꿀 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,올리브오일,SEASONING,SEASONING,False,False,True,True,True,소스와 조리에 쓰는 기름으로 대체할 수 있다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,설탕,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛을 더하는 양념이다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,식초,SEASONING,SEASONING,False,False,True,True,True,소스에 신맛을 더하는 양념이다.
+ingredient-role/v2,FS-537-v1,단호박소고기롤,소금,SEASONING,SEASONING,False,False,True,True,True,소스에 간을 더하는 양념이다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,새우,MAIN,MAIN,True,True,True,True,True,요리명에 명시된 새우가 핵심이다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,버터,SEASONING,SEASONING,False,False,True,True,True,구울 때 쓰는 버터로 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,소고기,MAIN,MAIN,True,True,True,True,True,스테이크를 이루는 핵심 재료다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,로즈마리,SEASONING,SEASONING,False,False,True,True,True,스테이크에 향을 더하며 생략 가능하다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,소금,SEASONING,SEASONING,False,False,True,True,True,간을 위한 양념으로 요리 정체성을 결정하지 않는다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,후춧가루,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 양념으로 생략 가능하다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,와인,SEASONING,SEASONING,False,False,True,True,True,소스의 풍미를 내며 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,설탕,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛을 더하며 생략 가능하다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,당근,SEASONING,SUB,False,False,False,True,True,소스에 넣는 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,양파,SEASONING,SUB,False,False,False,True,True,소스에 넣는 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,토마토,SEASONING,SUB,False,False,False,True,True,소스를 구성하는 채소로 다른 소스로 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,마늘,SEASONING,SEASONING,False,False,True,True,True,소스에 향을 더하며 생략 가능하다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,대파,SEASONING,SEASONING,False,False,True,True,True,소스에 향을 더하며 생략 가능하다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,발사믹소스,SEASONING,SEASONING,False,False,True,True,True,소스의 풍미를 내며 다른 소스로 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,아스파라거스,SUB,SUB,False,False,True,True,True,곁들임 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,브로컬리,SUB,SUB,False,False,True,True,True,곁들임 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,새송이,SUB,SUB,False,False,True,True,True,곁들임 버섯으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-506-v1,새우와스테이크,가지,SUB,SUB,False,False,True,True,True,곁들임 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,밥,MAIN,MAIN,True,True,True,True,True,밥은 라이스버거의 정체성을 결정한다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,맛간장,SEASONING,SEASONING,False,False,True,True,True,라이스버거의 간을 내는 양념이다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,전분가루,SUB,SUB,False,False,True,True,True,밥을 뭉치는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,팽이버섯,SUB,SUB,False,False,True,True,True,라이스버거에 더하는 버섯으로 생략할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,흰후추,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 후추로 생략할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,달걀,SUB,SUB,False,False,True,True,True,라이스버거 반죽의 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,다진소고기,MAIN,SUB,True,False,False,False,False,떡갈비의 고기 재료이지만 돼지고기 등으로 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,다진돼지고기,MAIN,SUB,False,False,False,False,True,떡갈비의 고기 재료이지만 소고기 등으로 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,다진양파,SUB,SUB,False,False,True,True,True,떡갈비에 넣는 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,다진쪽파,SUB,SEASONING,False,False,False,True,True,떡갈비에 향을 더하며 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,맛간장,SEASONING,SEASONING,False,False,True,True,True,떡갈비의 간을 내는 양념이다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,후추,SEASONING,SEASONING,False,False,True,True,True,떡갈비의 향을 내는 양념이다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,토마토,SUB,SUB,False,False,True,True,True,"곁들이는 토마토겉절이의 재료로, 없어도 라이스버거떡갈비는 유지된다."
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,미나리,SUB,SUB,False,False,True,True,True,곁들임 겉절이에 넣는 채소로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,맛간장,SEASONING,SEASONING,False,False,True,True,True,곁들임 겉절이의 간을 내는 양념이다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,청고추,SUB,SUB,False,False,True,True,True,곁들임 겉절이에 넣는 고추로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-398-v1,라이스버거떡갈비,홍고추,SUB,SUB,False,False,True,True,True,곁들임 겉절이에 넣는 고추로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,닭고기,MAIN,MAIN,True,True,True,True,True,닭고기는 시래기닭조림의 정체성을 결정한다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,무,SUB,SUB,False,False,True,True,True,무는 생략하거나 다른 채소로 바꿔도 같은 조림이다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,당근,SUB,SUB,False,False,True,True,True,당근은 정체성을 결정하지 않는 부재료다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,양파,SUB,SUB,False,False,True,True,True,양파는 생략하거나 대체할 수 있는 부재료다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,홍고추,SUB,SEASONING,False,False,False,True,True,마무리에 올리는 고명으로 생략할 수 있다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,청고추,SUB,SEASONING,False,False,False,True,True,마무리에 올리는 고명으로 생략할 수 있다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,무청시래기,MAIN,MAIN,True,True,True,True,True,시래기는 요리명과 정체성을 결정한다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향을 내는 양념으로 생략해도 같은 조림이다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,후추,SEASONING,SEASONING,False,False,True,True,True,향을 내는 양념으로 생략할 수 있다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,저염간장,SEASONING,SEASONING,True,False,True,True,False,간을 내는 양념으로 대체해도 같은 조림이다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,설탕,SEASONING,SEASONING,False,False,True,True,True,단맛을 내는 양념으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-3082-v1,시래기닭조림,물엿,SEASONING,SEASONING,False,False,True,True,True,단맛을 내는 양념으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,쌀,MAIN,MAIN,True,True,True,True,True,밥은 비빔밥의 정체성을 결정한다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,바지락,SUB,SUB,False,False,True,True,True,바지락을 빼도 채소비빔밥이다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,다진쇠고기,SUB,SUB,False,False,True,True,True,쇠고기 없이도 채소비빔밥이 유지된다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,물,SUB,SUB,False,False,True,True,True,육수와 밥에 쓰이는 물은 요리 정체성을 결정하지 않는다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,참기름,SEASONING,SEASONING,False,False,True,True,True,풍미를 더하는 기름으로 생략할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,흰후추,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 후추는 생략할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 마늘은 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,애호박,SUB,SUB,False,False,True,True,True,개별 채소인 애호박은 다른 채소로 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,양파,SUB,SUB,False,False,True,True,True,볶아 올리는 양파는 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,오이,SUB,SUB,False,False,True,True,True,개별 채소인 오이는 다른 채소로 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,당근,SUB,SUB,False,False,True,True,True,개별 채소인 당근은 다른 채소로 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,표고,SUB,SUB,False,False,True,True,True,표고는 다른 건더기로 대체하거나 생략할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,두부,SUB,SUB,False,False,True,True,True,두부볶음을 빼도 채소비빔밥이 유지된다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,함초,SUB,SUB,False,False,True,True,True,두부볶음에 넣는 함초는 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,깻잎,SUB,SUB,False,False,True,True,True,두부볶음에 넣는 깻잎은 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,양파,SUB,SUB,False,False,True,True,True,두부볶음에 넣는 양파는 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,다진파,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 다진파는 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-329-v1,채소비빔밥,다진마늘,SEASONING,SEASONING,False,False,True,True,True,향을 더하는 마늘은 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-399-v1,고추김치,오이고추,MAIN,MAIN,True,True,True,True,True,고추김치의 주재료로 요리의 정체성을 결정한다.
+ingredient-role/v2,FS-399-v1,고추김치,영양부추,SUB,SUB,False,False,True,True,True,속을 채우는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-399-v1,고추김치,연근,SUB,SUB,False,False,True,True,True,소에 넣는 부재료로 생략해도 고추김치다.
+ingredient-role/v2,FS-399-v1,고추김치,무,SUB,SUB,False,False,True,True,True,소에 넣는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-399-v1,고추김치,해물육수,SEASONING,SUB,False,False,False,True,True,절임물의 육수로 다른 액체로 대체할 수 있다.
+ingredient-role/v2,FS-399-v1,고추김치,어간장,SEASONING,SEASONING,False,False,True,True,True,절임물에 간과 풍미를 더하며 대체할 수 있다.
+ingredient-role/v2,FS-399-v1,고추김치,고춧가루,SEASONING,SEASONING,True,False,True,True,False,소에 매운맛과 색을 더하며 생략해도 고추김치다.
+ingredient-role/v2,FS-399-v1,고추김치,생강청,SEASONING,SEASONING,False,False,True,True,True,소에 단맛과 향을 더하며 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-399-v1,고추김치,통깨,SEASONING,SEASONING,False,False,True,True,True,소에 고소한 맛을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-824-v1,오이초절임,오이,MAIN,MAIN,True,True,True,True,True,오이가 없으면 오이초절임이 아니다.
+ingredient-role/v2,FS-824-v1,오이초절임,통마늘,SEASONING,SEASONING,False,False,True,True,True,향을 더하며 생략해도 오이초절임이다.
+ingredient-role/v2,FS-824-v1,오이초절임,생강,SEASONING,SEASONING,False,False,True,True,True,향을 더하며 생략해도 요리 정체성이 유지된다.
+ingredient-role/v2,FS-824-v1,오이초절임,말린 홍고추,SEASONING,SEASONING,False,False,True,True,True,매운맛과 향을 더하는 재료로 생략할 수 있다.
+ingredient-role/v2,FS-824-v1,오이초절임,양조식초,MAIN,MAIN,True,True,True,True,True,식초는 초절임의 정체성을 결정한다.
+ingredient-role/v2,FS-824-v1,오이초절임,설탕,SEASONING,SEASONING,False,False,True,True,True,단맛을 내며 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-824-v1,오이초절임,두반장,SEASONING,SEASONING,False,False,True,True,True,풍미를 더하지만 오이초절임의 필수 요소는 아니다.
+ingredient-role/v2,FS-824-v1,오이초절임,고추기름,SEASONING,SEASONING,False,False,True,True,True,매운 향을 더하는 기름으로 생략할 수 있다.
+ingredient-role/v2,FS-824-v1,오이초절임,물,SUB,SUB,False,False,True,True,True,절임 소스를 희석하며 요리 정체성을 결정하지 않는다.
+ingredient-role/v2,FS-824-v1,오이초절임,소금,SEASONING,SEASONING,False,False,True,True,True,간과 절임에 쓰이며 오이초절임의 정체성을 결정하지 않는다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,오징어,MAIN,MAIN,True,True,True,True,True,순대의 몸통을 이루는 오징어로 요리명을 결정한다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,오곡밥,MAIN,MAIN,True,True,True,True,True,오징어 속을 채우는 오곡밥으로 요리명을 결정한다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,데친 취나물,SUB,SUB,False,False,True,True,True,밥 속에 섞는 나물로 생략하거나 바꿔도 같은 요리다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,간장,SEASONING,SEASONING,False,False,True,True,True,밥 속의 간을 맞추는 양념이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,밥 속에 향을 더하는 양념이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,후추,SEASONING,SEASONING,False,False,True,True,True,밥 속에 향을 더하는 양념이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,참기름 1 소스: 데쳐서 다진 취나물,UNKNOWN,UNKNOWN,,,True,True,True,참기름과 소스용 취나물이 한 항목에 섞여 있어 단일 역할을 판단하기 어렵다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,청양고추,SEASONING,SEASONING,False,False,True,True,True,곁들이는 소스에 매운맛을 더한다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,간장,SEASONING,SEASONING,False,False,True,True,True,소스의 간을 맞추는 양념이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,참기름,SEASONING,SEASONING,False,False,True,True,True,소스에 고소한 향을 더하는 기름이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,설탕,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛을 더하는 양념이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,소스에 향을 더하는 양념이다.
+ingredient-role/v2,FS-752-v1,오징어오곡밥순대,된장,SEASONING,SEASONING,False,False,True,True,True,곁들이는 소스의 맛을 내며 소스를 바꿔도 오징어오곡밥순대다.
+ingredient-role/v2,FS-542-v1,삼겹선,삼겹살,MAIN,MAIN,True,True,True,True,True,삼겹선의 이름과 정체성을 결정하는 삼겹살이다.
+ingredient-role/v2,FS-542-v1,삼겹선,정종,SEASONING,SEASONING,False,False,True,True,True,삼겹살의 향을 잡는 밑양념으로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,소금,SEASONING,SEASONING,False,False,True,True,True,삼겹살의 간을 맞추는 양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,후춧가루,SEASONING,SEASONING,False,False,True,True,True,삼겹살에 향을 더하는 밑양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,생강즙,SEASONING,SEASONING,False,False,True,True,True,삼겹살의 향을 잡는 밑양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,조,SUB,SUB,False,False,True,True,True,"쌀과 함께 밥을 짓는 부재료로, 생략해도 삼겹선이다."
+ingredient-role/v2,FS-542-v1,삼겹선,쌀,SUB,SUB,,False,True,True,False,함께 밥을 짓는 재료이며 삼겹선의 이름을 결정하지 않는다.
+ingredient-role/v2,FS-542-v1,삼겹선,양파,SUB,SUB,False,False,True,True,True,채 썰어 넣는 부재료로 생략하거나 다른 채소로 바꿀 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,파프리카,SUB,SUB,False,False,True,True,True,채 썰어 넣는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,당근,SUB,SUB,False,False,True,True,True,채 썰어 넣는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,새송이버섯,SUB,SUB,False,False,True,True,True,채 썰어 넣는 버섯 부재료로 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,표고버섯,SUB,SUB,False,False,True,True,True,채 썰어 넣는 버섯 부재료로 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,깻잎,SUB,SUB,False,False,True,True,True,채 썰어 준비하는 부재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,파,SUB,SEASONING,False,False,False,True,True,파채로 준비하는 고명으로 생략할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,설탕,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛을 내는 양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,식초,SEASONING,SEASONING,False,False,True,True,True,소스에 신맛을 내는 양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,레몬,SEASONING,SEASONING,False,False,True,True,True,소스에 신맛과 향을 더하며 대체할 수 있다.
+ingredient-role/v2,FS-542-v1,삼겹선,소금,SEASONING,SEASONING,False,False,True,True,True,소스의 간을 맞추는 양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,고춧가루,SEASONING,SEASONING,False,False,True,True,True,소스에 매운맛과 색을 더하는 양념이다.
+ingredient-role/v2,FS-542-v1,삼겹선,매실액,SEASONING,SEASONING,False,False,True,True,True,소스에 단맛과 향을 더하며 대체할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,홍합,SUB,SUB,False,False,True,True,True,홍합 없이도 숙주라면이다.
+ingredient-role/v2,FS-549-v1,숙주라면,숙주,MAIN,MAIN,True,True,True,True,True,숙주는 숙주라면의 정체성을 결정한다.
+ingredient-role/v2,FS-549-v1,숙주라면,청경채,SUB,SUB,False,False,True,True,True,청경채는 생략하거나 다른 채소로 대체할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,청고추,SUB,SEASONING,False,False,False,True,True,청고추는 매운맛을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,홍고추,SUB,SEASONING,False,False,False,True,True,홍고추는 매운맛과 색을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,고춧가루,SEASONING,SEASONING,False,False,True,True,True,고춧가루는 매운맛을 내는 양념이다.
+ingredient-role/v2,FS-549-v1,숙주라면,굴소스,SEASONING,SEASONING,False,False,True,True,True,굴소스는 감칠맛과 간을 더하는 양념이다.
+ingredient-role/v2,FS-549-v1,숙주라면,라면,MAIN,MAIN,True,True,True,True,True,라면은 요리명의 음식 정체성을 결정한다.
+ingredient-role/v2,FS-549-v1,숙주라면,대파,SUB,SEASONING,False,False,False,True,True,대파는 향을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,달걀,SUB,SUB,False,False,True,True,True,달걀은 생략해도 숙주라면이다.
+ingredient-role/v2,FS-549-v1,숙주라면,멸치,SEASONING,SUB,False,False,False,True,True,멸치는 육수 재료로 다른 육수로 대체할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,건새우,SEASONING,SUB,False,False,False,True,True,건새우는 육수 재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,무,SEASONING,SUB,False,False,False,True,True,무는 육수 재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,양파,SEASONING,SUB,False,False,False,True,True,양파는 육수 재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-549-v1,숙주라면,마늘,SEASONING,SUB,False,False,False,True,True,마늘은 육수 재료로 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-286-v1,단호박배추된장국,단호박,MAIN,MAIN,True,True,True,True,True,요리명에 명시된 단호박으로 국의 정체성을 이룬다.
+ingredient-role/v2,FS-286-v1,단호박배추된장국,배추,MAIN,MAIN,True,True,True,True,True,요리명에 명시된 배추로 국의 정체성을 이룬다.
+ingredient-role/v2,FS-286-v1,단호박배추된장국,새송이버섯,SUB,SUB,False,False,True,True,True,빼거나 다른 버섯으로 바꿔도 단호박배추된장국이다.
+ingredient-role/v2,FS-286-v1,단호박배추된장국,홍고추,SUB,SEASONING,False,False,False,True,True,마무리로 넣는 향과 색을 위한 고추다.
+ingredient-role/v2,FS-286-v1,단호박배추된장국,대파,SEASONING,SUB,False,False,False,True,True,"육수에 쓰고 건지는 재료로, 대체하거나 생략할 수 있다."
+ingredient-role/v2,FS-286-v1,단호박배추된장국,양파,SEASONING,SUB,False,False,False,True,True,"육수에 쓰고 건지는 재료로, 대체하거나 생략할 수 있다."
+ingredient-role/v2,FS-286-v1,단호박배추된장국,물,SUB,SUB,False,False,True,True,True,국물용 물은 요리 정체성을 결정하는 재료가 아니다.
+ingredient-role/v2,FS-286-v1,단호박배추된장국,된장,MAIN,MAIN,True,True,True,True,True,된장국의 정체성을 결정하는 장이다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,통조림 햄,MAIN,MAIN,True,True,True,True,True,햄은 부대찌개의 정체성을 결정하는 재료다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,우유,SEASONING,SUB,False,False,False,True,True,햄을 담그는 재료로 생략해도 같은 요리다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,실곤약,SUB,SUB,False,False,True,True,True,실곤약은 생략하거나 다른 면으로 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,양파,SUB,SUB,False,False,True,True,True,양파는 생략하거나 다른 채소로 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,느타리버섯,SUB,SUB,False,False,True,True,True,느타리버섯은 대체할 수 있는 건더기다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,표고버섯,SUB,SUB,False,False,True,True,True,표고버섯은 대체할 수 있는 건더기다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,팽이버섯,SUB,SUB,False,False,True,True,True,팽이버섯은 대체할 수 있는 건더기다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,청양고추,SUB,SEASONING,False,False,False,True,True,청양고추는 매운맛을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,붉은 고추,SUB,SEASONING,False,False,False,True,True,붉은 고추는 색과 맛을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,감자,SUB,SUB,False,False,True,True,True,감자는 생략하거나 대체할 수 있는 건더기다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,무,SUB,SUB,False,False,True,True,True,무는 생략하거나 대체할 수 있는 건더기다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,두부,SUB,SUB,False,False,True,True,True,두부는 없어도 부대찌개의 정체성이 유지된다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,애호박,SUB,SUB,False,False,True,True,True,애호박은 생략하거나 다른 채소로 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,깻잎,SUB,SEASONING,False,False,False,True,True,깻잎은 향을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,쑥갓,SUB,SEASONING,False,False,False,True,True,쑥갓은 마무리 향을 더하며 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,완자 다진 돼지고기,SUB,SUB,False,False,True,True,True,돼지고기 완자는 생략하거나 다른 건더기로 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,다진 파,SEASONING,SEASONING,False,False,True,True,True,완자의 향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,다진 마늘,SEASONING,SEASONING,False,False,True,True,True,완자의 향을 더하는 양념으로 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,후춧가루,SEASONING,SEASONING,False,False,True,True,True,완자의 향을 내는 양념으로 생략할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,소금,SEASONING,SEASONING,False,False,True,True,True,완자의 간을 맞추는 양념으로 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,밀가루,SUB,SUB,False,False,True,True,True,완자의 부침옷에 쓰이며 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,달걀노른자,SUB,SUB,False,False,True,True,True,완자의 부침옷에 쓰이며 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,사골육수,SUB,SUB,True,False,True,True,False,찌개 국물로 쓰이며 다른 육수로 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,다시마,SEASONING,SEASONING,False,False,True,True,True,육수의 감칠맛을 더하며 생략하거나 대체할 수 있다.
+ingredient-role/v2,FS-277-v1,나가사키부대찌개,들깻가루,SEASONING,SEASONING,False,False,True,True,True,고소한 맛을 더하는 마무리 양념으로 생략할 수 있다.

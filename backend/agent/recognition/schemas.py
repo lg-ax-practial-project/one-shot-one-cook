@@ -1,6 +1,7 @@
 from typing import Literal
 
 from pydantic import Field, model_validator
+from .recommendation_schemas import RecommendationRequest
 
 from app.schemas.ingredient_recognition import (
     Ingredient,
@@ -31,34 +32,49 @@ class VisionObservation(Model):
 
 
 class MenuRecognitionInput(Model):
-    kind: Literal["MENU_ID", "TEXT", "IMAGE", "INGREDIENTS"]
+    kind: Literal["MENU_ID", "TEXT", "IMAGE", "INGREDIENTS", "RECOMMEND"]
     menu_id: str | None = Field(default=None, min_length=1, max_length=120)
     text: str | None = Field(default=None, min_length=1, max_length=500)
     image_ref: str | None = Field(default=None, min_length=1, max_length=180)
     ingredients: list[Ingredient] = Field(default_factory=list, max_length=60)
+    recommendation: RecommendationRequest | None = None
 
     @model_validator(mode="after")
     def matching_payload(self):
         values = {"MENU_ID": self.menu_id, "TEXT": self.text, "IMAGE": self.image_ref,
-                  "INGREDIENTS": self.ingredients}
+                  "INGREDIENTS": self.ingredients, "RECOMMEND": self.recommendation}
         if not values[self.kind] or any(v for k, v in values.items() if k != self.kind):
             raise ValueError("input kind and payload disagree")
         return self
 
 
 class TextIntent(Model):
-    intent: Literal["MENU", "INGREDIENTS", "UNRELATED", "UNCLEAR"]
+    intent: Literal["MENU", "INGREDIENTS", "RECOMMEND", "UNRELATED", "UNCLEAR"]
     menu_name: str | None = Field(max_length=100)
     ingredients: list[Ingredient] = Field(max_length=60)
+    # Explicit conditions stated in the text (evaluation-policy-v1 D3/D4); never inferred.
+    excluded_ingredients: list[str] = Field(default_factory=list, max_length=20)
+    allergens: list[str] = Field(default_factory=list, max_length=20)
+    required_ingredients: list[str] = Field(default_factory=list, max_length=20)
+    no_spicy: bool = False
 
     @model_validator(mode="after")
     def matching_payload(self):
-        if self.intent == "MENU" and (not self.menu_name or self.ingredients):
-            raise ValueError("menu requires only a name")
+        if self.intent == "MENU" and not self.menu_name:
+            raise ValueError("menu requires a name")
+        if self.intent == "MENU" and self.ingredients:
+            # Owned items mentioned next to a named menu are not used for the menu lookup; dropping them
+            # is safer than failing the whole request (multi-dish combinations are not supported, D5).
+            self.ingredients = []
         if self.intent == "INGREDIENTS" and (not self.ingredients or self.menu_name):
             raise ValueError("ingredients required")
-        if self.intent in {"UNRELATED", "UNCLEAR"} and (self.menu_name or self.ingredients):
+        if self.intent in {"RECOMMEND", "UNRELATED", "UNCLEAR"} and (self.menu_name or self.ingredients):
             raise ValueError("unsupported intent cannot carry facts")
+        if self.intent in {"UNRELATED", "UNCLEAR"} and (self.excluded_ingredients or self.allergens
+                                                          or self.required_ingredients or self.no_spicy):
+            raise ValueError("unsupported intent cannot carry conditions")
+        if any(not n.strip() or len(n) > 60 for n in self.excluded_ingredients + self.allergens + self.required_ingredients):
+            raise ValueError("invalid condition name")
         return self
 
 

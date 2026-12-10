@@ -101,6 +101,9 @@ class PrototypeFlow {
   final _labels = <String, String>{};
   final _referenceSteps = <String, List<dynamic>>{};
   final _referenceTitles = <String, String>{};
+  final _recommendationContextId = const Uuid().v4();
+  int _recommendationRevision = 0;
+  String? _recommendationSetId;
   final _picker = ImagePicker();
   SttService? _stt;
   CookingSpeechService? _tts;
@@ -331,6 +334,34 @@ class PrototypeFlow {
         }
         final received = await _menu.getCatalogRecipes(query);
         return {'items': _storeReferenceRecipes(received)};
+      case 'menuPlanPreview':
+        final menu = (data['menu'] as String? ?? '').trim();
+        final servings = data['servings'] ?? 2;
+        if (menu.isEmpty ||
+            menu.length > 60 ||
+            servings is! int ||
+            servings < 1 ||
+            servings > 4) {
+          throw const FormatException('메뉴 이름과 인분을 확인해 주세요.');
+        }
+        final jobId = await _menu.submitMenuPlan(
+          menu: menu,
+          servings: servings,
+          requestKey: const Uuid().v4(),
+        );
+        for (var attempt = 0; attempt < 150; attempt++) {
+          final job = await _menu.getJobData(jobId);
+          final status = job['status'];
+          if (status == 'completed') return job['result'] as _Data;
+          if (status == 'failed') {
+            final error = job['error'] as _Data?;
+            throw FormatException(
+              error?['message'] as String? ?? '조리 계획을 만들지 못했어요.',
+            );
+          }
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+        throw const FormatException('조리 계획 확인이 오래 걸리고 있어요. 잠시 후 다시 시도해 주세요.');
       case 'recommend':
         final values = (data['ingredients'] as List)
             .cast<String>()
@@ -342,13 +373,47 @@ class PrototypeFlow {
             values.any((value) => value.isEmpty || value.length > 60)) {
           throw const FormatException('재료 이름을 하나 이상 확인해 주세요.');
         }
-        final scope = 'recommend:${jsonEncode(values)}';
-        final recipes = await _menu.recommendCatalogRecipes(
-          ingredients: values,
-          requestKey: _key(scope),
+        final revision = ++_recommendationRevision;
+        _recommendationSetId = null;
+        final result = await _menu.submitRecommendation(
+          input: {
+            'request_context_id': _recommendationContextId,
+            'request_revision': revision,
+            'confirmed_ingredients': values,
+            if (data['selectionMode'] != null)
+              'selection_mode': data['selectionMode'],
+            'main_ingredients': data['mainIngredients'] ?? <String>[],
+          },
+          requestKey: const Uuid().v4(),
         );
-        _keys.remove(scope);
-        return {'items': _storeReferenceRecipes(recipes)};
+        if (revision != _recommendationRevision) {
+          throw const FormatException('입력이 변경되어 이전 추천 결과를 폐기했어요.');
+        }
+        _recommendationSetId = result['recommendation_set_id'] as String;
+        return {
+          ...result,
+          'items': _storeReferenceRecipes(
+            (result['items'] as List).cast<_Data>(),
+          ),
+        };
+      case 'recommendMore':
+        final setId = data['setId'];
+        final cursor = data['cursor'];
+        if (setId is! String ||
+            setId != _recommendationSetId ||
+            cursor is! String) {
+          throw const FormatException('현재 추천에서 더 보기를 선택해 주세요.');
+        }
+        final result = await _menu.getRecommendationPage(setId, cursor);
+        if (setId != _recommendationSetId) {
+          throw const FormatException('이전 추천 결과를 폐기했어요.');
+        }
+        return {
+          ...result,
+          'items': _storeReferenceRecipes(
+            (result['items'] as List).cast<_Data>(),
+          ),
+        };
       case 'createPlan':
         return _createPlan(data, updateProgress);
       case 'createDetailedPlan':

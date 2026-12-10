@@ -7,8 +7,8 @@ def signature(*parts):return sha256(json.dumps(parts,ensure_ascii=False,sort_key
 
 
 def invalidate(state,from_stage):
-    stages={'input':['recognition_result','recognition_vision','recognition_confirmed','recognition_candidates','recognition_plan'],
-            'ingredients':['recognition_candidates','recognition_plan'],
+    stages={'input':['recognition_result','recognition_vision','recognition_confirmed','recognition_candidates','recognition_plan','recognition_pending_ingredients','recognition_recommendation_set','recognition_recommendation_page'],
+            'ingredients':['recognition_candidates','recognition_plan','recognition_recommendation_set','recognition_recommendation_page'],
             'selection':['recognition_plan']}
     for key in stages[from_stage]:state.pop(key,None)
 

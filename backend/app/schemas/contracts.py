@@ -350,6 +350,25 @@ class PlanningPreview(Model):
         return self
 
 
+class MenuPlanRequest(Model):
+    menu: str = Field(min_length=1, max_length=60)
+    servings: int = Field(default=2, ge=1, le=4)
+    allow_external: bool = True
+
+
+class MenuPlanPreview(Model):
+    """Agent menu-plan-preview/v1. Never executable: no session, tasks or device commands come from it."""
+    model_config = ConfigDict(extra="allow")
+
+    schema_version: Literal["menu-plan-preview/v1"]
+    menu: str
+    origin: Literal["db", "external"] | None
+    plan_status: Literal["READY", "LIMITED", "BLOCKED"] | None
+    executable: Literal[False]
+    tasks: list[dict]
+    issues: list[dict]
+
+
 class DetailedPlanPayload(PreviewPlan):
     data_mode: Literal["live"]
     execution_ready: bool
@@ -421,10 +440,11 @@ class Job(Model):
     job_id: str
     session_id: str | None
     task_id: str | None
-    type: Literal["plan", "photo_check", "menu_recognition"]
+    type: Literal["plan", "photo_check", "menu_recognition", "menu_plan"]
     status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
     stage: str | None = None
     result: (
-        PlanOutput | ReferencePlanOutput | PlanningPreview | DetailedPlanResult | PhotoOutput | MenuResult | IngredientRecognitionOutput | None
+        PlanOutput | ReferencePlanOutput | PlanningPreview | DetailedPlanResult | PhotoOutput | MenuResult
+        | IngredientRecognitionOutput | MenuPlanPreview | None
     ) = None
     error: Error | None = None

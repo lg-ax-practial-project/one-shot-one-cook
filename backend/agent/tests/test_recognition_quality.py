@@ -20,7 +20,8 @@ def test_comparison_aliases_do_not_merge_subtypes_or_substitutes(left,right,equa
 
 def row(rid, title, ingredients):
     return {'recipe_id':rid,'dish_id':'dish-'+rid,'version':1,'title':title,
-            'verification':'imported','ingredients':ingredients}
+            'verification':'imported','ingredients':[{'key':str(i),**item} for i,item in enumerate(ingredients)],
+            'steps':[{'instruction':'원문 조리 단계'}]}
 
 
 class Repository:
@@ -88,12 +89,13 @@ def test_unknown_menu_is_no_match_without_semantic_substitution(query):
 
 
 class IngredientRepository(Repository):
+    def recommendation_data(self,request,runtime):return {'recipes':list(self.rows.values()),'labels':[],'popularity':[]}
     def ingredient_search(self,names):return list(self.rows.values())
     def vector_search(self,*args):raise AssertionError('enough DB candidates must not request embedding')
 
 
 def test_db_combinations_use_no_embedding_and_expose_explanations_in_existing_statistics():
-    rows=[row(str(i),'요리'+str(i),[{'name':'감자'},{'name':'양파'},{'name':'소금'}]) for i in range(4)]
+    rows=[row(str(i),'요리'+str(i),[{'name':'감자','group':'주재료'},{'name':'양파','group':'부재료'},{'name':'소금','group':'양념'}]) for i in range(4)]
     result=run_menu_recognition_detailed({'kind':'INGREDIENTS','ingredients':[{'name':'감자'},{'name':'양파'}]},repository=IngredientRepository(rows))
     assert len(result['candidates'])==3 and result['statistics']['embedding_calls']==0
     assert all(len(c['matched_ingredients'])==2 for c in result['candidates'])

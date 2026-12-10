@@ -67,6 +67,28 @@ class CatalogRepository(LiveRecipeRepository):
         return sorted([row for row in rows if ingredient_score(row, ingredients)[1]],
                       key=lambda row: ingredient_order(row, ingredients))
 
+    def recommendation_data(self, request, runtime):
+        """Read-only source acquisition; ranking belongs exclusively to the Graph's pure engine."""
+        with self.connection_factory() as conn:
+            rows=conn.execute("""SELECT r.recipe_id,r.dish_id,r.version,r.title,r.verification,r.ingredients,
+                                 r.steps,r.source FROM oneshot.recipes r JOIN oneshot.dishes d USING(dish_id)
+                                 WHERE r.verification IN ('imported','verified') AND jsonb_array_length(r.steps)>0
+                                 ORDER BY r.recipe_id""").fetchall()
+            tables=conn.execute("SELECT to_regclass('oneshot.recipe_ingredient_roles') AS roles,to_regclass('oneshot.menu_popularity') AS popularity").fetchone()
+            labels=conn.execute('SELECT * FROM oneshot.recipe_ingredient_roles').fetchall() if tables['roles'] else []
+            popularity=conn.execute('SELECT * FROM oneshot.menu_popularity').fetchall() if tables['popularity'] and request.get('popularity_enabled') else []
+        if request.get('semantic_query'):
+            # Reuse the bounded, model/dimension-validated existing vector lookup.
+            from agent.recommendation.engine import POLICY as RECOMMENDATION_POLICY
+            semantic=self.vector_search(request['semantic_query'],runtime,limit=RECOMMENDATION_POLICY['semantic_candidate_limit'])
+            distances={r['recipe_id']:r['cosine_distance'] for r in semantic}
+            # Unretrieved recipes stay as source rows without a distance; the engine admits them
+            # only on explicit taste-keyword evidence.
+            rows=[{**r,'cosine_distance':distances[r['recipe_id']]} if r['recipe_id'] in distances else r for r in rows]
+        return {'recipes':rows,'labels':labels,'popularity':popularity,
+                'data_status':{'candidate_recipe_count':len(rows),'roles':'AVAILABLE' if tables['roles'] else 'TABLE_NOT_APPLIED',
+                               'popularity':'AVAILABLE' if tables['popularity'] else 'TABLE_NOT_APPLIED'}}
+
     def metadata(self):
         with self.connection_factory() as conn:
             extension = conn.execute("SELECT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='vector'").fetchone()
@@ -77,7 +99,7 @@ class CatalogRepository(LiveRecipeRepository):
             raise RecognitionPermanentError("EMBEDDING_INCOMPATIBLE")
         return extension['nspname']
 
-    def vector_search(self, query, runtime):
+    def vector_search(self, query, runtime, limit=3):
         schema = self.metadata()
         def embed(timeout):
             # Existing service: 8-second HTTP timeout, no automatic retry.
@@ -101,8 +123,8 @@ class CatalogRepository(LiveRecipeRepository):
                 JOIN oneshot.recipes r ON r.dish_id=d.dish_id
                 WHERE e.entity_type='dish' AND e.model=%(model)s AND r.verification IN ('imported','verified')
                 AND e.embedding OPERATOR({schema}.<=>) %(vector)s::{schema}.vector <= %(threshold)s
-                ORDER BY cosine_distance,r.recipe_id LIMIT 3""").format(schema=sql.Identifier(schema)),
-                {'vector':vector,'model':self.embedding_model,'threshold':self.max_distance}).fetchall()
+                ORDER BY cosine_distance,r.recipe_id LIMIT %(limit)s""").format(schema=sql.Identifier(schema)),
+                {'vector':vector,'model':self.embedding_model,'threshold':self.max_distance,'limit':int(limit)}).fetchall()
 
 
 def review_status(repository, original):

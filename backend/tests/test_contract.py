@@ -83,14 +83,16 @@ def test_catalog_recommendations_use_edited_ingredients(monkeypatch):
     from contextlib import nullcontext
 
     def recipe(id_, title, names):
-        return {"recipe_id": id_, "title": title, "verification": "imported",
-                "ingredients": [{"name": name, "group": "주재료"} for name in names]}
+        return {"recipe_id": id_, "dish_id":"dish-"+id_,"version":1,"title": title, "verification": "imported",
+                "steps":[{"instruction":"원문 단계"}],
+                "ingredients": [{"key":str(i),"name": name, "group": "주재료"} for i,name in enumerate(names)]}
 
     pancakes = recipe("pancakes", "감자당근전", ["감자", "당근"])
     curry = recipe("curry", "카레라이스", ["감자", "당근", "카레가루", "쌀"])
     unrelated = recipe("unrelated", "다른 요리", ["소금", "물", "식용유", "소고기"])
     conn = Mock()
     conn.execute.return_value.fetchall.return_value = [pancakes, curry, unrelated]
+    conn.execute.return_value.fetchone.return_value={"roles":None,"popularity":None}
     monkeypatch.setattr(main.catalog, "read_catalog", lambda: nullcontext(conn))
     monkeypatch.setattr(main.catalog, "_recipes_by_id",
                         lambda _, ids: {row["recipe_id"]: row for row in [pancakes, curry]})
@@ -852,3 +854,26 @@ def test_failed_agent_result_is_not_applied(api, monkeypatch):
 def test_auth_required(api):
     main.app.dependency_overrides.clear()
     assert api.get("/v1/me").json()["error"]["code"] == "AUTH_REQUIRED"
+
+
+def test_menu_plan_preview_is_read_only_and_off_by_default(api, monkeypatch):
+    body = {"menu": "치킨 가라아게", "servings": 2}
+    assert post(api, "/v1/menu-plans", body).json()["error"]["code"] == "FEATURE_DISABLED"
+    monkeypatch.setattr(config, "AGENT_MENU_PLANNING", True)
+    preview = {"schema_version": "menu-plan-preview/v1", "menu": "치킨 가라아게", "origin": "external",
+               "plan_status": "READY", "executable": False, "issues": [],
+               "tasks": [{"task_id": "t1", "label": "PREP", "instruction": "손질", "depends_on": []}],
+               "external_source": {"url": "https://example.com/r", "human_reviewed": False}}
+    import agent.entrypoints
+    monkeypatch.setattr(agent.entrypoints, "run_menu_plan_preview", lambda data: {**preview, "menu": data["menu"]})
+    accepted = post(api, "/v1/menu-plans", body)
+    assert accepted.status_code == 202 and accepted.json()["session_id"] is None
+    job_id = accepted.json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["type"] == "menu_plan" and job["status"] == "completed"
+    assert job["result"]["executable"] is False and job["result"]["tasks"][0]["task_id"] == "t1"
+    monkeypatch.setattr(agent.entrypoints, "run_menu_plan_preview", lambda data: {**preview, "executable": True})
+    job_id = post(api, "/v1/menu-plans", body).json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    assert api.get(f"/v1/jobs/{job_id}").json()["error"]["code"] == "AGENT_CONTRACT_ERROR"

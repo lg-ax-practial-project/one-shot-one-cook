@@ -92,6 +92,11 @@ def render_shared_video():
     if result:
         st.write(result["identity"])
         st.warning("공유 영상과 DB 조리법이 다를 수 있습니다. 아래 DB 메뉴를 선택하고 Planning 실행으로 승인하세요. 영상 원본을 새 조리법으로 쓰지 않습니다.")
+        basis = result.get("db_lookup", {})
+        if basis.get("lookup_basis") == "COMPONENT_DISHES":
+            parts = ", ".join(p["text"] for p in basis["components"])
+            st.info(f"'{basis['identified_menu']}'은(는) DB에 없어 구성 요리({parts})의 DB 메뉴를 보여줍니다. "
+                    "같은 메뉴로 확정하지 않으니 직접 고르세요(최대 2개). 영상과 재료·조리법이 다를 수 있습니다.")
         applied = (pending["key"], pending["input_token"])
         if st.session_state.get("video_shared_applied") != applied:
             lookup = result.get("db_lookup", {})

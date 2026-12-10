@@ -156,6 +156,37 @@ def shared_candidate(client, url):
     return [candidate.model_dump()]
 
 
+def same_menu(menu_name, text):
+    """Identity, not similarity: the same title or a listed alias of it (e.g. 카레라이스 for 카레)."""
+    from agent.recognition.quality import POLICY, compact
+    key = compact(menu_name)
+    aliases = [menu_name, *POLICY.get("menu_aliases", {}).get(key, []),
+               *POLICY.get("reference_video", {}).get("title_aliases", {}).get(key, [])]
+    return compact(text) in {compact(alias) for alias in aliases}
+
+
+def db_lookup(identity, recognize):
+    """Exact composite menu first. If it is not in the DB and the video clearly shows the dish, look up the
+    component dishes (Korean names end in the base dish, e.g. "치킨 가라아게 | 카레") and offer at most one DB menu
+    of the same identity per component: at most two menus, which the Planning contract allows. Nothing is
+    confirmed without the user's choice."""
+    name = identity["menu_name"]
+    lookup = recognize({"kind": "TEXT", "text": name})
+    tokens = name.split()
+    if lookup.get("status") != "NO_MATCH" or len(tokens) < 2 or identity.get("uncertain") is not False:
+        return lookup
+    components = []
+    for text in (" ".join(tokens[:-1]), tokens[-1]):
+        found = recognize({"kind": "TEXT", "text": text})
+        same = [c for c in found.get("candidates", []) if same_menu(c.get("menu_name", ""), text)][:1]
+        components.append({"text": text, "status": found.get("status"), "candidates": same,
+                           "statistics": found.get("statistics", {})})
+    candidates = [c for part in components for c in part["candidates"]]
+    return {**lookup, "status": "CANDIDATES" if candidates else "NO_MATCH", "candidates": candidates,
+            "lookup_basis": "COMPONENT_DISHES", "identified_menu": name, "components": components,
+            "requires_user_confirmation": True}
+
+
 def shared_operation(url, model):
     def execute(update):
         from agent.reference_video.search import VideoCandidate
@@ -176,7 +207,7 @@ def shared_operation(url, model):
         update("DB_MENU_CANDIDATES", {**client.counts, **result["api_counts"]})
         try:
             from agent.entrypoints import run_menu_recognition_detailed
-            result["db_lookup"] = run_menu_recognition_detailed({"kind": "TEXT", "text": result["identity"]["menu_name"]})
+            result["db_lookup"] = db_lookup(result["identity"], run_menu_recognition_detailed)
         except Exception:
             result["db_lookup"] = {"status": "UNAVAILABLE", "candidates": [], "issues": ["DB_LOOKUP_UNAVAILABLE"], "statistics": {}}
         return result
