@@ -308,3 +308,9 @@ button:disabled { opacity: .48; cursor: default; }
 #registered-appliances [aria-pressed="true"] { background: #fff1dc; }
 #app-dialog { overflow-y: auto; }
 .plan-preview-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+#s03k .ing .ingredient-row { display: flex; align-items: center; gap: 6px; }
+#s03k .ing .ingredient-row .ingredient-label { padding: 0; background: none; }
+#s03k .ingredient-star { border: 0; background: none; color: #925312; font-size: 20px; cursor: pointer; }
+#s03k .ing .ingredient-row .ingredient-main-badge { padding: 2px 6px; background: #ffe0b2; color: #713c00; font-size: 12px; }
+#ingredient-selection .mu { font-size: 14px; }

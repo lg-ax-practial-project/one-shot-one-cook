@@ -175,8 +175,9 @@ void main() {
           'method': 'food_thermometer',
         },
       });
-      return http.Response(
-        jsonEncode({
+      return http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
           'state': 'cooking',
           'plan_version': 2,
           'tasks': [
@@ -190,6 +191,7 @@ void main() {
             {'task_id': 'task_plate', 'label': '담기', 'state': 'pending'},
           ],
         }),
+        ),
         200,
       );
     });

@@ -912,7 +912,7 @@ class PrototypeFlow {
       applianceIds,
       reference,
       detailed,
-      if (baseServings != null) baseServings,
+      ?baseServings,
     ]);
     if (old?.state == 'ready' && input == _planInput) return _progress();
     if (_planJob != null && _planInput != input) {
