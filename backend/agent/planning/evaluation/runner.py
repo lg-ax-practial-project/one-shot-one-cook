@@ -157,6 +157,20 @@ def summarize(results, labels):
                "input_tokens": result["usage"].get("input_tokens"), "output_tokens": result["usage"].get("output_tokens"),
                "token_usage_complete": result["usage"].get("token_usage_complete"),
                "elapsed_sec": result["elapsed_sec"]}
+        # TASK-2..4 fields (absent on the baseline code, reported as "")
+        assessment = _analysis(plan).get("execution_assessment") or {}
+        bases = _analysis(plan).get("base_servings") or {}
+        gates = [d for k, d in (_analysis(plan).get("tasks") or {}).items() if k.endswith("safety-core-temperature")]
+        row.update({"generation_status": (assessment.get("generation") or {}).get("status", ""),
+                    "agent_start": (assessment.get("start") or {}).get("agent", ""),
+                    "integration_gap": (assessment.get("start") or {}).get("integration_gap", ""),
+                    "conditional_tasks": sum(1 for t in (assessment.get("tasks") or {}).values() if t["status"] == "CONDITIONAL"),
+                    "restricted_tasks": sum(1 for t in (assessment.get("tasks") or {}).values() if t["status"] == "RESTRICTED"),
+                    "code_fixes": (assessment.get("generation") or {}).get("code_fixes", ""),
+                    "repair": json.dumps((assessment.get("generation") or {}).get("repair") or {}, ensure_ascii=False),
+                    "servings_mode": "+".join(b.get("mode", "") for b in bases.values()),
+                    "gate_kind": "+".join("ALTERNATIVE" if d.get("alternative_check") else "MEASUREMENT" for d in gates),
+                    "reused_analysis": any((x or {}).get("reused_analysis") for x in (_analysis(plan).get("generation_recovery") or {}).values())})
         for rid in result["recipe_ids"]:
             if rid in labels:
                 metrics = recipe_metrics(result, rid, labels[rid])
@@ -192,6 +206,14 @@ def aggregate(rows):
         "generated": count(lambda r: all(r.get("m_generated") or [False])),
         "unnecessary_block": count(lambda r: r["plan_status"] != "READY",
                                    lambda r: all(x is True for x in r.get("m_cookable_label") or [None])),
+        "agent_start_allowed": count(lambda r: str(r.get("agent_start", "")).startswith("ALLOWED")),
+        "agent_unnecessary_block": count(lambda r: not str(r.get("agent_start", "")).startswith("ALLOWED"),
+                                         lambda r: all(x is True for x in r.get("m_cookable_label") or [None])),
+        "integration_gap": count(lambda r: r.get("integration_gap") is True),
+        "generation_status": {s: sum(1 for r in rows if r.get("generation_status") == s)
+                              for s in ["COMPLETE", "RECOVERED", "RECOVERED_WITH_SOURCE_FALLBACK", "FAILED", ""]},
+        "conditional_tasks_total": sum(r.get("conditional_tasks") or 0 for r in rows),
+        "reused_analysis_runs": sum(1 for r in rows if r.get("reused_analysis")),
         "source_step_coverage": pairs("source_step_coverage"),
         "heat_step_recall": pairs("heat_step_recall"),
         "prep_step_recall": pairs("prep_step_recall"),

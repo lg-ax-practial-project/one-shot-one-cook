@@ -18,7 +18,10 @@ from .scheduler import merge_tasks, schedule, topology
 from .utensils import prepare_tools
 
 SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
-HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|졸|찐다|찌는|녹이|녹여|녹인다')
+HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
+# Stricter: a step whose only heat word is a completed participle (볶은 양파, 구운 연어) may describe an earlier
+# result, so source fallback does not add a new heating task for it. Grounding still uses HEAT.
+HEAT_ACTION = re.compile(r'볶(?!은(?!\s*(?:뒤|후|다음)))|끓|굽|구운(?=\s*(?:뒤|후|다음))|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
 CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
 # A source time directly followed by a hands-free rest verb ("약 30분 밑간해둡니다", "1시간 재운다").
 REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근'
@@ -162,7 +165,7 @@ def proposal_errors(proposal, original):
     if keys-used:errors.append('INGREDIENT_COVERAGE')
     for i,step in enumerate(steps,1):
         group=[t for t in proposal.tasks if t.source_step==i]
-        if HEAT.search(step['instruction']) and not any(t.action=='COOK' for t in group):errors.append('COOKING_OPERATION_MISSING')
+        if HEAT_ACTION.search(step['instruction']) and not any(t.action=='COOK' for t in group):errors.append('COOKING_OPERATION_MISSING')
         if CUT.search(step['instruction']) and not any(t.action=='PREP' for t in group):errors.append('PREPARATION_OPERATION_MISSING')
     try:
         topology([CookingTask(task_id=t.local_id,recipe_id=original['recipe_id'],seq=i,label=t.local_id,
@@ -306,6 +309,18 @@ def compose_recipe(original, proposal, request):
             gate='safety-core-temperature';temp=rule['temperature_c'];hold=rule['hold_sec']
             from .safety_check import gate_plan
             gate_text,gate_tool,gate_extra,gate_issues,gate_notes=gate_plan(request,original,risk[0],rule)
+            # A plating step that an oven/pan step still depends on is intermediate assembly, not the final serve.
+            # Gating it would create a cycle (gate -> heating -> plating -> gate), so it becomes OTHER, with a notice.
+            by_task={t.task_id:t for t in tasks};before=set();stack=list(heating)
+            while stack:
+                current=by_task.get(stack.pop())
+                for dep in (current.depends_on if current else []):
+                    if dep not in before:before.add(dep);stack.append(dep)
+            for task in tasks:
+                key=rid+':'+task.task_id
+                if task.task_id in before and details.get(key,{}).get('action')=='SERVE':
+                    details[key]['action']='OTHER'
+                    notes.append(notice('INTERMEDIATE_PLATING',key,'뒤에 가열 단계가 남아 있는 담기 단계라 최종 제공 단계가 아닌 중간 담기로 안내합니다.','INFO'))
             issues+=gate_issues;notes+=[notice(code,rid+':'+gate,message,kind) for code,message,kind in gate_notes]
             tasks.append(CookingTask(task_id=gate,recipe_id=rid,seq=90,label='SAFETY',task_type='CHECK',duration_sec=hold,
                 depends_on=heating,instruction=gate_text))

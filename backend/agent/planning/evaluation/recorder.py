@@ -46,6 +46,8 @@ class RecordingProvider:
         self.inner, self.path, self.budget, self.label, self.timeout = inner, Path(path), budget, label, timeout
         self.consecutive_failures = 0
         self.model = inner.model
+        # Pass through so the evaluation measures the same analysis reuse as production (TASK-3).
+        self.reusable_analysis = getattr(inner, "reusable_analysis", False)
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def ready(self):

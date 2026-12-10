@@ -156,7 +156,7 @@ def _fallback_task(original, step, action, local_id, depends_on):
 
 def fallback(proposal, original):
     """Absorb the errors code_fix left. Returns (proposal, {local_id: {status, codes}}, notes)."""
-    from .autogen import CUT, HEAT
+    from .autogen import CUT, HEAT, HEAT_ACTION
     p = proposal.model_copy(deep=True)
     steps = original.get('steps', [])
     marks, notes = {}, []
@@ -188,8 +188,8 @@ def fallback(proposal, original):
         group = [t for t in p.tasks if t.source_step == i]
         need = None
         if not group:
-            need = ('COOK' if HEAT.search(step['instruction']) else 'PREP' if CUT.search(step['instruction']) else 'OTHER', 'SOURCE_STEP_COVERAGE')
-        elif HEAT.search(step['instruction']) and not any(t.action == 'COOK' for t in group):
+            need = ('COOK' if HEAT_ACTION.search(step['instruction']) else 'PREP' if CUT.search(step['instruction']) else 'OTHER', 'SOURCE_STEP_COVERAGE')
+        elif HEAT_ACTION.search(step['instruction']) and not any(t.action == 'COOK' for t in group):
             need = ('COOK', 'COOKING_OPERATION_MISSING')
         elif CUT.search(step['instruction']) and not any(t.action == 'PREP' for t in group):
             need = ('PREP', 'PREPARATION_OPERATION_MISSING')
