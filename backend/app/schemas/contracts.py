@@ -203,6 +203,30 @@ class ConsentStatus(ConsentAccepted):
     items: ConsentItems
 
 
+class ApplianceModel(Model):
+    model_code: str
+    display_name: str
+    appliance_type: str
+
+
+class ApplianceModels(Model):
+    items: list[ApplianceModel]
+
+
+class RegisterAppliance(Model):
+    model_code: str = Field(min_length=1, max_length=100)
+    source: Literal["catalog"] = "catalog"
+
+
+class UserAppliance(ApplianceModel):
+    appliance_id: str
+    connection: Literal["not_connected", "status_only"]
+
+
+class UserAppliances(Model):
+    items: list[UserAppliance]
+
+
 class Me(Model):
     user_id: str
     active_session_id: str | None

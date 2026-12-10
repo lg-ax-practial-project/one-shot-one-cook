@@ -8,10 +8,11 @@ from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 
 from app.core import config
-from app.repositories import catalog
+from app.repositories import catalog, user_appliances
 from app.repositories.db import Failure, demand, initialize, read, transaction
 from app.schemas.contracts import (
     Accepted,
+    ApplianceModels,
     Cancel,
     Cancelled,
     ConsentAccepted,
@@ -34,9 +35,12 @@ from app.schemas.contracts import (
     MenuLink,
     RecipeSearch,
     ReferenceVideos,
+    RegisterAppliance,
     Replan,
     Saved,
     Session,
+    UserAppliance,
+    UserAppliances,
     Version,
 )
 from app.services import catalog_embedding, consents, cooking_speech, cooking_voice, guests, menu, reference_video, sessions
@@ -424,10 +428,18 @@ def me(user: Owner):
             AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
             (user,),
         ).fetchone()
+    appliance_ids = []
+    if config.DATABASE_URL:
+        try:
+            appliance_ids = [item["appliance_id"] for item in user_appliances.list_for(user)]
+        except Failure as exc:
+            if exc.code != "CATALOG_UNAVAILABLE":
+                raise
+            logging.getLogger(__name__).warning("Registered appliance lookup unavailable")
     return {
         "user_id": user,
         "active_session_id": row["id"] if row else None,
-        "appliance_ids": sorted(sessions.demo_appliances(user)),
+        "appliance_ids": appliance_ids,
         "consent": consent,
     }
 
@@ -453,6 +465,27 @@ def catalog_vector_search(
     vector = catalog_embedding.query_vector(query)
     model = catalog_embedding.MODEL
     return {"model": model, "kind": kind, "items": catalog.similar(kind, model, vector)}
+
+
+@api.get("/v1/appliance-models", response_model=ApplianceModels)
+def appliance_models(user: Owner, category: Literal["induction", "microwave", "hybrid", "oven"] | None = None):
+    return {"items": catalog.appliance_models(category)}
+
+
+@api.get("/v1/user-appliances", response_model=UserAppliances)
+def list_user_appliances(user: Owner):
+    return {"items": user_appliances.list_for(user)}
+
+
+@api.post("/v1/user-appliances", response_model=UserAppliance, status_code=201,
+          responses={200: {"model": UserAppliance}})
+def register_user_appliance(request: Request, user: Owner, key: Key, body: RegisterAppliance):
+    model_code = body.model_code.strip().upper()
+    demand(bool(model_code), "INVALID_INPUT", "가전 모델명을 입력해 주세요.", 422)
+    return mutate(
+        request, user, key, {"model_code": model_code, "source": body.source}, UserAppliance,
+        lambda db: user_appliances.register(user, model_code), 201,
+    )
 
 
 @api.get("/v1/catalog/appliances/{model_code}")
