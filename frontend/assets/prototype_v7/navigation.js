@@ -189,6 +189,41 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
   }
 }
 
+// Agent Cooking safety steps: an explicit confirmation, or a food thermometer reading (never a photo or a tap).
+function askSafetyConfirmation({kind, instruction}) {
+  const text = el('p', 'mu', instruction || '');
+  if (kind !== 'MEASUREMENT') {
+    openDialog('안전 확인', [text, button('직접 확인했어요', 'btn', () => {
+      dialog.close();
+      sessionAction('next', {safetyConfirmed: true});
+    })]);
+    return;
+  }
+  const field = (label, max, step) => {
+    const input = el('input', 'design-input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.min = '0';
+    input.max = String(max);
+    input.step = String(step);
+    input.placeholder = label;
+    input.setAttribute('aria-label', label);
+    return input;
+  };
+  const temperature = field('중심온도(℃)', 300, 0.5);
+  const held = field('그 온도로 유지한 시간(초)', 7200, 1);
+  openDialog('중심온도 측정', [text, temperature, held, button('측정값 입력', 'btn', () => {
+    const temperatureC = Number(temperature.value);
+    const heldSec = Math.round(Number(held.value));
+    if (!temperature.value || !held.value || !Number.isFinite(temperatureC) || !Number.isFinite(heldSec)) {
+      (temperature.value ? held : temperature).focus();
+      return;
+    }
+    dialog.close();
+    sessionAction('next', {measurement: {temperatureC, heldSec}});
+  })]);
+}
+
 function openDialog(title, children) {
   const header = el('div', 'hd', title);
   header.id = 'dialog-title';
@@ -437,22 +472,26 @@ function askVideo(value) {
       const result = await callFlutter('link', { value: link });
       if (!current()) return;
       showRecipeChoices(result.items, {videoUrl: result.videoUrl, replace: true});
+      if (result.items.length && result.notice) notice(result.notice);
     }, { loading: 's03i', failed: 's03' });
   }, 2048);
 }
 
 function askName() {
-  inputDialog('메뉴 이름', '만들고 싶은 요리', '', (name) => {
+  inputDialog('메뉴 이름 또는 원하는 요리', '예: 카레라이스, 닭고기로 안 매운 요리', '', (name) => {
     run(async (current) => {
-      const result = await callFlutter('referenceRecipes', { query: name });
+      const result = await callFlutter('searchMenu', { query: name });
       if (!current()) return;
       if (!result.items.length) {
-        offerMenuPlan(name);
+        if (result.message) notice(result.message);
+        else if (result.sentence) notice('조건에 맞는 레시피를 찾지 못했어요. 재료나 조건을 바꿔 다시 적어 주세요.');
+        else offerMenuPlan(name);
         return;
       }
       showRecipeChoices(result.items);
+      if (result.safetyNotice) notice(result.safetyNotice);
     });
-  }, 100);
+  }, 200);
 }
 
 function photoSources(kind, from) {
@@ -995,7 +1034,8 @@ function requestPlan(action, payload, summary, from, guide) {
       }
       if (result.planningPreview) {
         go(from, true);
-        showDetailedPlan(result.planningPreview);
+        showDetailedPlan(result.planningPreview,
+          (extra) => requestPlan(action, {...payload, ...extra}, summary, from, guide));
         return;
       }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
@@ -1027,11 +1067,23 @@ control($('#detailed-plan-preview'), () => {
   }, `${servings}인분 · ${chosenAppliances.size ? '선택한 가전 ' + chosenAppliances.size + '개' : '가전 없이 미리보기'}`, 's04');
 });
 
-function showDetailedPlan(result) {
+function showDetailedPlan(result, replan) {
   const {plan} = result;
   const content = [
     el('p', 'mu', '미리보기에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
   ];
+  const servingsUnknown = (plan.validation_issues ?? []).some((issue) => issue.code === 'BASE_SERVINGS_UNKNOWN');
+  if (servingsUnknown && replan && (plan.recipes ?? []).length === 1) {
+    // The source does not state its servings. Only the user can confirm it; it is never estimated.
+    content.push(el('h2', '', '원본 레시피는 몇 인분인가요?'),
+      el('p', 'mu', '레시피 원문에 적힌 인분을 알고 있다면 선택해 주세요. 그 기준으로 분량을 맞춰 다시 계획해요.'));
+    const choices = el('div', 'measure-choices');
+    choices.append(...[1, 2, 3, 4, 6].map((count) => button(`${count}인분`, 'btn g', () => {
+      dialog.close();
+      replan({baseServings: count});
+    })));
+    content.push(choices);
+  }
   if (plan.target_servings) {
     const originalAmounts = (plan.validation_issues ?? []).some((issue) =>
       ['BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',
@@ -1527,14 +1579,18 @@ function renderSession(data, replace = false) {
   if (task && !showCookingTutorial() && data.shown !== previousStep) void speak();
 }
 
-function sessionAction(action) {
+function sessionAction(action, payload = {}) {
   if (session?.local && ['start', 'previous', 'next', 'finish'].includes(action)) {
     if (!busy) renderSession(applyCombinedAction(session, action));
     return;
   }
   return run(async (current) => {
-    const data = await callFlutter(action);
+    const data = await callFlutter(action, payload);
     if (!current()) return;
+    if (data.confirmation) {
+      askSafetyConfirmation(data.confirmation);
+      return;
+    }
     if (action === 'resume' && !data.sessionId) {
       updateActiveSession(data.activeSessionState);
       notice(data.activeSessionState === 'planning'

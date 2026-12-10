@@ -7,6 +7,88 @@ import 'package:http/testing.dart';
 import 'package:onecook/prototype/prototype_flow.dart';
 
 void main() {
+  test('문장과 조건은 문장 분석으로, 메뉴 이름은 제목 검색으로 보낸다', () {
+    for (final text in ['닭고기로 안 매운 요리', '땅콩 알레르기 있어', '감자, 양파', '두부로 뭐 해먹지']) {
+      expect(isMenuSentence(text), isTrue, reason: text);
+    }
+    for (final text in ['카레라이스', '치킨 가라아게', '된장찌개']) {
+      expect(isMenuSentence(text), isFalse, reason: text);
+    }
+  });
+  test('상세 계획으로 만든 요리는 조리 이력에 레시피 이름으로 보인다', () async {
+    final client = MockClient((request) async {
+      switch (request.url.path) {
+        case '/v1/me':
+          return http.Response(
+            jsonEncode({
+              'user_id': 'user-test',
+              'active_session_id': null,
+              'appliance_ids': [],
+              'consent': {
+                'items': {'privacy': true, 'history_storage': true},
+              },
+            }),
+            200,
+          );
+        case '/v1/sessions':
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {'session_id': 'ses_d', 'saved_at': '2026-12-10T04:00:00Z'},
+              ],
+            }),
+            200,
+          );
+        case '/v1/recipes':
+          return http.Response(jsonEncode({'items': []}), 200);
+        case '/v1/sessions/ses_d':
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'state': 'saved',
+                'plan_version': 5,
+                'guide_mode': 'detailed',
+                'recipe_ids': ['MF-8-v1'],
+                'tasks': [],
+                'planning_result': {
+                  'plan': {
+                    'recipes': [
+                      {'recipe_id': 'MF-8-v1', 'title': '카레라이스'},
+                    ],
+                  },
+                },
+              }),
+            ),
+            200,
+          );
+      }
+      fail('unexpected ${request.url.path}');
+    });
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'guest_test',
+    );
+    addTearDown(flow.dispose);
+    await flow.handle(
+      jsonEncode({
+        'channel': 'oneCookRequest',
+        'id': 1,
+        'action': 'restoreGuest',
+        'data': {},
+      }),
+    );
+    final reply = await flow.handle(
+      jsonEncode({
+        'channel': 'oneCookRequest',
+        'id': 2,
+        'action': 'history',
+        'data': {},
+      }),
+    );
+    expect(jsonDecode(reply!)['error'], isNull);
+    final item = (jsonDecode(reply)['data']['items'] as List).single;
+    expect((item['recipes'] as List).single['label'], '카레라이스');
+  });
   for (final state in ['expired', 'ready', 'cooking', 'planning']) {
     test('브라우저 체험을 복구하고 조리 중인 세션만 이어서 열 수 있다 ($state)', () async {
       final expired = state == 'expired';

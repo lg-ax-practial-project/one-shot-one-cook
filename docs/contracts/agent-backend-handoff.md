@@ -107,3 +107,18 @@ handle_cooking_event(data: dict, *, clock=None, allow_test_fixture=False, truste
 4. 외부 호출 상한: 사용자별·Provider별 일일 한도와 Celery 재시도 정책 정리(C4).
 5. Docker 의존성(C5)과 통합 테스트 후 AGENT_MODULE 전환 판단.
 6. 검수 데이터 적재: 레시피 `cooking-policy/v1`, 기준 인분, 가전 정확 모델·규칙, 체크 지점 REVIEWED_RECIPE. 후보는 `backend/agent/data/review_candidates/`, 필요 조건은 [ready-data-gap](../agent/ready-data-gap.md)·[실조리 체크리스트](../agent/ready-cooking-checklist.md). 자동 승격 금지.
+
+## 9. 공유 영상 링크 인식 (서비스 경로, 2026-12-10 추가)
+
+- Agent 진입점 `run_video_link_recognition({"url"})` 추가(`agent/recognition/video_link.py`, 결과 `video-link-recognition/v1`). 기존 `run_menu_recognition_detailed`·`run_ingredient_recognition`·`run_selected_menu_planning`은 변경 없음.
+- 정책은 Streamlit 개발 화면 `playground/video_adapter.py`와 같다: YouTube 공개·임베드 가능 영상만 → Gemini가 화면·음성으로 메뉴 식별(불확실하면 실패) → 정확한 메뉴를 먼저 DB 조회 → 없고 식별이 확실할 때만 구성 요리별 같은 정체성 DB 메뉴 1개씩(최대 2개). 사용자가 메뉴를 고르기 전 확정하지 않으며, 영상과 DB 레시피 차이 안내(`notice`)를 함께 준다. 영상 호출은 자동 재시도하지 않는다.
+- Backend Worker: `kind=link`이고 `VIDEO_LINK_RECOGNITION_ENABLED=1`일 때만 사용(기본 꺼짐, 꺼지면 기존 fixture 경로). `MenuResult`에 `candidates[]`(recipe_id·title·menu_name·recipe_version), `lookup_basis`, `notice`를 추가했다(모두 선택 필드, 기존 필드 삭제 없음). 실패는 Job `failed`와 코드(VIDEO_UNSUPPORTED, VIDEO_UNAVAILABLE, VIDEO_IDENTITY_UNCONFIRMED 등).
+- Flutter는 `candidates`가 있으면 그 recipe_id만 후보로 보이고 `notice`를 안내로 띄운다.
+- Streamlit 영향: Streamlit 파일은 수정하지 않았다. `video_adapter.py`의 `same_menu`·`db_lookup`과 같은 로직이 서비스 모듈에 중복되어 있으므로, Streamlit 작업에서 원하면 `agent.recognition.video_link`의 `db_lookup`·`same_menu`를 import해 중복을 없앨 수 있다(동작 동일, 필수 아님).
+
+## 10. PR #129·#130 통합 (2026-12-10)
+
+- 조리 실행·영상 링크는 #130 경로 하나만 남겼다. #129의 Backend 직선 실행(`generated_cooking.py`)과 `link_recognition.py`는 제거했다. 링크 기능 플래그는 `VIDEO_LINK_RECOGNITION_ENABLED` 하나이며 `LINK_RECOGNITION_ENABLED`는 폐기했다(배포 이력 없음, 별칭 없음).
+- #129에서 가져온 것: `POST /v1/recognitions/text`(`TextRecognitionRequest{text 1..200}` → `TextRecognitionResult{status CANDIDATES|LIMITED|NO_MATCH, items≤3, issues, message, safety_notice}`, `TEXT_RECOGNITION_ENABLED`, 꺼지면 503 `FEATURE_DISABLED`)와 세션 생성 `base_servings{recipe_id: 1..20}`(`auto_generate=true`이고 선택한 레시피일 때만).
+- `local`·`test` 외 환경에서 `VIDEO_LINK_RECOGNITION_ENABLED`가 꺼져 있으면 링크 제출은 503 `FEATURE_DISABLED`다(Fixture 카레를 성공처럼 돌려주지 않음).
+- Agent 진입점 `run_menu_recognition_detailed`·`run_ingredient_recognition`·`run_selected_menu_planning`은 바뀌지 않았다. 자세한 비교는 [pr129-130-integration](../evidence/integration/pr129-130-integration.md).

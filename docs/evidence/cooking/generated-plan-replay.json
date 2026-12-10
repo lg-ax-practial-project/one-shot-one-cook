@@ -1,0 +1,320 @@
+{
+ "schema": "agent-cooking-replay/v1",
+ "date": "2026-12-10",
+ "branch": "feat/agent-service-integration",
+ "source": "backend/.local/pr2-live-results.json (12/08 real LLM plans, cache replay; no new API call)",
+ "method": "FastAPI TestClient + Celery task run in-process; detailed_planning.run replaced by the cached plan; AGENT_COOKING_ENABLED on; every step completed through POST /v1/sessions/{id}/events (task_completed) with safety_confirmed or a passing thermometer reading where required; finish via /finish",
+ "not_covered": [
+  "real Worker/Redis/PostgreSQL stack",
+  "new LLM planning call",
+  "Flutter UI",
+  "photo checks (blocked for agent sessions)",
+  "failing-measurement path covered by unit tests only"
+ ],
+ "summary": {
+  "cases": 22,
+  "ready": 16,
+  "ready_finished": 16,
+  "limited_view_only": 6
+ },
+ "cases": [
+  {
+   "case": "karaage-2",
+   "status": "READY",
+   "tasks": 15,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 15,
+   "needs": {
+    "TAP": 10,
+    "SAFETY_CONFIRMATION": 4,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 603,
+   "finish": "finished"
+  },
+  {
+   "case": "karaage-4",
+   "status": "READY",
+   "tasks": 15,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 15,
+   "needs": {
+    "TAP": 10,
+    "SAFETY_CONFIRMATION": 4,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 643,
+   "finish": "finished"
+  },
+  {
+   "case": "beef-radish-soup-unknown",
+   "status": "LIMITED",
+   "tasks": 17,
+   "session": "plan_failed",
+   "start_allowed": false
+  },
+  {
+   "case": "nakji-unknown",
+   "status": "LIMITED",
+   "tasks": 12,
+   "session": "plan_failed",
+   "start_allowed": false
+  },
+  {
+   "case": "curry-4to2",
+   "status": "READY",
+   "tasks": 12,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 12,
+   "needs": {
+    "TAP": 8,
+    "SAFETY_CONFIRMATION": 3,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 425,
+   "finish": "finished"
+  },
+  {
+   "case": "beef-radish-soup-base4",
+   "status": "READY",
+   "tasks": 17,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 17,
+   "needs": {
+    "TAP": 10,
+    "SAFETY_CONFIRMATION": 6,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 679,
+   "finish": "finished"
+  },
+  {
+   "case": "nakji-base4",
+   "status": "READY",
+   "tasks": 12,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 12,
+   "needs": {
+    "TAP": 8,
+    "SAFETY_CONFIRMATION": 3,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 474,
+   "finish": "finished"
+  },
+  {
+   "case": "pr3-curry-induction",
+   "status": "READY",
+   "tasks": 12,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 12,
+   "needs": {
+    "TAP": 8,
+    "SAFETY_CONFIRMATION": 3,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 433,
+   "finish": "finished"
+  },
+  {
+   "case": "pr3-salmon-oven",
+   "status": "LIMITED",
+   "tasks": 13,
+   "session": "plan_failed",
+   "start_allowed": false
+  },
+  {
+   "case": "pr4-curry-karaage",
+   "status": "READY",
+   "tasks": 26,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 26,
+   "needs": {
+    "TAP": 17,
+    "SAFETY_CONFIRMATION": 7,
+    "MEASUREMENT": 2
+   },
+   "agent": "finished",
+   "ms": 1773,
+   "finish": "finished"
+  },
+  {
+   "case": "pr4-curry-karaage-noappliance",
+   "status": "READY",
+   "tasks": 26,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 26,
+   "needs": {
+    "TAP": 17,
+    "SAFETY_CONFIRMATION": 7,
+    "MEASUREMENT": 2
+   },
+   "agent": "finished",
+   "ms": 1623,
+   "finish": "finished"
+  },
+  {
+   "case": "pr5-curry-karaage",
+   "status": "READY",
+   "tasks": 27,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 27,
+   "needs": {
+    "TAP": 18,
+    "SAFETY_CONFIRMATION": 7,
+    "MEASUREMENT": 2
+   },
+   "agent": "finished",
+   "ms": 1715,
+   "finish": "finished"
+  },
+  {
+   "case": "final-karaage-2",
+   "status": "READY",
+   "tasks": 16,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 16,
+   "needs": {
+    "TAP": 11,
+    "SAFETY_CONFIRMATION": 4,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 758,
+   "finish": "finished"
+  },
+  {
+   "case": "final-karaage-4",
+   "status": "READY",
+   "tasks": 16,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 16,
+   "needs": {
+    "TAP": 11,
+    "SAFETY_CONFIRMATION": 4,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 651,
+   "finish": "finished"
+  },
+  {
+   "case": "final-beef-radish-soup-unknown",
+   "status": "LIMITED",
+   "tasks": 17,
+   "session": "plan_failed",
+   "start_allowed": false
+  },
+  {
+   "case": "final-nakji-unknown",
+   "status": "LIMITED",
+   "tasks": 12,
+   "session": "plan_failed",
+   "start_allowed": false
+  },
+  {
+   "case": "final-curry-4to2",
+   "status": "READY",
+   "tasks": 12,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 12,
+   "needs": {
+    "TAP": 8,
+    "SAFETY_CONFIRMATION": 3,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 427,
+   "finish": "finished"
+  },
+  {
+   "case": "final-beef-radish-soup-base4",
+   "status": "READY",
+   "tasks": 17,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 17,
+   "needs": {
+    "TAP": 10,
+    "SAFETY_CONFIRMATION": 6,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 733,
+   "finish": "finished"
+  },
+  {
+   "case": "final-nakji-base4",
+   "status": "READY",
+   "tasks": 12,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 12,
+   "needs": {
+    "TAP": 8,
+    "SAFETY_CONFIRMATION": 3,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 416,
+   "finish": "finished"
+  },
+  {
+   "case": "final-pr3-curry-induction",
+   "status": "READY",
+   "tasks": 12,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 12,
+   "needs": {
+    "TAP": 8,
+    "SAFETY_CONFIRMATION": 3,
+    "MEASUREMENT": 1
+   },
+   "agent": "finished",
+   "ms": 436,
+   "finish": "finished"
+  },
+  {
+   "case": "final-pr3-salmon-oven",
+   "status": "LIMITED",
+   "tasks": 13,
+   "session": "plan_failed",
+   "start_allowed": false
+  },
+  {
+   "case": "final-pr4-curry-karaage",
+   "status": "READY",
+   "tasks": 27,
+   "session": "ready",
+   "start_allowed": true,
+   "steps": 27,
+   "needs": {
+    "TAP": 18,
+    "SAFETY_CONFIRMATION": 7,
+    "MEASUREMENT": 2
+   },
+   "agent": "finished",
+   "ms": 1903,
+   "finish": "finished"
+  }
+ ]
+}

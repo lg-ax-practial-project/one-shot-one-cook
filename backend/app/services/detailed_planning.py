@@ -26,6 +26,8 @@ def run(owner, data, seconds):
     models = {spec["_appliance_id"]: spec["model_code"] for spec in registered}
     demand(set(request.appliance_ids) == models.keys(), "NOT_FOUND", "등록한 가전을 확인해 주세요.", 404)
     agent_input = request.model_dump()
+    if agent_input.get("base_servings") is None:
+        agent_input.pop("base_servings", None)
     if request.auto_generate:
         # The generated guidance looks up official guides by model code.
         agent_input["appliance_ids"] = list(dict.fromkeys(
@@ -58,4 +60,8 @@ def run(owner, data, seconds):
     if result.plan_status == "READY":
         demand(not validate_appliance_plan(plan.appliance_settings, plan.cooking_tasks, "live"),
                "AGENT_CONTRACT_ERROR")
-    return DetailedPlanResult.model_validate(result.model_dump(mode="json"))
+    from app.services import agent_cooking
+    output = result.model_dump(mode="json")
+    output["start_allowed"] = agent_cooking.startable(
+        output, session_id=data.get("session_id") or "dry-run", plan_id=data.get("job_id") or "dry-run")
+    return DetailedPlanResult.model_validate(output)
