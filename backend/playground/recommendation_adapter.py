@@ -33,7 +33,7 @@ def planning_candidates(items):
              'additional_ingredients':row['missing_ingredients']} for row in items]
 
 
-def controls(st,confirmed,*,runner):
+def controls(st,confirmed,*,runner,conditions=None,on_result=None):
     names=list(dict.fromkeys(confirmed))
     ingredient_token=signature(names)
     if st.session_state.get('recognition_ingredient_token')!=ingredient_token:
@@ -50,7 +50,7 @@ def controls(st,confirmed,*,runner):
         if mode=='MAIN_SELECTED':
             mains=st.multiselect('꼭 사용하고 싶은 재료 (제안은 수정 가능)',names,default=names[:1],key='recognition_main_ingredients')
             st.caption('고른 재료는 모두 레시피에 들어가고, 그중 하나 이상은 요리의 주재료여야 합니다. 제안은 선택 편의용입니다.')
-    body={'confirmed_ingredients':names,'selection_mode':mode,'main_ingredients':mains}
+    body={'confirmed_ingredients':names,'selection_mode':mode,'main_ingredients':mains,**(conditions or {})}
     token=signature(body,os.getenv('RECOMMEND_ROLE_MODE','HEURISTIC'),os.getenv('RECOGNITION_LLM_REVIEW_MODE','OFF'))
     if st.session_state.get('recognition_recommendation_token')!=token:
         invalidate(st.session_state,'ingredients')
@@ -61,16 +61,22 @@ def controls(st,confirmed,*,runner):
         invalidate(st.session_state,'ingredients')
         st.info('추천이 만료됐습니다. 다시 추천해 주세요.')
     if st.button('확정 재료로 메뉴 추천',key='recognition_recommend',disabled=not names or not mode or (mode=='MAIN_SELECTED' and not mains)):
+        request={'kind':'RECOMMEND','recommendation':body}
+        started=time.perf_counter()
         try:
-            result=runner({'kind':'RECOMMEND','recommendation':body})
+            result=runner(request)
+            if on_result:on_result(request,result,round(time.perf_counter()-started,3),None)
             page=start(st.session_state,result,token)
             st.session_state['recognition_confirmed']=names
             st.session_state['recognition_result']=result
             st.session_state['recognition_recommendation_page']=page
             st.session_state['recognition_candidates']=planning_candidates(page['items'])
             add_usage(st.session_state,result['statistics'])
-        except RecognitionPermanentError as exc:st.error(f'{exc.code}: {exc.message}')
-        except Exception:st.error('추천 저장소 연결과 실행 설정을 확인해 주세요.')
+        except Exception as exc:
+            if on_result:on_result(request,None,round(time.perf_counter()-started,3),exc)
+            if isinstance(exc,RecognitionPermanentError):st.error(f'{exc.code}: {exc.message}')
+            elif isinstance(exc,ValueError):st.error('추천 조건 형식을 확인해 주세요. ('+type(exc).__name__+')')
+            else:st.error('추천 실행 실패: '+str(getattr(exc,'code',type(exc).__name__))+' · 저장소 연결과 실행 설정을 확인해 주세요.')
     page=st.session_state.get('recognition_recommendation_page')
     if page and page['has_more'] and st.button('다음 5개 더 보기',key='recognition_more'):
         try:

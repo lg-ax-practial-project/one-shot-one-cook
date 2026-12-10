@@ -1,9 +1,10 @@
 """Run with backend/.venv Python; isolate the obsolete dependency overlay in child processes."""
 import argparse
-import os
 from pathlib import Path
 import subprocess
 import sys
+
+import dotenv
 
 BACKEND = Path(__file__).resolve().parents[1]
 if str(BACKEND) not in sys.path:
@@ -25,22 +26,49 @@ print(json.dumps({'status':'OK','psycopg':psycopg.__version__,'driver_impl':psyc
 '''
 
 
+def uses_backend_venv(executable):
+    """backend/.venv of this checkout or of the main checkout when run from a worktree."""
+    path = Path(executable).resolve()
+    venv = path.parents[1]
+    return venv.name == '.venv' and venv.parent.name == 'backend'
+
+
+def normalize_model_names(env):
+    """Some local settings hold a display name ("Gpt 6.1 Terra"); APIs need the model ID form."""
+    for key in ('RECOGNITION_LLM_MODEL', 'PLANNING_LLM_MODEL', 'COOKING_LLM_MODEL'):
+        value = (env.get(key) or '').strip()
+        if ' ' in value:
+            env[key] = '-'.join(value.lower().split())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--port', type=int, default=8501)
     parser.add_argument('--vision-model')
     parser.add_argument('--video-model')
+    parser.add_argument('--env-file', type=Path, help='read-only settings file for a worktree without backend/.env')
+    parser.add_argument('--run-dir', type=Path, default=BACKEND / '.local/streamlit-playground',
+                        help='this playground\'s own run records and uploaded test photos')
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error('invalid port')
-    expected = BACKEND / '.venv/Scripts/python.exe' if os.name == 'nt' else BACKEND / '.venv/bin/python'
-    if Path(sys.executable).resolve() != expected.resolve():
+    if not uses_backend_venv(sys.executable):
         parser.error('Use backend/.venv Python to run playground/launch.py')
     try:
         env = child_environment(BACKEND, vision_model=args.vision_model, video_model=args.video_model)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.env_file:
+        if not args.env_file.is_file():
+            parser.error('env file not found')
+        # Values already in the environment win; the file is only read, never written or copied.
+        for key, value in dotenv.dotenv_values(args.env_file).items():
+            if value is not None and not env.get(key):
+                env[key] = value
+    normalize_model_names(env)
+    env.setdefault('PLAYGROUND_RUN_DIR', str(args.run_dir / 'runs'))
+    env.setdefault('PLAYGROUND_IMAGE_DIR', str(args.run_dir / 'images'))
     check = subprocess.run([sys.executable, '-c', CHECK], cwd=BACKEND, env=env)
     if check.returncode or args.check:
         if check.returncode:

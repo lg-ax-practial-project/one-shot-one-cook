@@ -1,6 +1,5 @@
 """Run with backend/.venv Python: python playground/launch.py (see playground/README.md)."""
 import json
-import os
 from pathlib import Path
 import sys
 
@@ -28,15 +27,12 @@ from playground.planning_result import render_planning_result
 from playground.cooking_panel import render_cooking
 
 st.set_page_config(page_title="Agent Playground", layout="wide")
-st.title("원샷원쿡 Agent Playground")
-with st.sidebar:
-    st.text_input("참고 영상 모델 ID", value=os.getenv("REFERENCE_VIDEO_MODEL", ""), key="reference_video_model")
-    st.caption("메뉴 선택 후 영상은 별도 개발용 작업으로 처리합니다. 모델 미지정/실패/지연은 조리를 막지 않습니다.")
-menu, planning, cooking = st.tabs(["Menu Recognition", "Planning", "Cooking"])
+st.title("원샷원쿡 Agent 테스트")
+menu, planning, cooking = st.tabs(["Agent 테스트 (인식 → 추천 → 계획)", "개발자 도구 (Fixture·가전·직접 Planning)", "Cooking"])
 with menu:
     render_recognition(st)
 with planning:
-    st.caption("내부 CookingPlan 테스트 · Backend C0 실행 계약과 미연결")
+    st.caption("개발자용 직접 Planning·가전 계산 도구입니다. 일반 테스트는 첫 번째 탭을 사용하세요. Backend C0 실행 계약과 미연결")
     mode = st.radio("데이터 모드", ["fixture", "live"], horizontal=True)
     if mode == "fixture":
         st.warning("합성 Fixture: 알고리즘 검증용이며 실제 조리법 또는 운영 실행 검증이 아닙니다.")
