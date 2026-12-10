@@ -1,0 +1,155 @@
+{
+ "content_sha256": "cc9c9329832706e612f6a237cbed7e676d52d9141af5689129acec8580f7650d",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-mf-202",
+  "ingredients": [
+   {
+    "amount_text": "200g",
+    "group": "주재료",
+    "key": "ing-1",
+    "name": "쇠고기"
+   },
+   {
+    "amount_text": "200g",
+    "group": "주재료",
+    "key": "ing-2",
+    "name": "무"
+   },
+   {
+    "amount_text": "6컵",
+    "group": "부재료",
+    "key": "ing-3",
+    "name": "물"
+   },
+   {
+    "amount_text": "1대",
+    "group": "부재료",
+    "key": "ing-4",
+    "name": "대파"
+   },
+   {
+    "amount_text": "2쪽",
+    "group": "부재료",
+    "key": "ing-5",
+    "name": "마늘"
+   },
+   {
+    "amount_text": "4뿌리",
+    "group": "부재료",
+    "key": "ing-6",
+    "name": "실파"
+   },
+   {
+    "amount_text": "2작은술",
+    "group": "양념",
+    "key": "ing-7",
+    "name": "국간장"
+   },
+   {
+    "amount_text": "1큰술",
+    "group": "양념",
+    "key": "ing-8",
+    "name": "진간장"
+   },
+   {
+    "amount_text": "1큰술",
+    "group": "양념",
+    "key": "ing-9",
+    "name": "다진파"
+   },
+   {
+    "amount_text": "1/2큰술",
+    "group": "양념",
+    "key": "ing-10",
+    "name": "다진마늘"
+   },
+   {
+    "amount_text": "1작은술",
+    "group": "양념",
+    "key": "ing-11",
+    "name": "참기름"
+   },
+   {
+    "amount_text": "약간",
+    "group": "양념",
+    "key": "ing-12",
+    "name": "후춧가루"
+   },
+   {
+    "amount_text": "약간",
+    "group": "양념",
+    "key": "ing-13",
+    "name": "소금"
+   }
+  ],
+  "recipe_id": "MF-202-v1",
+  "source": {
+   "api": "농정원 레시피 API",
+   "license_note": "공공데이터포털 이용조건",
+   "name": "농정원",
+   "source_recipe_id": "202"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "양지머리는 덩어리째 30분 정도 찬물에 담가 핏물을 뺀다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "무는 큼직하게 토막 낸다. 굵은 파는 10㎝길이로 썰고 마늘은 통으로 준비한다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "무는 납작하게 썰고 가는 파는 송송 썬다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "냄비에 양지머리,굵은 파,마늘,물을 넣어 끓인다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "국물이 끓으면 무를 넣고 불을 줄여 끓이면서 떠오르는 거품은 걷어 낸다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "쇠고기와 무가 익으면 건져 쇠고기는 결대로 찢어 양념한다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "쇠고기무국",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

@@ -1,0 +1,119 @@
+{
+ "content_sha256": "4e24a72640ccba497b5c17bbf4b66c17ef3566caf5efa5ea4d126b6e354e4219",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-3094",
+  "ingredients": [
+   {
+    "amount_text": "60g",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "계란"
+   },
+   {
+    "amount_text": "20g",
+    "group": "재료",
+    "key": "ing-2",
+    "name": "시금치"
+   },
+   {
+    "amount_text": "10g",
+    "group": "재료",
+    "key": "ing-3",
+    "name": "비트"
+   },
+   {
+    "amount_text": "20g",
+    "group": "재료",
+    "key": "ing-4",
+    "name": "우유"
+   },
+   {
+    "amount_text": "1g",
+    "group": "재료",
+    "key": "ing-5",
+    "name": "애플민트"
+   },
+   {
+    "amount_text": "3g",
+    "group": "재료",
+    "key": "ing-6",
+    "name": "다시마"
+   },
+   {
+    "amount_text": "0.5g",
+    "group": "재료",
+    "key": "ing-7",
+    "name": "소금"
+   }
+  ],
+  "recipe_id": "FS-3094-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "3094"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "다시마를 물에 씻어 낸 후 찬물에 우려낸다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "시금치와 비트는 다시마 우린물을 넣고 각각 갈아 준다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "계란과 우유를 섞어 계란물을 만든다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "계란물을 3등분 하여 나눠 담아 놓는다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "나눠 놓은 계란물에 시금치, 비트를 각각 섞는다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "3가지 계란물을 순서대로 쪄 내고, 애플민트로 장식한다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "삼색계란찜",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}
