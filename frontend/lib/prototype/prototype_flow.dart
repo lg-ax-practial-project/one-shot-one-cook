@@ -997,9 +997,7 @@ class PrototypeFlow {
           applianceIds: applianceIds,
           reference: reference,
           detailed: detailed,
-          baseServings: {
-            if (baseServings is int) recipes.single: baseServings,
-          },
+          baseServings: {if (baseServings is int) recipes.single: baseServings},
         );
       } on CookingPlanException catch (error) {
         if (detailed && error.code == 'PLANNING_DISABLED') {
@@ -1494,7 +1492,12 @@ class PrototypeFlow {
             'reference': details[index].reference,
             'recipes': _recipeList({
               for (final id in details[index].recipeIds)
-                id: details[index].recipeTitle ?? labels[id] ?? id,
+                id:
+                    details[index].recipeTitle ??
+                    labels[id] ??
+                    // A detailed plan stores its recipe titles in the planning result.
+                    details[index].planTitles[id] ??
+                    id,
             }),
           },
       ],
