@@ -57,11 +57,16 @@ class CreateSession(Model):
 
 class SessionCreateRequest(CreateSession):
     auto_generate: bool = Field(default=False, strict=True)
+    # User-confirmed original servings for recipes whose source does not state them.
+    # Source-declared servings still take precedence inside Planning.
+    base_servings: dict[str, Annotated[int, Field(ge=1, le=20, strict=True)]] | None = None
 
     @model_validator(mode="after")
     def validate_generation_mode(self):
         if self.auto_generate and self.guide_mode != "detailed":
             raise ValueError("auto_generate requires detailed guide mode")
+        if self.base_servings and (not self.auto_generate or set(self.base_servings) - set(self.recipe_ids)):
+            raise ValueError("base_servings requires auto_generate and selected recipes")
         return self
 
 
@@ -106,6 +111,17 @@ class MenuLink(Model):
     kind: Literal["link"]
     url: str = Field(min_length=6, max_length=2048)
 
+
+class TextRecognitionRequest(Model):
+    text: str = Field(min_length=1, max_length=200)
+
+
+class TextRecognitionResult(Model):
+    status: Literal["CANDIDATES", "LIMITED", "NO_MATCH"]
+    items: list[dict] = Field(max_length=3)
+    issues: list[str]
+    message: str | None = None
+    safety_notice: str | None = None
 
 class MenuResult(Model):
     source: str

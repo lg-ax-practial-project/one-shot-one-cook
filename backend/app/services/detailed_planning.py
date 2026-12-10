@@ -26,6 +26,8 @@ def run(owner, data, seconds):
     models = {spec["_appliance_id"]: spec["model_code"] for spec in registered}
     demand(set(request.appliance_ids) == models.keys(), "NOT_FOUND", "등록한 가전을 확인해 주세요.", 404)
     agent_input = request.model_dump()
+    if agent_input.get("base_servings") is None:
+        agent_input.pop("base_servings", None)
     if request.auto_generate:
         # The generated guidance looks up official guides by model code.
         agent_input["appliance_ids"] = list(dict.fromkeys(

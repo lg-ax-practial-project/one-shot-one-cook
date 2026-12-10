@@ -478,17 +478,20 @@ function askVideo(value) {
 }
 
 function askName() {
-  inputDialog('메뉴 이름', '만들고 싶은 요리', '', (name) => {
+  inputDialog('메뉴 이름 또는 원하는 요리', '예: 카레라이스, 닭고기로 안 매운 요리', '', (name) => {
     run(async (current) => {
-      const result = await callFlutter('referenceRecipes', { query: name });
+      const result = await callFlutter('searchMenu', { query: name });
       if (!current()) return;
       if (!result.items.length) {
-        offerMenuPlan(name);
+        if (result.message) notice(result.message);
+        else if (result.sentence) notice('조건에 맞는 레시피를 찾지 못했어요. 재료나 조건을 바꿔 다시 적어 주세요.');
+        else offerMenuPlan(name);
         return;
       }
       showRecipeChoices(result.items);
+      if (result.safetyNotice) notice(result.safetyNotice);
     });
-  }, 100);
+  }, 200);
 }
 
 function photoSources(kind, from) {
@@ -1031,7 +1034,8 @@ function requestPlan(action, payload, summary, from, guide) {
       }
       if (result.planningPreview) {
         go(from, true);
-        showDetailedPlan(result.planningPreview);
+        showDetailedPlan(result.planningPreview,
+          (extra) => requestPlan(action, {...payload, ...extra}, summary, from, guide));
         return;
       }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
@@ -1063,11 +1067,23 @@ control($('#detailed-plan-preview'), () => {
   }, `${servings}인분 · ${chosenAppliances.size ? '선택한 가전 ' + chosenAppliances.size + '개' : '가전 없이 미리보기'}`, 's04');
 });
 
-function showDetailedPlan(result) {
+function showDetailedPlan(result, replan) {
   const {plan} = result;
   const content = [
     el('p', 'mu', '미리보기에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
   ];
+  const servingsUnknown = (plan.validation_issues ?? []).some((issue) => issue.code === 'BASE_SERVINGS_UNKNOWN');
+  if (servingsUnknown && replan && (plan.recipes ?? []).length === 1) {
+    // The source does not state its servings. Only the user can confirm it; it is never estimated.
+    content.push(el('h2', '', '원본 레시피는 몇 인분인가요?'),
+      el('p', 'mu', '레시피 원문에 적힌 인분을 알고 있다면 선택해 주세요. 그 기준으로 분량을 맞춰 다시 계획해요.'));
+    const choices = el('div', 'measure-choices');
+    choices.append(...[1, 2, 3, 4, 6].map((count) => button(`${count}인분`, 'btn g', () => {
+      dialog.close();
+      replan({baseServings: count});
+    })));
+    content.push(choices);
+  }
   if (plan.target_servings) {
     const originalAmounts = (plan.validation_issues ?? []).some((issue) =>
       ['BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',

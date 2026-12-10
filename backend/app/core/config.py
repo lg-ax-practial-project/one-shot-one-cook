@@ -15,7 +15,10 @@ DETAILED_PLANNING_ENABLED = os.getenv("DETAILED_PLANNING_ENABLED") == "1"
 # Start Agent Cooking on a detailed READY plan whose policy the Agent accepts. Off unless enabled.
 AGENT_COOKING_ENABLED = os.getenv("AGENT_COOKING_ENABLED") == "1"
 # Analyse a shared YouTube link with Gemini and look up same-identity DB menus. Off unless enabled.
+# The single link flag; LINK_RECOGNITION_ENABLED (PR #129, never deployed) is retired, not aliased.
 VIDEO_LINK_RECOGNITION_ENABLED = os.getenv("VIDEO_LINK_RECOGNITION_ENABLED") == "1"
+# Natural-language menu input through the Recognition TEXT route. Off unless enabled.
+TEXT_RECOGNITION_ENABLED = os.getenv("TEXT_RECOGNITION_ENABLED") == "1"
 GUEST_DAILY_LIMIT = int(os.getenv("GUEST_DAILY_LIMIT", "0"))
 GUEST_TTL_SECONDS = int(os.getenv("GUEST_TTL_SECONDS", "3600"))
 if GUEST_DAILY_LIMIT < 0 or not 1 <= GUEST_TTL_SECONDS <= 86400:

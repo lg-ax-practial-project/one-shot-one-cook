@@ -46,6 +46,7 @@ class CookingPlanApi {
     required List<String> applianceIds,
     bool reference = false,
     bool detailed = false,
+    Map<String, int> baseServings = const {},
   }) async {
     final response = await client
         .post(
@@ -61,6 +62,8 @@ class CookingPlanApi {
             'servings': servings,
             if (reference) 'guide_mode': 'reference',
             if (detailed) ...{'guide_mode': 'detailed', 'auto_generate': true},
+            if (detailed && baseServings.isNotEmpty)
+              'base_servings': baseServings,
             if (!reference)
               'preferences': {
                 for (final recipeId in recipeIds)

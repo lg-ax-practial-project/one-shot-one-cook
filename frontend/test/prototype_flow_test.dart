@@ -7,6 +7,14 @@ import 'package:http/testing.dart';
 import 'package:onecook/prototype/prototype_flow.dart';
 
 void main() {
+  test('문장과 조건은 문장 분석으로, 메뉴 이름은 제목 검색으로 보낸다', () {
+    for (final text in ['닭고기로 안 매운 요리', '땅콩 알레르기 있어', '감자, 양파', '두부로 뭐 해먹지']) {
+      expect(isMenuSentence(text), isTrue, reason: text);
+    }
+    for (final text in ['카레라이스', '치킨 가라아게', '된장찌개']) {
+      expect(isMenuSentence(text), isFalse, reason: text);
+    }
+  });
   for (final state in ['expired', 'ready', 'cooking', 'planning']) {
     test('브라우저 체험을 복구하고 조리 중인 세션만 이어서 열 수 있다 ($state)', () async {
       final expired = state == 'expired';

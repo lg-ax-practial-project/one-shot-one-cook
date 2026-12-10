@@ -280,6 +280,21 @@ class MenuRecognitionApi {
     return _readResponse(response, expectedStatus: 200);
   }
 
+  /// Sends a sentence to the Recognition TEXT route. Returns null when the
+  /// server has the feature off or cannot analyse now (503), so the caller
+  /// keeps the plain title search.
+  Future<Map<String, dynamic>?> recognizeText(String text) async {
+    final response = await client
+        .post(
+          _uri(['recognitions', 'text']),
+          headers: {..._headers, 'Content-Type': 'application/json'},
+          body: jsonEncode({'text': text}),
+        )
+        .timeout(const Duration(seconds: 40));
+    if (response.statusCode == 503) return null;
+    return _readResponse(response, expectedStatus: 200);
+  }
+
   /// Read-only Agent plan preview (menu-plan-preview/v1). Never creates a session.
   Future<String> submitMenuPlan({
     required String menu,

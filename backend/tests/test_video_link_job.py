@@ -54,3 +54,11 @@ def test_link_keeps_the_existing_fixture_path_when_disabled(api, monkeypatch):
     monkeypatch.setattr(entrypoints, "run_video_link_recognition", lambda data: (_ for _ in ()).throw(AssertionError))
     job = submit(api)
     assert job["status"] == "completed" and job["result"]["source"] == "fixture"
+
+
+def test_link_is_refused_outside_local_when_analysis_is_off(api, monkeypatch):
+    # PR #130 backend review: on dev the fixture would answer every link with the sample curry.
+    monkeypatch.setattr(config, "VIDEO_LINK_RECOGNITION_ENABLED", False)
+    monkeypatch.setattr(config, "ENV", "dev")
+    response = post(api, "/v1/menu-recognitions", LINK)
+    assert response.status_code == 503 and response.json()["error"]["code"] == "FEATURE_DISABLED"
