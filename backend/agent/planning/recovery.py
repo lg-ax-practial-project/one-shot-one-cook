@@ -1,0 +1,228 @@
+"""Partial recovery of a generated proposal (TASK-2).
+
+Order: deterministic code fixes -> (one LLM repair only for what code cannot fix) -> code fixes again ->
+source-verbatim fallback for what is still invalid. Good tasks are kept as they are. A fallback task
+quotes the cited source step (amounts masked, Python appends measured amounts) and is CONDITIONAL;
+a task that cannot be made safe is RESTRICTED together with every task that depends on it.
+No fix invents a fact: it only drops unverifiable model output or copies the source.
+"""
+import re
+
+from .autogen_models import TaskProposal
+
+AMOUNT = re.compile(r'\d+(?:\.\d+)?(?:\s*/\s*\d+)?\s*(?:큰술|작은술|스푼|mL|ml|㎖|kg|g|컵|개|공기|T|t)(?:씩)?')
+FALLBACK_TOOL = '원문에 적힌 도구'
+UNSAFE = re.compile(r'https?://|powershell|curl\b|subprocess|락스|표백제|세제|휘발유', re.I)
+
+# Recipe-level codes the fallback stage can absorb; anything else fails the recipe as before.
+RECOVERABLE = {'DUPLICATE_TASK', 'DEPENDENCY_REFERENCE', 'INVALID_DAG', 'INGREDIENT_REFERENCE', 'TOOL_MISSING',
+               'INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED', 'UNSAFE_INSTRUCTION', 'HEAT_OPERATION_UNGROUNDED',
+               'COOKING_INSTRUCTION_MISSING', 'OBSERVATION_CANNOT_CERTIFY_SAFETY', 'ESTIMATE_RANGE',
+               'INGREDIENT_COVERAGE', 'SOURCE_STEP_COVERAGE', 'COOKING_OPERATION_MISSING',
+               'PREPARATION_OPERATION_MISSING', 'EXTRA_INGREDIENT_ALREADY_LISTED', 'EXTRA_INGREDIENT_SOURCE',
+               'EXTRA_INGREDIENT_DUPLICATE', 'ID_VERSION_MISMATCH'}
+
+
+def _name(text):
+    return re.sub(r'\(.*?\)|\s', '', str(text or ''))
+
+
+def _source(original, step):
+    steps = original.get('steps', [])
+    return steps[step - 1]['instruction'] if 1 <= step <= len(steps) else ''
+
+
+def source_text(original, step):
+    """Executable text copied from the source: listed amounts become code-owned references and any
+    remaining ungrounded number is masked so the free-text quantity rule still holds."""
+    from .autogen import ORDINAL, SPAN
+    text = re.sub(r'[{}]', '', AMOUNT.sub('(계량값 참고)', _source(original, step))).strip()
+    # Time/cut-length spans and small ordinals are allowed verbatim; any other number is masked.
+    kept = []
+    def hold(m):
+        kept.append(m[0]); return chr(0xE000 + len(kept) - 1)
+    text = ORDINAL.sub(hold, SPAN.sub(hold, text))
+    text = re.sub(r'\d+(?:\.\d+)?', '(원문 수치 참고)', text)
+    text = re.sub('[\ue000-\uf8ff]', lambda m: kept[ord(m[0]) - 0xE000], text)
+    return text[:500] or '원문 단계를 확인하며 진행하세요.'
+
+
+def task_codes(task, original, ids, keys):
+    """Errors attributable to one task (subset of autogen.proposal_errors)."""
+    from .autogen import HEAT, grounded_free_text
+    steps = original.get('steps', [])
+    codes = set()
+    if any(k not in keys for k in task.ingredient_keys): codes.add('INGREDIENT_REFERENCE')
+    if any(k not in ids or k == task.local_id for k in task.depends_on): codes.add('DEPENDENCY_REFERENCE')
+    if not task.tools: codes.add('TOOL_MISSING')
+    if re.search(r'\d|[{}]', grounded_free_text(task.instruction, steps, task.source_step)):
+        codes.add('INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED')
+    if UNSAFE.search(task.instruction): codes.add('UNSAFE_INSTRUCTION')
+    if 1 <= task.source_step <= len(steps):
+        source = steps[task.source_step - 1]['instruction']
+        if task.action == 'COOK' and not HEAT.search(source): codes.add('HEAT_OPERATION_UNGROUNDED')
+        if task.action == 'COOK' and not HEAT.search(task.instruction): codes.add('COOKING_INSTRUCTION_MISSING')
+    if re.search(r'중심온도|살균|식품.?안전|완전히.?익|속까지.?익', task.completion_condition):
+        codes.add('OBSERVATION_CANNOT_CERTIFY_SAFETY')
+    if (task.estimated_min_sec is None) != (task.estimated_max_sec is None) or (
+            task.estimated_min_sec and task.estimated_min_sec > task.estimated_max_sec):
+        codes.add('ESTIMATE_RANGE')
+    return codes
+
+
+def code_fix(proposal, original):
+    """Deterministic fixes that only drop or re-link unverifiable model output. Returns (proposal, fixes)."""
+    from .autogen import grounded_free_text
+    p = proposal.model_copy(deep=True)
+    fixes = []
+    steps = original.get('steps', [])
+    if p.recipe_id != original['recipe_id'] or p.recipe_version != original.get('version', 1):
+        p.recipe_id, p.recipe_version = original['recipe_id'], original.get('version', 1)
+        fixes.append({'code': 'ID_VERSION_MISMATCH', 'fix': 'ECHO_RESTORED'})
+    # Extra ingredients: map already-listed names to the listed key, drop unquotable or duplicate ones.
+    listed = {_name(x.get('name')): x['key'] for x in original.get('ingredients', [])}
+    remap, kept, seen = {}, [], set()
+    for i, item in enumerate(p.extra_ingredients, 1):
+        old = f'extra-{i}'
+        source = _source(original, item.step)
+        if _name(item.name) in listed:
+            remap[old] = listed[_name(item.name)]; fixes.append({'code': 'EXTRA_INGREDIENT_ALREADY_LISTED', 'fix': 'MAPPED_TO_LISTED', 'name': item.name})
+        elif _name(item.name) in seen or not source or item.quote not in source or item.name not in item.quote or (
+                item.amount_text and item.amount_text not in item.quote):
+            remap[old] = None; fixes.append({'code': 'EXTRA_INGREDIENT_SOURCE', 'fix': 'DROPPED_UNQUOTED', 'name': item.name})
+        else:
+            seen.add(_name(item.name)); kept.append(item); remap[old] = f'extra-{len(kept)}'
+    if len(kept) != len(p.extra_ingredients):
+        p.extra_ingredients = kept
+        for t in p.tasks:
+            t.ingredient_keys = list(dict.fromkeys(remap.get(k, k) for k in t.ingredient_keys if remap.get(k, k)))
+    outside = [t.local_id for t in p.tasks if not 1 <= t.source_step <= len(steps)]
+    if outside and len(outside) < len(p.tasks):
+        p.tasks = [t for t in p.tasks if t.local_id not in outside]
+        for t in p.tasks: t.depends_on = [d for d in t.depends_on if d not in outside]
+        fixes.append({'code': 'SOURCE_STEP_COVERAGE', 'fix': 'DROPPED_UNCITED_TASK', 'tasks': outside})
+    keys = {x.get('key') for x in original.get('ingredients', [])} | {f'extra-{i}' for i in range(1, len(p.extra_ingredients) + 1)}
+    # Unique ids; later duplicates get a suffix, references keep pointing at the first.
+    seen_ids = set()
+    for t in p.tasks:
+        if t.local_id in seen_ids:
+            n = 2
+            while f'{t.local_id[:36]}-{n}' in seen_ids: n += 1
+            t.local_id = f'{t.local_id[:36]}-{n}'; fixes.append({'code': 'DUPLICATE_TASK', 'fix': 'RENAMED', 'task': t.local_id})
+        seen_ids.add(t.local_id)
+    order = {t.local_id: i for i, t in enumerate(p.tasks)}
+    for t in p.tasks:
+        bad_keys = [k for k in t.ingredient_keys if k not in keys]
+        if bad_keys:
+            t.ingredient_keys = [k for k in t.ingredient_keys if k in keys]
+            fixes.append({'code': 'INGREDIENT_REFERENCE', 'fix': 'DROPPED_UNKNOWN_KEY', 'task': t.local_id})
+        # Only earlier existing tasks may be parents: removes unknown, self and forward (cycle) references.
+        deps = [d for d in dict.fromkeys(t.depends_on) if d in order and order[d] < order[t.local_id]]
+        if deps != t.depends_on:
+            t.depends_on = deps; fixes.append({'code': 'DEPENDENCY_REFERENCE', 'fix': 'DROPPED_INVALID_PARENT', 'task': t.local_id})
+        if (t.estimated_min_sec is None) != (t.estimated_max_sec is None) or (
+                t.estimated_min_sec and t.estimated_min_sec > t.estimated_max_sec):
+            t.estimated_min_sec = t.estimated_max_sec = None
+            fixes.append({'code': 'ESTIMATE_RANGE', 'fix': 'DROPPED_AI_ESTIMATE', 'task': t.local_id})
+        if re.search(r'중심온도|살균|식품.?안전|완전히.?익|속까지.?익', t.completion_condition):
+            # The core-temperature gate is added by Python; an observation never certifies safety.
+            t.completion_condition = '원문에 적힌 상태가 되었는지 눈으로 확인하세요(안전 판정 아님).'
+            t.completion_quote = None
+            fixes.append({'code': 'OBSERVATION_CANNOT_CERTIFY_SAFETY', 'fix': 'SAFETY_CLAIM_REMOVED', 'task': t.local_id})
+        if re.search(r'\d|[{}]', grounded_free_text(t.instruction, steps, t.source_step)):
+            masked = AMOUNT.sub('(계량값 참고)', t.instruction)
+            if masked != t.instruction and not re.search(r'\d|[{}]', grounded_free_text(masked, steps, t.source_step)):
+                t.instruction = masked
+                fixes.append({'code': 'INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED', 'fix': 'AMOUNT_MASKED', 'task': t.local_id})
+    # Missing ingredient keys: assign to a task of the source step that names the ingredient.
+    used = {k for t in p.tasks for k in t.ingredient_keys}
+    for item in original.get('ingredients', []):
+        if item['key'] in used or not _name(item.get('name')): continue
+        step = next((i for i, s in enumerate(steps, 1) if _name(item['name']) in _name(s['instruction'])), None)
+        group = [t for t in p.tasks if t.source_step == step] if step else []
+        target = next((t for t in group if t.action in {'PREP', 'COOK'}), group[0] if group else None)
+        if target:
+            target.ingredient_keys.append(item['key']); used.add(item['key'])
+            fixes.append({'code': 'INGREDIENT_COVERAGE', 'fix': 'ASSIGNED_BY_SOURCE_MENTION', 'task': target.local_id, 'key': item['key']})
+    return p, fixes
+
+
+def _fallback_task(original, step, action, local_id, depends_on):
+    return TaskProposal(local_id=local_id, source_step=step, action=action, instruction=source_text(original, step),
+                        ingredient_keys=[], tools=[FALLBACK_TOOL], depends_on=depends_on, estimated_min_sec=None,
+                        estimated_max_sec=None, completion_condition='원문 단계의 동작을 마쳤는지 확인하세요.',
+                        completion_quote=None)
+
+
+def fallback(proposal, original):
+    """Absorb the errors code_fix left. Returns (proposal, {local_id: {status, codes}}, notes)."""
+    from .autogen import CUT, HEAT
+    p = proposal.model_copy(deep=True)
+    steps = original.get('steps', [])
+    marks, notes = {}, []
+
+    def mark(tid, status, code):
+        entry = marks.setdefault(tid, {'status': status, 'codes': []})
+        if status == 'RESTRICTED': entry['status'] = 'RESTRICTED'
+        if code not in entry['codes']: entry['codes'].append(code)
+
+    ids = {t.local_id for t in p.tasks}
+    keys = {x.get('key') for x in original.get('ingredients', [])} | {f'extra-{i}' for i in range(1, len(p.extra_ingredients) + 1)}
+    for t in p.tasks:
+        codes = task_codes(t, original, ids, keys)
+        source = _source(original, t.source_step)
+        if 'UNSAFE_INSTRUCTION' in codes and UNSAFE.search(source):
+            t.instruction = '안전하지 않은 내용이 포함되어 이 단계는 자동으로 안내하지 않습니다. 원문을 직접 확인하세요.'
+            mark(t.local_id, 'RESTRICTED', 'UNSAFE_SOURCE_INSTRUCTION'); continue
+        if codes & {'UNSAFE_INSTRUCTION', 'INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED', 'COOKING_INSTRUCTION_MISSING',
+                    'HEAT_OPERATION_UNGROUNDED'}:
+            t.instruction = source_text(original, t.source_step)
+            if 'HEAT_OPERATION_UNGROUNDED' in codes: t.action = 'OTHER'
+            for code in sorted(codes & {'UNSAFE_INSTRUCTION', 'INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED',
+                                        'COOKING_INSTRUCTION_MISSING', 'HEAT_OPERATION_UNGROUNDED'}):
+                mark(t.local_id, 'CONDITIONAL', code)
+        if 'TOOL_MISSING' in codes:
+            t.tools = [FALLBACK_TOOL]; mark(t.local_id, 'CONDITIONAL', 'TOOL_MISSING')
+    # Source steps with no task, or a heating/cutting step without its operation: add a verbatim task.
+    for i, step in enumerate(steps, 1):
+        group = [t for t in p.tasks if t.source_step == i]
+        need = None
+        if not group:
+            need = ('COOK' if HEAT.search(step['instruction']) else 'PREP' if CUT.search(step['instruction']) else 'OTHER', 'SOURCE_STEP_COVERAGE')
+        elif HEAT.search(step['instruction']) and not any(t.action == 'COOK' for t in group):
+            need = ('COOK', 'COOKING_OPERATION_MISSING')
+        elif CUT.search(step['instruction']) and not any(t.action == 'PREP' for t in group):
+            need = ('PREP', 'PREPARATION_OPERATION_MISSING')
+        if not need: continue
+        local_id = f'src-{i}-{need[0].lower()}'
+        before = [t for t in p.tasks if t.source_step < i] + ([g for g in group] if need[0] == 'COOK' else [])
+        task = _fallback_task(original, i, need[0], local_id, [before[-1].local_id] if before else [])
+        index = max((p.tasks.index(t) for t in before), default=-1) + 1
+        p.tasks.insert(index, task)
+        if need[0] == 'PREP':
+            for g in group: g.depends_on = list(dict.fromkeys(g.depends_on + [local_id]))
+        mark(local_id, 'CONDITIONAL', need[1])
+    # Ingredients still unused: measured at the first task, flagged for the user.
+    used = {k for t in p.tasks for k in t.ingredient_keys}
+    missing = [x for x in original.get('ingredients', []) if x['key'] not in used]
+    missing_extra = [f'extra-{i}' for i in range(1, len(p.extra_ingredients) + 1) if f'extra-{i}' not in used]
+    if (missing or missing_extra) and p.tasks:
+        first = p.tasks[0]
+        first.ingredient_keys += [x['key'] for x in missing] + missing_extra
+        mark(first.local_id, 'CONDITIONAL', 'INGREDIENT_USE_UNPLACED')
+        notes.append({'code': 'INGREDIENT_USE_UNPLACED', 'location': original['recipe_id'],
+                      'message': '원문 단계에서 사용 시점을 찾지 못한 재료가 있어 첫 작업에서 계량만 안내합니다: '
+                                 + ', '.join(x.get('name', '') for x in missing) + '. 원문을 확인하세요.', 'kind': 'CONDITIONAL'})
+    return p, marks, notes
+
+
+def restricted_closure(tasks, restricted_ids):
+    """Restricted tasks plus every task that (transitively) depends on them."""
+    blocked = set(restricted_ids)
+    changed = True
+    while changed:
+        changed = False
+        for t in tasks:
+            if t.task_id not in blocked and blocked.intersection(t.depends_on):
+                blocked.add(t.task_id); changed = True
+    return blocked
