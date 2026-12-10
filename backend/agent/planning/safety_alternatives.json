@@ -1,0 +1,101 @@
+{
+  "version": "thermometer-alternatives/2026-12-11",
+  "checked_on": "2026-12-11",
+  "standard": "중심온도 기준은 safety_rules.json(식품의약품안전처 75℃/85℃, 1분 이상)을 그대로 따르며 대체 절차는 그 기준을 충족했다고 확정하지 않는다.",
+  "sources": {
+    "fsa_cooking": {
+      "publisher": "UK Food Standards Agency",
+      "title": "Cooking your food",
+      "url": "https://www.gov.uk/government/publications/cooking-your-food/cooking-your-food",
+      "page_updated": "2026-09-07",
+      "jurisdiction": "England, Northern Ireland and Wales"
+    }
+  },
+  "limitations": [
+    "대체 절차는 온도 측정이 아니며 중심온도 확인으로 기록하지 않는다.",
+    "미국 USDA는 색·육즙만으로 익음을 판단하지 말고 온도계를 쓰라고 권고한다(https://www.usda.gov/node/50541). 출처 기관 간 견해가 다르다.",
+    "사진으로 이 절차를 대신하거나 안전을 확정하지 않는다."
+  ],
+  "categories": [
+    {
+      "id": "poultry_pork",
+      "risk_kind": "meat",
+      "terms": ["닭", "치킨", "오리", "칠면조", "돼지", "삼겹살", "목살", "항정"],
+      "source": "fsa_cooking",
+      "section": "4.1 Cooking poultry and pork",
+      "checks": [
+        {"id": "cut_thickest", "instruction": "깨끗한 칼로 가장 두꺼운 조각의 가장 두꺼운 부분을 갈라 보세요(뼈 주변 피함)."},
+        {"id": "juices_clear", "instruction": "자른 면에서 나오는 육즙이 맑은지 확인하세요."},
+        {"id": "no_pink", "instruction": "분홍빛이 도는 덜 익은 살이 남아 있지 않은지 확인하세요."},
+        {"id": "steaming_through", "instruction": "자른 속까지 김이 날 만큼 뜨거운지 확인하세요."}
+      ]
+    },
+    {
+      "id": "minced_offal",
+      "risk_kind": "meat",
+      "terms": ["다진", "간 고기", "다짐육", "소시지", "햄버그", "패티", "완자", "미트볼", "꼬치", "곱창", "막창", "내장"],
+      "source": "fsa_cooking",
+      "section": "4.2 Minced meat and offal",
+      "checks": [
+        {"id": "steaming_surface_middle", "instruction": "겉면과, 잘랐을 때 가운데에서 모두 김이 오르는지 확인하세요."},
+        {"id": "browned", "instruction": "속까지 갈색으로 색이 변했는지 확인하세요."}
+      ]
+    },
+    {
+      "id": "meat_general",
+      "risk_kind": "meat",
+      "terms": [],
+      "default_for_kind": true,
+      "source": "fsa_cooking",
+      "section": "2.1 Using visual cues to check food is cooked properly",
+      "note": "FSA 4.3은 소·양 통고기의 속을 덜 익혀도 된다고 하지만, 이 앱은 식약처 기준(속까지 75℃)을 따르므로 속까지 확인하는 일반 확인법을 쓴다.",
+      "checks": [
+        {"id": "cut_thickest", "instruction": "깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요."},
+        {"id": "steaming_surface_middle", "instruction": "겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요."}
+      ]
+    },
+    {
+      "id": "fish",
+      "risk_kind": "seafood",
+      "terms": ["연어", "생선", "고등어", "대구", "명태", "황태", "참치", "갈치", "삼치", "광어", "동태"],
+      "source": "fsa_cooking",
+      "section": "5. Advice on cooking fish and seafood",
+      "checks": [
+        {"id": "opaque", "instruction": "가장 두꺼운 부분의 살이 투명하지 않고 불투명하게 변했는지 확인하세요."},
+        {"id": "flakes", "instruction": "포크로 살이 쉽게 갈라지는지 확인하세요."}
+      ]
+    },
+    {
+      "id": "crustacean_scallop",
+      "risk_kind": "seafood",
+      "terms": ["새우", "가리비", "게", "꽃게", "랍스터", "대게"],
+      "source": "fsa_cooking",
+      "section": "5. Advice on cooking fish and seafood",
+      "checks": [
+        {"id": "firm_opaque", "instruction": "살이 단단해지고 불투명하게 변했는지 확인하세요."}
+      ]
+    },
+    {
+      "id": "bivalve",
+      "risk_kind": "seafood",
+      "terms": ["조개", "홍합", "굴", "바지락", "모시조개", "백합"],
+      "source": "fsa_cooking",
+      "section": "5. Advice on cooking fish and seafood",
+      "checks": [
+        {"id": "shells_open", "instruction": "조리 중 껍데기가 열렸는지 확인하세요."},
+        {"id": "discard_closed", "instruction": "열리지 않은 것은 상했을 수 있으니 버리세요."}
+      ]
+    },
+    {
+      "id": "seafood_general",
+      "risk_kind": "seafood",
+      "terms": [],
+      "default_for_kind": true,
+      "source": "fsa_cooking",
+      "section": "2.1 Using visual cues to check food is cooked properly",
+      "checks": [
+        {"id": "steaming_surface_middle", "instruction": "겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요."}
+      ]
+    }
+  ]
+}
