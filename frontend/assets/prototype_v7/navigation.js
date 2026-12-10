@@ -458,7 +458,9 @@ function photoSources(kind, from) {
   photoKind = kind;
   photoReturn = from;
   $('#s03rs .sheet > b').textContent = from === 's03' ? '사진 선택' : '새 사진 선택';
-  $('#manual-photo-input').textContent = kind === 'dish_photo' ? '사진 없이 메뉴 직접 입력' : '사진 없이 재료 직접 입력';
+  const isDishPhoto = kind === 'dish_photo';
+  $('#manual-photo-input').hidden = isDishPhoto;
+  textButton('s03r', '사진 없이 재료 직접 입력').hidden = isDishPhoto;
   setPhoto($('#s03rs .pic'), from === 's03' ? null : menuPhoto);
   go('s03rs');
 }
@@ -484,7 +486,7 @@ on('s03i', '다른 사진으로 바꾸기', () => {
 });
 on('s03r', '새 사진 선택', () => photoSources(photoKind, 's03r'));
 function manualPhotoInput() {
-  if (photoKind === 'dish_photo') { askName(); return; }
+  if (photoKind === 'dish_photo') return;
   ingredients = [];
   uncertain = [];
   renderIngredients();
@@ -1024,48 +1026,86 @@ function showDetailedPlan(result) {
   const content = [
     el('p', 'mu', '미리보기에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
   ];
-  if (plan.target_servings) content.push(el('b', '', `${plan.target_servings}인분`));
+  if (plan.target_servings) {
+    const originalAmounts = (plan.validation_issues ?? []).some((issue) =>
+      ['BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',
+        'BASE_SERVINGS_MISMATCH'].includes(issue.code));
+    const servingsLabel = originalAmounts
+      ? '요청 ' + plan.target_servings + '인분 · 재료량은 원본 기준'
+      : plan.target_servings + '인분';
+    content.push(el('b', '', servingsLabel));
+  }
   const ingredients = (plan.ingredients ?? []).filter((item) => item.name);
   if (ingredients.length) {
     content.push(el('h2', '', '재료 분량'), ingredientList(ingredients.map((item) => ({
       name: item.name,
       amount_text: item.calculable && !item.reference_only && (item.display_text || item.adjusted_quantity != null)
-        ? item.display_text || `${item.adjusted_quantity}${item.unit ?? ''}`
-        : item.amount_text ? `${item.amount_text} (원본)` : '분량 정보 없음',
+        ? item.display_text || String(item.adjusted_quantity) + (item.unit ?? '')
+        : item.amount_text ? item.amount_text + ' (원본)' : '분량 정보 없음',
     }))));
   }
+
   const steps = (plan.cooking_tasks ?? []).filter((task) => task.instruction);
-  if (steps.length) {
-    const list = el('ol', 'flow-list detailed-plan-steps');
-    list.append(...steps.map((task) => el('li', '', task.instruction)));
-    content.push(el('h2', '', '조리 단계'), list);
-  }
-  const guidance = Object.values(Object.assign({},
-    ...(plan.recipe_analysis ?? []).map((entry) => entry.appliance_guidance?.tasks ?? {})));
-  const applianceRows = (plan.appliance_settings ?? []).filter((item) => item.final_setting)
-    .map(({model_code, final_setting: values}) => [model_code,
-      values.heat_level == null ? null : `화력 ${values.heat_level}단`,
-      values.temperature_c == null ? null : `${values.temperature_c}℃`,
-      values.duration_sec == null ? null : `${values.duration_sec}초`,
-    ].filter(Boolean).join(' · '));
-  for (const item of guidance) {
-    const temperature = item.temperature?.status === 'VALIDATED' ? item.temperature.value_c : null;
-    const heat = item.heat?.status === 'VALIDATED' ? item.heat.source_level : null;
-    const duration = item.time?.status === 'VALIDATED' ? item.time.duration_sec : null;
-    const suggested = item.heat?.status === 'AI_SUGGESTED'
-      ? (item.heat.phases ?? []).filter((phase) => phase.level_min != null && phase.level_max != null)
-        .map((phase) => `${phase.official_label ?? '화력'} ${phase.level_min}~${phase.level_max}단 (참고)`)
-      : [];
-    const values = [heat == null ? null : `화력 ${heat}단`, temperature == null ? null : `${temperature}℃`,
-      duration == null ? null : `${duration}초`, ...suggested].filter(Boolean);
-    if (values.length) {
-      const step = steps.findIndex((task) => task.task_id === item.task_id) + 1;
-      applianceRows.push([step ? `${step}단계` : null, item.model_code, ...values].filter(Boolean).join(' · '));
+  const stepsById = new Map(steps.map((task) => [task.task_id, task]));
+  const orderedIds = new Set((plan.stages ?? []).flatMap((stage) => stage.task_ids ?? []));
+  const orderedSteps = [
+    ...[...orderedIds].map((id) => stepsById.get(id)).filter(Boolean),
+    ...steps.filter((task) => !orderedIds.has(task.task_id)),
+  ];
+  const rowsByTask = new Map();
+  const applianceRows = new Set();
+  function addApplianceRow(row, taskIds) {
+    const knownIds = taskIds.filter((id) => stepsById.has(id));
+    if (!knownIds.length) applianceRows.add(row);
+    for (const id of knownIds) {
+      if (!rowsByTask.has(id)) rowsByTask.set(id, new Set());
+      rowsByTask.get(id).add(row);
     }
   }
-  if (applianceRows.length) {
+
+  for (const item of plan.appliance_settings ?? []) {
+    const values = item.final_setting;
+    if (!values) continue;
+    const row = [item.model_code,
+      values.heat_level == null ? null : '화력 ' + values.heat_level + '단',
+      values.temperature_c == null ? null : values.temperature_c + '℃',
+      values.duration_sec == null ? null : values.duration_sec + '초',
+    ].filter(Boolean).join(' · ');
+    if (row) addApplianceRow(row, item.task_ids ?? []);
+  }
+  for (const analysis of plan.recipe_analysis ?? []) {
+    for (const [taskId, item] of Object.entries(analysis.appliance_guidance?.tasks ?? {})) {
+      const temperature = item.temperature?.status === 'VALIDATED' ? item.temperature.value_c : null;
+      const heat = item.heat?.status === 'VALIDATED' ? item.heat.source_level : null;
+      const duration = item.time?.status === 'VALIDATED' ? item.time.duration_sec : null;
+      const suggested = item.heat?.status === 'AI_SUGGESTED'
+        ? (item.heat.phases ?? []).filter((phase) => phase.level_min != null && phase.level_max != null)
+          .map((phase) => '내 인덕션 ' + phase.level_min + '~' + phase.level_max + '단 (참고)')
+        : [];
+      const values = [heat == null ? null : '화력 ' + heat + '단',
+        temperature == null ? null : temperature + '℃',
+        duration == null ? null : duration + '초',
+      ].filter(Boolean);
+      if (values.length) {
+        addApplianceRow([item.model_code, ...values].filter(Boolean).join(' · '), [item.task_id ?? taskId]);
+      }
+      for (const row of suggested) addApplianceRow(row, [item.task_id ?? taskId]);
+    }
+  }
+  if (orderedSteps.length) {
+    const list = el('ol', 'flow-list detailed-plan-steps');
+    for (const task of orderedSteps) {
+      const step = el('li', '', task.instruction);
+      for (const row of rowsByTask.get(task.task_id) ?? []) {
+        step.append(el('div', 'detailed-step-appliance', row));
+      }
+      list.append(step);
+    }
+    content.push(el('h2', '', '조리 단계'), list);
+  }
+  if (applianceRows.size) {
     const list = el('ul', 'flow-list detailed-plan-steps');
-    list.append(...[...new Set(applianceRows)].map((row) => el('li', '', row)));
+    list.append(...[...applianceRows].map((row) => el('li', '', row)));
     content.push(el('h2', '', '가전 설정 참고'), list);
   }
   const issues = [...new Set((plan.validation_issues ?? []).map((issue) => issue.reason).filter(Boolean))];
