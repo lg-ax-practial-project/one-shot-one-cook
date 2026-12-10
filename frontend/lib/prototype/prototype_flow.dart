@@ -17,6 +17,7 @@ import '../voice/cooking_voice_command.dart';
 import '../voice/stt_service.dart';
 import '../voice/cooking_speech_service.dart';
 import 'recipe_instruction.dart';
+import 'appliance_api.dart';
 
 typedef _Data = Map<String, dynamic>;
 typedef _Photo = ({Uint8List bytes, String name, String mime});
@@ -113,6 +114,7 @@ class PrototypeFlow {
   bool _historyAllowed = false;
   String? _token;
   List<String> _appliances = [];
+  final _registeredApplianceIds = <String>{};
   String? _activeSessionId;
   String? _sessionId;
   String? _planJob;
@@ -241,6 +243,39 @@ class PrototypeFlow {
     if (action == 'restoreGuest') return _restoreGuest();
     if (!_agreed) throw const FormatException('먼저 개인정보 처리에 동의해 주세요.');
     switch (action) {
+      case 'applianceModels':
+        return {
+          'items': await ApplianceApi(_client, _token).list('appliance-models'),
+        };
+      case 'userAppliances':
+        final items = await ApplianceApi(
+          _client,
+          _token,
+        ).list('user-appliances');
+        _registeredApplianceIds.addAll(
+          items.map((item) => item['appliance_id'] as String),
+        );
+        return {'items': items};
+      case 'registerAppliance':
+        final code = (data['modelCode'] as String? ?? '').trim().toUpperCase();
+        if (code.isEmpty || code.length > 100) {
+          throw const FormatException('가전 모델 코드를 확인해 주세요.');
+        }
+        final scope = 'register-appliance:$code';
+        try {
+          final item = await ApplianceApi(
+            _client,
+            _token,
+          ).register(code, _key(scope));
+          _registeredApplianceIds.add(item['appliance_id'] as String);
+          _keys.remove(scope);
+          return {'item': item};
+        } on CookingPlanException catch (error) {
+          if (error.statusCode == 404) {
+            throw const FormatException('등록할 수 있는 모델인지 모델 코드와 서버 설정을 확인해 주세요.');
+          }
+          rethrow;
+        }
       case 'photoMenu':
         final kind = data['kind'];
         if (kind != 'ingredients_photo' && kind != 'dish_photo') {
@@ -453,6 +488,7 @@ class PrototypeFlow {
     _agreed = me.privacyAccepted;
     _historyAllowed = history;
     _appliances = me.applianceIds;
+    _registeredApplianceIds.clear();
     _activeSessionId = me.activeSessionId;
     if (!_agreed) throw const FormatException('저장된 동의 상태를 확인할 수 없어요.');
     if (!_useProxy) writeGuestToken?.call(_token);
@@ -470,6 +506,7 @@ class PrototypeFlow {
       _historyAllowed = me.historyAccepted;
       _activeSessionId = me.activeSessionId;
       _appliances = me.applianceIds;
+      _registeredApplianceIds.clear();
       return {'restored': true, ...await _kitchen()};
     } on GuestAuthException catch (error) {
       if (!error.expired) rethrow;
@@ -738,9 +775,15 @@ class PrototypeFlow {
     bool detailed = false,
   }) async {
     final recipes = List<String>.from(data['recipes'] as List).toSet().toList();
-    final applianceIds = List<String>.from(
-      data['appliances'] as List? ?? const [],
-    ).where(_appliances.contains).toSet().toList();
+    final applianceIds =
+        List<String>.from(data['appliances'] as List? ?? const [])
+            .where(
+              detailed
+                  ? _registeredApplianceIds.contains
+                  : _appliances.contains,
+            )
+            .toSet()
+            .toList();
     final servings = data['servings'];
     final spicy = data['spicy'];
     final salt = data['salt'];

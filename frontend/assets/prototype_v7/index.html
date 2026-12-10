@@ -233,17 +233,20 @@
    </div>
    <div class="ft"><button class="btn">동의하고 시작</button></div>
   </div></div>
-<div class="scrn" id="s02" data-cap="S02 주방 등록 · ThinQ 연동만"><div class="ph">
+<div class="scrn" id="s02" data-cap="S02 내 가전 등록"><div class="ph">
    <div class="scr">
-    <div class="hd">우리 집 주방을<br>ThinQ에서 불러왔어요</div>
-    <div class="mu">ThinQ에 연결된 LG 조리 가전만 쓸 수 있어요.</div>
-    <div class="card li"><span class="ico"><svg><use href="#i-plug"/></svg></span><div><b>LG 디오스 인덕션</b><div class="mu">3구 · 화력 1~9단</div></div><span class="ck" style="margin-left:auto"><svg><use href="#i-ok"/></svg></span></div>
-    <div class="card li"><span class="ico"><svg><use href="#i-plug"/></svg></span><div><b>LG 디오스 광파오븐</b><div class="mu">에어프라이 · 오븐 · 전자레인지</div></div><span class="ck" style="margin-left:auto"><svg><use href="#i-ok"/></svg></span></div>
-    <div class="card li"><span class="ico"><svg><use href="#i-plug"/></svg></span><div><b>LG 전자레인지</b><div class="mu">데우기 · 해동</div></div><span class="ck off" style="margin-left:auto"></span></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip ok"><svg><use href="#i-ok"/></svg>2개 연동됨</span><span class="chip lg">LG ThinQ</span></div>
-    <div class="mu" style="background:#FCE9CC;padding:10px 12px;border-radius:12px">조리를 지원하지 않는 모델 1개는 목록에서 뺐어요.</div>
+    <div class="hd">내 가전 등록</div>
+    <p class="mu">모델 코드를 입력하거나 목록에서 골라 주세요.</p>
+    <label for="appliance-model-code">모델 코드</label>
+    <div id="appliance-registration">
+     <input id="appliance-model-code" class="design-input" maxlength="100" autocomplete="off" placeholder="가전에 표시된 모델 코드">
+     <select id="appliance-model-list" class="design-input" aria-label="가전 모델 목록" hidden></select>
+     <button id="appliance-register" class="btn g" type="button">가전 등록</button>
+    </div>
+    <p id="appliance-status" class="mu" role="status"></p>
+    <div id="registered-appliances" class="flow-list"></div>
    </div>
-   <div class="ft"><button class="btn">이 가전으로 할게요</button></div>
+   <div class="ft"><button class="btn" type="button">가전 없이 계속</button></div>
   </div></div>
 <div class="scrn" id="s02f" data-cap="S02 불러오기 실패 상태"><div class="ph">
    <div class="scr" style="justify-content:center;text-align:center;align-items:center">
@@ -262,7 +265,8 @@
      <div class="card" style="display:grid;gap:8px"><span class="ico"><svg><use href="#i-bask"/></svg></span><b>재료 사진</b><span class="mu">있는 재료로 추천</span></div>
      <div class="card" style="display:grid;gap:8px"><span class="ico"><svg><use href="#i-type"/></svg></span><b>메뉴 이름</b><span class="mu">직접 입력하기</span></div>
     </div>
-    <div class="card" style="display:flex;align-items:center;gap:10px"><svg style="width:56px;height:40px;flex:none"><use href="#dish"/></svg><div><b style="font-size:14px">지난번 치킨카레</b><div class="mu">12월 5일 · 38분</div></div><span class="chip" style="margin-left:auto">다시</span></div>
+    <div class="card" style="display:flex;align-items:center;gap:10px"><svg style="width:56px;height:40px;flex:none"><use href="#dish"/></svg><div><b style="font-size:14px">조리 이력</b><div class="mu">저장한 요리 보기</div></div><span class="chip" style="margin-left:auto">다시</span></div>
+    <button class="btn g" id="manage-appliances" type="button">내 가전 관리</button>
    </div>
   </div></div>
 <div class="scrn" id="s03i" data-cap="S03-1 재료 사진 · 분석 중"><div class="ph">
@@ -303,11 +307,11 @@
   </div></div>
 <div class="scrn" id="s03k" data-cap="S03-4 재료 사진 · 재료 확인"><div class="ph">
    <div class="scr">
-    <div style="display:flex;align-items:center;gap:12px"><div class="pic" style="width:68px;height:68px;border-radius:16px;flex:none"><svg viewBox="0 0 220 150" style="width:100%"><use href="#ingr"/></svg></div><div><div class="hd" style="font-size:20px">재료 3개를 찾았어요</div><div class="mu">빠진 재료가 있으면 추가해 주세요</div></div></div>
+    <div style="display:flex;align-items:center;gap:12px"><div class="pic" style="width:68px;height:68px;border-radius:16px;flex:none"><svg viewBox="0 0 220 150" style="width:100%"><use href="#ingr"/></svg></div><div><div class="hd" style="font-size:20px">재료를 확인해 주세요</div><div class="mu">빠진 재료가 있으면 추가해 주세요</div></div></div>
     <span class="chip ok" style="align-self:flex-start"><svg><use href="#i-ok"/></svg>찾은 재료</span>
-    <div class="ing"><span>감자<i>✕</i></span><span>양파<i>✕</i></span><span>당근<i>✕</i></span></div>
+    <div class="ing"></div>
     <span class="chip" style="align-self:flex-start">확실하지 않아요</span>
-    <div class="uns"><div><b>대파</b><div class="mu" style="font-size:12.5px">일부가 가려져 확실하지 않아요</div></div><div class="yn"><button class="btn">있어요</button><button class="btn g">없어요</button></div></div>
+    <div class="uns"><div><b></b><div class="mu" style="font-size:12.5px"></div></div><div class="yn"><button class="btn">있어요</button><button class="btn g">없어요</button></div></div>
     <div class="inp"><input id="ingredient-name" maxlength="60" placeholder="재료 이름 입력" aria-label="재료 이름 입력"><button class="btn g">추가</button></div>
    </div>
    <div class="ft"><button class="btn">이 재료로 메뉴 추천받기</button></div>
@@ -334,11 +338,11 @@
     <div class="chip ok" style="align-self:flex-start"><svg><use href="#i-ok"/></svg>지난번 취향을 불러왔어요</div>
     <div class="card" style="display:flex;align-items:center;justify-content:space-between"><b>몇 명이 먹나요?</b><div style="display:flex;align-items:center;gap:14px;font-weight:800;font-size:18px"><button type="button" id="less" class="ico stepper" aria-label="인원 줄이기">−</button><span id="servings">2인</span><button type="button" id="more" class="ico stepper" aria-label="인원 늘리기">+</button></div></div>
     <div class="card" style="display:grid;gap:10px">
-     <b>카레</b>
+     <b></b>
      <div class="mu">맵기</div><div class="seg"><span>순하게</span><span class="on">보통</span><span>맵게</span></div>
      <div class="mu">짠맛</div><div class="seg"><span class="on">싱겁게</span><span>보통</span><span>짜게</span></div>
     </div>
-    <div class="card" style="display:grid;gap:4px"><b>치킨 가라아게</b><div class="mu">냉동 제품이라 맛은 그대로, 바삭하게 익히는 데만 맞출게요.</div></div>
+    <div class="card" style="display:grid;gap:4px"><b></b><div class="mu"></div></div>
    </div>
    <div class="ft">
     <button class="btn">레시피 만들기</button>
@@ -360,34 +364,18 @@
   </div></div>
 <div class="scrn" id="s06" data-cap="S06 맞춤 레시피·타임라인"><div class="ph">
    <div class="scr" style="gap:10px">
-    <div class="hd">치킨카레 한 끼,<br>약 35분 걸려요</div>
-    <div class="card" style="display:grid;gap:8px">
-     <div style="display:flex;justify-content:space-between"><b style="font-size:14px">요리 순서</b><span class="mu">두 요리가 같이 끝나요</span></div>
-     <div class="lane">카레<div class="trk"><b style="left:0;width:100%;background:#F0A030">손질 · 볶기 · 끓이기</b></div></div>
-     <div class="lane">가라아게<div class="trk"><b style="left:60%;width:40%;background:#E5C07A">오븐</b></div></div>
-     <div class="axis"><span>시작</span><span>완성</span></div>
-    </div>
-    <div class="card" style="display:grid;gap:9px">
-     <div class="li"><span class="ck off" style="font-size:12px;font-weight:800;display:grid;place-items:center">1</span>양파·당근·감자 썰기<span class="mu" style="margin-left:auto">8분</span></div>
-     <div class="li"><span class="ck off" style="font-size:12px;font-weight:800;display:grid;place-items:center">2</span>재료 볶기<span class="chip lg" style="margin-left:auto">인덕션 6단</span></div>
-     <div class="li"><span class="ck off" style="font-size:12px;font-weight:800;display:grid;place-items:center">3</span>물 넣고 끓이기<span class="chip lg" style="margin-left:auto">인덕션 8단</span></div>
-     <div class="li"><span class="ck off" style="font-size:12px;font-weight:800;display:grid;place-items:center">4</span>가라아게 굽기<span class="chip lg" style="margin-left:auto">에어프라이</span></div>
-     <div class="mu" style="text-align:center">+ 7단계 더 보기</div>
-    </div>
-    <div class="card li" style="padding:10px 12px"><span class="ico"><svg><use href="#i-play"/></svg></span><div><b style="font-size:14px">참고 영상</b><div class="mu">집밥 카레 기본편 · 9분</div></div></div>
+    <div class="hd"></div>
+    <div class="card"></div>
+    <div class="card"></div>
+    <div class="card"></div>
    </div>
    <div class="ft" style="grid-template-columns:1fr 2fr"><button class="btn g">취향 수정</button><button class="btn">조리 시작</button></div>
   </div></div>
 <div class="scrn" id="s07" data-cap="S07 조리 진행 · 기본"><div class="ph">
    <div class="scr" style="gap:10px">
-    <div class="prg">
-     <div class="t"><span>전체 진행</span><span>4 / 11</span></div>
-     <div class="bar"><i style="width:36%"></i></div>
-     <div class="mini">카레<div class="bar"><i style="width:50%"></i></div>4/8</div>
-     <div class="mini">가라아게<div class="bar"><i style="width:0"></i></div>0/3</div>
-    </div>
-    <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px">인덕션 6단 · 연동됨</span></div>
-    <div class="step">양파가 갈색이 될 때까지 저어가며 볶아주세요</div>
+    <div class="prg"></div>
+    <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px"></span></div>
+    <div class="step"></div>
     <div class="sub3">
      <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
      <button class="btn g"><svg><use href="#i-play"/></svg>영상 보기</button>
@@ -400,15 +388,9 @@
   </div></div>
 <div class="scrn" id="s07t" data-cap="S07 조리 진행 · 미리 알림 (눌어붙음 주의)"><div class="ph">
    <div class="scr" style="gap:10px">
-    <div class="prg">
-     <div class="t"><span>전체 진행</span><span>8 / 11</span></div>
-     <div class="bar"><i style="width:72%"></i></div>
-     <div class="mini">카레<div class="bar"><i style="width:88%"></i></div>7/8</div>
-     <div class="mini">가라아게<div class="bar"><i style="width:33%"></i></div>1/3</div>
-    </div>
-    <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px">인덕션 3단 · 약불</span></div>
-    <div class="step">카레 블록을 넣고 잘 풀어주세요</div>
-    <div class="tipc" role="note"><span class="ti"><svg viewBox="0 0 24 24"><path d="M14 4c3 0 5 2 5 4.5S16.5 13 14 13l-8 8-2-2 8-8c0-2.5 2-7 2-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><div><b>바닥이 눌어붙기 쉬워요</b><span>카레가 걸쭉해지면 바닥까지 긁듯이 자주 저어주세요</span></div></div>
+    <div class="prg"></div>
+    <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px"></span></div>
+    <div class="step"></div>
     <div class="sub3">
      <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
      <button class="btn g"><svg><use href="#i-play"/></svg>영상 보기</button>
@@ -419,127 +401,32 @@
     <div class="ctl"><button class="btn g">이전</button><button class="btn g">다시 듣기</button><button class="btn">다음</button></div>
    </div>
   </div></div>
-<div class="scrn" id="s07b" data-cap="S07 능동 안내 팝업 + 음성 듣는 중"><div class="ph">
-   <div class="toast"><svg><use href="#mas"/></svg><div>카레가 끓는 동안 가라아게를 오븐에 넣을 시간이에요</div></div>
-   <div class="scr" style="gap:10px;padding-top:96px">
-    <div class="prg">
-     <div class="t"><span>전체 진행</span><span>7 / 11</span></div>
-     <div class="bar"><i style="width:64%"></i></div>
-     <div class="mini">카레<div class="bar"><i style="width:75%"></i></div>6/8</div>
-     <div class="mini">가라아게<div class="bar"><i style="width:33%"></i></div>1/3</div>
-    </div>
-    <div class="pic" style="height:150px"><svg viewBox="0 0 220 150"><use href="#kara"/></svg></div>
-    <div class="step">냉동 가라아게를 한 겹으로 펼쳐 오븐에 넣어주세요</div>
-    <button class="btn"><svg><use href="#i-plug"/></svg>광파오븐 설정하기</button>
-   </div>
-   <div class="ft">
-    <div class="micbar"><span class="m"><svg><use href="#i-mic"/></svg></span>듣는 중… "얼마나 남았어?"<span class="wave"><i></i><i></i><i></i><i></i></span></div>
-   </div>
-  </div></div>
 <div class="scrn" id="s07v" data-cap="S07 영상 보기 · 아래에서 올라오는 안"><div class="ph">
    <div class="scr" style="gap:10px;opacity:.55">
-    <div class="prg"><div class="t"><span>전체 진행</span><span>5 / 11</span></div><div class="bar"><i style="width:45%"></i></div></div>
-    <div class="step">물 600ml를 붓고 센 불로 끓여주세요</div>
-   </div>
-   <div class="dim" style="background:rgba(46,34,25,.25)">
-    <div class="sheet" style="box-shadow:0 -10px 24px -12px rgba(80,40,10,.4)"><div class="grab"></div>
-     <div style="display:flex;justify-content:space-between;align-items:center"><b>참고 영상</b><span class="mu">닫아도 조리는 그대로예요</span></div>
-     <div class="mu" id="video-info" aria-live="polite"></div>
-     <div id="video-choices" class="flow-list"></div>
-    </div>
+    <div class="prg"></div>
    </div>
   </div></div>
 <div class="scrn" id="s08" data-cap="S08 가전 설정·승인"><div class="ph">
    <div class="scr">
-    <div class="hd">광파오븐을<br>이렇게 맞출게요</div>
-    <div class="card li"><span class="ico"><svg><use href="#i-plug"/></svg></span><div><b>LG 디오스 광파오븐</b><div class="mu">가라아게 굽기</div></div></div>
-    <div class="card" style="display:grid;gap:12px">
-     <div style="display:flex;justify-content:space-between;align-items:center"><span class="mu">모드</span><b>에어프라이</b></div>
-     <div style="display:flex;justify-content:space-between;align-items:center"><span class="mu">온도</span><div style="display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px"><span class="ico" style="width:34px;height:34px">−</span>200℃<span class="ico" style="width:34px;height:34px">+</span></div></div>
-     <div style="display:flex;justify-content:space-between;align-items:center"><span class="mu">시간</span><div style="display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px"><span class="ico" style="width:34px;height:34px">−</span>12분<span class="ico" style="width:34px;height:34px">+</span></div></div>
-    </div>
-    <div class="mu">시간을 바꾸면 한 끼 일정도 같이 바뀌어요.</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip mk">시연용 전송 (Mock)</span><span class="chip lg">ThinQ</span></div>
+    <div class="hd">가전 설정</div>
+    <p class="mu">현재 조리 단계에 연결된 가전 설정 정보가 없어요.</p>
    </div>
-   <div class="ft"><button class="btn">승인하고 보내기</button><button class="btn g">직접 설정할게요</button></div>
-  </div></div>
-<div class="scrn" id="s08s" data-cap="S08 전송 후 · 기기 앞에서 시작"><div class="ph">
-   <div class="scr" style="justify-content:center;align-items:center;text-align:center">
-    <div style="width:96px;height:96px;border-radius:50%;background:#E5F0DA;color:#3E6423;display:grid;place-items:center"><svg style="width:48px;height:48px"><use href="#i-ok"/></svg></div>
-    <div class="hd">설정을 보냈어요</div>
-    <div class="mu" style="max-width:24ch">안전을 위해 가열은 기기 앞에서 직접 시작해 주세요. 시작 버튼을 누르면 타이머를 맞출게요.</div>
-    <div class="card" style="width:100%;display:flex;justify-content:space-between"><span class="mu">에어프라이 · 200℃ · 12분</span><span class="chip mk">Mock</span></div>
-   </div>
-   <div class="ft"><button class="btn">시작했어요</button></div>
+   <div class="ft"><button class="btn">조리 화면으로 돌아가기</button></div>
   </div></div>
 <div class="scrn" id="s09" data-cap="S09 상태 확인 촬영 · 가이드"><div class="ph" style="background:#1E1712;color:#FFF7EC">
-   <div style="padding:6px 14px 10px;display:flex;gap:6px"><span class="chip" style="background:#F0A030;color:#2E2219">카레</span><span class="chip" style="background:#3A2E25;color:#E7D6C2">가라아게</span></div>
+   <div style="padding:6px 14px 10px;display:flex;gap:6px"><span class="chip" style="background:#F0A030;color:#2E2219"></span><span class="chip" style="background:#3A2E25;color:#E7D6C2"></span></div>
    <div class="vf"><div class="ring"><svg viewBox="0 0 220 150"><use href="#pan"/></svg></div>
-    <div style="position:absolute;left:14px;right:14px;top:12px;background:rgba(255,247,236,.94);color:#2E2219;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14.5px">냄비 전체가 보이게, 국자로 카레를 한 번 떠서 농도가 보이게 찍어주세요</div>
+    <div style="position:absolute;left:14px;right:14px;top:12px;background:rgba(255,247,236,.94);color:#2E2219;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14.5px">음식이나 조리 도구가 화면 가운데에 오도록 찍어 주세요.</div>
    </div>
    <div style="padding:20px 0 24px"><div class="shut"></div></div>
-  </div></div>
-<div class="scrn" id="s10ok" data-cap="S10 ① 정상"><div class="ph">
-   <div class="scr" style="text-align:center">
-    <div class="res" style="background:#E5F0DA;color:#3E6423"><svg><use href="#i-ok"/></svg></div>
-    <div class="hd">좋아요!<br>카레 농도가 딱 알맞아요</div>
-    <div class="pic" style="height:150px"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></div>
-    <div class="card" style="text-align:left;display:grid;gap:4px"><b>다음에 할 일</b><div class="mu">불을 약하게 줄이고, 가라아게가 다 될 때까지 뚜껑을 덮어 두세요.</div></div>
-   </div>
-   <div class="ft"><button class="btn">다음</button></div>
-  </div></div>
-<div class="scrn" id="s10adj" data-cap="S10 ② 조리 보정 · 일정 전후"><div class="ph">
-   <div class="scr">
-    <div class="res" style="background:#FCE9CC;color:#8A5208;font-size:26px;font-weight:800">+3</div>
-    <div class="hd" style="text-align:center">카레가 아직 묽어요.<br>약불로 3분 더 끓여주세요</div>
-    <div class="pic" style="height:150px"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg></div>
-    <div class="card li" style="padding:12px 14px"><span class="ico"><svg><use href="#i-snd"/></svg></span><div><b style="font-size:14.5px">가라아게는 걱정 마세요</b><div class="mu">넣을 때가 되면 알려드릴게요</div></div></div>
-   </div>
-   <div class="ft"><button class="btn">확인</button></div>
-  </div></div>
-<div class="scrn" id="s10re" data-cap="S10 ③ 재촬영 요청 · 김 서림"><div class="ph">
-   <div class="scr" style="text-align:center">
-    <div class="pic" style="height:170px;position:relative;filter:blur(1.5px) brightness(1.08)"><svg viewBox="0 0 220 150"><use href="#pan"/></svg><div style="position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,.2))"></div></div>
-    <div class="hd">앗, 김이 너무 많아서<br>잘 안 보여요</div>
-    <div class="mu">김이 걷히면 한 번만 더 찍어볼까요?</div>
-    <div class="card" style="text-align:left;display:grid;gap:8px">
-     <div class="li"><span class="ck"><svg><use href="#i-ok"/></svg></span>뚜껑을 열고 5초 기다리기</div>
-     <div class="li"><span class="ck"><svg><use href="#i-ok"/></svg></span>냄비 위에서 조금 비스듬히</div>
-    </div>
-    <div class="mu">다시 찍기 1/2 · 두 번 어려우면 질문으로 물어볼게요</div>
-   </div>
-   <div class="ft"><button class="btn"><svg><use href="#i-cam"/></svg>다시 찍기</button></div>
-  </div></div>
-<div class="scrn" id="s10q" data-cap="S10 ③ 추가 확인 질문"><div class="ph">
-   <div class="scr">
-    <svg class="mas" style="margin:16px auto 0"><use href="#mas"/></svg>
-    <div class="hd" style="text-align:center">사진으로는 헷갈려요.<br>하나만 물어볼게요</div>
-    <div class="card" style="display:grid;gap:6px;text-align:center"><b style="font-size:18px">국자로 떠서 기울이면<br>카레가 천천히 흘러내리나요?</b><div class="mu">물처럼 바로 떨어지면 '아니요'</div></div>
-   </div>
-   <div class="ft" style="grid-template-columns:1fr 1fr"><button class="btn">네</button><button class="btn g">아니요</button></div>
-  </div></div>
-<div class="scrn" id="s10temp" data-cap="S10 가라아게 안전 확인 · 중심 온도"><div class="ph">
-   <div class="scr">
-    <div class="hd">가라아게 속까지<br>익었는지 재볼게요</div>
-    <div class="mu">겉색은 좋아요! 닭고기는 사진만으로 속을 알 수 없어서, 온도계로 가장 큰 조각 가운데를 재 주세요.</div>
-    <div class="num">76 <span style="font-size:22px">℃</span></div>
-    <div class="seg" style="grid-template-columns:1fr 1fr"><span class="on">℃</span><span>℉</span></div>
-    <div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu">기준</span><b>75℃ 이상 · 1분 유지</b></div>
-    <div class="mu">기준에 못 미치면 2분 더 굽고 다시 재요.</div>
-   </div>
-   <div class="ft"><button class="btn">온도 입력 완료</button></div>
   </div></div>
 <div class="scrn" id="s11" data-cap="S11 조리 완료·요약"><div class="ph">
    <div class="scr" style="gap:10px">
     <div class="pic" style="height:150px;position:relative"><svg viewBox="0 0 220 150"><use href="#dish"/></svg><svg style="position:absolute;right:8px;bottom:6px;width:58px;height:54px"><use href="#mas"/></svg></div>
-    <div class="hd" style="text-align:center">치킨카레 완성!<br>정말 잘하셨어요</div>
+    <div class="hd" style="text-align:center">조리 완료</div>
     <div class="card"><dl class="sum" style="margin:0">
-     <dt>걸린 시간</dt><dd>38분</dd>
-     <dt>추가 조리</dt><dd>카레 +3분</dd>
-     <dt>레시피 수정</dt><dd>없음</dd>
-     <dt>사용 가전</dt><dd>인덕션 · 광파오븐</dd>
-     <dt>적용 취향</dt><dd>2인 · 순한 맛</dd>
-     <dt>안전 확인</dt><dd>가라아게 76℃</dd>
+     <dt>걸린 시간</dt><dd></dd>
+     <dt>조리 진행</dt><dd></dd>
     </dl></div>
     <button class="btn t"><svg><use href="#i-cam"/></svg>완성 사진 남기기 (선택)</button>
    </div>
@@ -549,12 +436,9 @@
    <div class="scr">
     <div class="hd">지금까지 만든 요리</div>
     <div class="chip ok" style="align-self:flex-start"><svg><use href="#i-ok"/></svg>방금 저장했어요</div>
-    <div class="card hist"><span class="th"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></span><div><b>치킨카레</b><div class="mu">12월 5일 · 38분 · +3분 보정</div></div></div>
-    <div class="card hist"><span class="th"><svg viewBox="0 0 220 150"><use href="#kara"/></svg></span><div><b>치킨 가라아게</b><div class="mu">11월 29일 · 14분</div></div></div>
-    <div class="card hist"><span class="th"><svg viewBox="0 0 220 150"><use href="#dish"/></svg></span><div><b>카레</b><div class="mu">11월 22일 · 41분 · 물 50ml 추가</div></div></div>
     <div class="card" style="display:grid;gap:8px;box-shadow:inset 0 0 0 2px #F0A030">
-     <b>치킨카레 다시 만들기</b>
-     <div class="mu">지난번 취향(2인 · 순한 맛)을 불러와요. 시간 보정은 새로 판단해요.</div>
+     <b>같은 메뉴 다시 만들기</b>
+     <div class="mu">인원과 취향을 다시 선택해 주세요.</div>
      <button class="btn" style="min-height:46px">같은 메뉴 다시 만들기</button>
     </div>
    </div>

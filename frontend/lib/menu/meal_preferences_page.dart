@@ -9,7 +9,6 @@ import '../cooking/cooking_photo_page.dart';
 import '../plan/cooking_plan_api.dart';
 import '../share/menu_recognition_api.dart';
 import '../theme/app_theme.dart';
-import '../theme/cooking_tip.dart';
 import '../voice/cooking_voice_command.dart';
 import '../voice/stt_service.dart';
 import '../voice/tts_service.dart';
@@ -548,11 +547,6 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
         : null;
     final isComplete =
         session.tasks.isNotEmpty && completed == session.tasks.length;
-    final hasTip =
-        displayed != null &&
-        widget.recipe.recipeId == 'rcp_curry_v1' &&
-        displayed.label.contains('카레') &&
-        (displayed.label.contains('풀어') || displayed.label.contains('저어'));
 
     return Scaffold(
       appBar: AppBar(title: const Text('조리 진행 중')),
@@ -579,13 +573,6 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
             ),
             if (_reviewTaskId != null)
               const Text('이전 설명을 보고 있어요. 조리 진행은 유지돼요.', style: AppText.sub),
-            if (hasTip) ...[
-              const SizedBox(height: AppSizes.gap),
-              const CookingTip(
-                title: '바닥이 눌어붙기 쉬워요',
-                message: '카레가 걸쭉해지면 바닥까지 긁듯이 자주 저어 주세요.',
-              ),
-            ],
             const SizedBox(height: AppSizes.gap),
             OutlinedButton.icon(
               onPressed: _cookingBusy ? null : _openTaskCamera,
