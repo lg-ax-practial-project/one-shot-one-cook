@@ -1,0 +1,219 @@
+{
+ "schema": "agent-service-local-e2e/v1",
+ "date": "2026-12-10",
+ "stack": "worktree code, uvicorn API + Celery worker (solo), worker-owned Redis and sqlite DATA_DIR, local Docker catalog copy recommendation_v4_catalog (no shared DB)",
+ "flags": {
+  "AGENT_MODULE": "agent.entrypoints",
+  "DETAILED_PLANNING_ENABLED": "1",
+  "AGENT_COOKING_ENABLED": "1",
+  "VIDEO_LINK_RECOGNITION_ENABLED": "1",
+  "REFERENCE_VIDEO_MODEL": "gemini-3.5-flash-lite"
+ },
+ "external_calls": {
+  "youtube_details": 1,
+  "gemini": 1,
+  "planning_llm": "1 (auto_generate, budget 2)"
+ },
+ "measurement_note": "core temperature 78C/65s was a test input, not a real cooking measurement",
+ "link": {
+  "submit": 202,
+  "elapsed_sec": 6.06,
+  "result": {
+   "source": "gemini-video",
+   "detected_ingredients": [],
+   "recipe_ids": [
+    "MF-320-v1"
+   ],
+   "next_action": "confirm_menu",
+   "dish_name": "김치볶음밥",
+   "retake": null,
+   "candidates": [
+    {
+     "recipe_id": "MF-320-v1",
+     "title": "김치볶음밥",
+     "menu_name": "김치볶음밥",
+     "recipe_version": 1
+    }
+   ],
+   "lookup_basis": "EXACT_MENU",
+   "notice": "영상의 조리법과 DB 레시피는 재료·분량·순서가 다를 수 있어요. 직접 확인하고 메뉴를 골라 주세요."
+  },
+  "status": "completed"
+ },
+ "plan": {
+  "mode": "plan",
+  "started": "2026-12-10T11:28:01",
+  "consent_status": 201,
+  "submit": 202,
+  "job_status": "completed",
+  "job_error": null,
+  "planning_sec": 40.81,
+  "state": "ready",
+  "engine": "agent",
+  "plan_status": "READY",
+  "start_allowed": true,
+  "issues": null,
+  "task_count": 15,
+  "steps": [
+   {
+    "task_id": "maff-chicken-karaage-v1:prepare-tools",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 그릇, 숟가락, 집게, 젓가락, 냄비, 접시, 온도계. 표시한 자원 수량은 실제 보유 "
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:hygiene-initial",
+    "needs": [
+     "SAFETY_CONFIRMATION"
+    ],
+    "refused_first": [
+     [
+      422,
+      "SAFETY_CONFIRMATION_REQUIRED"
+     ]
+    ],
+    "status": 200,
+    "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t1",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "닭다리살을 손질해요. 사용량: 닭다리살 300g"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:wash-t1",
+    "needs": [
+     "SAFETY_CONFIRMATION"
+    ],
+    "refused_first": [
+     [
+      422,
+      "SAFETY_CONFIRMATION_REQUIRED"
+     ]
+    ],
+    "status": 200,
+    "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t2",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "생강과 마늘을 다져 간장, 소금, 후추, 참기름과 섞어 양념을 만들어요. 사용량: 생강 10g, 마늘 10g, 간장 6큰술, 소금 한 꼬집, 후"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:wash-t2",
+    "needs": [
+     "SAFETY_CONFIRMATION"
+    ],
+    "refused_first": [
+     [
+      422,
+      "SAFETY_CONFIRMATION_REQUIRED"
+     ]
+    ],
+    "status": 200,
+    "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t3",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "손질한 닭다리살을 준비한 양념에 버무려요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t4",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "양념한 닭다리살을 잠시 둬요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t5",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "달걀을 그릇에 풀어요. 사용량: 달걀 2개"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t6",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "밑간한 닭에 풀어 놓은 달걀을 섞어요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t7",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "박력분과 감자전분을 섞어요. 사용량: 박력분 20g, 감자전분 20g"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t8",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "섞어 놓은 가루를 닭에 고루 입혀요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t9",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "냄비에 튀김용 기름을 넣고 달군 뒤 튀김옷을 입힌 닭을 넣어 겉이 노릇해질 때까지 튀겨요. 사용량: 튀김용 기름 원문에 분량 명시 없음"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:safety-core-temperature",
+    "needs": [
+     "MEASUREMENT"
+    ],
+    "refused_first": [
+     [
+      422,
+      "SAFETY_MEASUREMENT_REQUIRED"
+     ]
+    ],
+    "status": 200,
+    "instruction": "식품용 온도계로 가장 두꺼운 부위의 중심온도 75℃ 이상을 확인하고 그 상태로 60초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:t10",
+    "needs": [
+     "TAP"
+    ],
+    "refused_first": [],
+    "status": 200,
+    "instruction": "튀긴 닭의 상태를 살펴보고 접시에 담아 내요."
+   }
+  ],
+  "finish": [
+   200,
+   "finished"
+  ]
+ }
+}

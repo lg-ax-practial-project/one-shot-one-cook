@@ -5,6 +5,7 @@ from app.repositories.db import demand, now, put, read, task_for, uid, write_ses
 from app.schemas.contracts import Session
 from app.services.jobs import abandon, enqueue, schedule
 from app.services.photos import save_photo
+from app.services import agent_cooking
 from app.services.planning_preview import SAMPLE_RECIPE_ID
 
 RECIPES = {"rcp_curry_v1": "카레", "rcp_karaage_v1": "치킨 가라아게"}
@@ -89,6 +90,10 @@ def answer_step_question(session, body):
 
 def start(db, owner, s, body):
     version(s, body.plan_version)
+    if s.get("cooking_engine") == agent_cooking.ENGINE:
+        agent_cooking.start(s)
+        write_session(db, owner, s)
+        return s
     demand(s.get("guide_mode") != "detailed", "PLAN_NOT_EXECUTABLE",
            "상세 계획은 조회만 할 수 있어요.", 409)
     demand(s["state"] == "ready" and s["tasks"])
@@ -117,7 +122,8 @@ def replan(db, owner, s, body):
             {k: v.model_dump() for k, v in body.preferences.items()}
         )
     s.update(state="planning", tasks=[])
-    s.pop("planning_result", None)
+    for key in ("planning_result", "cooking_engine", "cooking", "_cooking"):
+        s.pop(key, None)
     s["plan_version"] += 1
     job = enqueue(db, owner, s, "plan", data)
     write_session(db, owner, s, False)
@@ -131,6 +137,8 @@ def replan(db, owner, s, body):
 
 def photo(db, owner, s, version_value, task_id, parent, data, scenario):
     version(s, version_value)
+    demand(s.get("cooking_engine") != agent_cooking.ENGINE, "PHOTO_CHECK_UNAVAILABLE",
+           "이 조리 계획에는 아직 사진 확인을 연결하지 않았어요. 직접 확인한 뒤 진행해 주세요.")
     task = task_for(s, task_id)
     demand(
         s["state"] == "cooking" and task["state"] == "active" and s["hold"] == "none"
@@ -185,6 +193,11 @@ def photo(db, owner, s, version_value, task_id, parent, data, scenario):
 def event(db, owner, s, body):
     version(s, body.plan_version)
     demand(s["state"] == "cooking")
+    if s.get("cooking_engine") == agent_cooking.ENGINE:
+        demand(body.type == "task_completed", "EVENT_NOT_SUPPORTED", "이 조리 방식에서 지원하지 않는 요청이에요.")
+        agent_cooking.complete(s, body)
+        write_session(db, owner, s)
+        return s
     task = task_for(s, body.task_id)
     demand(task["state"] == "active")
     if body.type == "task_completed":
@@ -234,7 +247,8 @@ def finish(db, owner, s, body):
     demand(
         s["state"] == "cooking"
         and s["hold"] == "none"
-        and all(t["state"] == "done" for t in s["tasks"]),
+        and all(t["state"] == "done" for t in s["tasks"])
+        and (s.get("cooking_engine") != agent_cooking.ENGINE or agent_cooking.finished(s)),
         "CONDITION_UNMET",
         "모든 테스트 단계를 먼저 완료해 주세요.",
     )

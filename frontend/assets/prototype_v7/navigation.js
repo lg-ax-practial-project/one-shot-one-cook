@@ -189,6 +189,41 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
   }
 }
 
+// Agent Cooking safety steps: an explicit confirmation, or a food thermometer reading (never a photo or a tap).
+function askSafetyConfirmation({kind, instruction}) {
+  const text = el('p', 'mu', instruction || '');
+  if (kind !== 'MEASUREMENT') {
+    openDialog('안전 확인', [text, button('직접 확인했어요', 'btn', () => {
+      dialog.close();
+      sessionAction('next', {safetyConfirmed: true});
+    })]);
+    return;
+  }
+  const field = (label, max, step) => {
+    const input = el('input', 'design-input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.min = '0';
+    input.max = String(max);
+    input.step = String(step);
+    input.placeholder = label;
+    input.setAttribute('aria-label', label);
+    return input;
+  };
+  const temperature = field('중심온도(℃)', 300, 0.5);
+  const held = field('그 온도로 유지한 시간(초)', 7200, 1);
+  openDialog('중심온도 측정', [text, temperature, held, button('측정값 입력', 'btn', () => {
+    const temperatureC = Number(temperature.value);
+    const heldSec = Math.round(Number(held.value));
+    if (!temperature.value || !held.value || !Number.isFinite(temperatureC) || !Number.isFinite(heldSec)) {
+      (temperature.value ? held : temperature).focus();
+      return;
+    }
+    dialog.close();
+    sessionAction('next', {measurement: {temperatureC, heldSec}});
+  })]);
+}
+
 function openDialog(title, children) {
   const header = el('div', 'hd', title);
   header.id = 'dialog-title';
@@ -437,6 +472,7 @@ function askVideo(value) {
       const result = await callFlutter('link', { value: link });
       if (!current()) return;
       showRecipeChoices(result.items, {videoUrl: result.videoUrl, replace: true});
+      if (result.items.length && result.notice) notice(result.notice);
     }, { loading: 's03i', failed: 's03' });
   }, 2048);
 }
@@ -1527,14 +1563,18 @@ function renderSession(data, replace = false) {
   if (task && !showCookingTutorial() && data.shown !== previousStep) void speak();
 }
 
-function sessionAction(action) {
+function sessionAction(action, payload = {}) {
   if (session?.local && ['start', 'previous', 'next', 'finish'].includes(action)) {
     if (!busy) renderSession(applyCombinedAction(session, action));
     return;
   }
   return run(async (current) => {
-    const data = await callFlutter(action);
+    const data = await callFlutter(action, payload);
     if (!current()) return;
+    if (data.confirmation) {
+      askSafetyConfirmation(data.confirmation);
+      return;
+    }
     if (action === 'resume' && !data.sessionId) {
       updateActiveSession(data.activeSessionState);
       notice(data.activeSessionState === 'planning'

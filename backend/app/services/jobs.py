@@ -75,9 +75,12 @@ def apply(db, owner, s, job, result):
     if job["type"] == "plan":
         demand(s["state"] == "planning", "STALE_JOB")
         if s.get("guide_mode") == "detailed":
-            demand(result.get("contract_version") == "planning-3.0"
-                   and result.get("start_allowed") is False, "AGENT_CONTRACT_ERROR")
-            s.update(state="plan_failed", tasks=[], planning_result=result)
+            demand(result.get("contract_version") == "planning-3.0", "AGENT_CONTRACT_ERROR")
+            if result.get("start_allowed") is True:
+                from app.services import agent_cooking
+                agent_cooking.prepare(s, job, result)
+            else:
+                s.update(state="plan_failed", tasks=[], planning_result=result)
         elif result.get("contract_version") == "planning-3.0":
             s.update(state="plan_failed", tasks=[])
         elif s.get("guide_mode") == "reference":
