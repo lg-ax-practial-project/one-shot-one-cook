@@ -9,11 +9,12 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from agent.entrypoints import run_ingredient_recognition, run_menu_recognition_detailed, run_selected_menu_planning
+from agent.entrypoints import (run_ingredient_recognition, run_menu_recognition_detailed, run_menu_request,
+                               run_selected_menu_planning)
 from agent.recognition.errors import RecognitionPermanentError
 from agent.recognition.images import DevelopmentImageStore
 from agent.reference_video.search import VideoError
-from playground import recommendation_adapter
+from playground import menu_source_view, recommendation_adapter
 from playground.agent_runs import code_version, error_code, record, render_runs, timed, NOT_MEASURED
 from playground.planning_result import render_plan_summary
 from playground.recognition_state import add_usage, invalidate, new_input, signature
@@ -25,11 +26,6 @@ TEXT, INGREDIENTS, PHOTO, DISH, VIDEO, URL = ('텍스트 (메뉴명·자연어 �
 KINDS = [TEXT, INGREDIENTS, PHOTO, DISH, VIDEO, URL]
 DETAILED, ORIGINAL = '상세 자동 생성 (앱과 같은 방식 · LLM 최대 2회)', '원본 레시피 그대로 (LLM 없음)'
 SPICY_NONE = '안매움'  # a value the recommendation safety policy recognises as a no-spicy restriction
-
-
-def recognize_dish(image_ref, resolver):
-    from agent.recognition.dish import recognize_dish as run
-    return run(image_ref, resolver=resolver)
 
 
 def image_store():
@@ -102,16 +98,8 @@ def submit(st, kind, raw, text, token):
             st.session_state['recognition_edit'] = ', '.join(x['name'] for x in detail['result']['ingredients'])
             add_usage(st.session_state, stats or {})
             return
-        observation, elapsed, exc = timed(lambda: recognize_dish(ref, store))
-        observed = observation.model_dump(mode='json') if hasattr(observation, 'model_dump') else observation
-        save_run('Recognition · 음식 사진', {'image_ref': ref}, observed, elapsed, stats=getattr(exc, 'statistics', None), error=exc,
-                 note='recognize_dish는 내부 runtime을 쓰므로 Vision 호출 수·토큰은 NOT_MEASURED입니다 (캐시 적중 시 0회).')
-        if exc:
-            raise exc
-        st.session_state['recognition_dish'] = observed
-        if observed['status'] != 'identified':
-            return
-        text = observed['dish_name']
+        run_menu_request_step(st, {'kind': 'DISH_PHOTO', 'image_ref': ref}, '음식 사진', resolver=store)
+        return
     if kind == INGREDIENTS:
         st.session_state['recognition_pending_ingredients'] = names(text)
         st.session_state['recognition_edit'] = ', '.join(names(text))
@@ -124,15 +112,29 @@ def submit(st, kind, raw, text, token):
         if started_at[2]:
             raise started_at[2]
         return
-    request = {'kind': 'TEXT', 'text': text}
-    result, elapsed, exc = timed(lambda: run_menu_recognition_detailed(request))
-    save_run('Recognition · ' + ('음식 사진 메뉴 검색' if kind == DISH else '텍스트'), request, result, elapsed,
-             stats=(result or {}).get('statistics') or getattr(exc, 'statistics', None), error=exc)
+    run_menu_request_step(st, {'kind': 'TEXT', 'text': text}, '텍스트')
+
+
+def run_menu_request_step(st, request, label, resolver=None):
+    """One Agent common-path call (Recognition, then DB menu or the existing menu-source step)."""
+    allow = bool(st.session_state.get('recognition_allow_web', True))
+    out, elapsed, exc = timed(lambda: run_menu_request(request, resolver=resolver, allow_external=allow))
+    save_run('Agent · 메뉴 요청 (' + label + ')', {**request, 'allow_external': allow}, out, elapsed,
+             stats=menu_source_view.usage(out) if out else getattr(exc, 'statistics', None), error=exc,
+             note='음식 사진의 Vision 호출 수·토큰은 recognize_dish 내부 runtime이라 NOT_MEASURED입니다. '
+                  '웹 검색 호출 수는 Recognition 호출 수에 더해 표시합니다.')
     if exc:
         raise exc
-    st.session_state['recognition_result'] = result
-    st.session_state['recognition_candidates'] = result['candidates']
-    add_usage(st.session_state, result['statistics'])
+    st.session_state['recognition_menu_request'] = out
+    if out.get('dish_observation'):
+        st.session_state['recognition_dish'] = out['dish_observation']
+    result = out.get('recognition')
+    if result:
+        st.session_state['recognition_result'] = result
+        st.session_state['recognition_candidates'] = result['candidates']
+        if out.get('decision') == 'COMPONENT_DISHES':
+            st.session_state['recognition_candidates'] = menu_source_view.component_candidates(out)
+    add_usage(st.session_state, menu_source_view.usage(out))
 
 
 def recommendation_conditions(st):
@@ -184,7 +186,7 @@ def render_recognition_result(st):
             st.caption('사진 품질 이슈: ' + ', '.join(out['quality_issues']))
     if dish:
         if dish['status'] == 'identified':
-            st.write(f"음식 사진 판정: **{dish['dish_name']}** → 같은 이름으로 DB 메뉴를 검색했습니다.")
+            st.write(f"음식 사진 판정: **{dish['dish_name']}** → 같은 이름으로 DB 메뉴를 검색했습니다 (없으면 웹 레시피 확보).")
         elif dish['status'] == 'retake':
             st.warning('다시 찍기 필요 · ' + dish['retake']['reason'] + ' · ' + dish['retake']['guidance'])
         else:
@@ -202,6 +204,7 @@ def render_recognition_result(st):
             st.warning(result['safety_notice'])
         if result.get('lookup_basis') == 'COMPONENT_DISHES':
             st.info(f"'{result['identified_menu']}'은(는) DB에 없어 구성 요리 후보를 보여줍니다. 같은 메뉴로 확정하지 않으니 직접 고르세요.")
+    menu_source_view.render(st, st.session_state.get('recognition_menu_request'))
 
 
 def candidate_rows(candidates, details):
@@ -234,6 +237,8 @@ def render_plan_conditions(st, selected, by_id):
     if mode == DETAILED:
         known = st.session_state.setdefault('recognition_recipe_bases', {})
         for rid in selected:
+            if rid not in known and by_id[rid].get('origin') == 'external':
+                known[rid] = by_id[rid].get('base_servings')  # stated on the page, else None (asked below)
             if rid not in known:
                 try:
                     known[rid] = recipe_base(rid)
@@ -278,8 +283,14 @@ def run_plan(st, payload, mode):
                                             search_calls=0, extract_calls=0, documents=0))
     else:
         runtime = RequestRuntime()
+    repository = None
+    external = menu_source_view.external_candidate(st.session_state.get('recognition_menu_request'))
+    if external and external['recipe_id'] in payload['recipe_ids']:
+        # The verified web recipe is planned from its snapshot (never written to the DB); DB picks keep the DB.
+        from agent.recognition.menu_flow import planning_repository
+        repository, _ = planning_repository(st.session_state['recognition_menu_request'])
     output, elapsed, exc = timed(lambda: run_selected_menu_planning(payload, capacities={}, appliance_provider=CatalogSelectionProvider(),
-                                                                     runtime=runtime))
+                                                                     runtime=runtime, repository=repository))
     save_run('Planning', payload, output, elapsed, stats=(output or {}).get('plan', {}).get('api_usage'), error=exc)
     if exc:
         show_error(st, exc)
@@ -293,6 +304,7 @@ def render_details(st):
     code = st.session_state.setdefault('agent_code_version', code_version())
     with st.expander('상세 정보 (개발자) · 그래프 경로 · 호출 수 · 토큰 · 응답 시간 · 입력/출력 JSON'):
         render_runs(st, st.session_state, code)
+        menu_source_view.render_details(st, st.session_state.get('recognition_menu_request'))
         result = st.session_state.get('recognition_result')
         if result and result.get('execution_trace'):
             st.markdown('**Recognition 그래프 경로**')
@@ -329,6 +341,8 @@ def render_recognition(st):
                     'recognition_main_ingredients', 'recognition_dish', 'recognition_video_requested']:
             st.session_state.pop(key, None)
     ready = bool(raw) if kind in {PHOTO, DISH} else bool(text.strip()) and kind != URL
+    if kind in {TEXT, DISH}:
+        st.checkbox('DB에 같은 메뉴가 없으면 웹 레시피 자동 확보 (Tavily 실제 호출)', value=True, key='recognition_allow_web')
     if st.button('분석 실행 (실제 Agent 호출)', type='primary', key='recognition_submit', disabled=not ready):
         try:
             submit(st, kind, raw, text.strip(), token)
@@ -340,13 +354,15 @@ def render_recognition(st):
     render_recognition_result(st)
 
     candidates = st.session_state.get('recognition_candidates', [])
+    external = menu_source_view.external_candidate(st.session_state.get('recognition_menu_request'))
     selected, by_id = [], {}
-    if candidates:
+    if candidates or external:
         st.header('3. 추천 메뉴')
         details = (st.session_state.get('recognition_result') or {}).get('statistics', {}).get('recommendation_details', {})
-        st.dataframe(candidate_rows(candidates, details), hide_index=True)
-        st.caption('Agent가 반환한 순위 그대로입니다. 부족 재료·조리 조건을 확인하세요. 바로 조리 가능하다는 판정은 아닙니다.')
-        by_id = {x['recipe_id']: x for x in candidates}
+        if candidates:
+            st.dataframe(candidate_rows(candidates, details), hide_index=True)
+            st.caption('Agent가 반환한 순위 그대로입니다. 부족 재료·조리 조건을 확인하세요. 바로 조리 가능하다는 판정은 아닙니다.')
+        by_id = {x['recipe_id']: x for x in candidates + ([external] if external else [])}
         selected = st.multiselect('조리할 메뉴 (최대 2개)', list(by_id), max_selections=2, key='recognition_selected_ids',
                                   format_func=lambda x: by_id[x]['menu_name'] + ' · ' + x)
     condition_token = signature(selected)
@@ -362,7 +378,8 @@ def render_recognition(st):
             st.session_state['recognition_video_requested'] = signature(selected)
         if st.session_state.get('recognition_video_requested') == signature(selected):
             from playground.video_panel import render_selected_videos
-            render_selected_videos(st, [{'recipe_id': rid, 'recipe_version': by_id[rid]['recipe_version']} for rid in selected],
+            render_selected_videos(st, [{'recipe_id': rid, 'recipe_version': by_id[rid]['recipe_version']} for rid in selected
+                                        if by_id[rid].get('origin') != 'external'],
                                    scope='recognition', selection_token=signature(selected))
     if 'recognition_plan' in st.session_state:
         st.header('5. 조리 계획')

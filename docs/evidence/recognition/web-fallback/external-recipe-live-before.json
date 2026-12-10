@@ -1,0 +1,103 @@
+[
+ {
+  "menu": "완자전",
+  "status": "INSUFFICIENT",
+  "origin": null,
+  "issues": [
+   "EXTRACTION_UNUSABLE",
+   "RECIPE_NOT_FOUND_IN_PAGE",
+   "SOURCE_INSUFFICIENT"
+  ],
+  "api_usage": {
+   "search_calls": 1,
+   "extract_calls": 1,
+   "documents": 2,
+   "llm_calls": 2,
+   "retries": 0,
+   "input_tokens": 2857,
+   "output_tokens": 399
+  },
+  "url": null,
+  "ingredients": 0,
+  "steps": 0,
+  "elapsed_sec": 19.35
+ },
+ {
+  "menu": "동그랑땡",
+  "status": "FOUND",
+  "origin": "external",
+  "issues": [],
+  "api_usage": {
+   "search_calls": 1,
+   "extract_calls": 1,
+   "documents": 2,
+   "llm_calls": 1,
+   "retries": 0,
+   "input_tokens": 4570,
+   "output_tokens": 1483
+  },
+  "url": "https://slds2.tistory.com/3026",
+  "ingredients": 17,
+  "steps": 11,
+  "elapsed_sec": 25.38
+ },
+ {
+  "menu": "감바스",
+  "status": "FOUND",
+  "origin": "external",
+  "issues": [
+   "AMOUNT_UNVERIFIED_KEPT_AS_UNKNOWN"
+  ],
+  "api_usage": {
+   "search_calls": 1,
+   "extract_calls": 1,
+   "documents": 2,
+   "llm_calls": 1,
+   "retries": 0,
+   "input_tokens": 1928,
+   "output_tokens": 802
+  },
+  "url": "https://www.epochtimes.kr/2023/11/667327.html",
+  "ingredients": 10,
+  "steps": 4,
+  "elapsed_sec": 15.73
+ },
+ {
+  "menu": "마파두부",
+  "status": "FOUND",
+  "origin": "external",
+  "issues": [],
+  "api_usage": {
+   "search_calls": 1,
+   "extract_calls": 1,
+   "documents": 2,
+   "llm_calls": 1,
+   "retries": 0,
+   "input_tokens": 2153,
+   "output_tokens": 1391
+  },
+  "url": "https://hls3790.tistory.com/1674",
+  "ingredients": 19,
+  "steps": 6,
+  "elapsed_sec": 22.16
+ },
+ {
+  "menu": "에그인헬",
+  "status": "FOUND",
+  "origin": "external",
+  "issues": [],
+  "api_usage": {
+   "search_calls": 1,
+   "extract_calls": 1,
+   "documents": 2,
+   "llm_calls": 1,
+   "retries": 0,
+   "input_tokens": 1943,
+   "output_tokens": 1352
+  },
+  "url": "https://myph0ne.tistory.com/entry/%EB%8B%A4%EC%9D%B4%EC%96%B4%ED%8A%B8-%EC%9D%8C%EC%8B%9D-%EC%97%90%EA%B7%B8%EC%9D%B8%ED%97%AC-%EC%9E%AC%EB%A3%8C-%EB%A0%88%EC%8B%9C%ED%94%BC-%EC%83%A5%EC%8A%88%EC%B9%B4-%EB%A7%8C%EB%93%A4%EA%B8%B0",
+  "ingredients": 10,
+  "steps": 7,
+  "elapsed_sec": 21.17
+ }
+]

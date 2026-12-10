@@ -11,17 +11,21 @@ from .external_recipe import SCHEMA_VERSION, find_external_recipe, planning_sour
 from .quality import title_order
 
 
-def db_match(menu, repository):
+def db_match(menu, repository, rows=None):
     """Exact title or curated alias only; partial titles (other protein etc.) are not a match."""
-    rows = repository.search_titles(menu)
+    rows = repository.search_titles(menu) if rows is None else rows
     return [row for row in rows if title_order(row, menu)[0] <= 1]
 
 
-def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_external=True, now=None):
+def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_external=True, now=None,
+                        title_rows=None):
+    """title_rows: the same read-only title lookup already made for this menu (Recognition), reused so
+    one request does not query the catalog twice."""
     if repository is None:
         from .retrieval import CatalogRepository
         repository = CatalogRepository()
-    matches = db_match(menu, repository)
+    rows = repository.search_titles(menu) if title_rows is None else title_rows
+    matches = db_match(menu, repository, rows)
     if matches:
         row = matches[0]
         original = repository.get_original(row['recipe_id'])
@@ -29,7 +33,7 @@ def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_e
                 'recipe_id': row['recipe_id'], 'recipe_version': row['version'], 'title': row['title'],
                 'planning_source': planning_source_from_db(original), 'repository': repository,
                 'db_candidates': [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in matches[:3]]}
-    partial = [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in repository.search_titles(menu)[:5]]
+    partial = [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in rows[:5]]
     if not allow_external:
         return {'schema_version': SCHEMA_VERSION, 'menu': menu, 'origin': None, 'status': 'NOT_FOUND',
                 'planning_source': None, 'db_partial_titles': partial, 'issues': ['DB_NOT_REGISTERED']}

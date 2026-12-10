@@ -168,24 +168,45 @@ class TavilyRecipeProvider:
 
     def search(self, query, timeout):
         client = self.get_client()
-        return self._safe(lambda: client.search(query=query, search_depth='basic', max_results=5, topic='general',
-                                                exclude_domains=EXCLUDED_DOMAINS or None, include_answer=False,
-                                                include_raw_content=False, include_images=False, timeout=timeout))
+        return self._safe(lambda: client.search(query=query, search_depth='basic', max_results=MAX_CANDIDATES,
+                                                topic='general', exclude_domains=EXCLUDED_DOMAINS or None,
+                                                include_answer=False, include_raw_content=False, include_images=False,
+                                                timeout=timeout))
 
-    def extract(self, urls, timeout):
+    def extract(self, urls, timeout, depth='basic'):
+        """depth='advanced' is used only for relevant pages whose basic body lost the recipe lists."""
+        if depth not in {'basic', 'advanced'}:
+            raise ExternalFailure('EXTRACT_DEPTH_INVALID')
         for url in urls:
             self.guard.check_public(url)
         client = self.get_client()
-        return self._safe(lambda: client.extract(urls=urls, extract_depth='basic', format='markdown',
+        return self._safe(lambda: client.extract(urls=urls, extract_depth=depth, format='markdown',
                                                  timeout=min(60, max(1, timeout))))
 
 
-def external_runtime(llm=None, web=None):
+# Search budget of the external-recipe step (separate from Recognition's 30 s / no-search budget).
+# 60 s total keeps menu-plan (external 60 s + Planning) well inside the worker's 290 s soft limit.
+MAX_SEARCHES = 2          # exact menu query, then one alias/rephrased query only when the first finds nothing usable
+MAX_CANDIDATES = 6        # relevant search results reviewed in total
+MAX_BASIC_URLS = 4        # basic extracts in total
+MAX_ADVANCED_URLS = 2     # advanced extracts, only for relevant pages whose basic body looked incomplete
+MAX_STRUCTURE_CALLS = 3   # LLM structuring calls in total
+
+
+class ExternalRecipeLimits(BudgetLimits):
+    llm_calls: int = Field(default=MAX_STRUCTURE_CALLS, ge=0, le=MAX_STRUCTURE_CALLS)
+    recipe_calls: int = Field(default=MAX_STRUCTURE_CALLS, ge=0, le=MAX_STRUCTURE_CALLS)
+    evidence_calls: int = Field(default=0, ge=0, le=0)
+    search_calls: int = Field(default=MAX_SEARCHES, ge=0, le=MAX_SEARCHES)
+    extract_calls: int = Field(default=3, ge=0, le=3)
+    documents: int = Field(default=MAX_BASIC_URLS + MAX_ADVANCED_URLS, ge=0, le=MAX_BASIC_URLS + MAX_ADVANCED_URLS)
+    seconds: float = Field(default=60, gt=0, le=60)
+
+
+def external_runtime(llm=None, web=None, limits=None):
     from agent.planning.llm.provider import OpenAIProvider
-    runtime = RequestRuntime(llm=llm or OpenAIProvider(), web=web or TavilyRecipeProvider(),
-                             limits=BudgetLimits(llm_calls=2, recipe_calls=2, evidence_calls=0, retries=1,
-                                                 search_calls=1, extract_calls=1, documents=2, seconds=60))
-    return runtime
+    return RequestRuntime(llm=llm or OpenAIProvider(), web=web or TavilyRecipeProvider(),
+                          limits=limits or ExternalRecipeLimits())
 
 
 def menu_match(requested, title, ingredient_names=()):
@@ -213,6 +234,16 @@ def search_query(menu):
     if not re.fullmatch(r'[가-힣A-Za-z0-9 ]{1,40}', clean):
         raise ExternalFailure('MENU_NAME_INVALID')
     return f'{clean} 레시피 재료 만드는 법'
+
+
+def search_queries(menu):
+    """Exact menu first; the second query uses a curated alias of the same menu, else a rephrasing.
+    Never a different dish (no similarity expansion)."""
+    first = search_query(menu)
+    aliases = POLICY.get('menu_aliases', {}).get(compact(menu), [])
+    alias = next((a for a in aliases if re.fullmatch(r'[가-힣A-Za-z0-9 ]{1,40}', a)), None)
+    second = search_query(alias) if alias else f'{unicodedata.normalize("NFKC", menu).strip()} 만들기 재료 분량'
+    return [first, second]
 
 
 def verify_extraction(extraction, body, menu, page_title=None):
@@ -275,6 +306,13 @@ def verify_extraction(extraction, body, menu, page_title=None):
     sufficient = len(ingredients) >= MIN_INGREDIENTS and len(steps) >= MIN_STEPS and measured >= MIN_MEASURED
     if not sufficient:
         issues.append('SOURCE_INSUFFICIENT')
+        # Which required part is missing (same thresholds, reported separately).
+        if len(ingredients) < MIN_INGREDIENTS:
+            issues.append('INGREDIENTS_INSUFFICIENT')
+        if measured < MIN_MEASURED:
+            issues.append('AMOUNTS_INSUFFICIENT')
+        if len(steps) < MIN_STEPS:
+            issues.append('STEPS_INSUFFICIENT')
     # Any rejected step breaks the step sequence; never plan from a partial method.
     usable = match['matched'] and sufficient and not rejected_steps
     parts = {'title': title, 'servings': servings, 'ingredients': ingredients, 'steps': steps,
@@ -321,89 +359,236 @@ def planning_source_from_db(original):
     return original
 
 
+def likely_recipe_body(body):
+    """Free pre-LLM check: a body with fewer measured lines than verification needs cannot pass,
+    so it is not structured (an LLM call would be spent on a certain failure)."""
+    return len(QUANTITY_LINE.findall(normalize_text(body))) >= MIN_MEASURED
+
+
+BUDGET_CODES = {'API_BUDGET_EXHAUSTED', 'LLM_PURPOSE_BUDGET', 'EXTERNAL_DEADLINE', 'DEVELOPMENT_BUDGET_EXHAUSTED',
+                'DOCUMENT_BUDGET_EXHAUSTED'}
+
+
+def _left(runtime, kind, amount=1):
+    if runtime.remaining() < 1:
+        return False
+    if runtime.counts[kind + '_calls'] >= getattr(runtime.limits, kind + '_calls'):
+        return False
+    return kind != 'extract' or runtime.counts['documents'] + amount <= runtime.limits.documents
+
+
 def find_external_recipe(menu, *, runtime=None, now=None):
-    """Search -> verify title -> extract -> structure -> verify. Returns a dict, never raises
-    for provider failures (they are reported as UNAVAILABLE with a code)."""
+    """Search -> verify title -> extract (basic, then advanced only for incomplete relevant pages)
+    -> structure -> verify, trying the next relevant candidate until one verified recipe is found or
+    the call/time limits are reached. Returns a dict, never raises for provider failures."""
     runtime = runtime or external_runtime()
-    events = []
+    events, candidates = [], []
     result = {'schema_version': SCHEMA_VERSION, 'menu': menu, 'status': 'NOT_FOUND', 'planning_source': None,
-              'events': events, 'issues': []}
-    try:
-        query = search_query(menu)
-        runtime.web.ready()
-        response = runtime.call('search', cache_key('external-recipe-search/v1', query),
-                                lambda timeout: runtime.web.search(query, timeout))
-    except ExternalFailure as exc:
-        result.update(status='UNAVAILABLE', issues=[exc.code]);return result
-    guard = getattr(runtime.web, 'guard', URLGuard())
-    candidates = []
-    for row in response.get('results', [])[:5]:
-        try:
-            url = guard.canonical(row.get('url'))
-        except ExternalFailure:
-            events.append({'action': 'url_rejected', 'url': str(row.get('url'))[:200]});continue
-        match = menu_match(menu, row.get('title', ''))
-        events.append({'action': 'search_result', 'url': url, 'title': str(row.get('title', ''))[:200], 'title_match': match})
-        # Title-only rejection keeps unrelated dishes out of Extract. A head-noun
-        # match with an unproven modifier may still be proven by the ingredient list.
-        if match['matched']:
-            candidates.append({'url': url, 'title': row.get('title', ''), 'rank': 0})
-        elif match['reason'] == 'MODIFIER_UNSUPPORTED':
-            candidates.append({'url': url, 'title': row.get('title', ''), 'rank': 1})
-    candidates.sort(key=lambda x: x['rank'])
-    if not candidates:
-        result['issues'] = ['NO_MATCHING_SEARCH_RESULT'];return result
-    selected = candidates[:runtime.limits.documents]
-    try:
-        extracted = runtime.call('extract', cache_key('external-recipe-extract/v1', [x['url'] for x in selected]),
-                                 lambda timeout: runtime.web.extract([x['url'] for x in selected], timeout),
-                                 documents=len(selected))
-    except ExternalFailure as exc:
-        result.update(status='UNAVAILABLE', issues=[exc.code]);return result
-    bodies = {}
-    for row in extracted.get('results', []):
-        try:
-            url = guard.canonical(row.get('url'))
-        except ExternalFailure:
-            continue
-        if isinstance(row.get('raw_content'), str) and row['raw_content'].strip():
-            bodies[url] = row['raw_content']
-    events.append({'action': 'extract', 'requested': [x['url'] for x in selected], 'bodies': list(bodies),
-                   'failed': len(extracted.get('failed_results', []))})
+              'events': events, 'issues': [], 'candidates': candidates}
+    state = {'issues': [], 'bodies': {}, 'structured': 0, 'limit': None, 'basic': 0, 'advanced': 0, 'found': None}
     retrieved_at = (now or datetime.now(timezone.utc)).isoformat(timespec='seconds')
-    # Structure the most recipe-like body first (JS-rendered pages often lose lists).
-    for item in selected:
-        item['body_score'] = body_score(bodies.get(item['url'], ''))
-    selected = sorted(selected, key=lambda x: (x['rank'], -x['body_score']))
-    events.append({'action': 'body_rank', 'order': [{'url': x['url'], 'score': x['body_score']} for x in selected]})
-    issues, stopped = [], None
-    for candidate in selected:
-        body = bodies.get(candidate['url'])
-        if not body:
-            issues.append('BODY_MISSING');continue
-        page = recipe_window(body, menu)
+    guard = getattr(runtime.web, 'guard', URLGuard())
+    try:
+        queries = search_queries(menu)
+        runtime.web.ready()
+    except ExternalFailure as exc:
+        result.update(status='UNAVAILABLE', issues=[exc.code]);return result
+    seen = set()
+
+    def note(candidate, outcome, **extra):
+        candidate['outcomes'].append({'outcome': outcome, **extra})
+
+    def extract(batch, depth):
+        """One extract call for a batch; bodies stored per URL. Budget/API failures recorded, not raised."""
+        urls = [x['url'] for x in batch]
+        key = 'external-recipe-extract/v1' if depth == 'basic' else 'external-recipe-extract-advanced/v1'
+        call = (lambda timeout: runtime.web.extract(urls, timeout)) if depth == 'basic' else \
+            (lambda timeout: runtime.web.extract(urls, timeout, depth='advanced'))
         try:
-            extraction = ask(runtime, 'recipe', PROMPT, {'requested_menu': menu, 'page_url': candidate['url'],
-                                                         'page_title': candidate['title'], 'page_body': page}, ExternalExtraction)
+            extracted = runtime.call('extract', cache_key(key, urls), call, documents=len(urls))
         except ExternalFailure as exc:
-            issues.append(exc.code);events.append({'action': 'structure_failed', 'url': candidate['url'], 'code': exc.code})
-            if exc.code in {'API_BUDGET_EXHAUSTED', 'LLM_PURPOSE_BUDGET', 'EXTERNAL_DEADLINE', 'DEVELOPMENT_BUDGET_EXHAUSTED'}:
-                stopped = exc.code;break
-            continue
-        parts, found = verify_extraction(extraction, page, menu, page_title=candidate['title'])
-        events.append({'action': 'verify', 'url': candidate['url'], 'issues': found,
+            state['issues'].append(exc.code)
+            if exc.code in BUDGET_CODES:
+                state['limit'] = exc.code
+            for item in batch:
+                item[depth + '_extracted'] = True
+                note(item, 'extract_failed', depth=depth, code=exc.code)
+            return
+        got = {}
+        for row in extracted.get('results', []):
+            try:
+                url = guard.canonical(row.get('url'))
+            except ExternalFailure:
+                continue
+            if isinstance(row.get('raw_content'), str) and row['raw_content'].strip():
+                got[url] = row['raw_content']
+        events.append({'action': 'extract', 'depth': depth, 'requested': urls, 'bodies': list(got),
+                       'failed': len(extracted.get('failed_results', []))})
+        for item in batch:
+            item[depth + '_extracted'] = True
+            body = got.get(item['url'])
+            if body is None:
+                note(item, 'body_missing', depth=depth);continue
+            item['body_score'] = body_score(body)
+            item['body_chars'] = len(normalize_text(body))
+            if likely_recipe_body(body):
+                state['bodies'][item['url']] = body
+                item['body_depth'] = depth
+            else:
+                note(item, 'body_incomplete', depth=depth, chars=item['body_chars'], score=item['body_score'])
+
+    def structure(item):
+        body = state['bodies'][item['url']]
+        page = recipe_window(body, menu)
+        state['structured'] += 1
+        try:
+            extraction = ask(runtime, 'recipe', PROMPT, {'requested_menu': menu, 'page_url': item['url'],
+                                                         'page_title': item['title'], 'page_body': page}, ExternalExtraction)
+        except ExternalFailure as exc:
+            state['issues'].append(exc.code);note(item, 'structure_failed', code=exc.code)
+            events.append({'action': 'structure_failed', 'url': item['url'], 'code': exc.code})
+            if exc.code in BUDGET_CODES:
+                state['limit'] = exc.code
+            return
+        parts, found = verify_extraction(extraction, page, menu, page_title=item['title'])
+        events.append({'action': 'verify', 'url': item['url'], 'issues': found,
                        'ingredients': len(extraction.ingredients), 'steps': len(extraction.steps)})
+        note(item, 'verified' if parts is not None else 'verification_failed', issues=found)
         if parts is None:
-            issues += found;continue
-        source = planning_source_from_external(parts, url=candidate['url'], page_title=candidate['title'],
+            state['issues'].extend(found);return
+        source = planning_source_from_external(parts, url=item['url'], page_title=item['title'],
                                                body=page, retrieved_at=retrieved_at)
+        state['found'] = (item, source, parts, found)
+
+    def try_structuring(pool):
+        for item in sorted(pool, key=lambda x: (x['rank'], -x.get('body_score', 0))):
+            if state['found'] or state['limit']:
+                return
+            if item['url'] not in state['bodies'] or item.get('structured'):
+                continue
+            if not _left(runtime, 'llm') or runtime.counts['recipe_calls'] >= runtime.limits.recipe_calls:
+                state['limit'] = state['limit'] or 'LLM_CALL_LIMIT';return
+            item['structured'] = True
+            structure(item)
+
+    for index, query in enumerate(queries):
+        if state['found'] or state['limit'] or len(candidates) >= MAX_CANDIDATES:
+            break
+        if index and not _left(runtime, 'search'):
+            state['limit'] = 'SEARCH_CALL_LIMIT';break
+        try:
+            response = runtime.call('search', cache_key('external-recipe-search/v1', query),
+                                    lambda timeout: runtime.web.search(query, timeout))
+        except ExternalFailure as exc:
+            if index == 0:
+                result.update(status='UNAVAILABLE', issues=[exc.code]);return result
+            state['issues'].append(exc.code)
+            if exc.code in BUDGET_CODES:
+                state['limit'] = exc.code
+            break
+        fresh = []
+        for row in response.get('results', []):
+            try:
+                url = guard.canonical(row.get('url'))
+            except ExternalFailure:
+                events.append({'action': 'url_rejected', 'url': str(row.get('url'))[:200]});continue
+            if url in seen:
+                continue
+            seen.add(url)
+            match = menu_match(menu, row.get('title', ''))
+            events.append({'action': 'search_result', 'query': index + 1, 'url': url,
+                           'title': str(row.get('title', ''))[:200], 'title_match': match})
+            # Title-only rejection keeps unrelated dishes out of Extract. A head-noun
+            # match with an unproven modifier may still be proven by the ingredient list.
+            if match['matched'] or match['reason'] == 'MODIFIER_UNSUPPORTED':
+                if len(candidates) >= MAX_CANDIDATES:
+                    continue
+                item = {'url': url, 'title': row.get('title', ''), 'rank': 0 if match['matched'] else 1,
+                        'query': index + 1, 'title_match': match['reason'], 'outcomes': []}
+                candidates.append(item);fresh.append(item)
+        fresh.sort(key=lambda x: x['rank'])
+        if not fresh:
+            continue
+        # 1) basic bodies of the most relevant fresh candidates, structured best body first
+        while not state['found'] and not state['limit']:
+            room = MAX_BASIC_URLS - state['basic']
+            batch = [x for x in fresh if not x.get('basic_extracted')][:max(0, room)]
+            if not batch:
+                break
+            batch = batch[:max(0, runtime.limits.documents - runtime.counts['documents'])]
+            if not batch or not _left(runtime, 'extract', len(batch)):
+                state['limit'] = 'EXTRACT_CALL_LIMIT';break
+            state['basic'] += len(batch)
+            extract(batch, 'basic')
+            try_structuring(fresh)
+        # 2) advanced bodies only for relevant pages whose basic body was missing or incomplete
+        if not state['found'] and not state['limit']:
+            poor = [x for x in fresh if x['url'] not in state['bodies'] and not x.get('advanced_extracted')
+                    and x['outcomes'] and x['outcomes'][-1]['outcome'] in {'body_missing', 'body_incomplete'}
+                    ][:max(0, MAX_ADVANCED_URLS - state['advanced'])]
+            if poor and _left(runtime, 'extract', len(poor)):
+                state['advanced'] += len(poor)
+                extract(poor, 'advanced')
+                try_structuring(fresh)
+            elif poor:
+                state['limit'] = 'EXTRACT_CALL_LIMIT'
+    for item in candidates:
+        item['result'] = item['outcomes'][-1]['outcome'] if item['outcomes'] else 'not_tried'
+    if state['found']:
+        item, source, parts, found = state['found']
         result.update(status='FOUND', planning_source=source, issues=found,
                       verification={'menu_match': parts['menu_match'], 'rejected_ingredients': parts['rejected_ingredients'],
-                                    'rejected_steps': parts['rejected_steps'], 'unverified_amounts': parts['unverified_amounts']})
-        break
-    if result['status'] != 'FOUND':
-        status = 'UNAVAILABLE' if stopped else 'INSUFFICIENT' if bodies else 'NOT_FOUND'
+                                    'rejected_steps': parts['rejected_steps'], 'unverified_amounts': parts['unverified_amounts'],
+                                    'status': 'external_unreviewed', 'missing': missing_fields(source)})
+    elif not candidates:
+        result['issues'] = ['NO_MATCHING_SEARCH_RESULT']
+    else:
+        issues = list(state['issues'])
+        untried = [x for x in candidates if x['result'] == 'not_tried']
+        if state['limit'] and untried:
+            issues.append('CALL_LIMIT_REACHED')
+        if any(x['result'] in {'body_missing', 'body_incomplete', 'extract_failed'} for x in candidates):
+            issues.append('BODY_INCOMPLETE')
+        if state['structured'] == 0 and state['limit'] in BUDGET_CODES:
+            status = 'UNAVAILABLE'
+        elif state['structured'] == 0 and not state['bodies'] and any(
+                x['result'] == 'extract_failed' for x in candidates):
+            status = 'UNAVAILABLE'
+        else:
+            status = 'INSUFFICIENT' if state['bodies'] or state['structured'] else 'NOT_FOUND'
         result.update(status=status, issues=sorted(set(issues)) or ['NO_USABLE_RECIPE'])
+    result['failure_reasons'] = failure_reasons(candidates)
     result['api_usage'] = {k: runtime.counts[k] for k in ['search_calls', 'extract_calls', 'documents', 'llm_calls',
                                                           'retries', 'input_tokens', 'output_tokens']}
+    result['api_usage'].update(advanced_documents=state['advanced'], basic_documents=state['basic'],
+                               elapsed_sec=round(runtime.clock() - runtime.started, 3))
     return result
+
+
+def missing_fields(source):
+    """Fields the original page did not state (never filled in)."""
+    missing = []
+    if source.get('base_servings') is None:
+        missing.append('base_servings')
+    if any(not x.get('amount_text') for x in source.get('ingredients', [])):
+        missing.append('some_ingredient_amounts')
+    return missing
+
+
+def failure_reasons(candidates):
+    """Per-reason candidate counts (last outcome of each reviewed candidate)."""
+    counts = {}
+    for item in candidates:
+        last = item['outcomes'][-1] if item['outcomes'] else {'outcome': 'not_tried'}
+        reasons = [last['outcome']]
+        if last['outcome'] == 'verification_failed':
+            reasons = [x for x in last.get('issues', []) if x in {
+                'MENU_MISMATCH', 'INGREDIENTS_INSUFFICIENT', 'AMOUNTS_INSUFFICIENT', 'STEPS_INSUFFICIENT',
+                'STEP_NOT_VERBATIM', 'RECIPE_NOT_FOUND_IN_PAGE'}] or ['verification_failed']
+        if item['outcomes'] and item['outcomes'][-1]['outcome'] == 'verified':
+            continue
+        if not item['outcomes']:  # never reached (a recipe was found first, or a limit stopped the search)
+            continue
+        for reason in reasons:
+            counts[reason] = counts.get(reason, 0) + 1
+    return counts

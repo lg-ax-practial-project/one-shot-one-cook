@@ -30,6 +30,11 @@ def setup(monkeypatch,tmp_path):
         calls['recommend']+=1
         return recognize_menu(data,repository=Repository())
     monkeypatch.setattr(panel,'run_menu_recognition_detailed',recommend)
+    def menu_request(data,**options):
+        from agent.recognition.menu_flow import run_menu_request
+        calls['recommend']+=1;calls['menu_request_options']=options
+        return run_menu_request(data,repository=Repository(),allow_external=False)
+    monkeypatch.setattr(panel,'run_menu_request',menu_request)
     monkeypatch.setattr(panel,'recipe_base',lambda rid:None)
     def plan(data,**options):
         calls['plan']+=1;calls['payload']=data
@@ -91,7 +96,7 @@ def test_text_input_calls_recognition_once_and_keeps_ranking(monkeypatch,tmp_pat
     app.button(key='recognition_submit').click().run(timeout=25)
     assert not app.exception and calls['recommend']==1 and calls['vision']==0
     run=app.session_state['agent_runs'][-1]
-    assert run['origin']=='LIVE' and run['request']=={'kind':'TEXT','text':'감자 양파 요리'}
+    assert run['origin']=='LIVE' and run['request']=={'kind':'TEXT','text':'감자 양파 요리','allow_external':True}
     assert isinstance(run['elapsed_sec'],float)
     candidates=app.session_state.get('recognition_candidates',[])
     if candidates:
@@ -113,8 +118,8 @@ def test_original_plan_mode_sends_no_auto_generation(monkeypatch,tmp_path):
 def test_agent_error_is_shown_and_recorded_without_secrets(monkeypatch,tmp_path):
     import playground.recognition_panel as panel
     app,calls=setup(monkeypatch,tmp_path)
-    def broken(data):raise RuntimeError('postgresql://user:pw@host/db sk-secretsecretsecret')
-    monkeypatch.setattr(panel,'run_menu_recognition_detailed',broken)
+    def broken(data,**options):raise RuntimeError('postgresql://user:pw@host/db sk-secretsecretsecret')
+    monkeypatch.setattr(panel,'run_menu_request',broken)
     app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
     app.text_input(key='recognition_text').set_value('카레').run(timeout=25)
     app.button(key='recognition_submit').click().run(timeout=25)
@@ -159,3 +164,50 @@ def test_two_sessions_do_not_share_results():
     new_input(two,'image-b')
     assert 'recognition_vision' not in two
     assert one['recognition_vision']['result']=='private-a'
+
+
+def test_unregistered_menu_shows_web_recipe_and_plans_it_without_recalling(monkeypatch,tmp_path):
+    """Text menu -> NO_MATCH -> Agent common path's web recipe (fakes) -> [웹] choice -> Planning with its snapshot."""
+    import playground.recognition_panel as panel
+    from agent.recognition.menu_flow import run_menu_request
+    from agent.tests.test_menu_flow import Repo, ext
+    from agent.tests.test_external_recipe import FakeWeb
+    app,calls=setup(monkeypatch,tmp_path)
+    web=FakeWeb()
+    def menu_request(data,**options):
+        calls['recommend']+=1;calls['allow']=options.get('allow_external')
+        return run_menu_request(data,repository=Repo(),external_runtime=ext(web),allow_external=options['allow_external'])
+    monkeypatch.setattr(panel,'run_menu_request',menu_request)
+    app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
+    app.text_input(key='recognition_text').set_value('치킨 가라아게').run(timeout=25)
+    app.button(key='recognition_submit').click().run(timeout=25)
+    assert not app.exception and calls['recommend']==1 and calls['allow'] is True
+    out=app.session_state['recognition_menu_request']
+    assert out['decision']=='WEB_FALLBACK' and out['menu_source']['status']=='FOUND'
+    shown=' '.join(str(x.value) for x in app.markdown)+' '.join(str(x.value) for x in app.success)
+    assert 'recipes.example.com/chicken' in shown and 'FOUND' in shown
+    ext_id=out['menu_source']['planning_source']['recipe_id']
+    searches=len(web.calls)
+    app.run(timeout=25)  # re-render and opening details never call the Agent again
+    app.multiselect(key='recognition_selected_ids').set_value([ext_id]).run(timeout=25)
+    assert calls['recommend']==1 and len(web.calls)==searches
+    app.button(key='recognition_plan_submit').click().run(timeout=25)
+    assert not app.exception and calls['plan']==1
+    assert calls['payload']['selected_recipes']==[{'recipe_id':ext_id,'recipe_version':1}]
+
+
+def test_web_fallback_can_be_turned_off(monkeypatch,tmp_path):
+    import playground.recognition_panel as panel
+    from agent.recognition.menu_flow import run_menu_request
+    from agent.tests.test_menu_flow import Repo, ext
+    from agent.tests.test_external_recipe import FakeWeb
+    app,calls=setup(monkeypatch,tmp_path)
+    web=FakeWeb()
+    monkeypatch.setattr(panel,'run_menu_request',lambda data,**o:run_menu_request(data,repository=Repo(),external_runtime=ext(web),
+                                                                                allow_external=o['allow_external']))
+    app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
+    app.checkbox(key='recognition_allow_web').uncheck().run(timeout=25)
+    app.text_input(key='recognition_text').set_value('치킨 가라아게').run(timeout=25)
+    app.button(key='recognition_submit').click().run(timeout=25)
+    out=app.session_state['recognition_menu_request']
+    assert not app.exception and web.calls==[] and out['menu_source']['issues']==['DB_NOT_REGISTERED']

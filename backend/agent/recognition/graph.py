@@ -52,6 +52,13 @@ def build_graph(repository, resolver=None, provider=None, runtime=None):
 
 
 def recognize_menu(data,*,repository=None,resolver=None,provider=None,runtime=None,compatibility=False):
+    return recognize_menu_state(data,repository=repository,resolver=resolver,provider=provider,runtime=runtime,
+                                compatibility=compatibility)[0]
+
+
+def recognize_menu_state(data,*,repository=None,resolver=None,provider=None,runtime=None,compatibility=False):
+    """Same run as recognize_menu, also returning the final graph state (query, method, title rows) for the
+    Agent's menu-source step. The menu-recognition/v1 output itself is unchanged."""
     runtime=runtime or recognition_runtime()
     repository=repository or CatalogRepository()
     state={'input':data,'trace':[],'compatibility':compatibility}
@@ -63,4 +70,4 @@ def recognize_menu(data,*,repository=None,resolver=None,provider=None,runtime=No
     except CatalogUnavailable:
         raise RecognitionTemporaryError('CATALOG_UNAVAILABLE') from None
     result=state['output'];result['execution_trace']=state['trace'];result['statistics'].update(runtime.stats())
-    return result
+    return result,state
