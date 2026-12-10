@@ -1,0 +1,144 @@
+{
+ "schema": "menu-request-live-t04/v1",
+ "measured_at_kst": "2026-12-10 17:2x (사용자 사진 수신 08:12Z 직후 1회)",
+ "code_sha": "f2dc3c5 (worktree cf38206, 동일 tree da63f31)",
+ "environment": "로컬 Docker oneshotcook-api-local, 공용 DB 읽기 전용, 실제 OpenAI Vision(gpt-4.1-mini)·Tavily·구조화 LLM(PLANNING_LLM_MODEL=gpt-6.1-terra) 호출, DB 쓰기 0, 가전 명령 0",
+ "input_image": {
+  "origin": "사용자(주원) 스레드 첨부 사진, 출처·촬영자 미확인, Git 미포함",
+  "sha256": "d1629a8f2772c3cbd0c1241785e4193002554a02acb7a0a9123f53861075d1d3",
+  "bytes": 8931
+ },
+ "runs": 1,
+ "repeated": false,
+ "notes": [
+  "recognition_calls에는 recognize_dish의 Vision 호출이 집계되지 않는다(Recognition Graph 통계만 기록). Vision 호출 1회, Vision 토큰 NOT_MEASURED",
+  "Planning은 레시피 미확보(INSUFFICIENT)로 실행하지 않았다",
+  "메뉴명 정답 여부는 사람 검수 전(NOT_VERIFIED)"
+ ],
+ "result": {
+  "id": "T04",
+  "input": {
+   "kind": "DISH_PHOTO",
+   "image_ref": "user-photo"
+  },
+  "dish_name_injected": null,
+  "expected_decision": "REAL_VISION",
+  "decision": "WEB_FALLBACK",
+  "decision_reason": "NO_IDENTICAL_DB_MENU",
+  "menu": "닭고기 브로콜리 덮밥",
+  "recognition_status": "NO_MATCH",
+  "recognition_nodes": [
+   "validate_input",
+   "inspect_text",
+   "validate_candidates",
+   "finalize"
+  ],
+  "recognition_calls": {
+   "llm_calls": 0,
+   "vision_calls": 0,
+   "embedding_calls": 0,
+   "search_calls": 0,
+   "extract_calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  },
+  "db_candidates": [],
+  "web_triggered": true,
+  "source_status": "INSUFFICIENT",
+  "source_origin": null,
+  "source_issues": [
+   "BODY_INCOMPLETE",
+   "CALL_LIMIT_REACHED",
+   "RECIPE_NOT_FOUND_IN_PAGE"
+  ],
+  "source_url": null,
+  "source_title": null,
+  "base_servings": null,
+  "ingredients": 0,
+  "steps": 0,
+  "measured_ingredients": 0,
+  "web_api_usage": {
+   "search_calls": 1,
+   "extract_calls": 2,
+   "documents": 6,
+   "llm_calls": 3,
+   "retries": 0,
+   "input_tokens": 7477,
+   "output_tokens": 211,
+   "advanced_documents": 2,
+   "basic_documents": 4,
+   "elapsed_sec": 30.5
+  },
+  "failure_reasons": {
+   "body_incomplete": 1,
+   "RECIPE_NOT_FOUND_IN_PAGE": 3
+  },
+  "candidates": [
+   {
+    "query": 1,
+    "url": "https://koreconomy.tistory.com/entry/%EB%A7%9B%EC%9E%88%EB%8A%94-%EB%8B%A4%EC%9D%B4%EC%96%B4%ED%8A%B8%EC%9D%98-%EC%8B%9C%EC%9E%91-%EB%B8%8C%EB%A1%9C%EC%BD%9C%EB%A6%AC-%EB%8B%AD%EA%B0%80%EC%8A%B4%EC%82%B4-%ED%98%84%EB%AF%B8%EB%8D%AE%EB%B0%A5-%EC%99%84%EB%B2%BD-%EB%A0%88%EC%8B%9C%ED%94%BC",
+    "title": "맛있는 다이어트의 시작! 브로콜리 닭가슴살 현미덮밥 완벽 레시피",
+    "title_match": "MODIFIER_UNSUPPORTED",
+    "body_chars": 4493,
+    "result": "body_incomplete"
+   },
+   {
+    "query": 1,
+    "url": "https://220528.tistory.com/424",
+    "title": "닭고기덮밥 레시피 | 10분이면 뚝딱!!",
+    "title_match": "MODIFIER_UNSUPPORTED",
+    "body_chars": 1702,
+    "result": "verification_failed"
+   },
+   {
+    "query": 1,
+    "url": "https://m.blog.naver.com/jalee3228/224263756279",
+    "title": "닭고기덮밥 레시피 일본식 덮밥종류 오야꼬동 만들기 닭다리살 정육 요리 : 네이버 블로그",
+    "title_match": "MODIFIER_UNSUPPORTED",
+    "body_chars": 3008,
+    "result": "verification_failed"
+   },
+   {
+    "query": 1,
+    "url": "https://wtable.co.kr/recipes/4okDDgv6FXaWVrdjEvu3GKnX",
+    "title": "닭고기 덮밥 - 우리의식탁 | 레시피",
+    "title_match": "MODIFIER_UNSUPPORTED",
+    "body_chars": 3638,
+    "result": "verification_failed"
+   },
+   {
+    "query": 1,
+    "url": "https://www.10000recipe.com/recipe/7020120",
+    "title": "닭고기 덮밥 만드는 법 오야꼬동 만들기",
+    "title_match": "MODIFIER_UNSUPPORTED",
+    "body_chars": null,
+    "result": "not_tried"
+   }
+  ],
+  "component_lookup": null,
+  "trace": [
+   {
+    "step": "recognize_dish",
+    "elapsed_ms": 3769.002
+   },
+   {
+    "step": "recognition_graph",
+    "elapsed_ms": 989.94
+   },
+   {
+    "step": "component_lookup",
+    "elapsed_ms": 767.049
+   },
+   {
+    "step": "resolve_menu_source",
+    "elapsed_ms": 30501.04
+   }
+  ],
+  "elapsed_sec": 36.55,
+  "dish_observation": {
+   "status": "identified",
+   "dish_name": "닭고기 브로콜리 덮밥",
+   "retake": null
+  }
+ }
+}
