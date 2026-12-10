@@ -87,6 +87,8 @@ class Session(Version):
     guide_mode: Literal["reference", "detailed"] | None = None
     recipe_title: str | None = None
     planning_result: DetailedPlanResult | None = None
+    cooking_engine: Literal["agent"] | None = None
+    cooking: dict | None = None
 
 
 class Accepted(Version):
@@ -260,9 +262,18 @@ class EventBase(Version):
     task_id: str
 
 
+class SafetyMeasurement(Model):
+    temperature_c: float = Field(ge=-50, le=300, allow_inf_nan=False)
+    held_sec: int = Field(ge=0, le=7200, strict=True)
+    method: Literal["FOOD_THERMOMETER"] = "FOOD_THERMOMETER"
+
+
 class Complete(EventBase):
     type: Literal["task_completed"]
     confirm_unmet: bool = False
+    # Agent Cooking sessions only: an explicit safety confirmation or a thermometer reading.
+    safety_confirmed: bool = False
+    measurement: SafetyMeasurement | None = None
 
 
 class Acknowledge(EventBase):
@@ -383,12 +394,15 @@ class DetailedPlanResult(Model):
     plan: DetailedPlanPayload
     plan_status: Literal["READY", "LIMITED", "BLOCKED"]
     execution_trace: list[dict]
-    start_allowed: Literal[False] = False
+    # True only when Agent Cooking is enabled and accepted this READY plan (dry run, nothing stored).
+    start_allowed: bool = False
 
     @model_validator(mode="after")
     def consistent_status(self):
         if self.plan_status != self.plan.plan_status or self.plan.execution_ready != (self.plan_status == "READY"):
             raise ValueError("detailed planning status and readiness must agree")
+        if self.start_allowed and self.plan_status != "READY":
+            raise ValueError("only a READY plan can start cooking")
         return self
 
 
