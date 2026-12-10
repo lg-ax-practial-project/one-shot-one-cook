@@ -94,6 +94,34 @@ def test_persistent_omission_does_not_produce_ready():
     assert any(i.code=='AUTOGEN_SOURCE_VALIDATION' for i in plan.validation_issues)
 
 
+def test_repair_receives_original_proposal_and_specific_validation_targets():
+    broken=proposal()
+    broken['tasks'][1].update(
+        local_id='prep', depends_on=['missing'],
+        completion_condition='속까지 익었는지 확인하세요.',
+    )
+    broken['extra_ingredients']=[{
+        'name':'감자','step':1,'quote':'원문에 없는 재료 인용','amount_text':None,
+    }]
+    for task in broken['tasks']:
+        task['ingredient_keys'].remove('carrot')
+
+    class InspectingProvider(Provider):
+        def structured(self,system,data,schema,timeout):
+            if self.calls:
+                assert data['previous']=={'recipes':[broken]}
+                assert {target['field'] for target in data['repair_targets']['unit-source']} == {
+                    'ingredient_keys','local_id,depends_on','extra_ingredients,ingredient_keys','completion_condition',
+                }
+            return super().structured(system,data,schema,timeout)
+
+    provider=InspectingProvider([broken,proposal()])
+    plan,_=run_planning(request(),repository=Repository(),runtime=runtime(provider))
+    assert provider.calls==2
+    assert plan.plan_status=='READY'
+    assert sum(task.task_id=='unit-source:prep-veg' for task in plan.cooking_tasks)==1
+
+
 def test_wrong_fraction_or_new_amount_cannot_be_injected_into_instructions():
     p=proposal();p['tasks'][0]['instruction']='당근을 1개 사용하세요.'
     assert 'INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED' in proposal_errors(RecipeProposal.model_validate(p),original())
