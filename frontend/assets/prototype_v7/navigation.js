@@ -20,6 +20,7 @@ let photoKind = 'ingredients_photo';
 let photoReturn = 's03';
 let menuPhoto;
 let ingredients = [];
+const mainIngredientNames = new Set();
 let uncertain = [];
 let selected = [];
 let servings = 2;
@@ -488,6 +489,7 @@ on('s03r', '새 사진 선택', () => photoSources(photoKind, 's03r'));
 function manualPhotoInput() {
   if (photoKind === 'dish_photo') return;
   ingredients = [];
+  resetIngredientSelection();
   uncertain = [];
   renderIngredients();
   go('s03k');
@@ -520,6 +522,7 @@ async function analyzePhoto(file) {
       go('s03r', true);
     } else if (photoKind === 'ingredients_photo') {
       ingredients = [...new Set(result.ingredients)];
+      resetIngredientSelection();
       uncertain = result.uncertain;
       renderIngredients();
       go('s03k', true);
@@ -532,33 +535,43 @@ async function analyzePhoto(file) {
 const uncertainTemplate = $('#s03k .uns').cloneNode(true);
 const uncertainAnchor = document.createComment('uncertain ingredients');
 $('#s03k .uns').replaceWith(uncertainAnchor);
-function renderIngredients() {
-  const selection = $('#ingredient-selection');
-  selection.hidden = ingredients.length < 2;
+function resetIngredientSelection() {
+  mainIngredientNames.clear();
   $$('#ingredient-selection input[name="ingredient-mode"]').forEach((input) => { input.checked = false; });
-  $('#ingredient-main-options').replaceChildren(...ingredients.map((name, index) => {
-    const label = el('label', '');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox'; checkbox.name = 'ingredient-main'; checkbox.value = name;
-    checkbox.checked = index === 0;
-    label.append(checkbox, document.createTextNode(name));
-    return label;
-  }));
+}
+
+function renderIngredients() {
+  $('#ingredient-selection').hidden = ingredients.length < 2;
   setPhoto($('#s03k .pic'), menuPhoto);
   $('#s03k .hd').textContent = ingredients.length ? `재료 ${ingredients.length}개를 찾았어요` : '재료를 입력해 주세요';
   $('#s03k .ing').replaceChildren(...ingredients.map((name) => {
-    const item = el('span', '', name);
+    const item = el('span', 'ingredient-row');
+    const selected = mainIngredientNames.has(name);
+    const star = button(selected ? '★' : '☆', 'ingredient-star', () => {
+      if (selected) mainIngredientNames.delete(name);
+      else {
+        mainIngredientNames.add(name);
+        $('#ingredient-selection input[value="MAIN_SELECTED"]').checked = true;
+      }
+      renderIngredients();
+      $('#s03k .ingredient-star')[ingredients.indexOf(name)]?.focus();
+    });
+    star.setAttribute('aria-label', name + ' 메인 재료');
+    star.setAttribute('aria-pressed', String(selected));
+    const badge = el('span', 'ingredient-main-badge', '메인');
+    badge.hidden = !selected;
     const remove = button('✕', 'remove-ingredient', () => {
       ingredients = ingredients.filter((value) => value !== name);
+      mainIngredientNames.delete(name);
       renderIngredients();
     });
     remove.setAttribute('aria-label', `${name} 삭제`);
-    item.append(remove);
+    item.append(star, el("span", "ingredient-label", name), badge, remove);
     return item;
   }));
   $$('#s03k .uns').forEach((row) => row.remove());
   const chips = $$('#s03k .scr > .chip');
-  chips[0].hidden = ingredients.length === 0;
+  chips[0].hidden = true;
   chips[1].hidden = uncertain.length === 0;
   for (const item of uncertain) {
     const row = uncertainTemplate.cloneNode(true);
@@ -575,6 +588,11 @@ function renderIngredients() {
     uncertainAnchor.before(row);
   }
 }
+
+$('#ingredient-selection input[value="ALL_AVAILABLE"]').addEventListener('change', () => {
+  mainIngredientNames.clear();
+  renderIngredients();
+});
 
 function addIngredient() {
   const input = $('#ingredient-name');
@@ -598,7 +616,7 @@ on('s03k', '이 재료로 메뉴 추천받기', () => run(async (current) => {
   const selectionMode = ingredients.length === 1 ? 'MAIN_SELECTED' : $('#ingredient-selection input[name="ingredient-mode"]:checked')?.value;
   if (ingredients.length > 1 && !selectionMode) { notice('꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.'); return; }
   const mainIngredients = selectionMode === 'MAIN_SELECTED'
-    ? (ingredients.length === 1 ? [...ingredients] : $$('#ingredient-main-options input:checked').map((input) => input.value)) : [];
+    ? (ingredients.length === 1 ? [...ingredients] : ingredients.filter((name) => mainIngredientNames.has(name))) : [];
   if (selectionMode === 'MAIN_SELECTED' && !mainIngredients.length) { notice('꼭 사용하고 싶은 재료를 선택해 주세요.'); return; }
   const result = await callFlutter('recommend', { ingredients, selectionMode, mainIngredients });
   if (!current()) return;
