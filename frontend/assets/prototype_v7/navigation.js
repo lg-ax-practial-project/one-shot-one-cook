@@ -110,12 +110,13 @@ function notice(message, duration = 3500) {
   noticeTimer = setTimeout(() => flash.classList.remove('on'), duration);
 }
 
+let requestOverlay;
+
 function show(id) {
   if (!screens.has(id)) return;
   hideVoiceOverlay();
   if (wakeEnabled && !isCookingScreen(id)) void stopWakeListening();
   if (gestureEnabled && !isCookingScreen(id)) void stopGestureMode();
-  if (screenId) $('.request-loading', screens.get(screenId))?.remove();
   if (screenId === 's05' && id !== screenId) planLoading?.remove();
   if (screenId === 's09' && id !== screenId) {
     photoLoading?.remove();
@@ -130,6 +131,7 @@ function show(id) {
     node.classList.toggle('on', key === id);
     node.inert = key !== id;
   }
+  if (requestOverlay) $('.ph', screens.get(id)).append(requestOverlay);
   const content = $('.scr', screens.get(id));
   if (content) content.scrollTop = 0;
   document.title = `원샷원쿡 · ${screens.get(id).dataset.cap}`;
@@ -164,15 +166,16 @@ function showRequestLoading() {
 }
 
 async function run(operation, { loading, failed, onError, showSpinner = !loading } = {}) {
-  if (busy) {
-    notice('진행 중인 요청을 기다려 주세요.');
-    return;
-  }
+  if (busy) return;
   if (loading) go(loading);
   busy = true;
   const revision = screenRevision;
   const overlay = showSpinner ? showRequestLoading() : null;
-  const hideSpinner = () => overlay?.remove();
+  requestOverlay = overlay;
+  const hideSpinner = () => {
+    overlay?.remove();
+    if (requestOverlay === overlay) requestOverlay = null;
+  };
   try {
     await operation(() => revision === screenRevision, hideSpinner);
   } catch (error) {
@@ -538,7 +541,7 @@ control($('#manual-photo-input'), manualPhotoInput);
 
 const retakeRows = $$('#s03r .tip .li').map((row) => row.cloneNode(true));
 async function analyzePhoto(file) {
-  if (busy) { notice('먼저 진행 중인 요청을 기다려 주세요.'); return; }
+  if (busy) return;
   menuPhoto = file.preview;
   setPhoto($('#s03i .pic'), menuPhoto);
   $('#s03i .hd').textContent = photoKind === 'dish_photo' ? '사진 속 메뉴를 찾고 있어요' : '사진 속 재료를 찾고 있어요';
@@ -693,6 +696,14 @@ function showRecipeChoices(items, {
   go('s03c', replace);
 }
 
+function moreRecommendationButton(label, action) {
+  const control = button(label, 'btn g', action);
+  const arrow = el('span', 'disclosure-arrow', '▼');
+  arrow.setAttribute('aria-hidden', 'true');
+  control.append(arrow);
+  return control;
+}
+
 function recommendationContent(items, name, details, showDetails, confirm, initialVisible = 5) {
   let selectedRecipe = items[0];
   showDetails(selectedRecipe);
@@ -727,7 +738,7 @@ function recommendationContent(items, name, details, showDetails, confirm, initi
   appendOptions(Math.max(pageSize, initialVisible));
   if (visibleCount === items.length) return [options, details, submit];
 
-  const more = button('더보기', 'btn g', () => {
+  const more = moreRecommendationButton('더보기', () => {
     const firstAdded = appendOptions();
     more.hidden = visibleCount === items.length;
     firstAdded?.querySelector('input').focus();
@@ -797,7 +808,7 @@ function showIngredientRecommendations(items, page = {}) {
     button('재료 수정', 'btn t', () => go('s03k', true)),
   );
   if (page.has_more && page.next_cursor) {
-    const more = button('다음 5개 더 보기', 'btn g', () => run(async (current) => {
+    const more = moreRecommendationButton('다음 5개 더 보기', () => run(async (current) => {
       more.disabled = true;
       try {
         const next = await callFlutter('recommendMore', {setId: page.recommendation_set_id, cursor: page.next_cursor});
@@ -921,8 +932,6 @@ function preferences() {
     $('.mu', cards[2]).textContent = '함께 조리 계획에 포함돼요.';
   }
   $('#s04 .chip').textContent = '인원과 입맛을 선택해 주세요';
-  $('#s04 .ft .btn').textContent = preferenceGuide ? '기준 레시피로 조리하기' : '레시피 만들기';
-  $('#detailed-plan-preview').hidden = !preferenceGuide;
   go('s04');
 }
 
@@ -1025,7 +1034,6 @@ function requestPlan(action, payload, summary, from, guide) {
     const result = await callFlutter(action, payload, (stage) => {
       if (current() && stage === 'planning') loading.setStep(1);
     });
-    loading.remove();
     if (current()) {
       if (result.activeSessionState) {
         updateActiveSession(result.activeSessionState);
@@ -1033,9 +1041,12 @@ function requestPlan(action, payload, summary, from, guide) {
         return offerNewCooking(() => requestPlan(action, payload, summary, from, guide));
       }
       if (result.planningPreview) {
-        go(from, true);
-        showDetailedPlan(result.planningPreview,
-          (extra) => requestPlan(action, {...payload, ...extra}, summary, from, guide));
+        session = {recipes: selected, tasks: [], planningPreview: result.planningPreview};
+        const retryWithOriginalServings = (baseServings) =>
+          requestPlan(action, {...payload, baseServings}, summary, from, guide);
+        referenceGuide = guide;
+        renderTimeline(session, retryWithOriginalServings);
+        go('s06', true);
         return;
       }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
@@ -1051,58 +1062,42 @@ function requestPlan(action, payload, summary, from, guide) {
       }),
   });
 }
-on('s04', '레시피 만들기', () => {
-  const plan = {recipes: selected.map((item) => item.id), appliances: [...chosenAppliances], servings, spicy, salt};
-  const summary = [plan.servings + '인분', '맵기 ' + preferenceLabels.spicy[plan.spicy],
-    '짠맛 ' + preferenceLabels.salt[plan.salt]].join(' · ');
-  if (preferenceGuide) {
-    return requestPlan('createReferencePlan', {recipeId: preferenceGuide.recipeId, servings}, '원본 분량과 조리 순서', 's04', preferenceGuide);
-  }
-  return requestPlan('createPlan', plan, summary, 's04');
-});
-control($('#detailed-plan-preview'), () => {
-  if (!preferenceGuide) return;
-  return requestPlan('createDetailedPlan', {
-    recipes: [preferenceGuide.recipeId], servings, spicy, salt, appliances: [...chosenAppliances],
-  }, `${servings}인분 · ${chosenAppliances.size ? '선택한 가전 ' + chosenAppliances.size + '개' : '가전 없이 미리보기'}`, 's04');
+control($('#generate-cooking-plan'), () => {
+  const plan = {
+    recipes: selected.map((item) => item.id),
+    appliances: [...chosenAppliances],
+    servings,
+    spicy,
+    salt,
+  };
+  const summary = [
+    plan.servings + '인분',
+    '맵기 ' + preferenceLabels.spicy[plan.spicy],
+    '짠맛 ' + preferenceLabels.salt[plan.salt],
+  ].join(' · ');
+  return requestPlan('createDetailedPlan', plan, summary, 's04', preferenceGuide);
 });
 
-function showDetailedPlan(result, replan) {
-  const {plan} = result;
-  const content = [
-    el('p', 'mu', '미리보기에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
-  ];
-  const servingsUnknown = (plan.validation_issues ?? []).some((issue) => issue.code === 'BASE_SERVINGS_UNKNOWN');
-  if (servingsUnknown && replan && (plan.recipes ?? []).length === 1) {
-    // The source does not state its servings. Only the user can confirm it; it is never estimated.
-    content.push(el('h2', '', '원본 레시피는 몇 인분인가요?'),
-      el('p', 'mu', '레시피 원문에 적힌 인분을 알고 있다면 선택해 주세요. 그 기준으로 분량을 맞춰 다시 계획해요.'));
-    const choices = el('div', 'measure-choices');
-    choices.append(...[1, 2, 3, 4, 6].map((count) => button(`${count}인분`, 'btn g', () => {
-      dialog.close();
-      replan({baseServings: count});
-    })));
-    content.push(choices);
-  }
-  if (plan.target_servings) {
-    const originalAmounts = (plan.validation_issues ?? []).some((issue) =>
-      ['BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',
-        'BASE_SERVINGS_MISMATCH'].includes(issue.code));
-    const servingsLabel = originalAmounts
-      ? '요청 ' + plan.target_servings + '인분 · 재료량은 원본 기준'
-      : plan.target_servings + '인분';
-    content.push(el('b', '', servingsLabel));
-  }
-  const ingredients = (plan.ingredients ?? []).filter((item) => item.name);
-  if (ingredients.length) {
-    content.push(el('h2', '', '재료 분량'), ingredientList(ingredients.map((item) => ({
-      name: item.name,
-      amount_text: item.calculable && !item.reference_only && (item.display_text || item.adjusted_quantity != null)
-        ? item.display_text || String(item.adjusted_quantity) + (item.unit ?? '')
-        : item.amount_text ? item.amount_text + ' (원본)' : '분량 정보 없음',
-    }))));
-  }
+const originalServingIssues = new Set([
+  'BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',
+  'BASE_SERVINGS_MISMATCH',
+]);
 
+function detailedPlanSummary({plan}) {
+  const issues = plan.validation_issues ?? [];
+  const originalAmounts = issues.some((issue) => originalServingIssues.has(issue.code));
+  const messages = [...new Set(issues.map((issue) => originalServingIssues.has(issue.code)
+    ? '레시피의 기준 인분을 확인할 수 없어 재료 분량은 원본 기준으로 보여드려요.'
+    : issue.reason).filter(Boolean))];
+  const servingsLabel = plan.target_servings
+    ? originalAmounts ? '요청 ' + plan.target_servings + '인분 · 재료량은 원본 기준' : plan.target_servings + '인분'
+    : '';
+  const ingredients = (plan.ingredients ?? []).filter((item) => item.name).map((item) => ({
+    name: item.name,
+    amount_text: item.calculable && !item.reference_only && (item.display_text || item.adjusted_quantity != null)
+      ? item.display_text || String(item.adjusted_quantity) + (item.unit ?? '')
+      : item.amount_text ? item.amount_text + ' (원본)' : '분량 정보 없음',
+  }));
   const steps = (plan.cooking_tasks ?? []).filter((task) => task.instruction);
   const stepsById = new Map(steps.map((task) => [task.task_id, task]));
   const orderedIds = new Set((plan.stages ?? []).flatMap((stage) => stage.task_ids ?? []));
@@ -1150,34 +1145,7 @@ function showDetailedPlan(result, replan) {
       for (const row of suggested) addApplianceRow(row, [item.task_id ?? taskId]);
     }
   }
-  if (orderedSteps.length) {
-    const list = el('ol', 'flow-list detailed-plan-steps');
-    for (const task of orderedSteps) {
-      const step = el('li', '', task.instruction);
-      for (const row of rowsByTask.get(task.task_id) ?? []) {
-        step.append(el('div', 'detailed-step-appliance', row));
-      }
-      list.append(step);
-    }
-    content.push(el('h2', '', '조리 단계'), list);
-  }
-  if (applianceRows.size) {
-    const list = el('ul', 'flow-list detailed-plan-steps');
-    list.append(...[...applianceRows].map((row) => el('li', '', row)));
-    content.push(el('h2', '', '가전 설정 참고'), list);
-  }
-  const issues = [...new Set((plan.validation_issues ?? []).map((issue) => issue.reason).filter(Boolean))];
-  if (issues.length) {
-    const list = el('ul', 'flow-list detailed-plan-steps');
-    list.append(...issues.map((issue) => el('li', '', issue)));
-    content.push(el('h2', '', '확인이 필요한 내용'), list);
-  }
-  const title = {
-    READY: '맞춤 계획 미리보기',
-    LIMITED: '일부 항목을 확인해 주세요',
-    BLOCKED: '맞춤 계획을 만들지 못했어요',
-  }[result.plan_status] ?? '맞춤 계획 미리보기';
-  openDialog(title, content);
+  return {messages, servingsLabel, ingredients, orderedSteps, rowsByTask, applianceRows};
 }
 
 const editPlanButton = textButton('s06', '취향 수정');
@@ -1190,7 +1158,7 @@ control(editPlanButton, () => {
     go('s03');
     return;
   }
-  preferenceGuide = session?.reference ? referenceGuide : null;
+  preferenceGuide = (session?.reference || session?.detailedPlan || session?.planningPreview) ? referenceGuide : null;
   preferences();
 });
 const planStartButton = textButton('s06', '조리 시작');
@@ -1203,6 +1171,7 @@ function isConnectionTestPlan(data) {
 }
 
 function startFromPlan() {
+  if (session?.planningPreview) return;
   if (session?.reference || !isConnectionTestPlan(session)) return sessionAction('start');
   const recipes = session.recipes;
   const openRecipe = (recipe) => referenceRecipes(recipe.label);
@@ -1235,21 +1204,52 @@ function ingredientList(ingredients) {
   return list;
 }
 
-function renderTimeline(data) {
+function renderTimeline(data, retryWithOriginalServings) {
   const reference = data.reference;
   $('#plan-videos')?.remove();
-  const cards = $$('#s06 .card');
+  $('#plan-start-notice')?.remove();
+  const timelineCard = $('#plan-timeline');
+  const stepsCard = $('#plan-steps');
+  const ingredientsCard = $('#plan-ingredients');
   const title = data.recipes.map((recipe) => recipe.label).join(' · ');
   const heading = $('#s06 .hd');
   heading.replaceChildren(document.createTextNode(title), document.createElement('br'),
     document.createTextNode(data.local ? '두 메뉴 조리 순서' : reference ? '기준 레시피' : '맞춤 레시피 · 타임라인'));
+  const result = data.planningPreview ?? data.detailedPlan;
+  const details = result ? detailedPlanSummary(result) : null;
+  planStartButton.disabled = Boolean(data.planningPreview);
+  if (data.planningPreview) {
+    const noticeCard = el('div', 'card');
+    noticeCard.id = 'plan-start-notice';
+    noticeCard.append(el('b', '', '현재 계획은 조리를 시작할 수 없어요'),
+      ...details.messages.map((message) => el('p', 'mu', message)));
+    if (retryWithOriginalServings && (result.plan.recipes ?? []).length === 1 &&
+        (result.plan.validation_issues ?? []).some((issue) => issue.code === 'BASE_SERVINGS_UNKNOWN')) {
+      noticeCard.append(button('원본 인분을 알고 있어요', 'btn g', () => {
+        const choices = el('div', 'measure-choices');
+        choices.append(...[1, 2, 3, 4, 6].map((count) => button(count + '인분', 'btn g', () => {
+          dialog.close();
+          retryWithOriginalServings(count);
+        })));
+        openDialog('원본 레시피는 몇 인분인가요?', [
+          el('p', 'mu', '레시피 원문에 표시된 인분을 골라 주세요. 그 기준으로 분량을 다시 계산해요.'),
+          choices,
+        ]);
+      }));
+    }
+    heading.after(noticeCard);
+    data = {...data, tasks: details.orderedSteps.map((task) => ({
+      id: task.task_id, label: task.instruction, recipeId: task.recipe_id,
+    }))};
+  }
   const connectionTest = !reference && isConnectionTestPlan(data);
-  planStartButton.textContent = connectionTest ? '기준 레시피로 조리 시작' : '조리 시작';
+  planStartButton.textContent = connectionTest ? '메뉴 다시 선택' : '조리 시작';
   editPlanButton.textContent = reference && !referenceGuide ? '메뉴 다시 선택' : '취향 수정';
   editPlanButton.hidden = connectionTest && data.state === 'cooking';
   if (connectionTest) {
-    cards[0].replaceChildren(el('p', 'mu', '기준 레시피를 선택하면 실제 조리 순서를 볼 수 있어요.'));
-    cards.slice(1).forEach((card) => card.replaceChildren());
+    timelineCard.replaceChildren(el('p', 'mu', '메뉴를 다시 선택하면 맞춤 조리 계획을 만들 수 있어요.'));
+    stepsCard.hidden = true;
+    ingredientsCard.hidden = true;
     return;
   }
   const summary = el('div', 'timeline-summary');
@@ -1258,7 +1258,7 @@ function renderTimeline(data) {
   const axis = el('div', 'axis');
   axis.append(el('span', '', '시작'), el('span', '', '완성'));
   let laneStart = 0;
-  cards[0].replaceChildren(summary, ...groupTasks(data).map((recipe) => {
+  timelineCard.replaceChildren(summary, ...groupTasks(data).map((recipe) => {
     const lane = el('div', 'lane', recipe.label);
     const track = el('div', 'trk');
     const label = el('b', 'full-track', `${recipe.tasks.length}단계`);
@@ -1271,31 +1271,44 @@ function renderTimeline(data) {
     lane.append(track);
     return lane;
   }), axis);
-  cards[1].replaceChildren(...data.tasks.map((task, index) => {
+  stepsCard.hidden = !data.tasks.length;
+  stepsCard.open = false;
+  $('#plan-step-list').replaceChildren(...data.tasks.map((task, index) => {
     const row = el('div', 'li');
-    row.append(el('span', 'ck off', String(index + 1)), el('span', '', task.label));
+    const instruction = el('div', '', task.label);
+    for (const guidance of details?.rowsByTask.get(task.id) ?? []) {
+      instruction.append(el('div', 'mu', guidance));
+    }
+    row.append(el('span', 'ck off', String(index + 1)), instruction);
     return row;
   }));
   if (data.local) {
-    cards[2].hidden = false;
-    cards[2].replaceChildren(...data.recipes.map((recipe) => {
+    ingredientsCard.hidden = false;
+    ingredientsCard.replaceChildren(...data.recipes.map((recipe) => {
       const row = el('section', 'plan-ingredients');
       row.append(el('b', '', recipe.label), ingredientList(recipe.ingredients));
       return row;
     }));
+  } else if (details) {
+    ingredientsCard.hidden = !details.ingredients.length && !details.servingsLabel && !details.applianceRows.size;
+    ingredientsCard.replaceChildren(
+      ...(details.servingsLabel ? [el('p', 'mu', details.servingsLabel)] : []),
+      ...(details.ingredients.length ? [el('b', '', '필요한 재료'), ingredientList(details.ingredients)] : []),
+      ...[...details.applianceRows].map((row) => el('p', 'mu', row)),
+    );
   } else if (reference) {
     const guide = matchingReferenceGuide(data, data.recipes[0]);
     const ingredients = (guide?.recipe?.ingredients ?? []).filter((item) => item.name);
-    cards[2].hidden = !ingredients.length;
-    cards[2].replaceChildren();
+    ingredientsCard.hidden = !ingredients.length;
+    ingredientsCard.replaceChildren();
     if (ingredients.length) {
       const contents = el('div', 'plan-ingredients');
       contents.append(el('b', '', '필요한 재료'), ingredientList(ingredients));
-      cards[2].append(contents);
+      ingredientsCard.append(contents);
     }
   } else {
-    cards[2].hidden = false;
-    cards[2].replaceChildren(...data.recipes.map((recipe) =>
+    ingredientsCard.hidden = false;
+    ingredientsCard.replaceChildren(...data.recipes.map((recipe) =>
       button(`${recipe.label} 기준 레시피 보기`, 'btn t', () => referenceRecipes(recipe.label))));
   }
   renderPlanVideos(data, matchingReferenceGuide(data, data.recipes[0]));
@@ -1962,7 +1975,8 @@ function videoThumbnail(video) {
 }
 
 function matchingReferenceGuide(data, recipe) {
-  return data.reference && recipe?.id === referenceGuide?.recipeId ? referenceGuide : null;
+  const usesSelectedRecipe = data.reference || data.detailedPlan || data.planningPreview;
+  return usesSelectedRecipe && recipe?.id === referenceGuide?.recipeId ? referenceGuide : null;
 }
 
 function sessionVideoForStep() {
@@ -2001,7 +2015,7 @@ function renderPlanVideos(data, guide) {
     status.setAttribute('role', 'status');
     const key = sessionVideoKey(data, recipe);
     const currentVideo = () => sessionVideos.get(key);
-    let menu = guide?.recipe.dish_name || recipe.label;
+    let menu = guide?.recipe?.dish_name || recipe.label;
     let searchGeneration = 0;
     const skip = button('영상 없이 진행', 'btn t', () => {
       searchGeneration++;

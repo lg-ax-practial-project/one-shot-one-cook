@@ -347,8 +347,7 @@
     <div class="card" style="display:grid;gap:4px"><b></b><div class="mu"></div></div>
    </div>
    <div class="ft">
-    <button class="btn">레시피 만들기</button>
-    <button id="detailed-plan-preview" class="btn g" type="button" hidden>맞춤 계획 미리보기</button>
+    <button id="generate-cooking-plan" class="btn" type="button">다음</button>
    </div>
   </div></div>
 <div class="scrn" id="s05" data-cap="S05 계획 생성 중"><div class="ph">
@@ -367,9 +366,12 @@
 <div class="scrn" id="s06" data-cap="S06 맞춤 레시피·타임라인"><div class="ph">
    <div class="scr" style="gap:10px">
     <div class="hd"></div>
-    <div class="card"></div>
-    <div class="card"></div>
-    <div class="card"></div>
+    <div class="card" id="plan-timeline"></div>
+    <details class="card" id="plan-steps">
+     <summary>조리법 간단히 보기 <span class="disclosure-arrow" aria-hidden="true">▼</span></summary>
+     <div id="plan-step-list"></div>
+    </details>
+    <div class="card" id="plan-ingredients"></div>
    </div>
    <div class="ft" style="grid-template-columns:1fr 2fr"><button class="btn g">취향 수정</button><button class="btn">조리 시작</button></div>
   </div></div>

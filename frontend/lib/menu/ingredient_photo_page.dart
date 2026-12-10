@@ -92,7 +92,9 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   Future<void> _recommendRecipes() async {
     if (_busy || _ingredients.isEmpty) return;
     if (_ingredients.length > 1 && _selectionMode == null) {
-      setState(() => _recommendationMessage = '꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.');
+      setState(
+        () => _recommendationMessage = '꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.',
+      );
       return;
     }
     final mode = _ingredients.length == 1 ? 'MAIN_SELECTED' : _selectionMode;
@@ -623,7 +625,14 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
             if (_recommendationPage?['has_more'] == true)
               OutlinedButton(
                 onPressed: _busy ? null : _moreRecommendations,
-                child: const Text('다음 5개 더 보기'),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('다음 5개 더 보기'),
+                    SizedBox(width: 6),
+                    ExcludeSemantics(child: Text('▼')),
+                  ],
+                ),
               ),
             if (recipeToPlan != null)
               FilledButton(

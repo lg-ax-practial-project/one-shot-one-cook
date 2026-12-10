@@ -69,6 +69,11 @@ button:disabled { opacity: .48; cursor: default; }
 }
 #app-dialog[open], .flow-list { display: grid; gap: 8px; }
 #app-dialog h2 { margin: 4px 0 0; font-size: 16px; }
+#plan-steps > summary { display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
+#plan-steps > summary::-webkit-details-marker { display: none; }
+.disclosure-arrow { display: inline-block; flex: none; margin-inline-start: 6px; font-size: .72em; line-height: 1; }
+#plan-steps[open] > summary .disclosure-arrow { transform: rotate(180deg); }
+#plan-step-list { display: grid; gap: 8px; margin-top: 12px; }
 .detailed-plan-steps { margin: 0; padding-left: 23px; overflow-wrap: anywhere; }
 #app-dialog::backdrop { background: rgba(46, 34, 25, .48); }
 .cooking-tutorial-title, .cooking-tutorial-intro { margin: 0 0 4px; }
