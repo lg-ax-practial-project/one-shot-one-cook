@@ -220,6 +220,7 @@ def test_unregistered_menu_flows_into_existing_autogen_planning():
     assert any(n['code'] == 'EXTERNAL_SOURCE_UNREVIEWED' for n in notices)
     assert any('75℃' in t['instruction'] for t in plan['cooking_tasks'])      # chicken -> core temperature gate
     assert plan['recipe_analysis'][0]['base_servings'][plan['recipes'][0]['recipe_id']]['origin'] == 'SOURCE'
+    assert plan['recipe_analysis'][0]['base_servings'][plan['recipes'][0]['recipe_id']]['evidence']['kind'] == 'EXTERNAL_VERBATIM_QUOTE'
 
 
 def test_db_registered_menu_never_calls_external_search():

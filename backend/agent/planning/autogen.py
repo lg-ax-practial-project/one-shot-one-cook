@@ -193,14 +193,14 @@ def tool_identity(name):
 
 
 def compose_recipe(original, proposal, request):
-    rid=original['recipe_id'];base_raw=original.get('base_servings')
-    base=Decimal(str(base_raw)) if base_raw is not None else request.get('base_servings',{}).get(rid)
-    base=Decimal(str(base)) if base is not None else None
-    notes=[];issues=[];ingredients=[];rows=[];traces=[]
-    if base is None:
-        issues.append(Issue(code='BASE_SERVINGS_UNKNOWN',location=rid,reason='기준 인분을 입력하세요. 원본량을 유지하며 환산하지 않습니다.'))
-    if base_raw is not None and rid in request.get('base_servings',{}) and Decimal(str(request['base_servings'][rid]))!=base:
-        notes.append(notice('SOURCE_SERVINGS_PRIORITY',rid,'원본에 명시된 기준 인분을 우선 사용했습니다.'))
+    rid=original['recipe_id']
+    from .servings import resolve
+    serving=resolve(original,request);base=serving['base']
+    notes=[notice(code,rid,message) for code,message in serving['notes']];issues=[];ingredients=[];rows=[];traces=[]
+    if serving['mode']=='KEEP_ORIGINAL':
+        candidate=serving['recorded_candidate']
+        notes.append(notice('SERVINGS_KEPT_ORIGINAL',rid,('원문 분량 유지를 선택해 ' if serving['origin']=='user_input' else '기준 인분이 확인되지 않아 ')+'원문 분량을 그대로 안내합니다. 목표 인분으로 환산하지 않았습니다.'
+            +(f' 레시피 DB에 기록된 {candidate}인분은 원문으로 확인되지 않았습니다. 맞다면 기준 인분으로 확인해 주세요.' if candidate else ' 기준 인분을 입력하면 환산합니다.'),'CONDITIONAL'))
     source_meta=original.get('source') if isinstance(original.get('source'),dict) else {}
     if source_meta.get('kind')=='external_web':
         notes.append(notice('EXTERNAL_SOURCE_UNREVIEWED',rid,'DB 미등록 외부 웹 레시피입니다. 원문 출처('+str(source_meta.get('url'))+')를 보존하며 사람이 검수하지 않았습니다.','CONDITIONAL'))
@@ -245,7 +245,8 @@ def compose_recipe(original, proposal, request):
         fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
         quantity_text=', '.join(by_ingredient[k]['name']+' '+(by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재') for k in fresh)
         already_measured.update(p.ingredient_keys)
-        instruction=p.instruction+(' 사용량: '+quantity_text if quantity_text else '')
+        label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
+        instruction=p.instruction+(label+quantity_text if quantity_text else '')
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
                                  depends_on=parents,task_type=active_type,duration_sec=duration,tool_ids=tool_ids,
                                  parallel_safe=active_type=='PASSIVE'))
@@ -253,7 +254,8 @@ def compose_recipe(original, proposal, request):
         if p.completion_quote and not grounded_completion:
             notes.append(notice('COMPLETION_CITATION_REJECTED',rid+':'+p.local_id,'완료 조건 인용이 원문과 일치하지 않아 원문 사실로 쓰지 않고 AI 관찰 제안으로만 표시합니다.','CONDITIONAL'))
         details[rid+':'+p.local_id]={'source_step':p.source_step,'source_instruction':source,
-            'ingredient_keys':p.ingredient_keys,'time':time,'completion_condition':p.completion_condition,
+            'ingredient_keys':p.ingredient_keys,
+            'ingredient_amounts':[{'key':k,'name':by_ingredient[k]['name'],'text':by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재','scaled':serving['mode']!='KEEP_ORIGINAL'} for k in fresh],'time':time,'completion_condition':p.completion_condition,
             'completion_origin':'SOURCE' if grounded_completion else 'AI_SUGGESTED',
             'completion_quote':p.completion_quote if grounded_completion else None,
             'action':p.action,'safety_requirements':[],
@@ -319,7 +321,17 @@ def compose_recipe(original, proposal, request):
     fingerprint=hashlib.sha256(json.dumps(public_recipe(original),sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
     recipe=CuratedRecipe(recipe_id=rid,recipe_version=original.get('version',1),source=Source(kind='llm_extracted',reference='autogen:'+fingerprint),
         verification={'verified':False,'status':'code_validated_generated','human_reviewed':False},planning=facts)
-    return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,'origin':'SOURCE' if base_raw is not None else 'USER_CONFIRMED' if base else 'UNKNOWN'}
+    from .servings import heat_review
+    review=heat_review(serving['mode'],base,request['servings'],any(d.get('action')=='COOK' for d in details.values()),notes,
+                       lambda code,location,message,kind: notice(code,rid,message,kind))
+    if review and review['time_basis']!='SOURCE':
+        for d in details.values():
+            if d.get('time') and d.get('action')=='COOK':d['time']={**d['time'],'basis':review['time_basis']}
+    return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,
+        'origin':{'VERIFIED':'SOURCE','USER_CONFIRMED':'USER_CONFIRMED'}.get(serving['mode'],'UNKNOWN'),
+        'mode':serving['mode'],'basis_origin':serving['origin'],'recorded_candidate':serving['recorded_candidate'],
+        'evidence':serving['evidence'],'target_servings':request['servings'],
+        'amounts_scaled':serving['mode']!='KEEP_ORIGINAL','heat_review':review}
 
 
 def _prepare(proposal,raw):
@@ -417,6 +429,17 @@ def propose(runtime,originals,errors_out,recovery_out=None):
     return by_id,errors
 
 
+RECOVERY_VERSION='planning-recovery/1'
+
+
+def analysis_key(runtime,raw):
+    """Reuse key: recipe fingerprint, prompt, model and recovery code version. None if not reusable."""
+    from .llm.provider import PROMPT_VERSION
+    if not getattr(runtime.llm,'reusable_analysis',False) or not getattr(runtime.llm,'model',None):return None
+    payload=json.dumps([PROMPT_VERSION,runtime.llm.model,PROMPT,RECOVERY_VERSION,public_recipe(raw)],sort_keys=True,ensure_ascii=False,default=str)
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
 def generate(state,runtime):
     issues=[x for x in state['validation_issues'] if x.code!='CURATED_MISSING']
     originals=state.get('original_recipes',[])
@@ -428,10 +451,20 @@ def generate(state,runtime):
         # Never spend a model call on a recipe version the user did not select.
         return {'cooking_tasks':[],'stages':[],'ingredients':[],'calculation_trace':[],'validation_issues':issues+ref_issues}
     errors={};by_id={};recovery={}
+    from .servings import ANALYSIS_CACHE
     try:
         for raw in originals:
+            rid=raw['recipe_id'];key=analysis_key(runtime,raw)
+            hit=ANALYSIS_CACHE.get(key) if key else None
+            if hit:
+                # Servings, appliance or preference changes reuse the validated analysis: only Python
+                # recomputes quantities, schedule and guidance. No model call is spent.
+                by_id[rid]=hit['proposal'];errors[rid]=[];recovery[rid]={**hit['recovery'],'reused_analysis':True}
+                runtime.events.append({'operation':'analysis_reuse','status':'hit','recipe_id':rid})
+                continue
             part,_=propose(runtime,[raw],errors,recovery)
             by_id.update(part)
+            if key and not errors.get(rid):ANALYSIS_CACHE.put(key,{'proposal':part[rid],'recovery':recovery.get(rid,{})})
         if any(errors.values()):raise ExternalFailure('AUTOGEN_SOURCE_VALIDATION')
     except ExternalFailure as exc:
         return {'cooking_tasks':[],'recipe_analysis':[{'kind':'autogenerated-plan/v1','errors':errors,'generation_recovery':recovery}],

@@ -44,6 +44,10 @@ def strict_schema(model):
 
 
 class OpenAIProvider:
+    # A validated proposal depends only on the recipe, prompt and model, so it may be reused across
+    # requests in this process (TASK-3). Test doubles leave this unset and are never cached.
+    reusable_analysis = True
+
     def __init__(self, client=None):
         self.model = os.getenv("PLANNING_LLM_MODEL", "").strip()
         self.client = client

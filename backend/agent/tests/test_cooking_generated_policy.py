@@ -121,7 +121,11 @@ def test_weakened_or_mismatched_generated_policy_is_rejected(generated_plan, tam
 
 
 def test_limited_generated_plan_cannot_start(generated_plan):
-    plan, trace = run_planning(request(base_servings={}), repository=Repository(), runtime=runtime())
+    # Unknown base servings became the runnable KEEP_ORIGINAL mode (Planning TASK-3); a fixture-mode
+    # plan is still LIMITED and must stay non-startable.
+    class FixtureRepository(Repository):
+        data_mode = 'fixture'
+    plan, trace = run_planning(request(), data_mode='fixture', repository=FixtureRepository(), runtime=runtime())
     assert plan.plan_status == 'LIMITED'
     limited = DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[],
                                      execution_trace=trace).model_dump(mode='json')
