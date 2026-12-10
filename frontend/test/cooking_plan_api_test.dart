@@ -130,6 +130,88 @@ void main() {
     expect(result.jobId, 'job_test');
   });
 
+  test('맞춤 조리 계획 요청에 원본 인분을 함께 보낸다', () async {
+    final client = MockClient((request) async {
+      expect(jsonDecode(request.body), {
+        'recipe_ids': ['rcp_curry'],
+        'servings': 2,
+        'guide_mode': 'detailed',
+        'auto_generate': true,
+        'base_servings': {'rcp_curry': 4},
+        'preferences': {
+          'rcp_curry': {'spicy': 'low', 'salt': 'normal'},
+        },
+        'appliance_ids': [],
+      });
+      return http.Response('{"session_id":"ses_d","job_id":"job_d"}', 202);
+    });
+    addTearDown(client.close);
+
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    final result = await api.createMeal(
+      recipeIds: ['rcp_curry'],
+      servings: 2,
+      spicy: 'low',
+      salt: 'normal',
+      requestKey: requestKey,
+      applianceIds: const [],
+      detailed: true,
+      baseServings: const {'rcp_curry': 4},
+    );
+    expect(result.jobId, 'job_d');
+  });
+
+  test('중심온도 단계 완료에 측정값을 보내고 안전 기준을 읽는다', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/sessions/ses_d/events');
+      expect(jsonDecode(request.body), {
+        'type': 'task_completed',
+        'plan_version': 2,
+        'task_id': 'task_core',
+        'event_id': 'evt_1',
+        'measurement': {
+          'temperature_c': 78.0,
+          'held_seconds': 65,
+          'method': 'food_thermometer',
+        },
+      });
+      return http.Response(
+        jsonEncode({
+          'state': 'cooking',
+          'plan_version': 2,
+          'tasks': [
+            {
+              'task_id': 'task_core',
+              'label': '중심온도 확인',
+              'state': 'done',
+              'check': 'core_temperature',
+              'requirement': {'minimum_c': 75, 'hold_sec': 60},
+            },
+            {'task_id': 'task_plate', 'label': '담기', 'state': 'pending'},
+          ],
+        }),
+        200,
+      );
+    });
+    addTearDown(client.close);
+
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    final session = await api.completeTask(
+      sessionId: 'ses_d',
+      planVersion: 2,
+      taskId: 'task_core',
+      eventId: 'evt_1',
+      requestKey: requestKey,
+      measurement: const CoreMeasurement(temperatureC: 78, heldSeconds: 65),
+    );
+
+    final check = session.taskChecks['task_core']!;
+    expect(check.kind, 'core_temperature');
+    expect(check.minimumC, 75);
+    expect(check.holdSec, 60);
+    expect(session.taskChecks.containsKey('task_plate'), isFalse);
+  });
+
   test('완료된 작업을 확인하고 세션에서 조리 단계 정보를 읽는다', () async {
     final client = MockClient((request) async {
       expect(request.method, 'GET');

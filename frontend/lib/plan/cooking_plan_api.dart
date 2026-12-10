@@ -46,6 +46,7 @@ class CookingPlanApi {
     required List<String> applianceIds,
     bool reference = false,
     bool detailed = false,
+    Map<String, int> baseServings = const {},
   }) async {
     final response = await client
         .post(
@@ -61,6 +62,8 @@ class CookingPlanApi {
             'servings': servings,
             if (reference) 'guide_mode': 'reference',
             if (detailed) ...{'guide_mode': 'detailed', 'auto_generate': true},
+            if (detailed && baseServings.isNotEmpty)
+              'base_servings': baseServings,
             if (!reference)
               'preferences': {
                 for (final recipeId in recipeIds)
@@ -309,6 +312,7 @@ class CookingPlanApi {
     required String taskId,
     required String eventId,
     required String requestKey,
+    CoreMeasurement? measurement,
   }) async {
     final endpoint = ApiConfig.endpoint(['sessions', sessionId, 'events']);
     final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
@@ -327,6 +331,7 @@ class CookingPlanApi {
             'plan_version': planVersion,
             'task_id': taskId,
             'event_id': eventId,
+            if (measurement != null) 'measurement': measurement.toJson(),
           }),
         )
         .timeout(const Duration(seconds: 15));
@@ -394,6 +399,26 @@ class CookingPlanApi {
 
 typedef CookingTask = ({String id, String label, String state});
 
+/// Food-thermometer reading for a core-temperature safety step.
+class CoreMeasurement {
+  const CoreMeasurement({
+    required this.temperatureC,
+    required this.heldSeconds,
+  });
+
+  final double temperatureC;
+  final int heldSeconds;
+
+  Map<String, Object> toJson() => {
+    'temperature_c': temperatureC,
+    'held_seconds': heldSeconds,
+    'method': 'food_thermometer',
+  };
+}
+
+/// Safety requirement of a task adapted from a READY generated plan.
+typedef TaskCheck = ({String kind, num? minimumC, int? holdSec});
+
 class CookingSession {
   const CookingSession({
     required this.state,
@@ -405,6 +430,7 @@ class CookingSession {
     this.reference = false,
     this.recipeTitle,
     this.planningResult,
+    this.taskChecks = const {},
   });
 
   final String state;
@@ -416,6 +442,9 @@ class CookingSession {
   final bool reference;
   final String? recipeTitle;
   final Map<String, dynamic>? planningResult;
+
+  /// Task id -> safety check (core_temperature / hygiene) for generated plans.
+  final Map<String, TaskCheck> taskChecks;
 
   List<String> get taskLabels => [for (final task in tasks) task.label];
 
@@ -430,6 +459,15 @@ class CookingSession {
       reference: data['guide_mode'] == 'reference',
       recipeTitle: data['recipe_title'] as String?,
       planningResult: data['planning_result'] as Map<String, dynamic>?,
+      taskChecks: {
+        for (final task in tasks)
+          if (task['check'] is String)
+            task['task_id'] as String: (
+              kind: task['check'] as String,
+              minimumC: (task['requirement'] as Map?)?['minimum_c'] as num?,
+              holdSec: (task['requirement'] as Map?)?['hold_sec'] as int?,
+            ),
+      },
       taskRecipes: {
         for (final task in tasks)
           if (task['recipe_id'] is String)

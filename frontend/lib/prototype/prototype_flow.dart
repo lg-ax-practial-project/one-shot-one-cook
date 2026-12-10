@@ -228,6 +228,10 @@ class PrototypeFlow {
     MenuApiException() => politeRecipeInstruction(error.message),
     FormatException() => error.message,
     CookingPlanException(code: 'ACTIVE_SESSION_EXISTS') => '진행 중인 조리가 있어요.',
+    CookingPlanException(code: 'MEASUREMENT_REQUIRED') =>
+      '식품용 온도계로 잰 중심온도와 유지 시간을 입력해 주세요.',
+    CookingPlanException(code: 'SAFETY_MINIMUM_UNMET') =>
+      '중심온도나 유지 시간이 기준보다 낮아요. 계속 가열한 뒤 다시 측정해 주세요.',
     CookingPlanException(statusCode: 401) =>
       '체험 인증이 만료됐어요. 새로고침한 뒤 다시 시작해 주세요.',
     CookingPlanException(statusCode: 409) => '조리 상태가 바뀌었어요. 상태를 다시 확인해 주세요.',
@@ -453,7 +457,7 @@ class PrototypeFlow {
       case 'previous':
         return _previous();
       case 'next':
-        return _next();
+        return _next(data);
       case 'finish':
         final session = _requireSession();
         if (session.state == 'cooking' &&
@@ -869,6 +873,16 @@ class PrototypeFlow {
         !tastes.contains(salt)) {
       throw const FormatException('메뉴와 인원·취향을 확인해 주세요.');
     }
+    // User-confirmed servings of the original recipe, only when its source does not state them.
+    final baseServings = data['baseServings'];
+    if (baseServings != null &&
+        (!detailed ||
+            recipes.length != 1 ||
+            baseServings is! int ||
+            baseServings < 1 ||
+            baseServings > 20)) {
+      throw const FormatException('원본 레시피의 인분을 다시 선택해 주세요.');
+    }
     if (_sessionId == null) {
       final active = await _readActiveSession();
       if (active != null) {
@@ -891,6 +905,7 @@ class PrototypeFlow {
       applianceIds,
       reference,
       detailed,
+      if (baseServings != null) baseServings,
     ]);
     if (old?.state == 'ready' && input == _planInput) return _progress();
     if (_planJob != null && _planInput != input) {
@@ -937,6 +952,9 @@ class PrototypeFlow {
           applianceIds: applianceIds,
           reference: reference,
           detailed: detailed,
+          baseServings: {
+            if (baseServings is int) recipes.single: baseServings,
+          },
         );
       } on CookingPlanException catch (error) {
         if (detailed && error.code == 'PLANNING_DISABLED') {
@@ -1087,6 +1105,11 @@ class PrototypeFlow {
             'label': politeRecipeInstruction(task.label),
             'state': task.state,
             'recipeId': session.taskRecipes[task.id],
+            if (session.taskChecks[task.id] case final check?) ...{
+              'check': check.kind,
+              'minimumC': check.minimumC,
+              'holdSec': check.holdSec,
+            },
           },
       ],
       'elapsedMinutes': _startedAt == null
@@ -1103,7 +1126,7 @@ class PrototypeFlow {
     return _progress();
   }
 
-  Future<_Data> _next() async {
+  Future<_Data> _next([_Data data = const {}]) async {
     final session = _requireSession();
     if (_reviewId != null) {
       _reviewId = null;
@@ -1114,7 +1137,16 @@ class PrototypeFlow {
     if (session.hold != 'none') {
       throw const FormatException('사진 결과나 안전 안내를 먼저 확인해 주세요.');
     }
-    final scope = '$_sessionId:${session.planVersion}:${task.id}';
+    final measurement = _measurement(data['measurement']);
+    final check = session.taskChecks[task.id];
+    if (check?.kind == 'core_temperature' && measurement == null) {
+      throw const FormatException('식품용 온도계로 잰 중심온도와 유지 시간을 입력해 주세요.');
+    }
+    // Each reading is a separate attempt: a rejected value must not replay the old receipt.
+    final reading = measurement == null
+        ? ''
+        : ':${measurement.temperatureC}:${measurement.heldSeconds}';
+    final scope = '$_sessionId:${session.planVersion}:${task.id}$reading';
     _session = await _versioned(
       () => _plan.completeTask(
         sessionId: _sessionId!,
@@ -1122,9 +1154,29 @@ class PrototypeFlow {
         taskId: task.id,
         eventId: _key('step-event:$scope'),
         requestKey: _key('step:$scope'),
+        measurement: check?.kind == 'core_temperature' ? measurement : null,
       ),
     );
     return _progress();
+  }
+
+  CoreMeasurement? _measurement(Object? value) {
+    if (value is! _Data) return null;
+    final temperature = value['temperatureC'];
+    final held = value['heldSeconds'];
+    if (temperature is! num ||
+        held is! num ||
+        !temperature.isFinite ||
+        temperature < 0 ||
+        temperature > 300 ||
+        held < 0 ||
+        held > 7200) {
+      throw const FormatException('측정한 온도(0~300℃)와 유지 시간(초)을 숫자로 입력해 주세요.');
+    }
+    return CoreMeasurement(
+      temperatureC: temperature.toDouble(),
+      heldSeconds: held.round(),
+    );
   }
 
   Future<_Data> _speak() async {
