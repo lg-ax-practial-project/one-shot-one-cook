@@ -18,6 +18,7 @@ from app.schemas.contracts import (
 )
 from app.services import detailed_planning, planning_preview
 from app.services.jobs import apply, fail_job
+from app.services.link_recognition import recognize_link
 from app.services.reference_photo import check_reference_photo
 from app.workers.broker import queue
 from billiard.exceptions import SoftTimeLimitExceeded
@@ -158,6 +159,8 @@ def process(self, owner, job_id, attempt):
                 result = recognize_ingredients(data)
             elif data["kind"] == "dish_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_dish(data)
+            elif data["kind"] == "link" and config.LINK_RECOGNITION_ENABLED:
+                result = recognize_link(data)
             else:
                 result = MenuResult.model_validate(agent.run_menu_recognition(data))
         elif plan and data.get("guide_mode") == "reference":

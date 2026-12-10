@@ -717,7 +717,14 @@ class PrototypeFlow {
     final dishName = job.dishName?.trim();
     final recognizedMenus = {
       ...recipeLabels,
-      if (dishName != null && dishName.isNotEmpty) dishName,
+      if (dishName != null && dishName.isNotEmpty)
+        // A shared video may show a combined dish ("치킨 가라아게 / 카레"): look up each part.
+        ...(query.kind == 'link'
+            ? dishName
+                  .split(_dishSeparator)
+                  .map((name) => name.trim())
+                  .where((name) => name.isNotEmpty)
+            : [dishName]),
     };
     final dishGroups = query.kind == 'dish_photo'
         ? await _lookupDishRecipes(api, recipeLabels, dishName)
