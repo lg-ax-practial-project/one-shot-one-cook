@@ -216,3 +216,22 @@ def test_source_cut_length_is_allowed_and_heatless_cook_is_relabelled():
 def test_circled_step_reference_is_not_treated_as_quantity():
     from agent.planning.autogen import grounded_free_text
     assert grounded_free_text('②에서 풀어놓은 카레물을 부으세요.',[{'instruction':'②를 붓는다.'}],1)=='②에서 풀어놓은 카레물을 부으세요.'
+
+@pytest.mark.parametrize("servings", [1, 2, 3, 4])
+def test_verified_catalog_amount_takes_priority_over_original_text(servings):
+    from agent.planning.repository import InlineRecipeRepository
+
+    recipe = original()
+    recipe['ingredients'][0].update(amount=0.2, unit='kg', amount_verified=True)
+    recipe['ingredients'][1].update(amount=99, unit='개')
+    recipe['ingredients'][2].update(amount=0, unit='개', amount_verified=True)
+
+    plan, _ = run_planning({**request(), "servings": servings}, repository=InlineRecipeRepository(recipe), runtime=runtime())
+
+    assert plan.plan_status == 'READY'
+    rows = {row['key']: row for row in plan.ingredients}
+    assert rows['beef']['amount_text'] == '200g'
+    assert rows['beef']['adjusted_quantity'] == Decimal('0.2') * servings / 4
+    assert rows['beef']['unit'] == 'kg'
+    assert rows['potato']['adjusted_quantity'] == Decimal(2) * servings / 4
+    assert rows['carrot']['adjusted_quantity'] == Decimal('0.5') * servings / 4

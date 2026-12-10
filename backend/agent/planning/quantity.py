@@ -29,6 +29,19 @@ def parse_quantity(text: str) -> dict:
     return {**result, "quantity": value, "unit": UNITS.get((unit or "").lower(), unit), "kind": "numeric"}
 
 
+def resolve_catalog_quantity(raw: dict) -> dict:
+    """Use a reviewed catalog quantity pair, falling back to the preserved text."""
+    amount_text = raw.get("amount_text") or ""
+    amount, unit = raw.get("amount"), raw.get("unit")
+    if raw.get("amount_verified") is True and type(amount) in (int, float) and isinstance(unit, str):
+        value = Decimal(str(amount))
+        unit = unit.strip()
+        if value.is_finite() and value > 0 and re.fullmatch(r"[^\d\s/]+", unit):
+            return {"amount_text": amount_text, "quantity": value,
+                    "unit": UNITS.get(unit.lower(), unit), "kind": "numeric"}
+    return parse_quantity(amount_text)
+
+
 def convert_unit(value: Decimal, source: str, target: str) -> Decimal:
     units = {"g": ("mass", Decimal(1)), "kg": ("mass", Decimal(1000)),
              "mL": ("volume", Decimal(1)), "L": ("volume", Decimal(1000))}
