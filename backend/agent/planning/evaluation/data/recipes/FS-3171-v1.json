@@ -1,0 +1,83 @@
+{
+ "content_sha256": "edec753980cc295c95f0b1e8c7e6328c71e2a65fa297eb60f425416712b0b3a3",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-3171",
+  "ingredients": [
+   {
+    "amount_text": "빨강, 노랑, 청색",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "파프리카"
+   }
+  ],
+  "recipe_id": "FS-3171-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "3171"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "곤약은 얇게 편으로 썰어 데친 뒤, 백김치 국물에 절인다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "끓는 물에 식초를 넣고 오징어를 질기지 않게 살짝 삶는다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "파프리카는 채썰어 준다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "백김치는 물기를 제거한다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "곤약을 깔고 오징어, 파프리카를 얹어 백김치로 말아준다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "데쳐낸 부추로 풀어지지 않게 매듭을 짓는다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "곤약백김치말이",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

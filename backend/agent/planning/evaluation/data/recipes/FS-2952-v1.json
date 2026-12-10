@@ -1,0 +1,137 @@
+{
+ "content_sha256": "2004120b0c395dfe12ab28f7104ed2b250ec8e10df98ebd693f73516e7c26886",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-2952",
+  "ingredients": [
+   {
+    "amount_text": "10g",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "바지락"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-2",
+    "name": "미역"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-3",
+    "name": "저염간장"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-4",
+    "name": "마늘"
+   },
+   {
+    "amount_text": "2g",
+    "group": "재료",
+    "key": "ing-5",
+    "name": "참기름"
+   },
+   {
+    "amount_text": "2g",
+    "group": "재료",
+    "key": "ing-6",
+    "name": "홍고추"
+   },
+   {
+    "amount_text": "10g",
+    "group": "재료",
+    "key": "ing-7",
+    "name": "무"
+   },
+   {
+    "amount_text": "10g",
+    "group": "재료",
+    "key": "ing-8",
+    "name": "건새우"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-9",
+    "name": "대파"
+   },
+   {
+    "amount_text": "3g",
+    "group": "재료",
+    "key": "ing-10",
+    "name": "함초가루"
+   }
+  ],
+  "recipe_id": "FS-2952-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "2952"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "바지락은 해감하고 미역은 20분 동안 불린다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "물에 파, 마늘, 홍고추, 건새우, 무를 넣고 끓여 육수를 만든다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "냄비에 참기름과 미역, 바지락을 넣고 볶은 뒤 저염간장을 넣고 볶는다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "볶은 냄비에 육수를 넣고 끓인다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "함초가루로 간을 맞춘다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "국그릇에 담는다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "바지락 미역국",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

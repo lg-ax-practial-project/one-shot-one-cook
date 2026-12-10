@@ -1,0 +1,112 @@
+{
+ "content_sha256": "259919d68f1a26fa607a9d2150cb97e0608f2c93f2679864f058e10de24c4e93",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": 1,
+  "dish_id": "dish-maff-chicken-karaage",
+  "ingredients": [
+   {
+    "amount_text": "150g",
+    "group": "주재료",
+    "key": "ing-1",
+    "name": "닭다리살"
+   },
+   {
+    "amount_text": "10g",
+    "key": "ing-2",
+    "name": "박력분"
+   },
+   {
+    "amount_text": "10g",
+    "key": "ing-3",
+    "name": "감자전분"
+   },
+   {
+    "amount_text": "1개",
+    "key": "ing-4",
+    "name": "달걀"
+   },
+   {
+    "amount_text": "5g",
+    "key": "ing-5",
+    "name": "생강"
+   },
+   {
+    "amount_text": "5g",
+    "key": "ing-6",
+    "name": "마늘"
+   },
+   {
+    "amount_text": "3큰술",
+    "key": "ing-7",
+    "name": "간장"
+   },
+   {
+    "amount_text": "한 꼬집",
+    "key": "ing-8",
+    "name": "소금"
+   },
+   {
+    "amount_text": "한 꼬집",
+    "key": "ing-9",
+    "name": "후추"
+   },
+   {
+    "amount_text": "1큰술",
+    "key": "ing-10",
+    "name": "참기름"
+   },
+   {
+    "amount_text": "원문에 분량 명시 없음",
+    "key": "ing-11",
+    "name": "튀김용 기름"
+   }
+  ],
+  "recipe_id": "maff-chicken-karaage-v1",
+  "source": {
+   "accessed_on": "2026-12-08",
+   "edited": true,
+   "name": "일본 농림수산성 Tori Karaage 레시피를 바탕으로 원샷원쿡 팀이 요약·번역",
+   "original_title": "Tori Karaage (Fried Chicken)",
+   "url": "https://www.maff.go.jp/e/policies/market/japan-cuisine/japan/3/index.html"
+  },
+  "steps": [
+   {
+    "instruction": "닭다리살을 손질해 준비한 양념에 버무리고 10분간 둬요.",
+    "label": "밑간",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "instruction": "밑간한 닭에 푼 달걀을 섞어요.",
+    "label": "달걀 입히기",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "instruction": "박력분과 감자전분을 섞어 닭에 고루 입혀요.",
+    "label": "튀김옷 입히기",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "instruction": "기름에 튀겨요. 원문에서 가열 온도와 시간을 확인할 수 없어 실조리 검수가 필요해요.",
+    "label": "튀기기",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "instruction": "닭고기가 완전히 익었는지 확인한 뒤 내요.",
+    "label": "익힘 확인",
+    "seq": 5,
+    "step_key": "step-5"
+   }
+  ],
+  "title": "치킨 가라아게",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

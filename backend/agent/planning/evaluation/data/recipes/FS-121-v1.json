@@ -1,0 +1,80 @@
+{
+ "content_sha256": "ded403633a0182117584bf20bd444bc6f6d35547fbe56994134f0fe5dc511464",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-121",
+  "ingredients": [
+   {
+    "amount_text": "1컵",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "밥 180g"
+   },
+   {
+    "amount_text": "1/2개",
+    "group": "재료",
+    "key": "ing-2",
+    "name": "시금치 50g"
+   },
+   {
+    "amount_text": "5cm",
+    "group": "재료",
+    "key": "ing-3",
+    "name": "마 10g"
+   },
+   {
+    "amount_text": "3/4컵",
+    "group": "재료",
+    "key": "ing-4",
+    "name": "두유 150g"
+   },
+   {
+    "amount_text": "1½작은술",
+    "group": "재료",
+    "key": "ing-5",
+    "name": "버터 8g"
+   }
+  ],
+  "recipe_id": "FS-121-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "121"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "시금치는 뚜껑을 열고 데친 후, 물기를 뺀다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "마, 시금치, 두유를 함께 갈아 체에 거른다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "가열된 팬에 버터를 두르고 약불에서 2와 밥을 넣어 밥의 색을 입히고 소금, 후추가루로 간을 한다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   }
+  ],
+  "title": "시금치 리조또",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

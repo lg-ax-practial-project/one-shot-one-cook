@@ -1,0 +1,83 @@
+{
+ "content_sha256": "07b89221f9c6f58321415d0ac0c20d22fea8790c9613ceea11d25748ea08bd0e",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-3179",
+  "ingredients": [
+   {
+    "amount_text": "또는 식초",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "레몬즙"
+   }
+  ],
+  "recipe_id": "FS-3179-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "3179"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "포항초는 세척하고 3cm 크기로 자른다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "당근은 얇게 채 썰어주고, 사과는 껍질 채로 채 썰어 설탕물에 담가 둔다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "양파와 파프리카는 작은 큐브 모양으로 썬다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "저염간장, 레몬즙, 설탕, 양파, 파프리카를 넣어 오리엔탈 드레싱을 만든다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "포항초에 당근과 사과를 넣어 섞어준다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "샐러드에 오리엔탈 드레싱을 곁들여 제공한다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "포항초사과샐러드",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

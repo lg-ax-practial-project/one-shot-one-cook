@@ -1,0 +1,179 @@
+{
+ "content_sha256": "ca28abace0c145619a83b82388388470c3df0f5bac0038277f3741c9462f65c7",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-1042",
+  "ingredients": [
+   {
+    "amount_text": "60g",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "상추/로메인"
+   },
+   {
+    "amount_text": "3g",
+    "group": "재료",
+    "key": "ing-2",
+    "name": "마늘다진것"
+   },
+   {
+    "amount_text": "3g",
+    "group": "재료",
+    "key": "ing-3",
+    "name": "앤쵸비"
+   },
+   {
+    "amount_text": "",
+    "group": "재료",
+    "key": "ing-4",
+    "name": "소금 적당량"
+   },
+   {
+    "amount_text": "",
+    "group": "재료",
+    "key": "ing-5",
+    "name": "후추 적당량"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-6",
+    "name": "달걀노른자"
+   },
+   {
+    "amount_text": "3g",
+    "group": "재료",
+    "key": "ing-7",
+    "name": "레몬주스"
+   },
+   {
+    "amount_text": "1g",
+    "group": "재료",
+    "key": "ing-8",
+    "name": "올리브오일"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-9",
+    "name": "파마산 치즈"
+   },
+   {
+    "amount_text": "30g",
+    "group": "재료",
+    "key": "ing-10",
+    "name": "도미살"
+   },
+   {
+    "amount_text": "8g",
+    "group": "재료",
+    "key": "ing-11",
+    "name": "밀가루"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-12",
+    "name": "달걀물"
+   },
+   {
+    "amount_text": "2g",
+    "group": "재료",
+    "key": "ing-13",
+    "name": "빵가루 4g[크루퉁]파슬리다진것"
+   },
+   {
+    "amount_text": "1g",
+    "group": "재료",
+    "key": "ing-14",
+    "name": "오레가노다진것"
+   },
+   {
+    "amount_text": "20g",
+    "group": "재료",
+    "key": "ing-15",
+    "name": "식빵"
+   },
+   {
+    "amount_text": "",
+    "group": "재료",
+    "key": "ing-16",
+    "name": "소금적당량"
+   },
+   {
+    "amount_text": "",
+    "group": "재료",
+    "key": "ing-17",
+    "name": "후추 적당량"
+   }
+  ],
+  "recipe_id": "FS-1042-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "1042"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "상추 잎을 떼내어 잘 씻은 다음 물기를 제거하고 적당한 크기로 잘라 냉장고에서 보관한다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "크루통을 만들고 서빙하기 전까지 따로 보관한다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "마늘, 앤초비, 소금, 후추를 넣고 페이스트를 만든 뒤 달걀 노른자, 레몬주스를 넣고 섞는다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "3에 올리브오일을 넣어 진한 농도가 나도록 한 뒤 파마산치즈를 넣고 상추를 넣어 잘 섞는다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "도미살을 손가락 길이로 썰어 소금, 후추로 간을 하고 밀가루, 달걀물, 빵가루 순으로 묻혀 170℃ 정도의 기름에서 튀긴다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "차가운 접시에 4, 5를 담고 크루통을 뿌린다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "시저 샐러드",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

@@ -1,0 +1,155 @@
+{
+ "content_sha256": "5aead713026d57ea94423368873653a7627cc81496b46ddce24013b0814246fc",
+ "exported_on": "2026-12-10",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": null,
+  "dish_id": "dish-fs-248",
+  "ingredients": [
+   {
+    "amount_text": "50g",
+    "group": "재료",
+    "key": "ing-1",
+    "name": "다진 돼지고기"
+   },
+   {
+    "amount_text": "30g",
+    "group": "재료",
+    "key": "ing-2",
+    "name": "다진 쇠고기"
+   },
+   {
+    "amount_text": "10g",
+    "group": "재료",
+    "key": "ing-3",
+    "name": "가지"
+   },
+   {
+    "amount_text": "60g",
+    "group": "재료",
+    "key": "ing-4",
+    "name": "가래떡"
+   },
+   {
+    "amount_text": "15g",
+    "group": "재료",
+    "key": "ing-5",
+    "name": "유자청"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-6",
+    "name": "간장"
+   },
+   {
+    "amount_text": "4g",
+    "group": "재료",
+    "key": "ing-7",
+    "name": "연근"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-8",
+    "name": "고기 밑간 다진 파"
+   },
+   {
+    "amount_text": "5g",
+    "group": "재료",
+    "key": "ing-9",
+    "name": "다진 마늘"
+   },
+   {
+    "amount_text": "10g",
+    "group": "재료",
+    "key": "ing-10",
+    "name": "다진 양파"
+   },
+   {
+    "amount_text": "1g",
+    "group": "재료",
+    "key": "ing-11",
+    "name": "소금"
+   },
+   {
+    "amount_text": "1g",
+    "group": "재료",
+    "key": "ing-12",
+    "name": "후춧가루"
+   },
+   {
+    "amount_text": "3g",
+    "group": "재료",
+    "key": "ing-13",
+    "name": "참기름"
+   }
+  ],
+  "recipe_id": "FS-248-v1",
+  "source": {
+   "api": "COOKRCP01",
+   "license_note": "이미지 재사용 조건 확인 전까지 URL만 보관",
+   "name": "식품안전나라",
+   "source_recipe_id": "248"
+  },
+  "steps": [
+   {
+    "depends_on": [],
+    "instruction": "돼지고기와 쇠고기는 고기 밑간을 넣고 반죽을 만든다.",
+    "label": "단계 1",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "depends_on": [
+     "step-1"
+    ],
+    "instruction": "가지를 길고 얇게 썬다.",
+    "label": "단계 2",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "depends_on": [
+     "step-2"
+    ],
+    "instruction": "깨끗이 씻은 떡을 가지로 돌돌 말고 그 위에 고기를 말아 떡갈비를 만들고 팬에서 겉면이 노릇해질 때까지만 익힌 뒤 김 오른 찜기에 넣어 10분~15분 정도 찐다.",
+    "label": "단계 3",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "depends_on": [
+     "step-3"
+    ],
+    "instruction": "유자청과 간장을 섞고 팬에서 농도를 맞춰주며 살짝 졸여 유자소스를 만든다.",
+    "label": "단계 4",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "depends_on": [
+     "step-4"
+    ],
+    "instruction": "연근은 모양대로 얇게 썰어 기름에 튀겨 연근칩을 만든다.",
+    "label": "단계 5",
+    "seq": 5,
+    "step_key": "step-5"
+   },
+   {
+    "depends_on": [
+     "step-5"
+    ],
+    "instruction": "떡갈비에 유자소스를 바르고 연근칩을 올려 마무리한다.",
+    "label": "단계 6",
+    "seq": 6,
+    "step_key": "step-6"
+   }
+  ],
+  "title": "떡갈비찜",
+  "verification": "imported",
+  "version": 1
+ },
+ "snapshot_schema": "planning-recipe-snapshot/v1",
+ "source": "shared catalog oneshot.recipes (READ ONLY)"
+}

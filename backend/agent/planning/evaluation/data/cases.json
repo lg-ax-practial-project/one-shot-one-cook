@@ -1,0 +1,439 @@
+{
+ "schema": "planning-eval-cases/v1",
+ "note": "live=true 케이스만 실제 LLM 호출. 나머지는 같은 원 응답 재생(LLM 입력에 사용자 조건이 들어가지 않음)",
+ "cases": [
+  {
+   "case_id": "D01",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-8-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D02",
+   "set": "dev",
+   "recipe_ids": [
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D03",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-113-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D03-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-113-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "MF-113-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D04",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-202-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D04-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-202-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "MF-202-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D05",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-2952-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D05-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-2952-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-2952-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D06",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-248-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D06-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-248-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-248-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D07",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-3094-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D07-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-3094-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-3094-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D08",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-571-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D08-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-571-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-571-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D09",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-1042-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D09-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-1042-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-1042-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D10",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-216-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D10-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-216-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-216-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D11",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-121-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "D11-b2",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-121-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-121-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "H01",
+   "set": "heldout",
+   "recipe_ids": [
+    "MF-237-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "H01-b2",
+   "set": "heldout",
+   "recipe_ids": [
+    "MF-237-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "MF-237-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "H02",
+   "set": "heldout",
+   "recipe_ids": [
+    "FS-3171-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "H02-b2",
+   "set": "heldout",
+   "recipe_ids": [
+    "FS-3171-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-3171-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "H03",
+   "set": "heldout",
+   "recipe_ids": [
+    "FS-3179-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "H03-b2",
+   "set": "heldout",
+   "recipe_ids": [
+    "FS-3179-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-3179-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "H04",
+   "set": "heldout",
+   "recipe_ids": [
+    "FS-3184-v1"
+   ],
+   "servings": 2,
+   "live": true,
+   "variant": "base_input_none"
+  },
+  {
+   "case_id": "H04-b2",
+   "set": "heldout",
+   "recipe_ids": [
+    "FS-3184-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-3184-v1": 2
+   },
+   "live": false,
+   "variant": "base_input_user_2"
+  },
+  {
+   "case_id": "D01-s4",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-8-v1"
+   ],
+   "servings": 4,
+   "live": false,
+   "variant": "target_4"
+  },
+  {
+   "case_id": "D01-s1",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-8-v1"
+   ],
+   "servings": 1,
+   "live": false,
+   "variant": "target_1"
+  },
+  {
+   "case_id": "D02-s4",
+   "set": "dev",
+   "recipe_ids": [
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 4,
+   "live": false,
+   "variant": "target_4"
+  },
+  {
+   "case_id": "D01-induction",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-8-v1"
+   ],
+   "servings": 2,
+   "appliance_ids": [
+    "catalog:BEF3WBQT"
+   ],
+   "live": false,
+   "variant": "appliance_induction"
+  },
+  {
+   "case_id": "D02-induction",
+   "set": "dev",
+   "recipe_ids": [
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 2,
+   "appliance_ids": [
+    "catalog:BEF3WBQT"
+   ],
+   "live": false,
+   "variant": "appliance_induction"
+  },
+  {
+   "case_id": "D08-oven",
+   "set": "dev",
+   "recipe_ids": [
+    "FS-571-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "FS-571-v1": 2
+   },
+   "appliance_ids": [
+    "catalog:MLJ39KR",
+    "catalog:BEF3WBQT"
+   ],
+   "live": false,
+   "variant": "appliance_oven_induction"
+  },
+  {
+   "case_id": "D02-pref",
+   "set": "dev",
+   "recipe_ids": [
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 2,
+   "preferences": {
+    "maff-chicken-karaage-v1": {
+     "salt": "low"
+    }
+   },
+   "live": false,
+   "variant": "preference_salt_low"
+  },
+  {
+   "case_id": "M01",
+   "set": "multi",
+   "recipe_ids": [
+    "MF-8-v1",
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 2,
+   "live": false,
+   "variant": "two_menu"
+  },
+  {
+   "case_id": "M02",
+   "set": "multi",
+   "recipe_ids": [
+    "MF-202-v1",
+    "MF-113-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "MF-202-v1": 2,
+    "MF-113-v1": 2
+   },
+   "live": false,
+   "variant": "two_menu_base_input"
+  }
+ ]
+}
