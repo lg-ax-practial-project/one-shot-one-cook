@@ -119,3 +119,29 @@ YouTube 링크는 기존 `video_link` 경로 그대로이며 공통 경로에 �
 | Celery 시간 제한 | 충족 (실측 ≈ 89s < 290s) |
 | Streamlit 검증과 앱 검증 차이 | Streamlit은 Agent 함수를 직접 호출. 앱은 Celery·Backend 스키마(`MenuPlanPreview`, extra 허용)를 거침 → 배포 환경에서 `/menu-plans` 1회 확인 필요 |
 | 담당자 검증 방법 | dev에서 완성 음식 사진(DB 미등록) → 버튼 → 미리보기에 출처 URL·재료·단계 표시, 작업 시간 < 290s |
+
+## 9. 병합 준비 확인 (2026-12-10 17시 KST)
+
+| 항목 | 결과 |
+|---|---|
+| 최신 origin/main(446a60d, #139·#140 포함) 병합 | 충돌 없음 |
+| 병합 후 관련 회귀 | Recognition·외부 레시피·앱 미리보기·공통 경로·Playground·영상 adapter + Backend 계약 223 passed, CI 기준 ruff(E9,F63,F7,F82) 통과 |
+| 금지 영역 변경 | `backend/app`, `frontend`, `agent/planning`, `agent/cooking`, `cooking_panel.py`, `video_panel.py`, Docker·CI·`.env` 변경 0건 |
+| Playground 의존 | PR이 Playground 커밋 ce95d78(PR 없음, origin/feat/streamlit-agent-playground)을 포함. 이 PR이 병합되면 Playground 브랜치는 main에 포함된 상태가 되며, 이후 Playground 작업은 최신 main을 병합해 이어가면 됨 |
+
+### 사진 검증 기록 구분
+
+| 항목 | 상태 | 근거 |
+|---|---|---|
+| 사용자 직접 확인 | 최신 Streamlit에서 웹 검색 Fallback 정상 동작 확인 (주원, 12/10) | 사용자 보고. 사용한 입력 종류·사례·화면 기록은 이 보고서에 첨부되지 않음 |
+| 실제 음식 사진 Vision → 웹 Fallback (T04) | Agent 측 자동·실제 호출 검증 **미실행** | 로컬에 실제 음식 사진 없음. 사진 경로는 Mock 단위 테스트(identified/retake/unclear)와 메뉴명 주입(T17)만 검증 |
+
+### Backend·Frontend 연동 사항
+
+| 담당 | 필요 사항 | 필수 여부 | 검증 방법 |
+|---|---|---|---|
+| Backend | 없음. `/menu-plans` → `run_menu_plan_preview` → `find_external_recipe`가 개선된 탐색을 그대로 사용. `MenuPlanPreview`는 extra 허용이라 새 필드(`candidates`, `failure_reasons`)와 호환 | 필수 아님 | dev에서 `POST /v1/menu-plans {"menu":"완자전","servings":2}` → `source_status=FOUND`, `external_source.url` 존재, 작업 시간 < 290s |
+| Backend | 텍스트·문장 입력도 NO_MATCH 뒤 자동으로 웹 레시피를 받으려면 `run_menu_request`(menu-request/v1) 호출 경로 추가 | 선택(기능 확장) | 문장 "완자전 만드는 법 알려줘" → 웹 레시피 미리보기 |
+| Frontend | 음식 사진 NO_MATCH 뒤 현재는 "웹 레시피로 조리 계획 보기" 버튼으로 `/menu-plans` 호출. 자동 전환을 원하면 `navigation.js`의 `renderDishPhotoCandidates`/`offerMenuPlan`에서 버튼 대신 자동 호출 | 선택 | DB 미등록 음식 사진 → 버튼 없이 미리보기 표시, 재진입 시 중복 요청 없음 |
+| Frontend | 버튼 재클릭 시 요청마다 웹 검색이 다시 실행됨(요청 간 캐시 없음). 진행 중 버튼 비활성화 권장 | 권장 | 연속 클릭 시 `/menu-plans` 1회만 전송 |
+| 공통 | 외부 레시피는 사람 검수 전 스냅샷(`external_unreviewed`, DB 미저장). READY여도 미리보기(`executable=false`) | 정보 | — |
