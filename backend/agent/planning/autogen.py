@@ -11,7 +11,7 @@ import unicodedata
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
-from .quantity import parse_quantity, scale_ingredient
+from .quantity import resolve_catalog_quantity, scale_ingredient
 from .runtime import BudgetLimits, ExternalFailure, RequestRuntime
 from .schemas import CuratedRecipe, CookingTask, Ingredient, Issue, PlanningFacts, Source, Tool
 from .scheduler import merge_tasks, schedule, topology
@@ -209,7 +209,7 @@ def compose_recipe(original, proposal, request):
         raw_ingredients.append({'key':f'extra-{i}','name':item.name,'amount_text':item.amount_text or '',
                                 'group':'원문 단계에서 확인','source_step':item.step,'quote':item.quote})
     for raw in raw_ingredients:
-        parsed=parse_quantity(raw.get('amount_text',''))
+        parsed=resolve_catalog_quantity(raw)
         scale='linear' if parsed['kind']=='numeric' else 'qualitative'
         item=Ingredient(key=raw['key'],name=raw['name'],amount_text=raw.get('amount_text',''),
                         quantity=parsed['quantity'],unit=parsed['unit'],scale=scale)
@@ -457,7 +457,10 @@ def validate_generated(state):
             found=generated.get(item.get('key'))
             if not found or found.name!=item.get('name') or found.amount_text!=item.get('amount_text',''):
                 fail('ORIGINAL_INGREDIENT_MISMATCH',rid)
-            elif parse_quantity(found.amount_text)['quantity']!=found.quantity:fail('ORIGINAL_QUANTITY_MISMATCH',rid)
+            else:
+                expected = resolve_catalog_quantity(item)
+                if (found.quantity, found.unit) != (expected['quantity'], expected['unit']):
+                    fail('ORIGINAL_QUANTITY_MISMATCH', rid)
         risk=risk_rule(raw)
         if not risk:continue
         gate=prefix+'safety-core-temperature'
