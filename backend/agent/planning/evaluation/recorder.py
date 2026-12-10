@@ -40,8 +40,11 @@ class CallBudget:
 class RecordingProvider:
     """Wraps the real provider; every completed or failed paid call is appended to a JSONL file."""
 
-    def __init__(self, inner, path, budget, label=""):
-        self.inner, self.path, self.budget, self.label = inner, Path(path), budget, label
+    def __init__(self, inner, path, budget, label="", timeout=None):
+        # timeout: optional longer provider timeout for recording runs; the real elapsed time is
+        # recorded so Backend deadline compliance (45 s call, 60 s request) is computed afterwards.
+        self.inner, self.path, self.budget, self.label, self.timeout = inner, Path(path), budget, label, timeout
+        self.consecutive_failures = 0
         self.model = inner.model
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -54,11 +57,13 @@ class RecordingProvider:
         record = {"key": request_key(system, data, schema), "loose_key": loose_key(data), "label": self.label,
                   "model": self.model, "system_sha256": hashlib.sha256(system.encode()).hexdigest()}
         try:
-            raw, usage = self.inner.structured(system, data, schema, timeout)
+            raw, usage = self.inner.structured(system, data, schema, self.timeout or timeout)
         except ExternalFailure as exc:
+            self.consecutive_failures += 1
             record.update(status="failed", code=exc.code, elapsed_sec=round(perf_counter() - started, 3))
             self._append(record)
             raise
+        self.consecutive_failures = 0
         record.update(status="completed", response=raw, usage=usage, elapsed_sec=round(perf_counter() - started, 3))
         self._append(record)
         return raw, usage

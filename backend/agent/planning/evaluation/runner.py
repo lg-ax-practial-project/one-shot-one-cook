@@ -25,10 +25,14 @@ CASES = DATA_DIR / "cases.json"
 LABELS = DATA_DIR / "labels.json"
 
 
-def backend_limits():
-    """Same per-request budget as Backend `detailed_planning.run` for auto_generate."""
-    return BudgetLimits(seconds=60, llm_calls=2, recipe_calls=2, evidence_calls=0, retries=0,
-                        search_calls=0, extract_calls=0, documents=0)
+def backend_limits(seconds=60):
+    """Same per-request budget as Backend `detailed_planning.run` for auto_generate (seconds may be raised
+    only for recording runs; Backend deadline compliance is then computed from recorded elapsed time)."""
+    fields = dict(llm_calls=2, recipe_calls=2, evidence_calls=0, retries=0, search_calls=0, extract_calls=0, documents=0)
+    if seconds <= 60:
+        return BudgetLimits(seconds=seconds, **fields)
+    # Recording runs only: the production model caps seconds at 60, so build without that cap.
+    return BudgetLimits.model_construct(seconds=seconds, **fields)
 
 
 def code_sha():
@@ -63,10 +67,10 @@ def cooking_dry_run(output):
     return {"accepted": result["status"] == "ACCEPTED", "code": result.get("code")}
 
 
-def run_case(case, provider, repository):
+def run_case(case, provider, repository, seconds=60):
     from ..graph import run_planning
     from ..schemas import DetailedPlanningOutput
-    runtime = RequestRuntime(llm=provider, limits=backend_limits())
+    runtime = RequestRuntime(llm=provider, limits=backend_limits(seconds))
     started = perf_counter()
     try:
         plan, trace = run_planning(request_for(case), data_mode="live", repository=repository, runtime=runtime)
@@ -231,6 +235,11 @@ def main(argv=None):
     parser.add_argument("--max-calls", type=int, default=0)
     parser.add_argument("--out", required=True)
     parser.add_argument("--run-label", default="")
+    parser.add_argument("--provider-timeout", type=float, default=None,
+                        help="recording runs only: longer per-call timeout; real elapsed time is recorded")
+    parser.add_argument("--request-seconds", type=float, default=60)
+    parser.add_argument("--stop-after-failures", type=int, default=0,
+                        help="stop paid calls after N consecutive provider failures (outage guard)")
     args = parser.parse_args(argv)
 
     cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))["cases"]
@@ -246,7 +255,8 @@ def main(argv=None):
         if not args.record or args.max_calls <= 0:
             raise SystemExit("live mode needs --record and a positive --max-calls")
         budget = CallBudget(args.max_calls)
-        provider = RecordingProvider(OpenAIProvider(), args.record, budget, label=args.run_label)
+        provider = RecordingProvider(OpenAIProvider(), args.record, budget, label=args.run_label,
+                                     timeout=args.provider_timeout)
     else:
         budget = None
         model = os.getenv("PLANNING_LLM_MODEL", "replay")
@@ -256,9 +266,12 @@ def main(argv=None):
         if budget is not None and budget.used >= budget.limit:
             results.append({"case_id": case["case_id"], "skipped": "EVAL_BUDGET_EXHAUSTED"})
             continue
+        if args.mode == "live" and args.stop_after_failures and provider.consecutive_failures >= args.stop_after_failures:
+            results.append({"case_id": case["case_id"], "skipped": "PROVIDER_FAILURE_GUARD"})
+            continue
         if args.mode == "live":
             provider.label = case["case_id"]
-        result = run_case(case, provider, repository)
+        result = run_case(case, provider, repository, seconds=args.request_seconds)
         results.append(result)
         print(json.dumps({"case": case["case_id"], "status": (result["output"] or {}).get("plan_status"),
                           "calls": result["usage"].get("llm_calls"), "elapsed": result["elapsed_sec"],
