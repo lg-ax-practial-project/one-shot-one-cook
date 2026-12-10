@@ -537,22 +537,18 @@ const uncertainAnchor = document.createComment('uncertain ingredients');
 $('#s03k .uns').replaceWith(uncertainAnchor);
 function resetIngredientSelection() {
   mainIngredientNames.clear();
-  $$('#ingredient-selection input[name="ingredient-mode"]').forEach((input) => { input.checked = false; });
 }
 
 function renderIngredients() {
-  $('#ingredient-selection').hidden = ingredients.length < 2;
+  $('#ingredient-star-help').hidden = ingredients.length === 0;
   setPhoto($('#s03k .pic'), menuPhoto);
   $('#s03k .hd').textContent = ingredients.length ? `재료 ${ingredients.length}개를 찾았어요` : '재료를 입력해 주세요';
   $('#s03k .ing').replaceChildren(...ingredients.map((name) => {
-    const item = el('span', 'ingredient-row');
+    const item = el('div', 'ingredient-row');
     const selected = mainIngredientNames.has(name);
     const star = button(selected ? '★' : '☆', 'ingredient-star', () => {
       if (selected) mainIngredientNames.delete(name);
-      else {
-        mainIngredientNames.add(name);
-        $('#ingredient-selection input[value="MAIN_SELECTED"]').checked = true;
-      }
+      else mainIngredientNames.add(name);
       renderIngredients();
       $('#s03k .ingredient-star')[ingredients.indexOf(name)]?.focus();
     });
@@ -589,11 +585,6 @@ function renderIngredients() {
   }
 }
 
-$('#ingredient-selection input[value="ALL_AVAILABLE"]').addEventListener('change', () => {
-  mainIngredientNames.clear();
-  renderIngredients();
-});
-
 function addIngredient() {
   const input = $('#ingredient-name');
   const value = input.value.trim();
@@ -613,11 +604,8 @@ on('s03k', '이 재료로 메뉴 추천받기', () => run(async (current) => {
     addIngredient();
     if ($('#ingredient-name').value.trim()) return;
   }
-  const selectionMode = ingredients.length === 1 ? 'MAIN_SELECTED' : $('#ingredient-selection input[name="ingredient-mode"]:checked')?.value;
-  if (ingredients.length > 1 && !selectionMode) { notice('꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.'); return; }
-  const mainIngredients = selectionMode === 'MAIN_SELECTED'
-    ? (ingredients.length === 1 ? [...ingredients] : ingredients.filter((name) => mainIngredientNames.has(name))) : [];
-  if (selectionMode === 'MAIN_SELECTED' && !mainIngredients.length) { notice('꼭 사용하고 싶은 재료를 선택해 주세요.'); return; }
+  const mainIngredients = ingredients.filter((name) => mainIngredientNames.has(name));
+  const selectionMode = mainIngredients.length ? 'MAIN_SELECTED' : 'ALL_AVAILABLE';
   const result = await callFlutter('recommend', { ingredients, selectionMode, mainIngredients });
   if (!current()) return;
   if (result.items.length) showIngredientRecommendations(result.items, result);
