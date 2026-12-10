@@ -199,6 +199,8 @@ flowchart LR
     main -- "backend 변경" --> ecr["ecr-push<br/>(OIDC → ECR)"]
     ecr --> jk["Jenkins: SSM 배포 → /ready → 실패 시 롤백"]
     jk --> status["커밋 상태 deploy/dev"]
+    jk -- "배포 결과" --> teams["Teams 팀 채팅"]
+    main -- "CI·web-deploy 실패" --> teams
     main -- "frontend 변경" --> web["web-deploy<br/>(S3 + CloudFront) · APK 빌드"]
 ```
 
@@ -207,6 +209,7 @@ flowchart LR
 | [`ci.yml`](.github/workflows/ci.yml) | PR·머지 큐·main에서 저장소 검사, 백엔드 이미지 빌드·Compose 기동·`/ready`·스모크 테스트, Flutter 테스트. 결과를 `ci-pass` 하나로 모음. main push에서 `backend/`·`ci.yml`이 바뀌었거나 수동 실행이면 테스트한 바로 그 이미지를 ECR에 push |
 | [`auto-merge.yml`](.github/workflows/auto-merge.yml) | 같은 저장소 브랜치에서 사용자가 연 PR(초안 제외)에 GitHub App으로 Squash 자동 병합을 예약 → CI 통과 시 머지 큐로 병합 |
 | [`web-deploy.yml`](.github/workflows/web-deploy.yml) | main의 `frontend/`·`web-deploy.yml` 변경 또는 수동 실행 시 Flutter Web을 S3에 배포하고 CloudFront 캐시 무효화, Android APK 빌드 |
+| [`notify-failure.yml`](.github/workflows/notify-failure.yml) | main push에서 `CI`·`web-deploy`가 실패하면 Teams 팀 채팅에 카드 전송(`workflow_run`, Secret `TEAMS_WEBHOOK_URL`). PR·머지 큐·포크 PR 실패는 보내지 않음 |
 
 배포 이후(EC2 배포, 검증, 롤백, 알림)는 인프라 저장소 [`cooking-ai-infra`](https://github.com/lg-ax-practial-project/cooking-ai-infra)의 Jenkins 파이프라인이 맡습니다.
 
