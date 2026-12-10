@@ -342,15 +342,20 @@ void main() {
     );
   });
 
-  for (final status in ['READY', 'LIMITED', 'BLOCKED']) {
-    test('상세 조리 계획 $status를 미리보기로 표시하고 세션을 정리한다', () async {
+  for (final (status, canStart) in [
+    ('READY', true),
+    ('READY', false),
+    ('LIMITED', false),
+    ('BLOCKED', false),
+  ]) {
+    test('상세 조리 계획 $status를 시작 허용 여부($canStart)에 맞게 처리한다', () async {
       final preview = {
         'contract_version': 'planning-3.0',
         'plan_status': status,
-        'start_allowed': false,
+        'start_allowed': canStart,
         'plan': {'target_servings': 2, 'execution_ready': status == 'READY'},
       };
-      final withAppliance = status == 'READY';
+      final withAppliance = status == 'READY' && !canStart;
       final registered = {
         'appliance_id': 'registered-123',
         'model_code': 'BEF3WBQT',
@@ -421,11 +426,25 @@ void main() {
             }, 202);
           case ('GET', '/v1/jobs/job_preview'):
             return json({'status': 'completed'});
+          case ('POST', '/v1/sessions/ses_preview/start'):
+            expect(canStart, isTrue);
+            expect(jsonDecode(request.body), {'plan_version': 1});
+            return json({
+              'state': 'cooking',
+              'plan_version': 2,
+              'tasks': [
+                {'task_id': 'task_1', 'label': '끓여요.', 'state': 'active'},
+              ],
+              'planning_result': preview,
+            });
           case ('GET', '/v1/sessions/ses_preview'):
             return json({
-              'state': 'plan_failed',
+              'state': canStart ? 'ready' : 'plan_failed',
               'plan_version': 1,
-              'tasks': [],
+              'tasks': [
+                if (canStart)
+                  {'task_id': 'task_1', 'label': '끓여요.', 'state': 'pending'},
+              ],
               'planning_result': preview,
             });
           case ('POST', '/v1/sessions/ses_preview/cancel'):
@@ -482,6 +501,16 @@ void main() {
         'salt': 'normal',
         'appliances': [?selectedId],
       });
+      if (canStart) {
+        expect(result['data']['state'], 'ready');
+        expect(result['data']['detailedPlan'], preview);
+        expect(requests.last, 'GET /v1/sessions/ses_preview');
+        final started = await request('start');
+        expect(started['data']['state'], 'cooking');
+        expect(started['data']['active'], 'task_1');
+        expect(requests.last, 'POST /v1/sessions/ses_preview/start');
+        return;
+      }
       expect(result['data'], {'planningPreview': preview});
       expect(requests.last, 'POST /v1/sessions/ses_preview/cancel');
     });

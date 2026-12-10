@@ -479,6 +479,10 @@ class PrototypeFlow {
       case 'start':
         final session = _requireSession();
         if (session.state == 'ready') {
+          if (session.planningResult != null &&
+              !_allowsDetailedStart(session.planningResult)) {
+            throw const FormatException('이 맞춤 계획은 시작할 수 없어요.');
+          }
           _session = await _versioned(
             () => _plan.startSession(
               sessionId: _sessionId!,
@@ -1024,12 +1028,13 @@ class PrototypeFlow {
     _session = session;
     _planJob = null;
     _keys.remove('plan:$input');
+    final preview = session.planningResult;
     if (job.status == 'completed' &&
         session.state == 'ready' &&
-        session.tasks.isNotEmpty) {
+        session.tasks.isNotEmpty &&
+        (!detailed || _allowsDetailedStart(preview))) {
       return _progress();
     }
-    final preview = session.planningResult;
     final reason = job.errorCode == null
         ? '작업 상태 · ${job.status} / 세션 상태 · ${session.state} / 조리 단계 · ${session.tasks.length}개'
         : '오류 코드 · ${job.errorCode}';
@@ -1127,12 +1132,17 @@ class PrototypeFlow {
     }
   }
 
+  bool _allowsDetailedStart(_Data? result) =>
+      result?['plan_status'] == 'READY' && result?['start_allowed'] == true;
+
   _Data _progress() {
     final session = _requireSession();
     return {
       'sessionId': _sessionId,
       'state': session.state,
       'reference': session.reference,
+      if (_allowsDetailedStart(session.planningResult))
+        'detailedPlan': session.planningResult,
       'hold': session.hold,
       'active': _active?.id,
       'shown': _current?.id,
