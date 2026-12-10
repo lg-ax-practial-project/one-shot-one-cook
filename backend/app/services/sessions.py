@@ -1,8 +1,9 @@
 import time
 
 from app.core import config
-from app.repositories.db import demand, now, put, read, task_for, uid, write_session
+from app.repositories.db import Failure, demand, now, put, read, task_for, uid, write_session
 from app.schemas.contracts import Session
+from app.services import generated_cooking
 from app.services.jobs import abandon, enqueue, schedule
 from app.services.photos import save_photo
 from app.services.planning_preview import SAMPLE_RECIPE_ID
@@ -89,8 +90,9 @@ def answer_step_question(session, body):
 
 def start(db, owner, s, body):
     version(s, body.plan_version)
-    demand(s.get("guide_mode") != "detailed", "PLAN_NOT_EXECUTABLE",
-           "상세 계획은 조회만 할 수 있어요.", 409)
+    demand(s.get("guide_mode") != "detailed"
+           or (s.get("planning_result") or {}).get("start_allowed") is True,
+           "PLAN_NOT_EXECUTABLE", "상세 계획은 조회만 할 수 있어요.", 409)
     demand(s["state"] == "ready" and s["tasks"])
     s["state"] = "cooking"
     s["tasks"][0]["state"] = "active"
@@ -189,6 +191,19 @@ def event(db, owner, s, body):
     demand(task["state"] == "active")
     if body.type == "task_completed":
         demand(s["hold"] == "none")
+        problem = generated_cooking.check_measurement(task, body.measurement)
+        if problem == "MEASUREMENT_REQUIRED":
+            raise Failure(422, problem, "식품용 온도계로 잰 중심온도와 그 온도에서 유지한 시간을 입력해 주세요.")
+        if problem == "SAFETY_MINIMUM_UNMET":
+            rule = task["requirement"]
+            raise Failure(
+                422, problem,
+                f"중심온도 {rule['minimum_c']:g}℃ 이상에서 {rule['hold_sec']}초 이상 유지해야 완료할 수 있어요. "
+                "계속 가열한 뒤 다시 측정해 주세요.",
+            )
+        demand(problem is None, "INVALID_INPUT", "이 단계는 온도 측정값을 받지 않아요.", 422)
+        if body.measurement is not None:
+            task["measurement"] = {**body.measurement.model_dump(), "recorded_at": now()}
         for key in list(s["active_jobs"]):
             job = read(db, "job", owner, key)
             if job["task_id"] == body.task_id:

@@ -442,17 +442,20 @@ function askVideo(value) {
 }
 
 function askName() {
-  inputDialog('메뉴 이름', '만들고 싶은 요리', '', (name) => {
+  inputDialog('메뉴 이름 또는 원하는 요리', '예: 카레라이스, 닭고기로 안 매운 요리', '', (name) => {
     run(async (current) => {
-      const result = await callFlutter('referenceRecipes', { query: name });
+      const result = await callFlutter('searchMenu', { query: name });
       if (!current()) return;
       if (!result.items.length) {
-        offerMenuPlan(name);
+        if (result.message) notice(result.message);
+        else if (result.sentence) notice('조건에 맞는 레시피를 찾지 못했어요. 재료나 조건을 바꿔 다시 적어 주세요.');
+        else offerMenuPlan(name);
         return;
       }
       showRecipeChoices(result.items);
+      if (result.safetyNotice) notice(result.safetyNotice);
     });
-  }, 100);
+  }, 200);
 }
 
 function photoSources(kind, from) {
@@ -995,7 +998,8 @@ function requestPlan(action, payload, summary, from, guide) {
       }
       if (result.planningPreview) {
         go(from, true);
-        showDetailedPlan(result.planningPreview);
+        showDetailedPlan(result.planningPreview,
+          (extra) => requestPlan(action, {...payload, ...extra}, summary, from, guide));
         return;
       }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
@@ -1027,11 +1031,29 @@ control($('#detailed-plan-preview'), () => {
   }, `${servings}인분 · ${chosenAppliances.size ? '선택한 가전 ' + chosenAppliances.size + '개' : '가전 없이 미리보기'}`, 's04');
 });
 
-function showDetailedPlan(result) {
+const executionBlockNotes = {
+  APPLIANCE_COMMAND_UNSUPPORTED: '가전 설정값이 들어간 계획은 아직 바로 조리를 시작할 수 없어요. 가전 없이 다시 만들어 보세요.',
+};
+
+function showDetailedPlan(result, replan) {
   const {plan} = result;
   const content = [
-    el('p', 'mu', '미리보기에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
+    el('p', 'mu', '확인이 필요한 계획이라 이 화면에서 조리를 시작하거나 가전을 제어할 수는 없어요.'),
   ];
+  const blockNote = executionBlockNotes[result.execution_block_code];
+  if (blockNote) content.push(el('p', 'mu', blockNote));
+  const servingsUnknown = (plan.validation_issues ?? []).some((issue) => issue.code === 'BASE_SERVINGS_UNKNOWN');
+  if (servingsUnknown && replan && (plan.recipes ?? []).length === 1) {
+    // The source does not state its servings. Only the user can confirm it; it is never estimated.
+    content.push(el('h2', '', '원본 레시피는 몇 인분인가요?'),
+      el('p', 'mu', '레시피 원문에 적힌 인분을 알고 있다면 선택해 주세요. 그 기준으로 분량을 맞춰 다시 계획해요.'));
+    const choices = el('div', 'measure-choices');
+    choices.append(...[1, 2, 3, 4, 6].map((count) => button(`${count}인분`, 'btn g', () => {
+      dialog.close();
+      replan({baseServings: count});
+    })));
+    content.push(choices);
+  }
   if (plan.target_servings) {
     const originalAmounts = (plan.validation_issues ?? []).some((issue) =>
       ['BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',
@@ -1516,7 +1538,9 @@ function renderSession(data, replace = false) {
   const previous = $('.ctl button:first-child', viewport);
   previous.disabled = data.tasks.findIndex((item) => item.id === data.shown) <= 0;
   textButton(cookingScreen, '다시 듣기').disabled = !task;
-  $('.ctl button:last-child', viewport).textContent = readyToFinish ? '조리 완료' : '다음';
+  $('.ctl button:last-child', viewport).textContent = readyToFinish ? '조리 완료'
+    : data.tasks.some((item) => item.id === data.active && item.check === 'core_temperature') && !data.reviewing
+      ? '온도 기록' : '다음';
   $('.cooking-camera', viewport).disabled = !data.active || data.reviewing;
   const gestureToggle = $('.gesture-toggle', viewport);
   if (gestureToggle) gestureToggle.disabled = !data.active;
@@ -1527,13 +1551,52 @@ function renderSession(data, replace = false) {
   if (task && !showCookingTutorial() && data.shown !== previousStep) void speak();
 }
 
-function sessionAction(action) {
+function activeSafetyCheck() {
+  if (!session || session.reviewing) return null;
+  return session.tasks.find((task) => task.id === session.active && task.check === 'core_temperature') ?? null;
+}
+
+// Core-temperature steps complete only with a food-thermometer reading; photos or a tap are not enough.
+function openMeasurement(task) {
+  const field = (label, attrs) => {
+    const wrap = el('label', 'measure-field', label);
+    const input = el('input');
+    Object.assign(input, {type: 'number', inputMode: 'decimal', required: true, ...attrs});
+    wrap.append(input);
+    return [wrap, input];
+  };
+  const minimum = task.minimumC ?? 75;
+  const hold = task.holdSec ?? 60;
+  const [tempLabel, temp] = field('중심온도 (℃)', {min: 0, max: 300, step: 0.1});
+  const [heldLabel, held] = field('그 온도에서 유지한 시간 (초)', {min: 0, max: 7200, step: 1});
+  const submit = () => {
+    const temperatureC = Number(temp.value);
+    const heldSeconds = Number(held.value);
+    if (temp.value === '' || held.value === '' || !Number.isFinite(temperatureC) || !Number.isFinite(heldSeconds)) {
+      notice('측정한 온도와 유지 시간을 숫자로 입력해 주세요.');
+      return;
+    }
+    dialog.close();
+    sessionAction('next', {measurement: {temperatureC, heldSeconds}});
+  };
+  openDialog('중심온도 측정 기록', [
+    el('p', 'mu', `식품용 온도계로 가장 두꺼운 부위를 재 주세요. ${minimum}℃ 이상에서 ${hold}초 이상 유지해야 다음 단계로 갈 수 있어요.`),
+    el('p', 'mu', '사진이나 색으로는 완료할 수 없어요. 기준보다 낮으면 계속 가열한 뒤 다시 재 주세요.'),
+    tempLabel, heldLabel,
+    button('기록하고 다음 단계', 'btn', submit),
+  ]);
+  temp.focus();
+}
+
+function sessionAction(action, payload) {
   if (session?.local && ['start', 'previous', 'next', 'finish'].includes(action)) {
     if (!busy) renderSession(applyCombinedAction(session, action));
     return;
   }
+  const safety = action === 'next' && !payload ? activeSafetyCheck() : null;
+  if (safety) return openMeasurement(safety);
   return run(async (current) => {
-    const data = await callFlutter(action);
+    const data = await callFlutter(action, payload ?? {});
     if (!current()) return;
     if (action === 'resume' && !data.sessionId) {
       updateActiveSession(data.activeSessionState);

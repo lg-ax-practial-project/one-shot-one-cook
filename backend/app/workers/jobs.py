@@ -18,6 +18,7 @@ from app.schemas.contracts import (
 )
 from app.services import detailed_planning, planning_preview
 from app.services.jobs import apply, fail_job
+from app.services.link_recognition import recognize_link
 from app.services.reference_photo import check_reference_photo
 from app.workers.broker import queue
 from billiard.exceptions import SoftTimeLimitExceeded
@@ -158,6 +159,8 @@ def process(self, owner, job_id, attempt):
                 result = recognize_ingredients(data)
             elif data["kind"] == "dish_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_dish(data)
+            elif data["kind"] == "link" and config.LINK_RECOGNITION_ENABLED:
+                result = recognize_link(data)
             else:
                 result = MenuResult.model_validate(agent.run_menu_recognition(data))
         elif plan and data.get("guide_mode") == "reference":
@@ -170,10 +173,12 @@ def process(self, owner, job_id, attempt):
             result = PlanOutput.model_validate(
                 agent.run_plan(AgentPlanInput.model_validate(data).model_dump(exclude={"auto_generate"}))
             )
-        elif s.get("guide_mode") == "reference":
+        elif s.get("guide_mode") in ("reference", "detailed"):
+            # Observation-only guidance: never certifies doneness, core temperature or safety.
             task = task_for(s, job["task_id"])
+            title = (s.get("recipe_titles") or {}).get(task["recipe_id"]) or s.get("recipe_title") or ""
             result = check_reference_photo(
-                AgentPhotoInput.model_validate(data), s["recipe_title"], task["label"]
+                AgentPhotoInput.model_validate(data), title, task["label"]
             )
         else:
             data = AgentPhotoInput.model_validate(data).model_dump()

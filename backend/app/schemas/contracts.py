@@ -57,12 +57,33 @@ class CreateSession(Model):
 
 class SessionCreateRequest(CreateSession):
     auto_generate: bool = Field(default=False, strict=True)
+    # User-confirmed original servings for recipes whose source does not state them.
+    # Source-declared servings still take precedence inside Planning.
+    base_servings: dict[str, Annotated[int, Field(ge=1, le=20, strict=True)]] | None = None
 
     @model_validator(mode="after")
     def validate_generation_mode(self):
         if self.auto_generate and self.guide_mode != "detailed":
             raise ValueError("auto_generate requires detailed guide mode")
+        if self.base_servings and (not self.auto_generate or set(self.base_servings) - set(self.recipe_ids)):
+            raise ValueError("base_servings requires auto_generate and selected recipes")
         return self
+
+
+class CoreRequirement(Model):
+    minimum_c: float
+    hold_sec: int
+
+
+class Measurement(Model):
+    """A food-thermometer reading entered by the user; photos never substitute for it."""
+    temperature_c: float = Field(ge=0, le=300)
+    held_seconds: int = Field(ge=0, le=7200)
+    method: Literal["food_thermometer"] = "food_thermometer"
+
+
+class RecordedMeasurement(Measurement):
+    recorded_at: str
 
 
 class Task(Model):
@@ -72,6 +93,12 @@ class Task(Model):
     state: Literal["pending", "active", "done"] = "pending"
     extra_s: int = Field(default=0, ge=0)
     task_revision: int = 0
+    # Set only for tasks adapted from a READY generated plan (guide_mode=detailed).
+    source_task_id: str | None = None
+    check: Literal["core_temperature", "hygiene"] | None = None
+    requirement: CoreRequirement | None = None
+    duration_sec: int | None = Field(default=None, ge=0)
+    measurement: RecordedMeasurement | None = None
 
 
 class Session(Version):
@@ -104,6 +131,17 @@ class MenuLink(Model):
     kind: Literal["link"]
     url: str = Field(min_length=6, max_length=2048)
 
+
+class TextRecognitionRequest(Model):
+    text: str = Field(min_length=1, max_length=200)
+
+
+class TextRecognitionResult(Model):
+    status: Literal["CANDIDATES", "LIMITED", "NO_MATCH"]
+    items: list[dict] = Field(max_length=3)
+    issues: list[str]
+    message: str | None = None
+    safety_notice: str | None = None
 
 class MenuResult(Model):
     source: str
@@ -263,6 +301,7 @@ class EventBase(Version):
 class Complete(EventBase):
     type: Literal["task_completed"]
     confirm_unmet: bool = False
+    measurement: Measurement | None = None
 
 
 class Acknowledge(EventBase):
@@ -383,12 +422,16 @@ class DetailedPlanResult(Model):
     plan: DetailedPlanPayload
     plan_status: Literal["READY", "LIMITED", "BLOCKED"]
     execution_trace: list[dict]
-    start_allowed: Literal[False] = False
+    # Decided by the Backend adapter (app.services.generated_cooking), never by the Agent.
+    start_allowed: bool = False
+    execution_block_code: str | None = None
 
     @model_validator(mode="after")
     def consistent_status(self):
         if self.plan_status != self.plan.plan_status or self.plan.execution_ready != (self.plan_status == "READY"):
             raise ValueError("detailed planning status and readiness must agree")
+        if self.start_allowed and self.plan_status != "READY":
+            raise ValueError("only READY plans can start")
         return self
 
 

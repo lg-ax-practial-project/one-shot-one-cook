@@ -169,3 +169,4 @@ summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:
 .tipc .ti svg{width:20px;height:20px}
 .tipc b{display:block;font-size:14.5px;color:#2E2219}
 .tipc span{font-size:13.5px;color:#7A4A06}
+.measure-field{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:600}.measure-field input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:light-dark(#fff,#2A211A);color:var(--ink);font:600 18px Pretendard,sans-serif}.measure-choices{display:flex;flex-wrap:wrap;gap:8px}
