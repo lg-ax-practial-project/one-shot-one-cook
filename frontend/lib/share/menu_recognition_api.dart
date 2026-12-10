@@ -23,6 +23,9 @@ typedef MenuRecognitionJob = ({
   String status,
   List<String> recipeIds,
   String? dishName,
+  // Shared video link only: same-identity DB menus (id → title) and the video/DB difference notice.
+  Map<String, String> candidateTitles,
+  String? notice,
   List<String> detectedIngredients,
   List<UncertainIngredient> uncertainIngredients,
   IngredientRetake? retake,
@@ -133,6 +136,8 @@ class MenuRecognitionApi {
         status: status,
         recipeIds: const <String>[],
         dishName: null,
+        candidateTitles: const <String, String>{},
+        notice: null,
         detectedIngredients: const <String>[],
         uncertainIngredients: const <UncertainIngredient>[],
         retake: null,
@@ -151,6 +156,8 @@ class MenuRecognitionApi {
         status: status,
         recipeIds: const <String>[],
         dishName: null,
+        candidateTitles: const <String, String>{},
+        notice: null,
         detectedIngredients: [
           for (final item in ingredients) item['name'] as String,
         ],
@@ -173,6 +180,14 @@ class MenuRecognitionApi {
       status: status,
       recipeIds: List<String>.from(result['recipe_ids'] as List),
       dishName: result['dish_name'] as String?,
+      candidateTitles: {
+        for (final item
+            in (result['candidates'] as List? ?? const [])
+                .cast<Map<String, dynamic>>())
+          if (item['recipe_id'] case String id)
+            if (item['title'] case String title) id: title,
+      },
+      notice: result['notice'] as String?,
       detectedIngredients: List<String>.from(
         result['detected_ingredients'] as List? ?? const [],
       ),

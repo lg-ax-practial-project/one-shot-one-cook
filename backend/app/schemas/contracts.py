@@ -116,6 +116,10 @@ class MenuResult(Model):
     ]
     dish_name: str | None = None
     retake: Retake | None = None
+    # Shared video link only (video-link-recognition/v1): DB menus of the same identity, chosen by the user.
+    candidates: list[dict] = Field(default_factory=list, max_length=10)
+    lookup_basis: Literal["EXACT_MENU", "COMPONENT_DISHES"] | None = None
+    notice: str | None = None
 
 
 class Recipe(Model):
