@@ -51,10 +51,16 @@ For a repair keep task IDs and every valid field unchanged; modify only the iden
 Ingredients mentioned in source steps but absent from the ingredient list may be extra_ingredients only with
 an exact quote containing the name and the original amount_text; missing amounts must be null. Their keys
 are extra-1, extra-2 etc in the listed order. No invented ingredients or amounts.
+Match short or collective source wording to existing ingredient keys first. If a frying step says "기름"
+and the list already has "튀김용 기름", use that existing key. If a step says "준비한 양념", assign the
+listed seasonings to the preparation or mixing task supported by that step. Do not add "양념" as an extra.
+Before returning, check that every listed ingredient key is used and that every extra has an exact source quote.
 estimated_min_sec/max_sec are explicitly AI estimates, never source facts; null if unknown.
 completion_condition describes observable progress, never internal doneness or food safety.
 completion_quote is exact source text supporting the condition or null if your inferred observation.
-Use dependencies referencing local_id, preserve source order unless clearly independent. Cooking heat needs
+Give each task a unique local_id. Each dependency must reference an earlier task's local_id from the
+same recipe. Use an empty list for the first task. Preserve source order unless clearly independent.
+Cooking heat needs
 supervision. WAIT is only passive non-heating waiting. Food temperature safety and washing are added by Python.
 Never mark verification/reviewed. Preferences cannot remove essential steps or safety conditions.
 '''

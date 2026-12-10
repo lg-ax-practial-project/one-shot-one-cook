@@ -112,7 +112,13 @@ def render_cooking(st):
                 for check in row['pending_checks']:
                     if check['check_type']=='OPTIONAL_VISION':continue  # Photo answers are rendered below.
                     st.warning(check['check_type']+': '+check['instruction'])
-                    if st.button('필수 확인 완료',key='cooking_confirm_'+check['check_id']):action('check_confirmed',key,check_id=check['check_id'],user_confirmed=True);st.rerun()
+                    measured={}
+                    if check['code']=='CORE_MEASUREMENT_REQUIRED':
+                        # A thermometer reading is required; the rule compares it to the fixed minimum.
+                        left,right=st.columns(2)
+                        measured={'measurement':{'temperature_c':left.number_input('중심온도(℃)',0.0,300.0,0.0,0.5,key='cooking_temp_'+check['check_id']),
+                            'held_sec':int(right.number_input('유지 시간(초)',0,7200,0,5,key='cooking_hold_'+check['check_id'])),'method':'FOOD_THERMOMETER'}}
+                    if st.button('필수 확인 완료',key='cooking_confirm_'+check['check_id']):action('check_confirmed',key,check_id=check['check_id'],user_confirmed=True,**measured);st.rerun()
                 if st.button('단계 완료',key='cooking_complete_'+key):action('task_completed',key,user_confirmed=True);st.rerun()
                 if st.button('타이머 종료 시뮬레이션',key='cooking_timer_'+key):action('timer_elapsed',key);st.rerun()
                 if progress['appliance'] and origin=='TEST_FIXTURE':

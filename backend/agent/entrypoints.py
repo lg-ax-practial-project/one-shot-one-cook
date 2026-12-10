@@ -44,6 +44,12 @@ def run_menu_recognition_detailed(data: dict, *, repository=None, resolver=None,
     return recognize_menu(data, repository=repository, resolver=resolver, provider=provider, runtime=runtime, compatibility=compatibility)
 
 
+def run_video_link_recognition(data: dict, **options) -> dict:
+    """Shared YouTube link → Gemini menu identity → same-identity DB menus (video-link-recognition/v1)."""
+    from .recognition.video_link import recognize_video_link
+    return recognize_video_link(data["url"], **options)
+
+
 def run_selected_menu_planning(data: dict, *, repository=None, **planning_options) -> dict:
     from .recognition.planning import plan_selected_menu
     return plan_selected_menu(data, repository=repository, **planning_options)

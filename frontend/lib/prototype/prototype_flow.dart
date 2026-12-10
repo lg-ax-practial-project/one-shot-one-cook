@@ -26,6 +26,15 @@ typedef _Query = ({String kind, String value});
 final _dishSeparator = RegExp(r'\s*[,，/·ㆍ+&]\s*|\s+(?:그리고|및|와|과|하고|이랑|랑)\s+');
 final _attachedDishConjunction = RegExp(r'(?<=[가-힣]{2})(?:와|과|하고|이랑|랑)\s+');
 
+// Same rule as Recognition's text step: requests, conditions and lists are
+// sentences; anything else is a menu name for the title search.
+final _menuRequestWords = RegExp(
+  r'추천|만들|요리해|먹|뭐|무엇|어떤|있어|있는데|해줘|주세요|싶|알려|레시피|빼|없이|말고|알레르기|알러지|하고|안 ?매운|[?？,，]',
+);
+
+bool isMenuSentence(String text) =>
+    text.length > 40 || _menuRequestWords.hasMatch(text);
+
 const _videoHosts = {
   'youtube.com',
   'www.youtube.com',
@@ -228,6 +237,10 @@ class PrototypeFlow {
     MenuApiException() => politeRecipeInstruction(error.message),
     FormatException() => error.message,
     CookingPlanException(code: 'ACTIVE_SESSION_EXISTS') => '진행 중인 조리가 있어요.',
+    CookingPlanException(code: 'SAFETY_MEASUREMENT_REQUIRED') =>
+      '식품용 온도계로 잰 중심온도와 유지 시간을 입력해 주세요.',
+    CookingPlanException(code: 'SAFETY_MEASUREMENT_UNMET') =>
+      '중심온도나 유지 시간이 기준보다 낮아요. 계속 가열한 뒤 다시 측정해 주세요.',
     CookingPlanException(statusCode: 401) =>
       '체험 인증이 만료됐어요. 새로고침한 뒤 다시 시작해 주세요.',
     CookingPlanException(statusCode: 409) => '조리 상태가 바뀌었어요. 상태를 다시 확인해 주세요.',
@@ -327,6 +340,32 @@ class PrototypeFlow {
           throw const FormatException('YouTube를 열지 못했어요.');
         }
         return <String, Object?>{};
+      case 'searchMenu':
+        // A sentence ("닭고기로 안 매운 요리", "땅콩 알레르기 있어") goes to
+        // Recognition; a bare menu name keeps the catalog title search.
+        final query = (data['query'] as String? ?? '').trim();
+        if (query.isEmpty || query.length > 200) {
+          throw const FormatException('찾고 싶은 요리나 재료를 확인해 주세요.');
+        }
+        if (isMenuSentence(query)) {
+          final result = await _menu.recognizeText(query);
+          if (result != null) {
+            return {
+              'sentence': true,
+              'status': result['status'],
+              'message': result['message'],
+              'safetyNotice': result['safety_notice'],
+              'items': _storeReferenceRecipes(
+                (result['items'] as List).cast<_Data>(),
+              ),
+            };
+          }
+          if (query.length > 100) {
+            throw const FormatException('문장 검색을 지금 쓸 수 없어요. 메뉴 이름으로 찾아 주세요.');
+          }
+        }
+        final found = await _menu.getCatalogRecipes(query);
+        return {'items': _storeReferenceRecipes(found)};
       case 'referenceRecipes':
         final query = (data['query'] as String? ?? '').trim();
         if (query.isEmpty || query.length > 100) {
@@ -440,6 +479,10 @@ class PrototypeFlow {
       case 'start':
         final session = _requireSession();
         if (session.state == 'ready') {
+          if (session.planningResult != null &&
+              !_allowsDetailedStart(session.planningResult)) {
+            throw const FormatException('이 맞춤 계획은 시작할 수 없어요.');
+          }
           _session = await _versioned(
             () => _plan.startSession(
               sessionId: _sessionId!,
@@ -453,7 +496,7 @@ class PrototypeFlow {
       case 'previous':
         return _previous();
       case 'next':
-        return _next();
+        return _next(data);
       case 'finish':
         final session = _requireSession();
         if (session.state == 'cooking' &&
@@ -718,14 +761,23 @@ class PrototypeFlow {
     final dishGroups = query.kind == 'dish_photo'
         ? await _lookupDishRecipes(api, recipeLabels, dishName)
         : null;
+    final candidates = job.candidateTitles;
     final batches =
         dishGroups?.values ??
         await Future.wait([
-          for (final label in recognizedMenus) api.getCatalogRecipes(label),
+          // A shared video names DB menus of the same identity; show only those.
+          for (final label
+              in candidates.isEmpty
+                  ? recognizedMenus
+                  : candidates.values.toSet())
+            api.getCatalogRecipes(label),
         ]);
     final related = <String, _Data>{};
     for (final recipe in batches.expand((batch) => batch)) {
-      if (recipe['recipe_id'] case String id) related[id] = recipe;
+      if (recipe['recipe_id'] case String id
+          when candidates.isEmpty || candidates.containsKey(id)) {
+        related[id] = recipe;
+      }
     }
     final retake = job.retake;
     final advice = ingredientRetakeCopy[retake?.reasonCode];
@@ -739,6 +791,7 @@ class PrototypeFlow {
       ],
       'recognized': recognizedMenus.isNotEmpty,
       'dishName': dishName,
+      if (job.notice case String notice) 'notice': notice,
       if (dishGroups != null)
         'dishGroups': [
           for (final group in dishGroups.entries)
@@ -869,6 +922,16 @@ class PrototypeFlow {
         !tastes.contains(salt)) {
       throw const FormatException('메뉴와 인원·취향을 확인해 주세요.');
     }
+    // User-confirmed servings of the original recipe, only when its source does not state them.
+    final baseServings = data['baseServings'];
+    if (baseServings != null &&
+        (!detailed ||
+            recipes.length != 1 ||
+            baseServings is! int ||
+            baseServings < 1 ||
+            baseServings > 20)) {
+      throw const FormatException('원본 레시피의 인분을 다시 선택해 주세요.');
+    }
     if (_sessionId == null) {
       final active = await _readActiveSession();
       if (active != null) {
@@ -891,6 +954,7 @@ class PrototypeFlow {
       applianceIds,
       reference,
       detailed,
+      ?baseServings,
     ]);
     if (old?.state == 'ready' && input == _planInput) return _progress();
     if (_planJob != null && _planInput != input) {
@@ -937,6 +1001,7 @@ class PrototypeFlow {
           applianceIds: applianceIds,
           reference: reference,
           detailed: detailed,
+          baseServings: {if (baseServings is int) recipes.single: baseServings},
         );
       } on CookingPlanException catch (error) {
         if (detailed && error.code == 'PLANNING_DISABLED') {
@@ -963,12 +1028,13 @@ class PrototypeFlow {
     _session = session;
     _planJob = null;
     _keys.remove('plan:$input');
+    final preview = session.planningResult;
     if (job.status == 'completed' &&
         session.state == 'ready' &&
-        session.tasks.isNotEmpty) {
+        session.tasks.isNotEmpty &&
+        (!detailed || _allowsDetailedStart(preview))) {
       return _progress();
     }
-    final preview = session.planningResult;
     final reason = job.errorCode == null
         ? '작업 상태 · ${job.status} / 세션 상태 · ${session.state} / 조리 단계 · ${session.tasks.length}개'
         : '오류 코드 · ${job.errorCode}';
@@ -1066,19 +1132,31 @@ class PrototypeFlow {
     }
   }
 
+  bool _allowsDetailedStart(_Data? result) =>
+      result?['plan_status'] == 'READY' && result?['start_allowed'] == true;
+
   _Data _progress() {
     final session = _requireSession();
     return {
       'sessionId': _sessionId,
       'state': session.state,
       'reference': session.reference,
+      if (_allowsDetailedStart(session.planningResult))
+        'detailedPlan': session.planningResult,
       'hold': session.hold,
       'active': _active?.id,
       'shown': _current?.id,
       'reviewing': _reviewId != null,
       'recipes': [
         for (final id in _meal)
-          {'id': id, 'label': session.recipeTitle ?? _labels[id] ?? id},
+          {
+            'id': id,
+            'label':
+                session.recipeTitle ??
+                _labels[id] ??
+                session.planTitles[id] ??
+                id,
+          },
       ],
       'tasks': [
         for (final task in session.tasks)
@@ -1103,7 +1181,7 @@ class PrototypeFlow {
     return _progress();
   }
 
-  Future<_Data> _next() async {
+  Future<_Data> _next([_Data data = const {}]) async {
     final session = _requireSession();
     if (_reviewId != null) {
       _reviewId = null;
@@ -1114,7 +1192,35 @@ class PrototypeFlow {
     if (session.hold != 'none') {
       throw const FormatException('사진 결과나 안전 안내를 먼저 확인해 주세요.');
     }
-    final scope = '$_sessionId:${session.planVersion}:${task.id}';
+    // Agent Cooking: a safety step needs an explicit confirmation or a thermometer reading.
+    final required = {
+      for (final check in session.requiredConfirmations)
+        check['requires'] as String: check['instruction'] as String? ?? '',
+    };
+    final safetyConfirmed = data['safetyConfirmed'] == true;
+    final reading = data['measurement'];
+    final measurement = reading is Map
+        ? (
+            temperatureC: (reading['temperatureC'] as num).toDouble(),
+            heldSec: (reading['heldSec'] as num).toInt(),
+          )
+        : null;
+    if ((required.containsKey('SAFETY_CONFIRMATION') && !safetyConfirmed) ||
+        (required.containsKey('MEASUREMENT') && measurement == null)) {
+      return {
+        ..._progress(),
+        'confirmation': {
+          'kind': required.containsKey('MEASUREMENT')
+              ? 'MEASUREMENT'
+              : 'SAFETY_CONFIRMATION',
+          'instruction':
+              required['MEASUREMENT'] ?? required['SAFETY_CONFIRMATION'],
+        },
+      };
+    }
+    final scope =
+        '$_sessionId:${session.planVersion}:${task.id}'
+        '${measurement == null ? '' : ':${measurement.temperatureC}:${measurement.heldSec}'}';
     _session = await _versioned(
       () => _plan.completeTask(
         sessionId: _sessionId!,
@@ -1122,6 +1228,8 @@ class PrototypeFlow {
         taskId: task.id,
         eventId: _key('step-event:$scope'),
         requestKey: _key('step:$scope'),
+        safetyConfirmed: safetyConfirmed,
+        measurement: measurement,
       ),
     );
     return _progress();
@@ -1394,7 +1502,12 @@ class PrototypeFlow {
             'reference': details[index].reference,
             'recipes': _recipeList({
               for (final id in details[index].recipeIds)
-                id: details[index].recipeTitle ?? labels[id] ?? id,
+                id:
+                    details[index].recipeTitle ??
+                    labels[id] ??
+                    // A detailed plan stores its recipe titles in the planning result.
+                    details[index].planTitles[id] ??
+                    id,
             }),
           },
       ],

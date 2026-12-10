@@ -85,6 +85,12 @@ def submit_plan_preview(db, owner, body):
 
 
 def submit(db, owner, payload, data):
+    from app.core import config
+
+    # Outside local/test the fixture would answer every link with the sample curry, which looks like
+    # a real analysis. Say the feature is off instead (PR #130 backend review).
+    demand(data or config.VIDEO_LINK_RECOGNITION_ENABLED or config.ENV in {"local", "test"},
+           "FEATURE_DISABLED", "영상 링크 분석이 아직 열리지 않았어요. 메뉴 이름으로 찾아 주세요.", 503)
     values = {"kind": payload["kind"]}
     if data:
         values["image_ref"] = save_photo(data)

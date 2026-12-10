@@ -7,6 +7,88 @@ import 'package:http/testing.dart';
 import 'package:onecook/prototype/prototype_flow.dart';
 
 void main() {
+  test('문장과 조건은 문장 분석으로, 메뉴 이름은 제목 검색으로 보낸다', () {
+    for (final text in ['닭고기로 안 매운 요리', '땅콩 알레르기 있어', '감자, 양파', '두부로 뭐 해먹지']) {
+      expect(isMenuSentence(text), isTrue, reason: text);
+    }
+    for (final text in ['카레라이스', '치킨 가라아게', '된장찌개']) {
+      expect(isMenuSentence(text), isFalse, reason: text);
+    }
+  });
+  test('상세 계획으로 만든 요리는 조리 이력에 레시피 이름으로 보인다', () async {
+    final client = MockClient((request) async {
+      switch (request.url.path) {
+        case '/v1/me':
+          return http.Response(
+            jsonEncode({
+              'user_id': 'user-test',
+              'active_session_id': null,
+              'appliance_ids': [],
+              'consent': {
+                'items': {'privacy': true, 'history_storage': true},
+              },
+            }),
+            200,
+          );
+        case '/v1/sessions':
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {'session_id': 'ses_d', 'saved_at': '2026-12-10T04:00:00Z'},
+              ],
+            }),
+            200,
+          );
+        case '/v1/recipes':
+          return http.Response(jsonEncode({'items': []}), 200);
+        case '/v1/sessions/ses_d':
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'state': 'saved',
+                'plan_version': 5,
+                'guide_mode': 'detailed',
+                'recipe_ids': ['MF-8-v1'],
+                'tasks': [],
+                'planning_result': {
+                  'plan': {
+                    'recipes': [
+                      {'recipe_id': 'MF-8-v1', 'title': '카레라이스'},
+                    ],
+                  },
+                },
+              }),
+            ),
+            200,
+          );
+      }
+      fail('unexpected ${request.url.path}');
+    });
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'guest_test',
+    );
+    addTearDown(flow.dispose);
+    await flow.handle(
+      jsonEncode({
+        'channel': 'oneCookRequest',
+        'id': 1,
+        'action': 'restoreGuest',
+        'data': {},
+      }),
+    );
+    final reply = await flow.handle(
+      jsonEncode({
+        'channel': 'oneCookRequest',
+        'id': 2,
+        'action': 'history',
+        'data': {},
+      }),
+    );
+    expect(jsonDecode(reply!)['error'], isNull);
+    final item = (jsonDecode(reply)['data']['items'] as List).single;
+    expect((item['recipes'] as List).single['label'], '카레라이스');
+  });
   for (final state in ['expired', 'ready', 'cooking', 'planning']) {
     test('브라우저 체험을 복구하고 조리 중인 세션만 이어서 열 수 있다 ($state)', () async {
       final expired = state == 'expired';
@@ -260,15 +342,20 @@ void main() {
     );
   });
 
-  for (final status in ['READY', 'LIMITED', 'BLOCKED']) {
-    test('상세 조리 계획 $status를 미리보기로 표시하고 세션을 정리한다', () async {
+  for (final (status, canStart) in [
+    ('READY', true),
+    ('READY', false),
+    ('LIMITED', false),
+    ('BLOCKED', false),
+  ]) {
+    test('상세 조리 계획 $status를 시작 허용 여부($canStart)에 맞게 처리한다', () async {
       final preview = {
         'contract_version': 'planning-3.0',
         'plan_status': status,
-        'start_allowed': false,
+        'start_allowed': canStart,
         'plan': {'target_servings': 2, 'execution_ready': status == 'READY'},
       };
-      final withAppliance = status == 'READY';
+      final withAppliance = status == 'READY' && !canStart;
       final registered = {
         'appliance_id': 'registered-123',
         'model_code': 'BEF3WBQT',
@@ -339,11 +426,25 @@ void main() {
             }, 202);
           case ('GET', '/v1/jobs/job_preview'):
             return json({'status': 'completed'});
+          case ('POST', '/v1/sessions/ses_preview/start'):
+            expect(canStart, isTrue);
+            expect(jsonDecode(request.body), {'plan_version': 1});
+            return json({
+              'state': 'cooking',
+              'plan_version': 2,
+              'tasks': [
+                {'task_id': 'task_1', 'label': '끓여요.', 'state': 'active'},
+              ],
+              'planning_result': preview,
+            });
           case ('GET', '/v1/sessions/ses_preview'):
             return json({
-              'state': 'plan_failed',
+              'state': canStart ? 'ready' : 'plan_failed',
               'plan_version': 1,
-              'tasks': [],
+              'tasks': [
+                if (canStart)
+                  {'task_id': 'task_1', 'label': '끓여요.', 'state': 'pending'},
+              ],
               'planning_result': preview,
             });
           case ('POST', '/v1/sessions/ses_preview/cancel'):
@@ -400,6 +501,16 @@ void main() {
         'salt': 'normal',
         'appliances': [?selectedId],
       });
+      if (canStart) {
+        expect(result['data']['state'], 'ready');
+        expect(result['data']['detailedPlan'], preview);
+        expect(requests.last, 'GET /v1/sessions/ses_preview');
+        final started = await request('start');
+        expect(started['data']['state'], 'cooking');
+        expect(started['data']['active'], 'task_1');
+        expect(requests.last, 'POST /v1/sessions/ses_preview/start');
+        return;
+      }
       expect(result['data'], {'planningPreview': preview});
       expect(requests.last, 'POST /v1/sessions/ses_preview/cancel');
     });
