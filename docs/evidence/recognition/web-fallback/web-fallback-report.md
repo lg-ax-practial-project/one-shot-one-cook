@@ -2,7 +2,8 @@
 
 - 작업 브랜치: `claude/project-thread-8x47ja` (worktree `.worktrees/web-fallback`)
 - 기준: Playground 브랜치 `ce95d78`(origin/feat/streamlit-agent-playground, 미병합) + `origin/main` `b88ffdf` 병합
-- 원자료: `menu-request-live-after.json`(개선 후 실제 호출), `external-recipe-live-before.json`(개선 전 실제 호출)
+- 원자료: `menu-request-live-after.json`(개선 후 실제 호출), `external-recipe-live-before.json`(개선 전 실제 호출), `t04-dish-photo-live.json`(T04 실제 음식 사진, 12/10 추가)
+- 갱신(2026-12-10, 문서 전용): T04 결과 반영, 최종 지표 7건 기준으로 갱신, 5절 검증 건수 정정(4→3, 원자료 기준), 10절 배포 설정 확인 추가. 과거 원자료 JSON은 수정하지 않았다. 통합 보고서는 `../final/recognition-final-performance-report.md`
 - 실행 환경: 로컬 Docker `oneshotcook-api-local`, 공용 DB 읽기 전용, Tavily·OpenAI 실제 호출, 가전 명령 없음, DB 쓰기 없음
 
 ## 1. TASK-0 연결 구조 확인
@@ -51,7 +52,7 @@
 | T06 감자, 양파, 돼지고기 | 재료 목록 → 추천 | CANDIDATES (감자탕 등) | 0회 | — | — | — |
 | T17 치킨 가라아게 카레 (사진 경로, **메뉴명 주입**) | 주입 | 전체명 NO_MATCH → 구성 요리 치킨 가라아게·카레라이스 | 0회 | — | — | — |
 | T19 완자전, 외부 검색 끔 | 텍스트 | NO_MATCH | 0회 | NOT_FOUND (`DB_NOT_REGISTERED`) | — | 외부 검색 비활성화 |
-| T04 미등록 완성 음식 사진 (실제 Vision) | NOT_MEASURED | — | — | — | — | 실제 음식 사진 미확보(사용자 확인 대기) |
+| T04 미등록 완성 음식 사진 (실제 Vision, 12/10 추가) | Vision `identified` "닭고기 브로콜리 덮밥" (3.8초) | NO_MATCH, 구성 요리 조회 해당 없음 | 1회 (문서 6 = 기본 4 + Advanced 2, LLM 3, 30.5초) | **INSUFFICIENT** | 미실행 | `BODY_INCOMPLETE`, `CALL_LIMIT_REACHED` (원문 검증 실패 3, 본문 부족 1, 미시도 1) |
 
 Mock·단위 테스트로 확인한 분기(실제 외부 호출 아님): T07 재료 사진(공통 경로 미사용, 기존 테스트), T08 재촬영·판단 불가(DB·웹 0회), T09 상위 후보 본문 누락 → 다음 후보, Advanced 선별 추출, T10 모든 후보 실패 시 상한 내 종료(LLM 3, 문서 ≤6, 후보 6), T13 DB 오류 → 오류(웹 0회), T14 Streamlit 재렌더·선택 시 재호출 0회(AppTest), T15 기존 Recognition 계약·회귀, T18 시간 초과 → `EXTERNAL_DEADLINE`, T19 비활성화.
 
@@ -61,10 +62,10 @@ Mock·단위 테스트로 확인한 분기(실제 외부 호출 아님): T07 재
 
 | 지표 | 값 (분자/분모) |
 |---|---|
-| 자동 웹 검색 실행율 (DB에 같은 메뉴 없는 특정 메뉴, 웹 허용) | 6/6 |
+| 자동 웹 검색 실행율 (DB에 같은 메뉴 없는 특정 메뉴, 웹 허용) | 7/7 실행 (T02·T03·T05×4·T04. 고유 메뉴 6) |
 | DB MATCH에서 불필요한 웹 검색 | 0/1 (T01) |
 | 재료·추천·복합 메뉴에서 웹 검색 | 0/2 (T06, T17) |
-| 레시피 확보율 (실행 기준) | 6/6 FOUND |
+| 레시피 확보율 (실행 기준) | 6/7 FOUND (T04 INSUFFICIENT). 고유 메뉴 기준 5/6 |
 | 레시피 확보율 (같은 5개 메뉴, 개선 전 → 후) | 4/5 → 5/5 (완자전 INSUFFICIENT → FOUND) |
 | 동일 메뉴 일치 (코드 검증: 제목/원문 메뉴명 일치) | 6/6. 사람 검수 NOT_MEASURED |
 | 필수 정보 확보 (재료 ≥3, 계량 ≥2, 단계 ≥2) | 6/6 |
@@ -72,8 +73,8 @@ Mock·단위 테스트로 확인한 분기(실제 외부 호출 아님): T07 재
 | Planning 전달 성공 (계약 오류 없이 계획 반환) | 6/6 |
 | READY 판정율 | 1/6 (LIMITED 4, BLOCKED 1) |
 | 같은 요청 내 중복 호출 | DB 제목 조회 1회/요청, 웹 검색 1회/요청, Streamlit 재렌더 재호출 0 |
-| Advanced 추출 실제 발생 | 0/6 (Mock으로만 검증) |
-| 호출·시간 상한 도달 (실제) | 0/6 |
+| Advanced 추출 실제 발생 | 1/7 (T04, 문서 2건). 나머지는 Mock으로 검증 |
+| 호출 상한 내 종료 (실제) | 7/7. 상한 도달은 1/7 (T04: LLM 3·문서 6 상한에서 `CALL_LIMIT_REACHED`로 종료) |
 
 | 비교 (같은 5개 메뉴) | 개선 전 | 개선 후 |
 |---|---|---|
@@ -84,16 +85,47 @@ Mock·단위 테스트로 확인한 분기(실제 외부 호출 아님): T07 재
 | 토큰 (입력/출력) | 13,451 / 5,427 | 15,085 / 5,690 |
 | 응답시간 평균 / 최대 | 20.8s / 25.4s (웹 단계만) | 22.9s / 28.6s (Recognition 포함 전체) |
 
-- 전체 개선 후 실행 6건(웹): 평균 23.7s, P95 ≈ 최대 28.6s(n=6). Planning 17.7s~60.0s.
+- 전체 개선 후 실행 6건(웹): 평균 23.7s, P95 ≈ 최대 28.6s(n=6). T04 포함 7건: 평균 25.6s, 최대 36.6s(T04). Planning 17.7s~60.0s(평균 44.2s).
+- 웹 단계(`resolve_menu_source`)만 비교하면 같은 5개 메뉴 평균 22.5s. 개선 전(20.8s)과 측정 범위가 달라 개선율은 계산하지 않는다.
 - 비교 조건 차이: 개선 전은 `resolve_menu_source`만, 개선 후는 Recognition 포함 전체 경로. 검색 결과는 시점에 따라 달라짐.
-- 미측정: T04 실제 Vision, 사람 기준 동일 메뉴 검수, 독립 평가셋(이번 메뉴는 개발용 사례), Cooking 실제 시작.
+- 미측정: 사람 기준 동일 메뉴 검수, T04 메뉴명 정답 여부(사람 검수 필요), 독립 평가셋(이번 메뉴는 개발용 사례), Cooking 실제 시작, Vision 토큰(통계에 집계되지 않음).
+
+### T04 실제 음식 사진 검증 (2026-12-10, 코드 f2dc3c5, 1회)
+
+- 입력: 사용자가 스레드에 첨부한 음식 사진 1장(출처 미확인, SHA256 `d1629a8f…`, Git 미포함). 밥을 곁들인 닭고기·브로콜리 플레이트.
+- 경로: `run_menu_request({'kind': 'DISH_PHOTO'})` → `recognize_dish`(gpt-4.1-mini) → Recognition Graph → 구성 요리 조회 → `resolve_menu_source` → `find_external_recipe`.
+
+| 검증 항목 | 결과 |
+|---|---|
+| 실제 Vision 호출 | 수행 완료 (`identified`, "닭고기 브로콜리 덮밥", 3.8초) |
+| DB 미등록 확인 | 성공 (NO_MATCH, 후보 0, 구성 요리 조회 0건) |
+| 자동 웹 검색 전환 | 성공 (`WEB_FALLBACK`, `NO_IDENTICAL_DB_MENU`) |
+| Advanced 추출 실제 실행 | 성공 (2건 실행, 본문은 여전히 부족) |
+| 호출 상한 내 종료 | 성공 (검색 1, 추출 요청 2, 문서 6, LLM 3, 30.5초 < 60초) |
+| 레시피 확보 | **실패** (`INSUFFICIENT`) |
+| 메뉴명 정답 여부 | 사람 검수 필요 (NOT_VERIFIED) |
+| Planning | 미실행 (레시피 없음) |
+| 전체 응답시간 | 36.6초 (Vision 3.8 + Recognition 1.0 + 구성 요리 0.8 + 웹 30.5) |
+
+후보별 처리 (검색 1회, 후보 5건 모두 "닭고기 덮밥" 계열, 제목 관련성 `MODIFIER_UNSUPPORTED`):
+
+| 후보 | 결과 |
+|---|---|
+| 브로콜리 닭가슴살 현미덮밥 (tistory) | 기본 추출 본문 부족 → Advanced 추출 → 여전히 부족 (`body_incomplete`) |
+| 닭고기덮밥 레시피 (tistory) | 구조화 후 원문 검증 실패 |
+| 닭고기덮밥 · 오야꼬동 (네이버 블로그) | 구조화 후 원문 검증 실패 |
+| 닭고기 덮밥 (우리의식탁) | 구조화 후 원문 검증 실패 |
+| 닭고기 덮밥 · 오야꼬동 (만개의레시피) | 상한 도달로 미시도 |
+
+- 실패 원인(판단): Vision이 붙인 일반화된 이름("닭고기 브로콜리 덮밥")과 같은 이름의 레시피가 웹에 드물고, 상위 후보가 수식어(브로콜리)가 빠진 다른 요리(오야꼬동 등)였다. 정책대로 다른 요리를 같은 메뉴로 반환하지 않았다.
+- 개선 가능성(구현하지 않음): 사진 메뉴명을 사용자가 확인·수정한 뒤 검색, 수식어를 뺀 상위 메뉴명으로 검색할지 사용자에게 묻기. 둘 다 정책·화면 결정이 필요한 사항이라 인수인계로 남긴다.
 
 ## 5. Planning 결과 분류 (READY 외)
 
 | 분류 | 건수 | 내용 |
 |---|---|---|
 | 인분 | 3 | `BASE_SERVINGS_MISSING` (원문에 기준 인분 없음, 생성하지 않음) |
-| 검증 | 4 | `AUTOGEN_SOURCE_VALIDATION` (자동 생성 계획의 원문 근거 검증 실패) |
+| 검증 | 3 | `AUTOGEN_SOURCE_VALIDATION` (자동 생성 계획의 원문 근거 검증 실패: T02, T05-1, T05-4). 12/10 갱신: 처음 4로 적었으나 원자료 기준 3건 |
 | 안전 | 1 | `RAW_FOOD_WITHOUT_HEAT`, `SAFETY_MEASUREMENT_MISSING` (T03) |
 | 기타 | 1 | `EXTERNAL_DEADLINE` (Planning 60초 예산 도달, T05-3) |
 | 원문 데이터 / 가전 / 계약 | 0 | — |
@@ -134,7 +166,7 @@ YouTube 링크는 기존 `video_link` 경로 그대로이며 공통 경로에 �
 | 항목 | 상태 | 근거 |
 |---|---|---|
 | 사용자 직접 확인 | 최신 Streamlit에서 웹 검색 Fallback 정상 동작 확인 (주원, 12/10) | 사용자 보고. 사용한 입력 종류·사례·화면 기록은 이 보고서에 첨부되지 않음 |
-| 실제 음식 사진 Vision → 웹 Fallback (T04) | Agent 측 자동·실제 호출 검증 **미실행** | 로컬에 실제 음식 사진 없음. 사진 경로는 Mock 단위 테스트(identified/retake/unclear)와 메뉴명 주입(T17)만 검증 |
+| 실제 음식 사진 Vision → 웹 Fallback (T04) | 12/10 병합 후 실제 1회 실행 (3절 T04). Vision·자동 웹 전환·Advanced 추출 확인, 레시피 확보 실패 | 병합 시점에는 미실행이었고, 사용자가 사진을 첨부한 뒤 실행했다 |
 
 ### Backend·Frontend 연동 사항
 
@@ -145,3 +177,16 @@ YouTube 링크는 기존 `video_link` 경로 그대로이며 공통 경로에 �
 | Frontend | 음식 사진 NO_MATCH 뒤 현재는 "웹 레시피로 조리 계획 보기" 버튼으로 `/menu-plans` 호출. 자동 전환을 원하면 `navigation.js`의 `renderDishPhotoCandidates`/`offerMenuPlan`에서 버튼 대신 자동 호출 | 선택 | DB 미등록 음식 사진 → 버튼 없이 미리보기 표시, 재진입 시 중복 요청 없음 |
 | Frontend | 버튼 재클릭 시 요청마다 웹 검색이 다시 실행됨(요청 간 캐시 없음). 진행 중 버튼 비활성화 권장 | 권장 | 연속 클릭 시 `/menu-plans` 1회만 전송 |
 | 공통 | 외부 레시피는 사람 검수 전 스냅샷(`external_unreviewed`, DB 미저장). READY여도 미리보기(`executable=false`) | 정보 | — |
+
+## 10. 배포 설정 확인과 정정 (2026-12-10 문서 갱신)
+
+9절의 "Backend 필수 변경 없음"은 **코드** 기준이다. 저장소의 배포 설정을 다시 확인한 결과는 다음과 같다(설정 변경은 하지 않았다).
+
+| 확인 항목 | 저장소 기준 상태 | 영향 |
+|---|---|---|
+| `AGENT_MENU_PLANNING` | `backend/compose.yaml`·`compose.ec2.yaml`에 없음 (기본 꺼짐) | dev에서 `/v1/menu-plans`가 503 `FEATURE_DISABLED`를 돌려줄 것으로 예상 |
+| `TAVILY_API_KEY` | 두 compose 파일 모두 컨테이너에 넘기지 않음 | 플래그를 켜도 외부 검색이 `UNAVAILABLE`로 끝날 것으로 예상 |
+| `TEXT_RECOGNITION_ENABLED`, `VIDEO_LINK_RECOGNITION_ENABLED` | 없음 (기본 꺼짐) | 앱 문장 입력은 제목 검색으로 대체, 링크 분석은 503 안내 |
+| `PLANNING_LLM_MODEL` | `gpt-4.1-mini` (compose.ec2) | 이번 실측은 `gpt-6.1-terra`. dev와 모델이 달라 결과가 다를 수 있음 |
+
+실제 EC2의 환경(인프라 저장소·호스트 설정)은 이 저장소에서 확인할 수 없어 **NOT_VERIFIED**다. dev에서 웹 레시피 미리보기를 쓰려면 배포 담당이 위 두 항목을 넣어야 한다. 이 작업은 승인 절차를 따른다. 상세 절차는 `../final/recognition-final-handoff.md`에 있다.
