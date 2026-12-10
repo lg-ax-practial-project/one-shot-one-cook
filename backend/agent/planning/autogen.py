@@ -537,6 +537,9 @@ def generate(state,runtime):
             guidance=None
             aux_notes.append(notice('AUXILIARY_FAILED','appliance_guidance','가전 설정 안내를 만들지 못했습니다. 수동 조리 안내는 그대로 사용할 수 있습니다('+type(exc).__name__+').','INFO'))
         if guidance:
+            from .appliance.guidance import bind_guidance
+            try:guidance=bind_guidance(guidance,tasks,details)
+            except Exception as exc:aux_notes.append(notice('AUXILIARY_FAILED','appliance_binding','가전 설정 연결 정보를 만들지 못했습니다('+type(exc).__name__+').','INFO'))
             analysis['appliance_guidance']=guidance
             for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
     if parallel:analysis['parallel_cooking']=parallel

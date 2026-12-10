@@ -354,3 +354,113 @@ def mock_send(command, confirmed_fields=()):
     return {'accepted': True, 'transport': 'MOCK', 'payload': {k: v for k, v in command.items() if k != 'requires_user_confirmation'},
             'device_contacted': False, 'heating_started': False,
             'note': '사용자 확인은 설정값 전달 동의일 뿐 조리 안전 조건 충족을 뜻하지 않습니다.'}
+
+
+# --- TASK-5: control classification, plan/task binding and freshness --------------------------------
+import hashlib as _hashlib
+
+BINDING_VERSION = 'appliance-binding/v1'
+
+
+def _digest(value):
+    return _hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:24]
+
+
+def task_fingerprint(task, detail):
+    return _digest([task.task_id, task.instruction, detail.get('source_step'), detail.get('action'), task.duration_sec])
+
+
+def plan_fingerprint(tasks):
+    return _digest([[t.task_id, t.instruction, sorted(t.depends_on), t.duration_sec] for t in tasks])
+
+
+def control_of(guidance):
+    """Three separate facts: can it be set on this model, is the value verified, can it be sent automatically."""
+    status = guidance.get('status')
+    supported = bool(guidance.get('model_code')) and status != 'BLOCKED'
+    finals = {}
+    if guidance.get('kind') == 'OVEN':
+        temperature, time = guidance.get('temperature') or {}, guidance.get('time') or {}
+        if temperature.get('status') == 'VALIDATED':
+            finals['temperature_c'] = temperature['value_c']
+        if time.get('status') == 'VALIDATED':
+            finals['duration_sec'] = time['duration_sec']
+        if guidance.get('mode') and finals:
+            finals['mode'] = guidance['mode']
+    else:
+        heat = guidance.get('heat') or {}
+        if heat.get('status') == 'VALIDATED' and heat.get('source_level') is not None:
+            finals['heat_level'] = heat['source_level']
+    return {'settable': supported and status in {'VALIDATED', 'AI_SUGGESTED', 'MANUAL_GUIDANCE'},
+            'setting_verified': status == 'VALIDATED',
+            'auto_control': guidance.get('kind') == 'OVEN' and guidance.get('mock_command') is not None,
+            'auto_control_transport': 'MOCK' if guidance.get('mock_command') else None,
+            # No evidence, no final value: unverified numbers stay as suggestions in the guidance body.
+            'final_values': finals,
+            'manual_path_available': True}
+
+
+def bind_guidance(bundle, tasks, details):
+    """Attach task/plan fingerprints and control facts; called by Planning after guidance is built."""
+    plan_fp = plan_fingerprint(tasks)
+    by_id = {t.task_id: t for t in tasks}
+    for task_id, guidance in bundle.get('tasks', {}).items():
+        task = by_id.get(task_id)
+        if task is None:
+            continue
+        binding = {'version': BINDING_VERSION, 'task_id': task_id,
+                   'task_fingerprint': task_fingerprint(task, details.get(task_id, {})),
+                   'plan_fingerprint': plan_fp, 'plan_version': None,
+                   'valid_while': 'task_fingerprint and plan_fingerprint unchanged'}
+        guidance['binding'] = binding
+        guidance['control'] = control_of(guidance)
+        guidance['manual_instruction'] = task.instruction
+        if guidance.get('mock_command'):
+            guidance['mock_command'] = {**guidance['mock_command'], 'binding': dict(binding)}
+    bundle['plan_fingerprint'] = plan_fp
+    bundle['policy'] = {**bundle.get('policy', {}), 'control_scope': 'OVEN_MOCK_SETTINGS_ONLY',
+                        'send_requires': ['cooking_approval', 'backend_validation', 'fresh_binding', 'user_confirmed_fields'],
+                        'auto_failure_keeps_manual_path': True}
+    return bundle
+
+
+def revalidate(bundle, tasks, details):
+    """After any plan change: guidance whose task or plan changed becomes STALE and loses its command."""
+    plan_fp = plan_fingerprint(tasks)
+    by_id = {t.task_id: t for t in tasks}
+    stale = []
+    for task_id, guidance in bundle.get('tasks', {}).items():
+        binding = guidance.get('binding') or {}
+        task = by_id.get(task_id)
+        fresh = task is not None and binding.get('plan_fingerprint') == plan_fp and \
+            binding.get('task_fingerprint') == task_fingerprint(task, details.get(task_id, {}))
+        if not fresh:
+            stale.append(task_id)
+            guidance.update(status='STALE', mock_command=None,
+                            control={**guidance.get('control', {}), 'auto_control': False, 'auto_control_transport': None,
+                                     'final_values': {}, 'setting_verified': False})
+    return {'plan_fingerprint': plan_fp, 'stale_task_ids': stale}
+
+
+def send_guarded(command, confirmed_fields=(), *, cooking_approved=False, backend_validated=False, current=None):
+    """MOCK send gate: Cooking approval, Backend validation and a fresh plan/task binding are all required.
+    Any rejection leaves the manual path untouched (nothing is changed in the plan)."""
+    def reject(reason, **extra):
+        return {'accepted': False, 'reason': reason, 'device_contacted': False, 'heating_started': False,
+                'manual_path_available': True, **extra}
+    if not command or not command.get('binding'):
+        return reject('UNBOUND_COMMAND')
+    if not cooking_approved:
+        return reject('COOKING_APPROVAL_REQUIRED')
+    if not backend_validated:
+        return reject('BACKEND_VALIDATION_REQUIRED')
+    binding = command['binding']
+    if not current or current.get('plan_fingerprint') != binding.get('plan_fingerprint') or \
+            current.get('task_fingerprint') != binding.get('task_fingerprint'):
+        return reject('STALE_PLAN_BINDING')
+    result = mock_send({k: v for k, v in command.items() if k != 'binding'}, confirmed_fields)
+    if result.get('accepted'):
+        result['binding'] = dict(binding)
+    else:
+        result['manual_path_available'] = True
+    return result
