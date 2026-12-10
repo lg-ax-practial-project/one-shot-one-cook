@@ -38,6 +38,31 @@ def post(api, url, body, key=None):
     return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
 
 
+def test_appliance_registration_contract_and_idempotency(api, monkeypatch):
+    model = {"model_code": "BEF3WWQT", "display_name": "LG 인덕션", "appliance_type": "induction"}
+    item = {**model, "appliance_id": "app_test", "connection": "not_connected"}
+    models = Mock(return_value=[model])
+    register = Mock(return_value=(201, item))
+    monkeypatch.setattr(main.catalog, "appliance_models", models)
+    monkeypatch.setattr(main.user_appliances, "register", register)
+    monkeypatch.setattr(main.user_appliances, "list_for",
+                        lambda owner: [item] if owner == "user_demo_01" else [])
+    monkeypatch.setattr(config, "DATABASE_URL", "fixture")
+    assert api.get("/v1/appliance-models?category=induction").json() == {"items": [model]}
+    models.assert_called_once_with("induction")
+    key = str(uuid4())
+    body = {"model_code": " bef3wwqt ", "source": "catalog"}
+    assert post(api, "/v1/user-appliances", body, key).status_code == 201
+    assert post(api, "/v1/user-appliances", body, key).json() == item
+    assert post(api, "/v1/user-appliances", {"model_code": "OTHER"}, key).status_code == 409
+    register.assert_called_once_with("user_demo_01", "BEF3WWQT")
+    assert api.get("/v1/user-appliances").json() == {"items": [item]}
+    assert api.get("/v1/me").json()["appliance_ids"] == ["app_test"]
+    main.app.dependency_overrides[main.owner] = lambda: "other_guest"
+    assert api.get("/v1/user-appliances").json() == {"items": []}
+    assert api.get("/v1/me").json()["appliance_ids"] == []
+
+
 def test_reference_recipe_recommendations(api, monkeypatch):
     expected = [{"recipe_id": "db-1", "title": "감자조림", "missing": ["간장"]}]
 

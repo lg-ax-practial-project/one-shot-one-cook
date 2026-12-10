@@ -10,7 +10,7 @@ from agent.recognition.quality import POLICY, compact, ingredient_key, ingredien
 
 
 @contextmanager
-def read_catalog():
+def catalog_connection(*, read_only=True):
     if not config.DATABASE_URL:
         raise Failure(503, "CATALOG_UNAVAILABLE", "가전·레시피 DB 연결 설정을 확인해 주세요.")
     dsn = config.DATABASE_URL
@@ -18,11 +18,26 @@ def read_catalog():
         dsn = "postgresql://" + dsn.removeprefix("postgresql+psycopg://")
     try:
         with psycopg.connect(dsn, connect_timeout=3, row_factory=dict_row) as conn:
-            conn.read_only = True
+            conn.read_only = read_only
             conn.execute("SET LOCAL statement_timeout = '3s'")
             yield conn
     except psycopg.Error:
         raise Failure(503, "CATALOG_UNAVAILABLE", "가전·레시피 DB를 조회할 수 없어요.") from None
+
+
+def read_catalog():
+    return catalog_connection()
+
+
+def appliance_models(category):
+    with read_catalog() as conn:
+        return conn.execute(
+            """SELECT model_code, display_name, appliance_type
+               FROM oneshot.appliance_specs
+               WHERE (%(category)s::text IS NULL OR appliance_type = %(category)s)
+               ORDER BY appliance_type, display_name, model_code""",
+            {"category": category},
+        ).fetchall()
 
 
 def appliance(model_code):

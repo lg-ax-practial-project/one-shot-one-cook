@@ -56,3 +56,10 @@
 - 워커는 일시적인 연결 오류와 시간 초과에 최대 두 번 재시도해. 이 로컬 구현의 작업 만료는 접수부터 계획 300초·사진 90초이며, 질문 대기는 제외하고 답변 접수 시 새 기한을 둬. D3의 실행 시간 기준 및 운영 정책은 팀 통합 때 조정할 부분이야.
 - 실제 통합 테스트는 Redis 메시지, 별도 Celery 프로세스, 파일 공유, 사용자별 DB 저장, 응답 복원까지 다뤄. 실행 서버의 /openapi.json으로 이 폴더의 생성본을 검증할 수 있어.
 - 이 브랜치에서 합칠 수 있는 단위는 서버와 워커의 연결이야. 최종 D3 전체 29개 API, 전체 이벤트·안전 조건, 검증된 병행 일정과 시간 보정, 실가전, 운영 인증·DB·배포는 이번 통합 결과에 포함되지 않아. 합성 단계의 완료는 실제 요리의 완료나 안전 판정을 뜻하지 않아.
+
+### DB 가전 모델 선택과 사용자 등록
+
+- `GET /v1/appliance-models?category=induction`으로 모델 목록을 조회한다. `category`는 생략할 수 있으며, 결과는 `items`에 `model_code`, `display_name`, `appliance_type`을 담는다.
+- `POST /v1/user-appliances`에 `{"model_code":"BEF3WBQT","source":"catalog"}`와 새 UUID v4 `Idempotency-Key`를 보낸다. 신규 등록은 201, 이미 등록된 모델을 새 키로 요청하면 동일한 ID와 200을 반환한다. 같은 키로 동일 요청을 재전송하면 이전 응답을 반환한다.
+- `GET /v1/user-appliances`의 `items`에 사용자 등록 가전과 모델 정보가 들어 있다. 신규 등록은 기기 연결 없이 `connection: "not_connected"`를 반환한다. `GET /v1/me`의 `appliance_ids`는 등록 ID 목록이며 첫 이용자는 빈 배열을 받는다. 목록 조회 실패는 전용 조회 API의 오류로 표시한다.
+- 상세 계획의 `appliance_ids`에는 등록 응답의 `appliance_id`를 보낸다. 모델 코드와 등록 ID는 용도가 다르다. 화력 안내는 공식 가이드가 있는 모델에 제공된다.
