@@ -132,6 +132,17 @@ class MenuLink(Model):
     url: str = Field(min_length=6, max_length=2048)
 
 
+class TextRecognitionRequest(Model):
+    text: str = Field(min_length=1, max_length=200)
+
+
+class TextRecognitionResult(Model):
+    status: Literal["CANDIDATES", "LIMITED", "NO_MATCH"]
+    items: list[dict] = Field(max_length=3)
+    issues: list[str]
+    message: str | None = None
+    safety_notice: str | None = None
+
 class MenuResult(Model):
     source: str
     detected_ingredients: list[str]

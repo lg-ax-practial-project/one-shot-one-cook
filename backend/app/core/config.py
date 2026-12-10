@@ -14,6 +14,8 @@ PLANNING_FIXTURE = ENV in {"local", "test"} and os.getenv("PLANNING_FIXTURE") ==
 DETAILED_PLANNING_ENABLED = os.getenv("DETAILED_PLANNING_ENABLED") == "1"
 # Shared YouTube link -> menu name via YouTube details + Gemini video. Off unless enabled.
 LINK_RECOGNITION_ENABLED = os.getenv("LINK_RECOGNITION_ENABLED") == "1"
+# Natural-language menu input through the Recognition TEXT route. Off unless enabled.
+TEXT_RECOGNITION_ENABLED = os.getenv("TEXT_RECOGNITION_ENABLED") == "1"
 GUEST_DAILY_LIMIT = int(os.getenv("GUEST_DAILY_LIMIT", "0"))
 GUEST_TTL_SECONDS = int(os.getenv("GUEST_TTL_SECONDS", "3600"))
 if GUEST_DAILY_LIMIT < 0 or not 1 <= GUEST_TTL_SECONDS <= 86400:

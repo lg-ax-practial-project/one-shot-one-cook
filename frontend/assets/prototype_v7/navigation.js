@@ -442,17 +442,20 @@ function askVideo(value) {
 }
 
 function askName() {
-  inputDialog('메뉴 이름', '만들고 싶은 요리', '', (name) => {
+  inputDialog('메뉴 이름 또는 원하는 요리', '예: 카레라이스, 닭고기로 안 매운 요리', '', (name) => {
     run(async (current) => {
-      const result = await callFlutter('referenceRecipes', { query: name });
+      const result = await callFlutter('searchMenu', { query: name });
       if (!current()) return;
       if (!result.items.length) {
-        offerMenuPlan(name);
+        if (result.message) notice(result.message);
+        else if (result.sentence) notice('조건에 맞는 레시피를 찾지 못했어요. 재료나 조건을 바꿔 다시 적어 주세요.');
+        else offerMenuPlan(name);
         return;
       }
       showRecipeChoices(result.items);
+      if (result.safetyNotice) notice(result.safetyNotice);
     });
-  }, 100);
+  }, 200);
 }
 
 function photoSources(kind, from) {

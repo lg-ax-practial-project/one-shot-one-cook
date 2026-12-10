@@ -26,6 +26,15 @@ typedef _Query = ({String kind, String value});
 final _dishSeparator = RegExp(r'\s*[,，/·ㆍ+&]\s*|\s+(?:그리고|및|와|과|하고|이랑|랑)\s+');
 final _attachedDishConjunction = RegExp(r'(?<=[가-힣]{2})(?:와|과|하고|이랑|랑)\s+');
 
+// Same rule as Recognition's text step: requests, conditions and lists are
+// sentences; anything else is a menu name for the title search.
+final _menuRequestWords = RegExp(
+  r'추천|만들|요리해|먹|뭐|무엇|어떤|있어|있는데|해줘|주세요|싶|알려|레시피|빼|없이|말고|알레르기|알러지|하고|안 ?매운|[?？,，]',
+);
+
+bool isMenuSentence(String text) =>
+    text.length > 40 || _menuRequestWords.hasMatch(text);
+
 const _videoHosts = {
   'youtube.com',
   'www.youtube.com',
@@ -331,6 +340,32 @@ class PrototypeFlow {
           throw const FormatException('YouTube를 열지 못했어요.');
         }
         return <String, Object?>{};
+      case 'searchMenu':
+        // A sentence ("닭고기로 안 매운 요리", "땅콩 알레르기 있어") goes to
+        // Recognition; a bare menu name keeps the catalog title search.
+        final query = (data['query'] as String? ?? '').trim();
+        if (query.isEmpty || query.length > 200) {
+          throw const FormatException('찾고 싶은 요리나 재료를 확인해 주세요.');
+        }
+        if (isMenuSentence(query)) {
+          final result = await _menu.recognizeText(query);
+          if (result != null) {
+            return {
+              'sentence': true,
+              'status': result['status'],
+              'message': result['message'],
+              'safetyNotice': result['safety_notice'],
+              'items': _storeReferenceRecipes(
+                (result['items'] as List).cast<_Data>(),
+              ),
+            };
+          }
+          if (query.length > 100) {
+            throw const FormatException('문장 검색을 지금 쓸 수 없어요. 메뉴 이름으로 찾아 주세요.');
+          }
+        }
+        final found = await _menu.getCatalogRecipes(query);
+        return {'items': _storeReferenceRecipes(found)};
       case 'referenceRecipes':
         final query = (data['query'] as String? ?? '').trim();
         if (query.isEmpty || query.length > 100) {

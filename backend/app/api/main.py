@@ -35,6 +35,8 @@ from app.schemas.contracts import (
     MenuLink,
     MenuPlanRequest,
     RecipeSearch,
+    TextRecognitionRequest,
+    TextRecognitionResult,
     ReferenceVideos,
     RegisterAppliance,
     Replan,
@@ -48,6 +50,7 @@ from app.services import catalog_embedding, consents, cooking_speech, cooking_vo
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from app.services import recommendations as recommendation_service
+from app.services import text_recognition
 from app.schemas.recommendations import RecommendationInput, RecommendationPage
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -516,6 +519,11 @@ def catalog_recipes(
     if not query:
         raise Failure(422, "INVALID_INPUT", "검색어를 입력해 주세요.")
     return {"items": catalog.recipes(query)}
+
+
+@api.post("/v1/recognitions/text", response_model=TextRecognitionResult)
+def recognize_text(user: Owner, body: TextRecognitionRequest):
+    return text_recognition.recognize(body.text.strip())
 
 
 @api.post('/v1/recommendations',response_model=RecommendationPage)

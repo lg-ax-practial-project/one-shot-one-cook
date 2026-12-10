@@ -7,6 +7,36 @@ import 'package:http/testing.dart';
 import 'package:onecook/share/menu_recognition_api.dart';
 
 void main() {
+  test('문장 입력을 Recognition 문장 분석으로 보내고 꺼져 있으면 null을 준다', () async {
+    var enabled = true;
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v1/recognitions/text');
+      expect(jsonDecode(request.body), {'text': '닭고기로 안 매운 요리 추천해줘'});
+      if (!enabled) return http.Response('{}', 503);
+      return http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'status': 'CANDIDATES',
+            'items': [
+              {'recipe_id': 'A', 'title': '삼계탕'},
+            ],
+            'issues': [],
+            'message': null,
+            'safety_notice': null,
+          }),
+        ),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    final api = MenuRecognitionApi(client: client, token: 'test-only');
+
+    final result = await api.recognizeText('닭고기로 안 매운 요리 추천해줘');
+    expect(result!['status'], 'CANDIDATES');
+    enabled = false;
+    expect(await api.recognizeText('닭고기로 안 매운 요리 추천해줘'), isNull);
+  });
   test('Recognition 순서와 더 보기 cursor를 그대로 전달한다', () async {
     final paths = <String>[];
     final client = MockClient((request) async {
