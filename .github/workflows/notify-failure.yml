@@ -1,0 +1,30 @@
+# Post to the team Teams chat when CI or web-deploy fails on main (H23)
+name: notify-failure
+
+on:
+  workflow_run:
+    workflows: [CI, web-deploy]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  teams:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Teams
+        env:
+          TEAMS_WEBHOOK: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          # Event values go through env, never inline in the script: commit titles are untrusted input
+          NAME: ${{ github.event.workflow_run.name }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          text="[$NAME] failed on main: $TITLE (${SHA:0:7}) [open run]($URL)"
+          jq -n --arg text "$text" '{type:"message",attachments:[{contentType:"application/vnd.microsoft.card.adaptive",contentUrl:null,content:{"$schema":"http://adaptivecards.io/schemas/adaptive-card.json",type:"AdaptiveCard",version:"1.2",body:[{type:"TextBlock",text:$text,wrap:true}]}}]}' \
+            | curl -fsS -X POST "$TEAMS_WEBHOOK" -H "Content-Type: application/json" -d @- > /dev/null
+            
