@@ -430,6 +430,17 @@ class CookingSession {
   /// Agent Cooking view (`agent-cooking-view/v1`); null for the existing cooking flow.
   final Map<String, dynamic>? cooking;
 
+  /// Recipe titles of a detailed plan, so a resumed session never shows a raw recipe id.
+  Map<String, String> get planTitles {
+    final recipes = (planningResult?['plan']?['recipes'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>();
+    return {
+      for (final recipe in recipes)
+        if (recipe['recipe_id'] case String id)
+          if (recipe['title'] case String title) id: title,
+    };
+  }
+
   /// Required confirmations of the current Agent step: TAP, SAFETY_CONFIRMATION or MEASUREMENT.
   List<Map<String, dynamic>> get requiredConfirmations {
     final actions = (cooking?['current_actions'] as List? ?? const [])

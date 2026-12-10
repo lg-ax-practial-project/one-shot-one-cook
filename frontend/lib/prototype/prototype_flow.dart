@@ -731,9 +731,9 @@ class PrototypeFlow {
         ]);
     final related = <String, _Data>{};
     for (final recipe in batches.expand((batch) => batch)) {
-      if (recipe['recipe_id'] case String id) {
-        if (candidates.isEmpty || candidates.containsKey(id))
-          related[id] = recipe;
+      if (recipe['recipe_id'] case String id
+          when candidates.isEmpty || candidates.containsKey(id)) {
+        related[id] = recipe;
       }
     }
     final retake = job.retake;
@@ -1088,7 +1088,14 @@ class PrototypeFlow {
       'reviewing': _reviewId != null,
       'recipes': [
         for (final id in _meal)
-          {'id': id, 'label': session.recipeTitle ?? _labels[id] ?? id},
+          {
+            'id': id,
+            'label':
+                session.recipeTitle ??
+                _labels[id] ??
+                session.planTitles[id] ??
+                id,
+          },
       ],
       'tasks': [
         for (final task in session.tasks)

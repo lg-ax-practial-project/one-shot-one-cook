@@ -21,6 +21,13 @@ void main() {
       'guide_mode': 'detailed',
       'cooking_engine': 'agent',
       'recipe_ids': ['MF-8-v1'],
+      'planning_result': {
+        'plan': {
+          'recipes': [
+            {'recipe_id': 'MF-8-v1', 'title': '카레라이스'},
+          ],
+        },
+      },
       'tasks': [
         for (final (index, (id, _, label)) in steps.indexed)
           {
@@ -96,7 +103,11 @@ void main() {
     }
 
     await request('restoreGuest');
-    expect((await request('resume'))['shown'], 'wash');
+    final resumed = await request('resume');
+    expect(resumed['shown'], 'wash');
+    expect(resumed['recipes'], [
+      {'id': 'MF-8-v1', 'label': '카레라이스'},
+    ]);
 
     final ask = await request('next');
     expect(ask['confirmation'], {
