@@ -170,10 +170,12 @@ def process(self, owner, job_id, attempt):
             result = PlanOutput.model_validate(
                 agent.run_plan(AgentPlanInput.model_validate(data).model_dump(exclude={"auto_generate"}))
             )
-        elif s.get("guide_mode") == "reference":
+        elif s.get("guide_mode") in ("reference", "detailed"):
+            # Observation-only guidance: never certifies doneness, core temperature or safety.
             task = task_for(s, job["task_id"])
+            title = (s.get("recipe_titles") or {}).get(task["recipe_id"]) or s.get("recipe_title") or ""
             result = check_reference_photo(
-                AgentPhotoInput.model_validate(data), s["recipe_title"], task["label"]
+                AgentPhotoInput.model_validate(data), title, task["label"]
             )
         else:
             data = AgentPhotoInput.model_validate(data).model_dump()

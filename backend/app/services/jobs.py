@@ -2,6 +2,7 @@ import time
 
 from app.repositories.db import demand, put, read, task_for, uid, write_session
 from app.schemas.contracts import Job, Task
+from app.services import generated_cooking
 
 
 def schedule(db, owner, job):
@@ -77,7 +78,17 @@ def apply(db, owner, s, job, result):
         if s.get("guide_mode") == "detailed":
             demand(result.get("contract_version") == "planning-3.0"
                    and result.get("start_allowed") is False, "AGENT_CONTRACT_ERROR")
-            s.update(state="plan_failed", tasks=[], planning_result=result)
+            try:
+                tasks = generated_cooking.adapt(result, s["recipe_ids"])
+            except generated_cooking.NotExecutable as exc:
+                # LIMITED/BLOCKED or unverifiable plans stay a read-only preview.
+                result = {**result, "execution_block_code": exc.code}
+                s.update(state="plan_failed", tasks=[], planning_result=result)
+            else:
+                titles = generated_cooking.recipe_titles(result)
+                result = {**result, "start_allowed": True, "execution_block_code": None}
+                s.update(state="ready", tasks=tasks, planning_result=result, recipe_titles=titles,
+                         recipe_title=titles.get(s["recipe_ids"][0]) if len(s["recipe_ids"]) == 1 else None)
         elif result.get("contract_version") == "planning-3.0":
             s.update(state="plan_failed", tasks=[])
         elif s.get("guide_mode") == "reference":

@@ -275,7 +275,8 @@ def test_detailed_plan_round_trips_and_cannot_start(api, monkeypatch, auto_gener
     job = api.get(f"/v1/jobs/{accepted['job_id']}").json()
     session = api.get(path).json()
     assert job["status"] == "completed"
-    assert job["result"] == session["planning_result"] == result.model_dump()
+    expected = {**result.model_dump(), "execution_block_code": "PLAN_NOT_READY"}
+    assert job["result"] == session["planning_result"] == expected
     assert session["state"] == "plan_failed" and not session["tasks"]
     assert post(api, path + "/start", {"plan_version": session["plan_version"]}).status_code == 409
     main.app.dependency_overrides[main.owner] = lambda: "other_guest"
