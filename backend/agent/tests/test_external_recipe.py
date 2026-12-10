@@ -272,3 +272,18 @@ def test_time_or_cut_text_is_not_accepted_as_amount_and_unmeasured_page_is_insuf
         item['amount_text'] = None
     parts, issues = verify_extraction(ExternalExtraction.model_validate(data), normalize_text(body), '치킨 가라아게')
     assert parts is None and 'SOURCE_INSUFFICIENT' in issues
+
+
+def test_page_title_proves_menu_when_dish_name_is_not_verbatim():
+    data = deepcopy(EXTRACTION)
+    data['dish_name'] = '바삭한 일본식 닭튀김'
+    data['dish_name_quote'] = None
+    parts, issues = verify_extraction(ExternalExtraction.model_validate(data), normalize_text(BODY), '치킨 가라아게')
+    if parts is None:
+        assert 'MENU_MISMATCH' in issues
+    parts, issues = verify_extraction(ExternalExtraction.model_validate(data), normalize_text(BODY), '치킨 가라아게',
+                                      page_title='치킨 가라아게 만드는 법')
+    assert parts is not None and parts['menu_match']['title_source'] == 'page_title'
+    parts, issues = verify_extraction(ExternalExtraction.model_validate(data), normalize_text(BODY), '치킨 가라아게',
+                                      page_title='김치찌개 끓이는 법')
+    assert parts is None or parts['menu_match'].get('title_source') != 'page_title'

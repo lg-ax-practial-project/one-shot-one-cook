@@ -393,6 +393,10 @@ function askName() {
     run(async (current) => {
       const result = await callFlutter('referenceRecipes', { query: name });
       if (!current()) return;
+      if (!result.items.length) {
+        offerMenuPlan(name);
+        return;
+      }
       showRecipeChoices(result.items);
     });
   }, 100);
@@ -402,6 +406,7 @@ function photoSources(kind, from) {
   photoKind = kind;
   photoReturn = from;
   $('#s03rs .sheet > b').textContent = from === 's03' ? '사진 선택' : '새 사진 선택';
+  $('#manual-photo-input').textContent = kind === 'dish_photo' ? '사진 없이 메뉴 직접 입력' : '사진 없이 재료 직접 입력';
   setPhoto($('#s03rs .pic'), from === 's03' ? null : menuPhoto);
   go('s03rs');
 }
@@ -426,13 +431,15 @@ on('s03i', '다른 사진으로 바꾸기', () => {
   photoSources(photoKind, 's03i');
 });
 on('s03r', '새 사진 선택', () => photoSources(photoKind, 's03r'));
-on('s03r', '사진 없이 재료 직접 입력', () => {
+function manualPhotoInput() {
   if (photoKind === 'dish_photo') { askName(); return; }
   ingredients = [];
   uncertain = [];
   renderIngredients();
   go('s03k');
-});
+}
+on('s03r', '사진 없이 재료 직접 입력', manualPhotoInput);
+control($('#manual-photo-input'), manualPhotoInput);
 
 const retakeRows = $$('#s03r .tip .li').map((row) => row.cloneNode(true));
 async function analyzePhoto(file) {
@@ -472,6 +479,17 @@ const uncertainTemplate = $('#s03k .uns').cloneNode(true);
 const uncertainAnchor = document.createComment('uncertain ingredients');
 $('#s03k .uns').replaceWith(uncertainAnchor);
 function renderIngredients() {
+  const selection = $('#ingredient-selection');
+  selection.hidden = ingredients.length < 2;
+  $$('#ingredient-selection input[name="ingredient-mode"]').forEach((input) => { input.checked = false; });
+  $('#ingredient-main-options').replaceChildren(...ingredients.map((name, index) => {
+    const label = el('label', '');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox'; checkbox.name = 'ingredient-main'; checkbox.value = name;
+    checkbox.checked = index === 0;
+    label.append(checkbox, document.createTextNode(name));
+    return label;
+  }));
   setPhoto($('#s03k .pic'), menuPhoto);
   $('#s03k .hd').textContent = ingredients.length ? `재료 ${ingredients.length}개를 찾았어요` : '재료를 입력해 주세요';
   $('#s03k .ing').replaceChildren(...ingredients.map((name) => {
@@ -523,10 +541,15 @@ on('s03k', '이 재료로 메뉴 추천받기', () => run(async (current) => {
     addIngredient();
     if ($('#ingredient-name').value.trim()) return;
   }
-  const {items} = await callFlutter('recommend', { ingredients });
+  const selectionMode = ingredients.length === 1 ? 'MAIN_SELECTED' : $('#ingredient-selection input[name="ingredient-mode"]:checked')?.value;
+  if (ingredients.length > 1 && !selectionMode) { notice('꼭 사용하고 싶은 재료 선택 또는 전체 활용을 선택해 주세요.'); return; }
+  const mainIngredients = selectionMode === 'MAIN_SELECTED'
+    ? (ingredients.length === 1 ? [...ingredients] : $$('#ingredient-main-options input:checked').map((input) => input.value)) : [];
+  if (selectionMode === 'MAIN_SELECTED' && !mainIngredients.length) { notice('꼭 사용하고 싶은 재료를 선택해 주세요.'); return; }
+  const result = await callFlutter('recommend', { ingredients, selectionMode, mainIngredients });
   if (!current()) return;
-  if (items.length) showIngredientRecommendations(items);
-  else notice('이 재료에 맞는 기준 레시피가 없어요. 재료를 더 입력해 주세요.');
+  if (result.items.length) showIngredientRecommendations(result.items, result);
+  else notice(result.status === 'REVIEW_REQUIRED' ? '선택한 재료나 필수 조건을 확인할 수 없어요. 재료나 선택을 확인해 주세요.' : '이 재료에 맞는 기준 레시피가 없어요. 재료를 더 입력해 주세요.');
 }));
 
 const recipeChoices = $('#recipe-choices');
@@ -571,7 +594,7 @@ function showRecipeChoices(items, {
   go('s03c', replace);
 }
 
-function recommendationContent(items, name, details, showDetails, confirm) {
+function recommendationContent(items, name, details, showDetails, confirm, initialVisible = 5) {
   let selectedRecipe = items[0];
   showDetails(selectedRecipe);
   const submit = button('이 메뉴로 할게요', 'btn', () => confirm(selectedRecipe));
@@ -581,8 +604,8 @@ function recommendationContent(items, name, details, showDetails, confirm) {
   options.setAttribute('aria-label', '추천 메뉴');
   const pageSize = 5;
   let visibleCount = 0;
-  const appendOptions = () => {
-    const page = items.slice(visibleCount, visibleCount + pageSize);
+  const appendOptions = (count = pageSize) => {
+    const page = items.slice(visibleCount, visibleCount + count);
     const rows = page.map((recipe, index) => {
       const option = el('label', 'recommendation-option');
       const radio = el('input');
@@ -602,7 +625,7 @@ function recommendationContent(items, name, details, showDetails, confirm) {
     return rows[0];
   };
 
-  appendOptions();
+  appendOptions(Math.max(pageSize, initialVisible));
   if (visibleCount === items.length) return [options, details, submit];
 
   const more = button('더보기', 'btn g', () => {
@@ -650,19 +673,41 @@ function showPhotoRecommendation(section, alt) {
   ingredientPhotoResults.hidden = section !== ingredientPhotoResults;
 }
 
-function showIngredientRecommendations(items) {
+function showIngredientRecommendations(items, page = {}) {
   recipeRetryScreen = 's03k';
   showPhotoRecommendation(ingredientPhotoResults, '업로드한 재료 사진');
   const details = el('div', 'recommendation-content');
   ingredientPhotoResults.replaceChildren(
     ...recommendationContent(items, 'ingredient-recommendation', details, (recipe) => {
       details.replaceChildren(
+        el('p', 'mu', `${recipe.recommendation_status === 'ESTIMATED' ? '역할·필수 여부 추정 · ' : ''}${recipe.fit_tier ?? ''}${recipe.fit_score != null ? ' · 적합도 ' + Math.round(recipe.fit_score) : ''}`),
+        el('p', 'mu', (recipe.reasons ?? []).join(' · ')),
+        ...(recipe.constraint_check
+          ? [el('p', 'mu', `제외·매운맛 조건 확인 필요: ${(recipe.constraint_check.unknown ?? []).map((x) => x.split(':').pop()).join(', ')}`)]
+          : []),
         recommendationIngredients(recipe, '사용할 재료', recipe.used, '일치하는 재료가 없어요.'),
         recommendationIngredients(recipe, '부족한 재료', recipe.missing, '부족한 재료가 없어요.'),
+        ...(recipe.missing_seasonings?.length
+          ? [recommendationIngredients(recipe, '집에 있는지 확인할 기본 양념', recipe.missing_seasonings, '')]
+          : []),
       );
-    }, (recipe) => selectReferenceRecipe(recipe, 's03c')),
+    }, (recipe) => selectReferenceRecipe(recipe, 's03c'), page.loaded ?? 5),
+    ...(page.safety_notice
+      ? [el('p', 'mu', `${page.safety_notice} 확인 필요 메뉴: ${(page.allergy_check_candidates ?? []).map((r) => r.menu_name).join(', ')}`)]
+      : []),
     button('재료 수정', 'btn t', () => go('s03k', true)),
   );
+  if (page.has_more && page.next_cursor) {
+    const more = button('다음 5개 더 보기', 'btn g', () => run(async (current) => {
+      more.disabled = true;
+      try {
+        const next = await callFlutter('recommendMore', {setId: page.recommendation_set_id, cursor: page.next_cursor});
+        if (!current()) return;
+        showIngredientRecommendations(items.concat(next.items), {...next, loaded: items.length + next.items.length});
+      } finally { more.disabled = false; }
+    }));
+    ingredientPhotoResults.append(more);
+  }
   go('s03c');
 }
 
@@ -690,6 +735,7 @@ function renderDishPhotoCandidates() {
     if (!recipe) {
       card.append(el('h2', '', name));
       card.append(el('p', 'mu', '조리 단계가 있는 레시피를 찾지 못했어요.'));
+      card.append(button('웹 레시피로 조리 계획 보기', 'btn g', () => menuPlanPreview(name)));
       return card;
     }
 
@@ -1092,6 +1138,63 @@ function showReferenceChoices(title, items) {
   openDialog(title, items.length
     ? items.map((recipe) => button(recipe.title, 'btn g', () => showReferenceRecipe(recipe, back)))
     : [el('div', 'mu', '검색된 기준 레시피가 없어요.')]);
+}
+
+function offerMenuPlan(name) {
+  openDialog(`${name} · 등록되지 않은 메뉴`, [
+    el('div', 'mu', '등록된 기준 레시피가 없어요. 웹에서 레시피를 찾아 조리 계획을 미리 볼 수 있어요.'),
+    button('웹 레시피로 조리 계획 보기', 'btn', () => menuPlanPreview(name)),
+  ]);
+}
+
+const planStatusLabels = {
+  READY: '조리 계획 준비됨', LIMITED: '일부 정보 부족 · 참고용', BLOCKED: '조리 계획을 만들 수 없음',
+};
+
+function menuPlanPreview(name) {
+  if (dialog.open) dialog.close();
+  run(async (current) => {
+    const preview = await callFlutter('menuPlanPreview', {menu: name, servings: 2});
+    if (current()) showMenuPlanPreview(preview);
+  });
+}
+
+function showMenuPlanPreview(preview) {
+  const children = [];
+  if (!preview.plan_status) {
+    children.push(el('div', 'mu', '웹에서도 믿을 만한 레시피를 찾지 못했어요. 다른 메뉴 이름으로 찾아보세요.'));
+    const similar = (preview.db_partial_titles ?? []).map((item) => item.title).filter(Boolean);
+    if (similar.length) children.push(el('div', 'mu', `비슷한 등록 메뉴 · ${similar.join(', ')}`));
+    openDialog(preview.menu, children);
+    return;
+  }
+  children.push(el('b', '', planStatusLabels[preview.plan_status] ?? preview.plan_status));
+  const external = preview.external_source;
+  children.push(el('div', 'mu', external
+    ? '웹 레시피 · 검수 전 자료예요. 분량과 순서를 직접 확인해 주세요.'
+    : '등록된 기준 레시피로 만든 계획이에요.'));
+  if (external?.url) {
+    const link = el('a', 'mu', external.page_title || external.url);
+    link.href = external.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    children.push(link);
+  }
+  for (const issue of preview.issues ?? []) children.push(el('div', 'mu', `· ${issue.reason || issue.code}`));
+  const ingredients = (preview.ingredients ?? []).filter((item) => item.name);
+  if (ingredients.length) {
+    children.push(el('b', '', '재료'), el('div', 'mu',
+      ingredients.map((item) => item.amount ? `${item.name} ${item.amount}` : item.name).join(', ')));
+  }
+  if (preview.tools?.length) children.push(el('b', '', '도구'), el('div', 'mu', preview.tools.join(', ')));
+  const tasks = preview.tasks ?? [];
+  const lines = tasks.length ? tasks.map((task) => task.instruction || task.label) : (preview.source_steps ?? []);
+  const steps = el('ol', 'plan-preview-steps');
+  for (const line of lines) steps.append(el('li', 'mu', line));
+  children.push(el('b', '', tasks.length ? `조리 순서 ${tasks.length}단계`
+    : lines.length ? '원문 레시피 순서 · 조리 계획은 만들지 못했어요' : '조리 순서를 만들지 못했어요'), steps,
+    el('div', 'mu', '미리보기예요. 조리 안내 시작은 등록된 기준 레시피에서만 할 수 있어요.'));
+  openDialog(`${preview.title || preview.menu} 조리 계획`, children);
 }
 
 function referenceSteps(recipe) {

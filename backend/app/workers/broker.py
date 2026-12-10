@@ -27,8 +27,8 @@ def publish(owner, job_id, kind, attempt):
             "oneshotcook.process",
             args=[owner, job_id, attempt],
             task_id=f"{job_id}-{attempt}",
-            soft_time_limit=290 if kind == "plan" else 45,
-            time_limit=300 if kind == "plan" else 55,
+            soft_time_limit=290 if kind in ("plan", "menu_plan") else 45,
+            time_limit=300 if kind in ("plan", "menu_plan") else 55,
             retry=False,
         )
     except (OperationalError, OSError):

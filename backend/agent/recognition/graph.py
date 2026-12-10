@@ -3,6 +3,8 @@ from langgraph.graph import StateGraph,START,END
 from pydantic import ValidationError
 from agent.planning.repository import CatalogUnavailable
 from . import nodes
+from . import recommendation_nodes
+from . import recommendation_review
 from .errors import RecognitionPermanentError,RecognitionTemporaryError
 from .retrieval import CatalogRepository
 from .runtime import recognition_runtime
@@ -20,6 +22,11 @@ def build_graph(repository, resolver=None, provider=None, runtime=None):
         'validate_vision':nodes.validate_vision,
         'validate_candidates':lambda s:nodes.candidate_validation(s,repository),
         'finalize':lambda s:nodes.finalize(s,runtime),
+        'recommendation_prepare':recommendation_nodes.prepare,
+        'recommendation_retrieve':lambda s:recommendation_nodes.retrieve(s,repository,runtime),
+        'recommendation_rank':recommendation_nodes.rank,
+        'recommendation_review':lambda s:recommendation_review.review(s,runtime),
+        'recommendation_finalize':lambda s:recommendation_nodes.finalize(s,runtime,repository),
     }
     def timed(name,fn):
         def call(state):
@@ -30,19 +37,24 @@ def build_graph(repository, resolver=None, provider=None, runtime=None):
         return call
     for name,fn in functions.items():graph.add_node(name,timed(name,fn))
     graph.add_edge(START,'validate_input')
-    graph.add_conditional_edges('validate_input',lambda s:{'MENU_ID':'exact_lookup','TEXT':'inspect_text','IMAGE':'inspect_image','INGREDIENTS':'retrieve_candidates'}[s['route']])
+    graph.add_conditional_edges('validate_input',lambda s:{'MENU_ID':'exact_lookup','TEXT':'inspect_text','IMAGE':'inspect_image','INGREDIENTS':'recommendation_prepare','RECOMMEND':'recommendation_prepare'}[s['route']])
     graph.add_conditional_edges('inspect_text',lambda s:s['route'])
     graph.add_conditional_edges('exact_lookup',lambda s:s['route'])
     graph.add_edge('inspect_image','validate_vision');graph.add_edge('validate_vision','finalize')
     graph.add_edge('retrieve_candidates','validate_candidates');graph.add_edge('validate_candidates','finalize')
     graph.add_edge('finalize',END)
+    graph.add_conditional_edges('recommendation_prepare',lambda s:s['route'])
+    graph.add_edge('recommendation_retrieve','recommendation_rank')
+    graph.add_edge('recommendation_rank','recommendation_review')
+    graph.add_edge('recommendation_review','recommendation_finalize')
+    graph.add_edge('recommendation_finalize',END)
     return graph.compile()
 
 
-def recognize_menu(data,*,repository=None,resolver=None,provider=None,runtime=None):
+def recognize_menu(data,*,repository=None,resolver=None,provider=None,runtime=None,compatibility=False):
     runtime=runtime or recognition_runtime()
     repository=repository or CatalogRepository()
-    state={'input':data,'trace':[]}
+    state={'input':data,'trace':[],'compatibility':compatibility}
     try:
         for update in build_graph(repository,resolver,provider,runtime).stream(state,stream_mode='updates'):
             for fields in update.values():state.update(fields)

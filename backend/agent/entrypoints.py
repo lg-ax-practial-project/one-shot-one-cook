@@ -38,15 +38,21 @@ def run_ingredient_recognition(data: dict, *, resolver=None, provider=None, deta
     return recognize_ingredients(data, resolver=resolver, provider=provider, detailed=detailed, runtime=runtime)
 
 
-def run_menu_recognition_detailed(data: dict, *, repository=None, resolver=None, provider=None, runtime=None) -> dict:
+def run_menu_recognition_detailed(data: dict, *, repository=None, resolver=None, provider=None, runtime=None, compatibility=False) -> dict:
     """Recognition R1/R2; the existing operating MenuResult function is unchanged."""
     from .recognition.graph import recognize_menu
-    return recognize_menu(data, repository=repository, resolver=resolver, provider=provider, runtime=runtime)
+    return recognize_menu(data, repository=repository, resolver=resolver, provider=provider, runtime=runtime, compatibility=compatibility)
 
 
 def run_selected_menu_planning(data: dict, *, repository=None, **planning_options) -> dict:
     from .recognition.planning import plan_selected_menu
     return plan_selected_menu(data, repository=repository, **planning_options)
+
+
+def run_menu_plan_preview(data: dict, **options) -> dict:
+    """Read-only app preview (menu-plan-preview/v1): DB first, external fallback, never executable."""
+    from .recognition.app_planning import menu_plan_preview
+    return menu_plan_preview(data, **options)
 
 
 def to_backend_output(plan) -> PlanOutput:

@@ -1,0 +1,30 @@
+{
+ "recipes": 1676,
+ "key_mismatch": 0,
+ "missing_hash": 0,
+ "recipes_with_issue": 880,
+ "issue_counts": {
+  "NO_MAIN": 80,
+  "MAIN_NOT_REQUIRED": 346,
+  "MAIN_NOT_IN_TITLE": 582,
+  "UNKNOWN_ROLE": 164,
+  "SEASONING_AS_MAIN": 119,
+  "MANY_MAIN(>3)": 64
+ },
+ "human_overlap": 25,
+ "data_defect_recipes": [
+  "FS-125-v1",
+  "FS-201-v1",
+  "FS-210-v1",
+  "FS-3069-v1",
+  "FS-36-v1",
+  "FS-701-v1",
+  "FS-706-v1",
+  "FS-781-v1",
+  "FS-799-v1"
+ ],
+ "note": "MAIN_NOT_IN_TITLE는 참고 신호(예: 김치찌개의 돼지고기). 오류 확정이 아니라 검수 우선순위.",
+ "anomaly_review_recipes": 880,
+ "random_sample_recipes": 40,
+ "demo_recipes": 35
+}

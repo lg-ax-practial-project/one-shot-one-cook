@@ -1,3 +1,4 @@
+-r requirements-agent.txt
 amqp==5.4.2
 annotated-doc==0.0.7
 annotated-types==0.8.0

@@ -15,6 +15,7 @@ from agent.planning.runtime import RequestRuntime
 from agent.planning.schemas import CookingPlan
 from playground.planning_result import render_planning_result
 from playground.recognition_state import new_input,invalidate,signature,add_usage
+from playground import recommendation_adapter
 
 BACKEND=Path(__file__).resolve().parents[1]
 SAMPLES=BACKEND/'playground/samples/recognition'
@@ -50,6 +51,8 @@ def render_recognition(st):
         st.session_state.pop('recognition_edit',None)
         st.session_state.pop('recognition_uncertain_choices',None)
         st.session_state.pop('recognition_selected_ids',None)
+        st.session_state.pop('recognition_selection_mode',None)
+        st.session_state.pop('recognition_main_ingredients',None)
     if st.button('입력 분석',type='primary',key='recognition_submit'):
         invalidate(st.session_state,'input')
         try:
@@ -70,11 +73,12 @@ def render_recognition(st):
             else:
                 request={'kind':'MENU_ID','menu_id':text} if kind=='메뉴 ID' else {'kind':'TEXT','text':text}
                 if kind=='재료 텍스트':
-                    request={'kind':'INGREDIENTS','ingredients':[{'name':x.strip()} for x in text.split(',') if x.strip()]}
-                result=run_menu_recognition_detailed(request)
-                st.session_state['recognition_result']=result
-                st.session_state['recognition_candidates']=result['candidates']
-                add_usage(st.session_state,result['statistics'])
+                    st.session_state['recognition_pending_ingredients']=[x.strip() for x in text.split(',') if x.strip()]
+                else:
+                    result=run_menu_recognition_detailed(request)
+                    st.session_state['recognition_result']=result
+                    st.session_state['recognition_candidates']=result['candidates']
+                    add_usage(st.session_state,result['statistics'])
         except RecognitionPermanentError as e:st.error(f'{e.code}: {e.message}')
         except VideoError as e:st.error(e.code)
         except Exception:st.error('실행 설정과 저장소를 확인해 주세요.')
@@ -89,18 +93,11 @@ def render_recognition(st):
         uncertain=[x['name'] for x in result['uncertain_ingredients']]
         accepted=st.multiselect('불확실 재료 중 직접 확인한 항목',uncertain,key='recognition_uncertain_choices')
         confirmed=list(dict.fromkeys([x.strip() for x in edited.split(',') if x.strip()]+accepted))
-        ingredient_token=signature(confirmed)
-        if st.session_state.get('recognition_ingredient_token')!=ingredient_token:
-            invalidate(st.session_state,'ingredients');st.session_state['recognition_ingredient_token']=ingredient_token
-        if st.button('확정 재료로 메뉴 추천',key='recognition_recommend',disabled=not confirmed):
-            try:
-                result=run_menu_recognition_detailed({'kind':'INGREDIENTS','ingredients':[{'name':x} for x in confirmed]})
-                st.session_state['recognition_confirmed']=confirmed
-                st.session_state['recognition_result']=result
-                st.session_state['recognition_candidates']=result['candidates']
-                add_usage(st.session_state,result['statistics'])
-            except RecognitionPermanentError as e:st.error(f'{e.code}: {e.message}')
-            except Exception:st.error('추천 저장소 연결 설정을 확인해 주세요.')
+        recommendation_adapter.controls(st,confirmed,runner=run_menu_recognition_detailed)
+    elif 'recognition_pending_ingredients' in st.session_state:
+        st.subheader('STEP 3. 재료 확인 및 메뉴 추천')
+        st.write(st.session_state['recognition_pending_ingredients'])
+        recommendation_adapter.controls(st,st.session_state['recognition_pending_ingredients'],runner=run_menu_recognition_detailed)
     if 'recognition_result' in st.session_state:
         result=st.session_state['recognition_result']
         st.write('메뉴 검색 상태: '+result['status'])
@@ -115,6 +112,9 @@ def render_recognition(st):
         st.json(candidates)
         details=st.session_state.get('recognition_result',{}).get('statistics',{}).get('recommendation_details',{})
         for candidate in candidates:
+            if candidate.get('reasons'):
+                st.caption(candidate['menu_name']+' · '+' · '.join(candidate['reasons']))
+                if candidate.get('recommendation_status')=='ESTIMATED':st.caption('역할·필수 여부 추정 · 수량과 조리 조건 확인 필요')
             detail=details.get(candidate['recipe_id'])
             if detail:
                 st.caption(candidate['menu_name']+' · '+detail['reason'])

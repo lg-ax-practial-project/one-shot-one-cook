@@ -88,3 +88,21 @@ def test_mock_cooking_video_start_position_and_no_resubmission(monkeypatch):
     assert not app.exception and len(app.get('video'))==1
     assert app.get('video')[0].proto.start_time==10
     assert any('MOCK 영상 매핑' in w.value for w in app.warning)
+
+
+def test_shared_video_composite_menu_offers_same_identity_component_dishes():
+    from playground.video_adapter import db_lookup
+    db = {'치킨 가라아게': [{'recipe_id': 'K', 'menu_name': '치킨 가라아게'}],
+          '카레': [{'recipe_id': 'MF-8-v1', 'menu_name': '카레라이스'}, {'recipe_id': 'FS-411-v1', 'menu_name': '카레감자전'}]}
+    asked = []
+    def recognize(request):
+        asked.append(request['text']); rows = db.get(request['text'], [])
+        return {'status': 'CANDIDATES' if rows else 'NO_MATCH', 'candidates': rows, 'statistics': {}}
+    out = db_lookup({'menu_name': '치킨 가라아게 카레', 'uncertain': False}, recognize)
+    assert asked == ['치킨 가라아게 카레', '치킨 가라아게', '카레']
+    # 카레감자전 is a different dish: never offered as the same menu. At most one per component (<= 2 menus).
+    assert [c['recipe_id'] for c in out['candidates']] == ['K', 'MF-8-v1']
+    assert out['lookup_basis'] == 'COMPONENT_DISHES' and out['requires_user_confirmation'] is True
+    assert db_lookup({'menu_name': '치킨 가라아게 카레', 'uncertain': True}, recognize)['status'] == 'NO_MATCH'
+    db['치킨 가라아게 카레'] = [{'recipe_id': 'X', 'menu_name': '치킨 가라아게 카레'}]
+    assert 'lookup_basis' not in db_lookup({'menu_name': '치킨 가라아게 카레', 'uncertain': False}, recognize)
