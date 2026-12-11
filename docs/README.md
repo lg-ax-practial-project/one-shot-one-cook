@@ -1,5 +1,7 @@
 # 개발 문서 안내
 
+2026-12-08 **Recognition·Planning 최종 통합 보고서**: [final-performance-report.md](agent/final-performance-report.md) (PR-1~5 결과, 실제 계획 표, API 사용량, Backend·Cooking 인수인계).
+
 2026-12-08 최종 개선 PR1: [Planning 원본 자동 생성·실제 카레 계획 표](agent/final-performance-pr1-report.md), [Cooking 전달 초안과 협의 사항](contracts/generated-planning-cooking-draft.md), [사람 평가 빈 양식](agent/generated-plan-human-evaluation.md). 생성 계획은 정적 검증과 실제 음식 안전·운영 통합 완료를 구별한다.
 
 2026-12-08 최종 개선 PR3: [가전 자동 설정·공식 매뉴얼 근거 안내](agent/final-performance-pr3-report.md), 증거 [final-performance-pr3.json](evidence/planning/final-performance-pr3.json).
