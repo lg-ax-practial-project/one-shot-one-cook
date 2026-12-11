@@ -182,9 +182,11 @@ def source_time(text):
             'origin':'SOURCE','quote':match[0]}
 
 
-def risk_rule(original):
-    names=' '.join(x.get('name','') for x in original.get('ingredients',[]) if not any(
-        word in x.get('name','') for word in ['소스','스톡','육수','가루','분말','액젓','젓갈']))
+def risk_rule(original, extra_names=()):
+    # Step-only ingredients quoted from the source (e.g. a damaged ingredient list) count too.
+    items=[x.get('name','') for x in original.get('ingredients',[])]+[n for n in extra_names if n]
+    names=' '.join(name for name in items if not any(
+        word in name for word in ['소스','스톡','육수','가루','분말','액젓','젓갈']))
     matches=[(kind,SAFETY[kind]) for kind in ['meat','seafood'] if any(term in names for term in SAFETY[kind]['terms'])]
     return max(matches,key=lambda item:item[1]['temperature_c']) if matches else None
 
@@ -282,7 +284,7 @@ def compose_recipe(original, proposal, request):
                 'time':rest,'completion_condition':'원문에 적힌 시간이 지남','completion_origin':'SOURCE','completion_quote':rest['quote'],
                 'action':'WAIT','derived_from':rid+':'+p.local_id,'safety_requirements':[],'vision_observation':None}
             notes.append(notice('PASSIVE_REST_SPLIT',rid+':'+p.local_id,f'원문 "{rest["quote"]}"을 손이 필요 없는 대기 작업으로 분리했습니다.'))
-    risk=risk_rule(original)
+    risk=risk_rule(original,[x.name for x in proposal.extra_ingredients])
     if risk:
         _,rule=risk;cut_ids=[key for key in tool_records if key in {'ut-knife','ut-board'}]
         if cut_ids:
@@ -605,7 +607,7 @@ def validate_generated(state):
                 expected = resolve_catalog_quantity(item)
                 if (found.quantity, found.unit) != (expected['quantity'], expected['unit']):
                     fail('ORIGINAL_QUANTITY_MISMATCH', rid)
-        risk=risk_rule(raw)
+        risk=risk_rule(raw,[x.name for k,x in generated.items() if str(k).startswith('extra-')])
         if not risk:continue
         gate=prefix+'safety-core-temperature'
         checks=details.get(gate,{}).get('safety_requirements',[])

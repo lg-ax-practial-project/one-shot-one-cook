@@ -53,3 +53,29 @@ def test_completed_participles_are_not_heating_operations():
     assert not HEAT_ACTION.search('접시에 볶은 양파를 담는다.') and not HEAT_ACTION.search('양파 위에 구운 연어를 올린다.')
     assert HEAT.search('200℃ 오븐에서 구운 연어를 담는다.')   # grounding stays broad: the source may compress the step
     assert HEAT_ACTION.search('양파를 볶은 뒤 소금을 넣는다.') and HEAT_ACTION.search('연어를 구운 후 담는다.') and HEAT_ACTION.search('팬에 볶는다.')
+
+
+def test_step_only_seafood_gets_the_core_temperature_gate():
+    """H02: the ingredient list is damaged (one item) and the squid appears only in the steps."""
+    raw = {'recipe_id': 'unit-source', 'dish_id': 'unit-dish', 'version': 1, 'title': '단위 테스트 조리법',
+           'base_servings': None, 'verification': 'imported', 'source': {'kind': 'unit_test_not_real_recipe'},
+           'ingredients': [{'key': 'veg', 'name': '파프리카', 'amount_text': '1개'}],
+           'steps': [{'instruction': '오징어를 끓는 물에 데친다.'}, {'instruction': '파프리카와 함께 접시에 담는다.'}]}
+
+    class DamagedRepo(Repository):
+        def get_original(self, rid):
+            return raw if rid == 'unit-source' else None
+
+    def task(key, step, action, text, keys, tools, parents):
+        return {'local_id': key, 'source_step': step, 'action': action, 'instruction': text, 'ingredient_keys': keys,
+                'tools': tools, 'depends_on': parents, 'estimated_min_sec': None, 'estimated_max_sec': None,
+                'completion_condition': '원문에서 요구한 상태', 'completion_quote': None}
+    proposed = {'recipe_id': 'unit-source', 'recipe_version': 1,
+                'extra_ingredients': [{'name': '오징어', 'step': 1, 'quote': '오징어를', 'amount_text': None}],
+                'tasks': [task('t1', 1, 'COOK', '오징어를 끓는 물에 데치세요.', ['extra-1'], ['냄비'], []),
+                          task('t2', 2, 'SERVE', '파프리카와 함께 접시에 담으세요.', ['veg'], ['접시'], ['t1'])]}
+    plan, _ = run_planning(request(), repository=DamagedRepo(), runtime=runtime(Provider([proposed])))
+    ids = [t.task_id for t in plan.cooking_tasks]
+    assert 'unit-source:safety-core-temperature' in ids, [i.code for i in plan.validation_issues]
+    gate = next(t for t in plan.cooking_tasks if t.task_id == 'unit-source:safety-core-temperature')
+    assert '85℃' in gate.instruction

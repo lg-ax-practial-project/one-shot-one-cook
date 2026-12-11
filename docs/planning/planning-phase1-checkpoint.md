@@ -1,5 +1,7 @@
 # Planning Graph 1차 보완 개발 체크포인트 (TASK-0~7, 실제 LLM 평가 중단 시점)
 
+> 2026-12-11 재개 후 1차 개발과 성능 검증을 마쳤다. 최종 결과는 `docs/planning/planning-phase1-final-report.md`를 본다. 이 문서는 중단 시점 기록으로 보존한다.
+
 - 작성일: 2026-12-11
 - 범위: Planning Graph만 수정(`backend/agent/planning/`, Planning 테스트·평가 도구·계약 문서). Recognition, Cooking, cooking_core, Backend API·Worker, Celery, Redis, Flutter, DB 스키마, 기존 영상 분석, CI/CD는 읽기만 했다.
 - 공유 DB: 읽기 전용 트랜잭션으로 레시피 스냅샷 15건만 조회(Baseline 때). 쓰기 0건.
