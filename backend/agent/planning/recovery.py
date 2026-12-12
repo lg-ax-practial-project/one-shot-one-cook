@@ -226,3 +226,66 @@ def restricted_closure(tasks, restricted_ids):
             if t.task_id not in blocked and blocked.intersection(t.depends_on):
                 blocked.add(t.task_id); changed = True
     return blocked
+
+
+# --- Phase 2 TASK-2: first-call failure -> source-only preview ----------------------------------------------
+# Provider-side failures of the first proposal call. Validation failures of a returned proposal keep the
+# existing repair/fallback path; these only cover "no usable model answer at all".
+PROVIDER_FAILURES = {'LLM_TIMEOUT_OR_CONNECTION', 'LLM_SERVER_ERROR', 'LLM_RATE_LIMIT', 'LLM_REQUEST_REJECTED',
+                     'LLM_STRUCTURED_RESPONSE_INVALID', 'LLM_INCOMPLETE_OR_REFUSED', 'LLM_SCHEMA_INVALID',
+                     'LLM_AUTHENTICATION', 'LLM_MODEL_NOT_CONFIGURED', 'LLM_KEY_MISSING', 'LLM_MODEL_ID_INVALID',
+                     'AUTOGEN_RECIPE_SET', 'EXTERNAL_DEADLINE', 'API_BUDGET_EXHAUSTED', 'LLM_PURPOSE_BUDGET',
+                     'REPLAY_MISS', 'LLM_DISABLED'}
+# Retry advice by failure kind. A transient provider failure may be retried as is; a configuration failure
+# needs the operator; a structurally invalid answer may be retried once; budget/deadline needs a new request.
+RETRY_ADVICE = {
+    'TRANSIENT': ('RETRY_LATER', '모델 서버가 일시적으로 응답하지 않았습니다. 잠시 뒤 다시 계획을 만들어 주세요.'),
+    'CONFIGURATION': ('OPERATOR_ACTION', '모델 설정 문제로 호출하지 못했습니다. 운영 설정(모델 ID·키)을 확인해야 합니다.'),
+    'INVALID_ANSWER': ('RETRY_ONCE', '모델 응답 형식이 맞지 않았습니다. 한 번 더 시도할 수 있습니다.'),
+    'BUDGET': ('NEW_REQUEST', '요청 시간 또는 호출 한도를 다 써서 멈췄습니다. 새 요청으로 다시 시도해 주세요.'),
+}
+FAILURE_KIND = {'LLM_TIMEOUT_OR_CONNECTION': 'TRANSIENT', 'LLM_SERVER_ERROR': 'TRANSIENT', 'LLM_RATE_LIMIT': 'TRANSIENT',
+                'LLM_AUTHENTICATION': 'CONFIGURATION', 'LLM_MODEL_NOT_CONFIGURED': 'CONFIGURATION',
+                'LLM_KEY_MISSING': 'CONFIGURATION', 'LLM_MODEL_ID_INVALID': 'CONFIGURATION',
+                'LLM_REQUEST_REJECTED': 'CONFIGURATION', 'LLM_DISABLED': 'CONFIGURATION',
+                'LLM_STRUCTURED_RESPONSE_INVALID': 'INVALID_ANSWER', 'LLM_INCOMPLETE_OR_REFUSED': 'INVALID_ANSWER',
+                'LLM_SCHEMA_INVALID': 'INVALID_ANSWER', 'AUTOGEN_RECIPE_SET': 'INVALID_ANSWER',
+                'EXTERNAL_DEADLINE': 'BUDGET', 'API_BUDGET_EXHAUSTED': 'BUDGET', 'LLM_PURPOSE_BUDGET': 'BUDGET',
+                'REPLAY_MISS': 'INVALID_ANSWER'}
+
+
+def retry_advice(code, transient=False):
+    kind = 'TRANSIENT' if transient else FAILURE_KIND.get(code, 'INVALID_ANSWER')
+    action, message = RETRY_ADVICE[kind]
+    return {'failure_code': code, 'failure_kind': kind, 'action': action, 'message': message,
+            'retryable': action in {'RETRY_LATER', 'RETRY_ONCE', 'NEW_REQUEST'}}
+
+
+def source_only_proposal(original):
+    """A minimal plan built by code from the source steps alone: one verbatim task per step, the operation
+    inferred from the step's own verb, ingredients assigned only where the step names them. No model output,
+    no invented time, amount, temperature or completion fact. Every task is CONDITIONAL."""
+    from .autogen import CUT, HEAT_ACTION
+    from .autogen_models import RecipeProposal
+    steps = original.get('steps', [])
+    tasks = []
+    for i, step in enumerate(steps, 1):
+        text = step.get('instruction', '')
+        if HEAT_ACTION.search(text):
+            action, tools = 'COOK', ['원문에 적힌 조리 도구']
+        elif CUT.search(text):
+            action, tools = 'PREP', ['칼', '도마']
+        elif i == len(steps) and re.search(r'담|내요|낸다|곁들', text):
+            action, tools = 'SERVE', ['그릇']
+        else:
+            action, tools = 'OTHER', [FALLBACK_TOOL]
+        tasks.append(TaskProposal(local_id=f'src-{i}', source_step=i, action=action, instruction=source_text(original, i),
+                                  ingredient_keys=[], tools=tools, depends_on=[f'src-{i - 1}'] if i > 1 else [],
+                                  estimated_min_sec=None, estimated_max_sec=None,
+                                  completion_condition='원문 단계의 동작을 마쳤는지 직접 확인하세요(안전 판정 아님).',
+                                  completion_quote=None, title=None))
+    return RecipeProposal(recipe_id=original['recipe_id'], recipe_version=original.get('version', 1),
+                          extra_ingredients=[], tasks=tasks or [TaskProposal(
+                              local_id='src-1', source_step=1, action='OTHER', instruction='원문을 확인하세요.',
+                              ingredient_keys=[], tools=[FALLBACK_TOOL], depends_on=[], estimated_min_sec=None,
+                              estimated_max_sec=None, completion_condition='원문 확인', completion_quote=None)])

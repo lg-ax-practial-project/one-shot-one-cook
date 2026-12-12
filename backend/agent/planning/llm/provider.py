@@ -4,6 +4,9 @@ from typing import Protocol
 
 from ..runtime import ExternalFailure, cache_key
 
+import re
+
+MODEL_ID_INVALID = re.compile(r"\s")
 PROMPT_VERSION = "planning-extraction-3.2"  # 3.2: G2 step title in the task proposal
 
 
@@ -55,6 +58,10 @@ class OpenAIProvider:
     def ready(self):
         if not self.model:
             raise ExternalFailure("LLM_MODEL_NOT_CONFIGURED")
+        if MODEL_ID_INVALID.search(self.model):
+            # Phase 2 TASK-2: a display name ("GPT 6.1 Terra") is rejected by the API after a paid round trip
+            # (1차 3회 거절). Model IDs never contain whitespace, so stop before calling.
+            raise ExternalFailure("LLM_MODEL_ID_INVALID")
         if self.client is None and not os.getenv("OPENAI_API_KEY"):
             raise ExternalFailure("LLM_KEY_MISSING")
 
