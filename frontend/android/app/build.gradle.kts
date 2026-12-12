@@ -29,6 +29,10 @@ android {
         versionName = flutter.versionName
     }
 
+    androidResources {
+        noCompress += "task"
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -46,4 +50,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.google.mediapipe:tasks-vision:0.10.32")
 }
