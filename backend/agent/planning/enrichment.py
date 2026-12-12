@@ -10,6 +10,8 @@ def live_runtime(limits=None, *, collect_evidence=False):
 
 
 def route_recipes(state, runtime):
+    if any(issue.code == "FIXED_SERVINGS" for issue in state.get("validation_issues", [])):
+        return "limited"
     if state.get('request',{}).get('auto_generate') and state.get('original_recipes') and not any(
             issue.severity in {'error','system'} for issue in state['validation_issues']):
         return 'generate_plan'

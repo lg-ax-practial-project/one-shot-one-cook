@@ -5,7 +5,11 @@ from decimal import Decimal, InvalidOperation, localcontext
 from .schemas import Ingredient
 
 UNITS = {"g": "g", "kg": "kg", "ml": "mL", "l": "L", "큰술": "큰술", "작은술": "작은술", "개": "개"}
-PATTERN = re.compile(r"^\s*(?:약\s*)?(\d+(?:\.\d+)?(?:\s*/\s*\d+)?)\s*([^\d\s/]+)?\s*$")
+FRACTION_CHARS = {"¼": (1, 4), "½": (1, 2), "¾": (3, 4), "⅓": (1, 3), "⅔": (2, 3)}
+PATTERN = re.compile(
+    r"^\s*(?:약\s*)?(?:(?:(\d+)\s*[과와]\s*)?(\d+(?:\.\d+)?)(?:\s*/\s*(\d+))?"
+    r"|(?:(\d+)\s*[과와]?\s*)?([¼½¾⅓⅔]))\s*([^\d\s/¼½¾⅓⅔]+)?\s*$"
+)
 TEMPLATE = re.compile(r"\{([^{}]+)\}")
 
 
@@ -19,13 +23,21 @@ def parse_quantity(text: str) -> dict:
     if not match:
         return result
     try:
-        parts = match[1].replace(" ", "").split("/")
+        whole, numerator, denominator, glyph_whole, glyph, unit = match.groups()
         with localcontext() as ctx:
             ctx.prec = 28
-            value = Decimal(parts[0]) / Decimal(parts[1]) if len(parts) == 2 else Decimal(parts[0])
+            if glyph:
+                numerator, denominator = FRACTION_CHARS[glyph]
+                whole = glyph_whole
+            if whole and not denominator:
+                return result
+            value = Decimal(numerator)
+            if denominator:
+                value /= Decimal(denominator)
+            if whole:
+                value += Decimal(whole)
     except (InvalidOperation, ZeroDivisionError):
         return result
-    unit = match[2]
     return {**result, "quantity": value, "unit": UNITS.get((unit or "").lower(), unit), "kind": "numeric"}
 
 

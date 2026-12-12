@@ -65,6 +65,25 @@ def test_real_request_base_servings_and_fraction_scaling_without_llm_quantities(
     assert [t['node'] for t in trace]==['load_context','resolve_recipes','generate_plan','validate_plan']
 
 
+def test_fixed_recipe_cannot_be_scaled_by_overriding_its_servings():
+    class FixedRepository(Repository):
+        def get_original(self, rid):
+            recipe = super().get_original(rid)
+            recipe["source"]["scaling_mode"] = "고정"
+            recipe["base_servings"] = 4
+            return recipe
+
+    provider = Provider()
+    plan, _ = run_planning(
+        request(servings=2, base_servings={"unit-source": 2}),
+        repository=FixedRepository(), runtime=runtime(provider),
+    )
+    assert plan.plan_status == "LIMITED"
+    assert any(issue.code == "FIXED_SERVINGS" for issue in plan.validation_issues)
+    assert not plan.calculation_trace and not plan.cooking_tasks
+    assert provider.calls == 0
+
+
 def test_unknown_servings_keeps_original_quantities_without_claiming_scaling():
     # TASK-3 (approved 2026-12-11): unknown base servings is the KEEP_ORIGINAL mode, not a blocking issue.
     plan,_=run_planning(request(base_servings={}),repository=Repository(),runtime=runtime())

@@ -55,6 +55,12 @@ def resolve_recipes(state, repository):
             complete = False
             issues.append(issue("RECIPE_ID_MISMATCH", rid, "원본 레시피 ID 불일치", "error"))
             continue
+        source = original.get("source")
+        if isinstance(source, dict) and source.get("scaling_mode") == "고정":
+            if original.get("base_servings") != state["request"]["servings"]:
+                complete = False
+                issues.append(issue("FIXED_SERVINGS", rid, "분량이 고정된 레시피예요. 기준 인분으로 선택해 주세요."))
+                continue
         if raw is None:
             complete = False
             if state['request'].get('auto_generate'):
