@@ -1,4 +1,41 @@
-# G2 계약 v1 전달 자료 (TASK 1 우선 보고)
+# G2 계약 전달 자료 (v1.1 최신 — 아래 v1 절은 기록용)
+
+## v1.1 (2026-12-12 통합 작업) — 김아현 전달
+
+- 계약 본문: `docs/contracts/planning-step-card-contract.md` (`planning-step-card/v1.1`) — 3-4절 화면 표시 규칙, 3-5절 분할 투입
+- 실제 세션 응답: `docs/contracts/examples/g2-session-response-examples.json`(예시 5종 + 조리 완료·이력), `docs/contracts/examples/g2-session-full-actual.json`(전체 세션 응답 1건)
+- 출처: 통합 브랜치 `claude/project-thread-l171q8`에서 Backend 테스트 경로(TestClient·가짜 LLM Planning)로 **실제 실행해 저장한 응답**이다. 값은 테스트 레시피(쇠고기 감자볶음)라 실제 LLM 품질 예시가 아니다
+- 버전 판단: 필드 이름·자료형·필수 여부는 v1과 같다(필드 계약 변경 아님). 표시 정책 보완과 Planning 표시 값 보정 1건이라 v1.1로 올렸다
+
+### 김아현님께 보낼 메시지
+
+```text
+[원샷원쿡] 아현님, G2 조리 카드 v1.1 정리됐어요(필드는 v1 그대로, 표시 규칙만 회신 내용대로 확정).
+1) 위치: 세션 응답 최상위 tasks[] 각 원소에 title·ingredients가 있어요. label은 지금처럼 조리 설명(음성용)이에요.
+2) 표시: title 있으면 제목=title, 본문=label / title이 null·빈 값이면 제목=label, 본문은 생략(같은 문장 두 번 금지)
+   ingredients가 null·[]이면 재료 영역 숨김, amount_text null이면 재료명만, 같은 재료명+분량은 한 번만
+3) 분량은 받은 문자열 그대로 보여 주세요(재계산·단위 변환 금지). 새 응답의 ingredients는 항상 배열이고, null 처리는 예전·비정상 응답 방어용이에요.
+4) 확인 부탁: 자동 생성 설명 끝 "사용량: …"이 재료 영역과 겹쳐요. 음성 때문에 label에서는 안 빼니, 화면 본문에서 숨길지 정해 주세요.
+실제 Backend 테스트 경로로 만든 응답 JSON 2개 첨부합니다(예시 5종 + 전체 세션 1건).
+```
+
+### Audit `standard/parts/agent.md` 반영 문안 (사용자가 audit에 커밋)
+
+코드 작업 목록 1번 행:
+
+```text
+| 1 | **완료(v1.1, 필드 합의)**: `planning-step-card/v1.1`. `plan.cooking_tasks[]`·세션 `tasks[]`에 `title`(string\|null)·`ingredients`([{name, amount_text(string\|null)}]) 항상 포함. 김민 구현(PR #156)·김아현 표시 규칙 동의(12/12). v1.1 = 표시 규칙(title 없으면 세션 label 대체·본문 중복 금지, ingredients null/[] 숨김, 중복 1회) + 분할 투입 첫 단계 null. Flutter 구현 대기 | 코드 저장소 `docs/contracts/planning-step-card-contract.md`, 실제 응답 `docs/contracts/examples/` (브랜치 `claude/project-thread-l171q8`) | 실제 세션 응답 예시 있음 → **있음** | D-007 G2 |
+```
+
+"이 파트의 명세" G2 절 상태 줄:
+
+```text
+> 상태: v1.1(2026-12-12). 필드 계약은 김민·김아현 동의, 한부용 Cooking 수신 확인(#155). 표시 정책 보완만 v1.1로 올렸고 필드 스키마는 v1과 같다. 남은 확인: 김아현 — 설명 끝 "사용량: …" 화면 숨김 여부.
+```
+
+---
+
+## v1 (2026-12-12 최초 초안 전달, 기록용)
 
 - 계약 본문: `docs/contracts/planning-step-card-contract.md` (`planning-step-card/v1`, **초안·합의 전**)
 - 코드 브랜치: `claude/project-thread-7g93z5` (기준 Planning WIP `77cf1ec`, main 병합 안 함)

@@ -1,0 +1,2034 @@
+{
+  "plan_version": 2,
+  "session_id": "ses_73cac2341ef9492f9896b39fd584522f",
+  "state": "cooking",
+  "hold": "none",
+  "recipe_ids": [
+    "unit-source"
+  ],
+  "tasks": [
+    {
+      "task_id": "unit-source:prepare-tools",
+      "recipe_id": "unit-source",
+      "label": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+      "title": "조리 도구 준비",
+      "ingredients": [],
+      "state": "active",
+      "extra_s": 0,
+      "task_revision": 1
+    },
+    {
+      "task_id": "unit-source:hygiene-initial",
+      "recipe_id": "unit-source",
+      "label": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+      "title": "손 씻고 칼·도마 소독",
+      "ingredients": [],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:prep-veg",
+      "recipe_id": "unit-source",
+      "label": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "감자",
+          "amount_text": "1개"
+        },
+        {
+          "name": "당근",
+          "amount_text": "¼개"
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:prep",
+      "recipe_id": "unit-source",
+      "label": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "쇠고기",
+          "amount_text": "100g"
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:cook",
+      "recipe_id": "unit-source",
+      "label": "팬에 재료를 넣고 볶으세요.",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "쇠고기",
+          "amount_text": null
+        },
+        {
+          "name": "감자",
+          "amount_text": null
+        },
+        {
+          "name": "당근",
+          "amount_text": null
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:serve",
+      "recipe_id": "unit-source",
+      "label": "그릇에 담으세요.",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "쇠고기",
+          "amount_text": null
+        },
+        {
+          "name": "감자",
+          "amount_text": null
+        },
+        {
+          "name": "당근",
+          "amount_text": null
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:wash-prep-veg",
+      "recipe_id": "unit-source",
+      "label": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+      "title": "칼·도마 세척",
+      "ingredients": [],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:wash-prep",
+      "recipe_id": "unit-source",
+      "label": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+      "title": "칼·도마 세척",
+      "ingredients": [],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    {
+      "task_id": "unit-source:safety-core-temperature",
+      "recipe_id": "unit-source",
+      "label": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+      "title": "속까지 익었는지 확인",
+      "ingredients": [],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    }
+  ],
+  "active_jobs": [],
+  "saved_at": null,
+  "guide_mode": "detailed",
+  "recipe_title": null,
+  "planning_result": {
+    "contract_version": "planning-3.0",
+    "task_drafts": [],
+    "plan": {
+      "data_mode": "live",
+      "execution_ready": true,
+      "plan_status": "READY",
+      "validation_issues": [],
+      "cooking_tasks": [
+        {
+          "task_id": "unit-source:prepare-tools",
+          "recipe_id": "unit-source",
+          "seq": 0,
+          "label": "PREPARATION",
+          "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+          "depends_on": [],
+          "task_type": "CHECK",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": "조리 도구 준비",
+          "ingredients": []
+        },
+        {
+          "task_id": "unit-source:hygiene-initial",
+          "recipe_id": "unit-source",
+          "seq": 0,
+          "label": "SAFETY",
+          "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+          "depends_on": [
+            "unit-source:prepare-tools"
+          ],
+          "task_type": "CHECK",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:knife": 1,
+            "tool:board": 1
+          },
+          "resource_assignments": {
+            "tool:knife": [
+              0
+            ],
+            "tool:board": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-knife",
+            "unit-source:ut-board"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": "손 씻고 칼·도마 소독",
+          "ingredients": []
+        },
+        {
+          "task_id": "unit-source:prep-veg",
+          "recipe_id": "unit-source",
+          "seq": 1,
+          "label": "PREP",
+          "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+          "depends_on": [
+            "unit-source:hygiene-initial",
+            "unit-source:prepare-tools"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:knife": 1,
+            "tool:board": 1,
+            "tool:1f0d2210bff8": 1
+          },
+          "resource_assignments": {
+            "tool:knife": [
+              0
+            ],
+            "tool:board": [
+              0
+            ],
+            "tool:1f0d2210bff8": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-knife",
+            "unit-source:ut-board",
+            "unit-source:ut-1f0d2210bff8"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": null,
+          "ingredients": [
+            {
+              "name": "감자",
+              "amount_text": "1개"
+            },
+            {
+              "name": "당근",
+              "amount_text": "¼개"
+            }
+          ]
+        },
+        {
+          "task_id": "unit-source:prep",
+          "recipe_id": "unit-source",
+          "seq": 2,
+          "label": "PREP",
+          "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g",
+          "depends_on": [
+            "unit-source:hygiene-initial",
+            "unit-source:prep-veg",
+            "unit-source:prepare-tools",
+            "unit-source:wash-prep-veg"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:knife": 1,
+            "tool:board": 1,
+            "tool:da816236fd06": 1
+          },
+          "resource_assignments": {
+            "tool:knife": [
+              0
+            ],
+            "tool:board": [
+              0
+            ],
+            "tool:da816236fd06": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-knife",
+            "unit-source:ut-board",
+            "unit-source:ut-da816236fd06"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": null,
+          "ingredients": [
+            {
+              "name": "쇠고기",
+              "amount_text": "100g"
+            }
+          ]
+        },
+        {
+          "task_id": "unit-source:cook",
+          "recipe_id": "unit-source",
+          "seq": 3,
+          "label": "COOK",
+          "instruction": "팬에 재료를 넣고 볶으세요.",
+          "depends_on": [
+            "unit-source:hygiene-initial",
+            "unit-source:prep",
+            "unit-source:prep-veg",
+            "unit-source:prepare-tools",
+            "unit-source:wash-prep",
+            "unit-source:wash-prep-veg"
+          ],
+          "task_type": "MONITORED",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:pan": 1,
+            "tool:spatula": 1
+          },
+          "resource_assignments": {
+            "tool:pan": [
+              0
+            ],
+            "tool:spatula": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-pan",
+            "unit-source:ut-spatula"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": null,
+          "ingredients": [
+            {
+              "name": "쇠고기",
+              "amount_text": null
+            },
+            {
+              "name": "감자",
+              "amount_text": null
+            },
+            {
+              "name": "당근",
+              "amount_text": null
+            }
+          ]
+        },
+        {
+          "task_id": "unit-source:serve",
+          "recipe_id": "unit-source",
+          "seq": 4,
+          "label": "SERVE",
+          "instruction": "그릇에 담으세요.",
+          "depends_on": [
+            "unit-source:cook",
+            "unit-source:hygiene-initial",
+            "unit-source:prep",
+            "unit-source:prep-veg",
+            "unit-source:prepare-tools",
+            "unit-source:safety-core-temperature",
+            "unit-source:wash-prep",
+            "unit-source:wash-prep-veg"
+          ],
+          "task_type": "ACTIVE",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:bowl": 1
+          },
+          "resource_assignments": {
+            "tool:bowl": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-bowl"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": null,
+          "ingredients": [
+            {
+              "name": "쇠고기",
+              "amount_text": null
+            },
+            {
+              "name": "감자",
+              "amount_text": null
+            },
+            {
+              "name": "당근",
+              "amount_text": null
+            }
+          ]
+        },
+        {
+          "task_id": "unit-source:wash-prep-veg",
+          "recipe_id": "unit-source",
+          "seq": 1,
+          "label": "SAFETY",
+          "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+          "depends_on": [
+            "unit-source:hygiene-initial",
+            "unit-source:prep-veg",
+            "unit-source:prepare-tools"
+          ],
+          "task_type": "CHECK",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:knife": 1,
+            "tool:board": 1
+          },
+          "resource_assignments": {
+            "tool:knife": [
+              0
+            ],
+            "tool:board": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-knife",
+            "unit-source:ut-board"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": "칼·도마 세척",
+          "ingredients": []
+        },
+        {
+          "task_id": "unit-source:wash-prep",
+          "recipe_id": "unit-source",
+          "seq": 2,
+          "label": "SAFETY",
+          "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+          "depends_on": [
+            "unit-source:hygiene-initial",
+            "unit-source:prep",
+            "unit-source:prep-veg",
+            "unit-source:prepare-tools",
+            "unit-source:wash-prep-veg"
+          ],
+          "task_type": "CHECK",
+          "duration_sec": null,
+          "required_resources": {
+            "tool:knife": 1,
+            "tool:board": 1
+          },
+          "resource_assignments": {
+            "tool:knife": [
+              0
+            ],
+            "tool:board": [
+              0
+            ],
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [
+            "unit-source:ut-knife",
+            "unit-source:ut-board"
+          ],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": "칼·도마 세척",
+          "ingredients": []
+        },
+        {
+          "task_id": "unit-source:safety-core-temperature",
+          "recipe_id": "unit-source",
+          "seq": 90,
+          "label": "SAFETY",
+          "instruction": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+          "depends_on": [
+            "unit-source:cook",
+            "unit-source:hygiene-initial",
+            "unit-source:prep",
+            "unit-source:prep-veg",
+            "unit-source:prepare-tools",
+            "unit-source:wash-prep",
+            "unit-source:wash-prep-veg"
+          ],
+          "task_type": "CHECK",
+          "duration_sec": null,
+          "required_resources": {},
+          "resource_assignments": {
+            "human": [
+              0
+            ]
+          },
+          "tool_ids": [],
+          "appliance_setting_ref": null,
+          "allow_parallel_active": false,
+          "parallel_safe": false,
+          "allow_with_monitored": false,
+          "quantity_safe_without_templates": false,
+          "quantity_template_complete": false,
+          "title": "속까지 익었는지 확인",
+          "ingredients": []
+        }
+      ],
+      "appliance_settings": [],
+      "plan_schema_version": "1.0",
+      "recipes": [
+        {
+          "recipe_id": "unit-source",
+          "dish_id": "unit-dish",
+          "version": 1,
+          "title": "단위 테스트 조리법",
+          "base_servings": null,
+          "verification": "imported",
+          "source": {
+            "kind": "unit_test_not_real_recipe"
+          },
+          "ingredients": [
+            {
+              "key": "beef",
+              "name": "쇠고기",
+              "amount_text": "200g"
+            },
+            {
+              "key": "potato",
+              "name": "감자",
+              "amount_text": "2개"
+            },
+            {
+              "key": "carrot",
+              "name": "당근",
+              "amount_text": "1/2개"
+            }
+          ],
+          "steps": [
+            {
+              "instruction": "쇠고기와 감자, 당근을 썰어 팬에 볶는다."
+            },
+            {
+              "instruction": "그릇에 담는다."
+            }
+          ]
+        }
+      ],
+      "target_servings": 2,
+      "ingredients": [
+        {
+          "key": "beef",
+          "name": "쇠고기",
+          "amount_text": "200g",
+          "quantity": "200",
+          "unit": "g",
+          "scale": "linear",
+          "original_quantity": "200",
+          "adjusted_quantity": "100.0",
+          "display": "100g",
+          "display_text": "100g",
+          "calculable": true,
+          "recipe_id": "unit-source"
+        },
+        {
+          "key": "potato",
+          "name": "감자",
+          "amount_text": "2개",
+          "quantity": "2",
+          "unit": "개",
+          "scale": "linear",
+          "original_quantity": "2",
+          "adjusted_quantity": "1.0",
+          "display": "1개",
+          "display_text": "1개",
+          "calculable": true,
+          "recipe_id": "unit-source"
+        },
+        {
+          "key": "carrot",
+          "name": "당근",
+          "amount_text": "1/2개",
+          "quantity": "0.5",
+          "unit": "개",
+          "scale": "linear",
+          "original_quantity": "0.5",
+          "adjusted_quantity": "0.25",
+          "display": "0.25개",
+          "display_text": "¼개",
+          "calculable": true,
+          "recipe_id": "unit-source"
+        }
+      ],
+      "required_tools": [
+        {
+          "tool_id": "unit-source:ut-knife",
+          "name": "칼",
+          "resource_id": "tool:knife",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:hygiene-initial",
+            "unit-source:prep-veg",
+            "unit-source:prep",
+            "unit-source:wash-prep-veg",
+            "unit-source:wash-prep"
+          ],
+          "cleaning_tasks": [
+            "unit-source:hygiene-initial"
+          ],
+          "cleaning_required": true,
+          "cleaning_instruction": "날음식과 조리음식, 칼·도마를 구분하고 조리기구를 세척·소독한다.",
+          "container_conditions": null
+        },
+        {
+          "tool_id": "unit-source:ut-board",
+          "name": "도마",
+          "resource_id": "tool:board",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:hygiene-initial",
+            "unit-source:prep-veg",
+            "unit-source:prep",
+            "unit-source:wash-prep-veg",
+            "unit-source:wash-prep"
+          ],
+          "cleaning_tasks": [
+            "unit-source:hygiene-initial"
+          ],
+          "cleaning_required": true,
+          "cleaning_instruction": "날음식과 조리음식, 칼·도마를 구분하고 조리기구를 세척·소독한다.",
+          "container_conditions": null
+        },
+        {
+          "tool_id": "unit-source:ut-1f0d2210bff8",
+          "name": "다른 식재료 전용 용기",
+          "resource_id": "tool:1f0d2210bff8",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:prep-veg"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": null
+        },
+        {
+          "tool_id": "unit-source:ut-da816236fd06",
+          "name": "생고기·생선 전용 용기",
+          "resource_id": "tool:da816236fd06",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:prep"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": null
+        },
+        {
+          "tool_id": "unit-source:ut-pan",
+          "name": "팬",
+          "resource_id": "tool:pan",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:cook"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": null
+        },
+        {
+          "tool_id": "unit-source:ut-spatula",
+          "name": "주걱",
+          "resource_id": "tool:spatula",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:cook"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": null
+        },
+        {
+          "tool_id": "unit-source:ut-bowl",
+          "name": "그릇",
+          "resource_id": "tool:bowl",
+          "quantity": 1,
+          "used_by": [
+            "unit-source:serve"
+          ],
+          "cleaning_tasks": [],
+          "cleaning_required": false,
+          "cleaning_instruction": null,
+          "container_conditions": null
+        }
+      ],
+      "appliance_specs": [],
+      "dependencies": [
+        [
+          "unit-source:prepare-tools",
+          "unit-source:hygiene-initial"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:prep-veg"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:prep-veg"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:prep"
+        ],
+        [
+          "unit-source:prep-veg",
+          "unit-source:prep"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:prep"
+        ],
+        [
+          "unit-source:wash-prep-veg",
+          "unit-source:prep"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:cook"
+        ],
+        [
+          "unit-source:prep",
+          "unit-source:cook"
+        ],
+        [
+          "unit-source:prep-veg",
+          "unit-source:cook"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:cook"
+        ],
+        [
+          "unit-source:wash-prep",
+          "unit-source:cook"
+        ],
+        [
+          "unit-source:wash-prep-veg",
+          "unit-source:cook"
+        ],
+        [
+          "unit-source:cook",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:prep",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:prep-veg",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:safety-core-temperature",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:wash-prep",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:wash-prep-veg",
+          "unit-source:serve"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:wash-prep-veg"
+        ],
+        [
+          "unit-source:prep-veg",
+          "unit-source:wash-prep-veg"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:wash-prep-veg"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:wash-prep"
+        ],
+        [
+          "unit-source:prep",
+          "unit-source:wash-prep"
+        ],
+        [
+          "unit-source:prep-veg",
+          "unit-source:wash-prep"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:wash-prep"
+        ],
+        [
+          "unit-source:wash-prep-veg",
+          "unit-source:wash-prep"
+        ],
+        [
+          "unit-source:cook",
+          "unit-source:safety-core-temperature"
+        ],
+        [
+          "unit-source:hygiene-initial",
+          "unit-source:safety-core-temperature"
+        ],
+        [
+          "unit-source:prep",
+          "unit-source:safety-core-temperature"
+        ],
+        [
+          "unit-source:prep-veg",
+          "unit-source:safety-core-temperature"
+        ],
+        [
+          "unit-source:prepare-tools",
+          "unit-source:safety-core-temperature"
+        ],
+        [
+          "unit-source:wash-prep",
+          "unit-source:safety-core-temperature"
+        ],
+        [
+          "unit-source:wash-prep-veg",
+          "unit-source:safety-core-temperature"
+        ]
+      ],
+      "stages": [
+        {
+          "stage_id": "stage-1",
+          "task_ids": [
+            "unit-source:prepare-tools"
+          ]
+        },
+        {
+          "stage_id": "stage-2",
+          "task_ids": [
+            "unit-source:hygiene-initial"
+          ]
+        },
+        {
+          "stage_id": "stage-3",
+          "task_ids": [
+            "unit-source:prep-veg"
+          ]
+        },
+        {
+          "stage_id": "stage-4",
+          "task_ids": [
+            "unit-source:wash-prep-veg"
+          ]
+        },
+        {
+          "stage_id": "stage-5",
+          "task_ids": [
+            "unit-source:prep"
+          ]
+        },
+        {
+          "stage_id": "stage-6",
+          "task_ids": [
+            "unit-source:wash-prep"
+          ]
+        },
+        {
+          "stage_id": "stage-7",
+          "task_ids": [
+            "unit-source:cook"
+          ]
+        },
+        {
+          "stage_id": "stage-8",
+          "task_ids": [
+            "unit-source:safety-core-temperature"
+          ]
+        },
+        {
+          "stage_id": "stage-9",
+          "task_ids": [
+            "unit-source:serve"
+          ]
+        }
+      ],
+      "calculation_trace": [
+        {
+          "ingredient_key": "beef",
+          "base_servings": "4",
+          "target_servings": 2,
+          "scale": "linear",
+          "scale_factor": "0.5",
+          "original_quantity": "200",
+          "adjusted_quantity": "100.0",
+          "amount_text": "200g",
+          "recipe_id": "unit-source"
+        },
+        {
+          "ingredient_key": "potato",
+          "base_servings": "4",
+          "target_servings": 2,
+          "scale": "linear",
+          "scale_factor": "0.5",
+          "original_quantity": "2",
+          "adjusted_quantity": "1.0",
+          "amount_text": "2개",
+          "recipe_id": "unit-source"
+        },
+        {
+          "ingredient_key": "carrot",
+          "base_servings": "4",
+          "target_servings": 2,
+          "scale": "linear",
+          "scale_factor": "0.5",
+          "original_quantity": "0.5",
+          "adjusted_quantity": "0.25",
+          "amount_text": "1/2개",
+          "recipe_id": "unit-source"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "llm_extracted",
+          "reference": "autogen:27b4b97a32101906e875dd32d2689e2282fd41c30d7f31dbfb834492e1fa236e",
+          "checked_on": null,
+          "checked_by": null,
+          "recipe_id": null,
+          "version": null
+        }
+      ],
+      "recipe_analysis": [
+        {
+          "kind": "autogenerated-plan/v1",
+          "statically_validated": true,
+          "human_reviewed": false,
+          "base_servings": {
+            "unit-source": {
+              "value": "4",
+              "origin": "USER_CONFIRMED",
+              "mode": "USER_CONFIRMED",
+              "basis_origin": "user_input",
+              "recorded_candidate": null,
+              "evidence": null,
+              "target_servings": 2,
+              "amounts_scaled": true,
+              "heat_review": {
+                "factor": "0.5",
+                "time_basis": "SOURCE_BASE_SERVINGS_NOT_SCALED"
+              }
+            }
+          },
+          "tasks": {
+            "unit-source:prep-veg": {
+              "source_step": 1,
+              "source_instruction": "쇠고기와 감자, 당근을 썰어 팬에 볶는다.",
+              "ingredient_keys": [
+                "potato",
+                "carrot"
+              ],
+              "card": {
+                "contract": "planning-step-card/v1",
+                "title_proposed": null,
+                "title_accepted": false,
+                "ingredient_basis": [
+                  {
+                    "key": "potato",
+                    "basis": "INGREDIENT_LIST"
+                  },
+                  {
+                    "key": "carrot",
+                    "basis": "INGREDIENT_LIST"
+                  }
+                ]
+              },
+              "ingredient_amounts": [
+                {
+                  "key": "potato",
+                  "name": "감자",
+                  "text": "1개",
+                  "scaled": true
+                },
+                {
+                  "key": "carrot",
+                  "name": "당근",
+                  "text": "¼개",
+                  "scaled": true
+                }
+              ],
+              "time": null,
+              "completion_condition": "원문에서 요구한 상태",
+              "completion_origin": "AI_SUGGESTED",
+              "completion_quote": null,
+              "action": "PREP",
+              "safety_requirements": [],
+              "vision_observation": {
+                "schema_version": "generated-observation/v1",
+                "status": "CANDIDATE",
+                "source": {
+                  "kind": "AGENT_GENERATED",
+                  "human_reviewed": false,
+                  "source_step": 1
+                },
+                "target": "손질 중인 감자, 당근 및 구분된 용기",
+                "step_goal": "원문에서 요구한 상태",
+                "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                "items": [
+                  {
+                    "item_id": "visible_progress",
+                    "label": "현재 단계의 관찰 가능한 상태",
+                    "look_for": "원문에서 요구한 상태",
+                    "allowed_values": [
+                      "EXPECTED",
+                      "NOT_YET",
+                      "UNCERTAIN"
+                    ],
+                    "expected_values": [
+                      "EXPECTED"
+                    ]
+                  }
+                ],
+                "allowed_extension": null
+              }
+            },
+            "unit-source:prep": {
+              "source_step": 1,
+              "source_instruction": "쇠고기와 감자, 당근을 썰어 팬에 볶는다.",
+              "ingredient_keys": [
+                "beef"
+              ],
+              "card": {
+                "contract": "planning-step-card/v1",
+                "title_proposed": null,
+                "title_accepted": false,
+                "ingredient_basis": [
+                  {
+                    "key": "beef",
+                    "basis": "INGREDIENT_LIST"
+                  }
+                ]
+              },
+              "ingredient_amounts": [
+                {
+                  "key": "beef",
+                  "name": "쇠고기",
+                  "text": "100g",
+                  "scaled": true
+                }
+              ],
+              "time": null,
+              "completion_condition": "원문에서 요구한 상태",
+              "completion_origin": "AI_SUGGESTED",
+              "completion_quote": null,
+              "action": "PREP",
+              "safety_requirements": [],
+              "vision_observation": {
+                "schema_version": "generated-observation/v1",
+                "status": "CANDIDATE",
+                "source": {
+                  "kind": "AGENT_GENERATED",
+                  "human_reviewed": false,
+                  "source_step": 1
+                },
+                "target": "손질 중인 쇠고기 및 구분된 용기",
+                "step_goal": "원문에서 요구한 상태",
+                "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                "items": [
+                  {
+                    "item_id": "visible_progress",
+                    "label": "현재 단계의 관찰 가능한 상태",
+                    "look_for": "원문에서 요구한 상태",
+                    "allowed_values": [
+                      "EXPECTED",
+                      "NOT_YET",
+                      "UNCERTAIN"
+                    ],
+                    "expected_values": [
+                      "EXPECTED"
+                    ]
+                  }
+                ],
+                "allowed_extension": null
+              }
+            },
+            "unit-source:cook": {
+              "source_step": 1,
+              "source_instruction": "쇠고기와 감자, 당근을 썰어 팬에 볶는다.",
+              "ingredient_keys": [
+                "beef",
+                "potato",
+                "carrot"
+              ],
+              "card": {
+                "contract": "planning-step-card/v1",
+                "title_proposed": null,
+                "title_accepted": false,
+                "ingredient_basis": [
+                  {
+                    "key": "beef",
+                    "basis": "REUSED"
+                  },
+                  {
+                    "key": "potato",
+                    "basis": "REUSED"
+                  },
+                  {
+                    "key": "carrot",
+                    "basis": "REUSED"
+                  }
+                ]
+              },
+              "ingredient_amounts": [],
+              "time": null,
+              "completion_condition": "원문에서 요구한 상태",
+              "completion_origin": "AI_SUGGESTED",
+              "completion_quote": null,
+              "action": "COOK",
+              "safety_requirements": [],
+              "vision_observation": {
+                "schema_version": "generated-observation/v1",
+                "status": "CANDIDATE",
+                "source": {
+                  "kind": "AGENT_GENERATED",
+                  "human_reviewed": false,
+                  "source_step": 1
+                },
+                "target": "단위 테스트 조리법의 현재 단계와 용기",
+                "step_goal": "원문에서 요구한 상태",
+                "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                "items": [
+                  {
+                    "item_id": "visible_progress",
+                    "label": "현재 단계의 관찰 가능한 상태",
+                    "look_for": "원문에서 요구한 상태",
+                    "allowed_values": [
+                      "EXPECTED",
+                      "NOT_YET",
+                      "UNCERTAIN"
+                    ],
+                    "expected_values": [
+                      "EXPECTED"
+                    ]
+                  }
+                ],
+                "allowed_extension": null
+              }
+            },
+            "unit-source:serve": {
+              "source_step": 2,
+              "source_instruction": "그릇에 담는다.",
+              "ingredient_keys": [
+                "beef",
+                "potato",
+                "carrot"
+              ],
+              "card": {
+                "contract": "planning-step-card/v1",
+                "title_proposed": null,
+                "title_accepted": false,
+                "ingredient_basis": [
+                  {
+                    "key": "beef",
+                    "basis": "REUSED"
+                  },
+                  {
+                    "key": "potato",
+                    "basis": "REUSED"
+                  },
+                  {
+                    "key": "carrot",
+                    "basis": "REUSED"
+                  }
+                ]
+              },
+              "ingredient_amounts": [],
+              "time": null,
+              "completion_condition": "원문에서 요구한 상태",
+              "completion_origin": "AI_SUGGESTED",
+              "completion_quote": null,
+              "action": "SERVE",
+              "safety_requirements": [],
+              "vision_observation": {
+                "schema_version": "generated-observation/v1",
+                "status": "CANDIDATE",
+                "source": {
+                  "kind": "AGENT_GENERATED",
+                  "human_reviewed": false,
+                  "source_step": 2
+                },
+                "target": "단위 테스트 조리법의 현재 단계와 용기",
+                "step_goal": "원문에서 요구한 상태",
+                "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                "items": [
+                  {
+                    "item_id": "visible_progress",
+                    "label": "현재 단계의 관찰 가능한 상태",
+                    "look_for": "원문에서 요구한 상태",
+                    "allowed_values": [
+                      "EXPECTED",
+                      "NOT_YET",
+                      "UNCERTAIN"
+                    ],
+                    "expected_values": [
+                      "EXPECTED"
+                    ]
+                  }
+                ],
+                "allowed_extension": null
+              }
+            },
+            "unit-source:safety-core-temperature": {
+              "action": "SAFETY",
+              "safety_requirements": [
+                {
+                  "kind": "DONENESS_CONFIRMATION",
+                  "user_confirmation_required": true,
+                  "measurement_required": false,
+                  "reference_standard": {
+                    "minimum_c": 75,
+                    "hold_sec": 60,
+                    "source_url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609",
+                    "checked_on": "2026-12-08",
+                    "reference_only": true
+                  },
+                  "satisfied_during_planning": false
+                }
+              ],
+              "completion_condition": "사용자가 익힘 상태를 직접 확인함(측정 기록 아님)",
+              "vision_observation": null,
+              "thermometer": "UNKNOWN",
+              "doneness_guidance": {
+                "kind": "ALTERNATIVE_VISUAL_PROCEDURE",
+                "policy_version": "thermometer-alternatives/2026-12-11",
+                "categories": [
+                  "meat_general"
+                ],
+                "checks": [
+                  {
+                    "id": "cut_thickest",
+                    "instruction": "깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요.",
+                    "category": "meat_general"
+                  },
+                  {
+                    "id": "steaming_surface_middle",
+                    "instruction": "겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요.",
+                    "category": "meat_general"
+                  }
+                ],
+                "reheat_on_fail": "하나라도 충족하지 않으면 계속 가열한 뒤 같은 방법으로 다시 확인하세요.",
+                "sources": [
+                  {
+                    "publisher": "UK Food Standards Agency",
+                    "title": "Cooking your food",
+                    "url": "https://www.gov.uk/government/publications/cooking-your-food/cooking-your-food",
+                    "page_updated": "2026-09-07",
+                    "jurisdiction": "England, Northern Ireland and Wales",
+                    "sections": [
+                      "2.1 Using visual cues to check food is cooked properly"
+                    ],
+                    "checked_on": "2026-12-11"
+                  }
+                ],
+                "notes": [
+                  "FSA 4.3은 소·양 통고기의 속을 덜 익혀도 된다고 하지만, 이 앱은 식약처 기준(속까지 75℃)을 따르므로 속까지 확인하는 일반 확인법을 쓴다."
+                ],
+                "limitations": [
+                  "대체 절차는 온도 측정이 아니며 중심온도 확인으로 기록하지 않는다.",
+                  "미국 USDA는 색·육즙만으로 익음을 판단하지 말고 온도계를 쓰라고 권고한다(https://www.usda.gov/node/50541). 출처 기관 간 견해가 다르다.",
+                  "사진으로 이 절차를 대신하거나 안전을 확정하지 않는다."
+                ],
+                "standard_not_confirmed": {
+                  "minimum_c": 75,
+                  "hold_sec": 60,
+                  "core_temperature_confirmed": false
+                },
+                "records_required": false
+              },
+              "thermometer_tip": null
+            }
+          },
+          "notices": [
+            {
+              "code": "HEAT_REVIEW_SCALED_DOWN",
+              "location": "unit-source",
+              "message": "재료가 원문의 0.5배입니다. 원문 시간보다 먼저 익을 수 있으니 시간보다 상태를 먼저 확인하세요. 안전 기준(중심온도)은 줄이지 않습니다.",
+              "kind": "CONDITIONAL"
+            }
+          ],
+          "cooking_handoff": {
+            "contract_version": "generated-cooking-policy/v1",
+            "status": "ADAPTER_REQUIRED",
+            "task_policies": {
+              "unit-source:prepare-tools": {
+                "min_elapsed_sec": 0,
+                "confirmation": "USER_CONFIRMATION",
+                "confirmation_code": "STEP_OBSERVED",
+                "confirmation_instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+                "optional_vision": true,
+                "safety_requirements": [],
+                "vision_observation": null,
+                "doneness_guidance": null
+              },
+              "unit-source:hygiene-initial": {
+                "min_elapsed_sec": 0,
+                "confirmation": "SAFETY_REQUIRED",
+                "confirmation_code": "HYGIENE_CONFIRMED",
+                "confirmation_instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+                "optional_vision": false,
+                "safety_requirements": [],
+                "vision_observation": null,
+                "doneness_guidance": null
+              },
+              "unit-source:prep-veg": {
+                "min_elapsed_sec": 0,
+                "confirmation": "USER_CONFIRMATION",
+                "confirmation_code": "STEP_OBSERVED",
+                "confirmation_instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+                "optional_vision": true,
+                "safety_requirements": [],
+                "vision_observation": {
+                  "schema_version": "generated-observation/v1",
+                  "status": "CANDIDATE",
+                  "source": {
+                    "kind": "AGENT_GENERATED",
+                    "human_reviewed": false,
+                    "source_step": 1
+                  },
+                  "target": "손질 중인 감자, 당근 및 구분된 용기",
+                  "step_goal": "원문에서 요구한 상태",
+                  "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                  "items": [
+                    {
+                      "item_id": "visible_progress",
+                      "label": "현재 단계의 관찰 가능한 상태",
+                      "look_for": "원문에서 요구한 상태",
+                      "allowed_values": [
+                        "EXPECTED",
+                        "NOT_YET",
+                        "UNCERTAIN"
+                      ],
+                      "expected_values": [
+                        "EXPECTED"
+                      ]
+                    }
+                  ],
+                  "allowed_extension": null
+                },
+                "doneness_guidance": null
+              },
+              "unit-source:prep": {
+                "min_elapsed_sec": 0,
+                "confirmation": "USER_CONFIRMATION",
+                "confirmation_code": "STEP_OBSERVED",
+                "confirmation_instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g",
+                "optional_vision": true,
+                "safety_requirements": [],
+                "vision_observation": {
+                  "schema_version": "generated-observation/v1",
+                  "status": "CANDIDATE",
+                  "source": {
+                    "kind": "AGENT_GENERATED",
+                    "human_reviewed": false,
+                    "source_step": 1
+                  },
+                  "target": "손질 중인 쇠고기 및 구분된 용기",
+                  "step_goal": "원문에서 요구한 상태",
+                  "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                  "items": [
+                    {
+                      "item_id": "visible_progress",
+                      "label": "현재 단계의 관찰 가능한 상태",
+                      "look_for": "원문에서 요구한 상태",
+                      "allowed_values": [
+                        "EXPECTED",
+                        "NOT_YET",
+                        "UNCERTAIN"
+                      ],
+                      "expected_values": [
+                        "EXPECTED"
+                      ]
+                    }
+                  ],
+                  "allowed_extension": null
+                },
+                "doneness_guidance": null
+              },
+              "unit-source:cook": {
+                "min_elapsed_sec": 0,
+                "confirmation": "USER_CONFIRMATION",
+                "confirmation_code": "STEP_OBSERVED",
+                "confirmation_instruction": "팬에 재료를 넣고 볶으세요.",
+                "optional_vision": true,
+                "safety_requirements": [],
+                "vision_observation": {
+                  "schema_version": "generated-observation/v1",
+                  "status": "CANDIDATE",
+                  "source": {
+                    "kind": "AGENT_GENERATED",
+                    "human_reviewed": false,
+                    "source_step": 1
+                  },
+                  "target": "단위 테스트 조리법의 현재 단계와 용기",
+                  "step_goal": "원문에서 요구한 상태",
+                  "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                  "items": [
+                    {
+                      "item_id": "visible_progress",
+                      "label": "현재 단계의 관찰 가능한 상태",
+                      "look_for": "원문에서 요구한 상태",
+                      "allowed_values": [
+                        "EXPECTED",
+                        "NOT_YET",
+                        "UNCERTAIN"
+                      ],
+                      "expected_values": [
+                        "EXPECTED"
+                      ]
+                    }
+                  ],
+                  "allowed_extension": null
+                },
+                "doneness_guidance": null
+              },
+              "unit-source:serve": {
+                "min_elapsed_sec": 0,
+                "confirmation": "USER_CONFIRMATION",
+                "confirmation_code": "STEP_OBSERVED",
+                "confirmation_instruction": "그릇에 담으세요.",
+                "optional_vision": true,
+                "safety_requirements": [],
+                "vision_observation": {
+                  "schema_version": "generated-observation/v1",
+                  "status": "CANDIDATE",
+                  "source": {
+                    "kind": "AGENT_GENERATED",
+                    "human_reviewed": false,
+                    "source_step": 2
+                  },
+                  "target": "단위 테스트 조리법의 현재 단계와 용기",
+                  "step_goal": "원문에서 요구한 상태",
+                  "photo_cannot_verify": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+                  "items": [
+                    {
+                      "item_id": "visible_progress",
+                      "label": "현재 단계의 관찰 가능한 상태",
+                      "look_for": "원문에서 요구한 상태",
+                      "allowed_values": [
+                        "EXPECTED",
+                        "NOT_YET",
+                        "UNCERTAIN"
+                      ],
+                      "expected_values": [
+                        "EXPECTED"
+                      ]
+                    }
+                  ],
+                  "allowed_extension": null
+                },
+                "doneness_guidance": null
+              },
+              "unit-source:wash-prep-veg": {
+                "min_elapsed_sec": 0,
+                "confirmation": "SAFETY_REQUIRED",
+                "confirmation_code": "HYGIENE_CONFIRMED",
+                "confirmation_instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+                "optional_vision": false,
+                "safety_requirements": [],
+                "vision_observation": null,
+                "doneness_guidance": null
+              },
+              "unit-source:wash-prep": {
+                "min_elapsed_sec": 0,
+                "confirmation": "SAFETY_REQUIRED",
+                "confirmation_code": "HYGIENE_CONFIRMED",
+                "confirmation_instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+                "optional_vision": false,
+                "safety_requirements": [],
+                "vision_observation": null,
+                "doneness_guidance": null
+              },
+              "unit-source:safety-core-temperature": {
+                "min_elapsed_sec": 0,
+                "confirmation": "SAFETY_REQUIRED",
+                "confirmation_code": "DONENESS_CONFIRMED",
+                "confirmation_instruction": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+                "optional_vision": false,
+                "safety_requirements": [
+                  {
+                    "kind": "DONENESS_CONFIRMATION",
+                    "user_confirmation_required": true,
+                    "measurement_required": false,
+                    "reference_standard": {
+                      "minimum_c": 75,
+                      "hold_sec": 60,
+                      "source_url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609",
+                      "checked_on": "2026-12-08",
+                      "reference_only": true
+                    },
+                    "satisfied_during_planning": false
+                  }
+                ],
+                "vision_observation": null,
+                "doneness_guidance": {
+                  "kind": "ALTERNATIVE_VISUAL_PROCEDURE",
+                  "policy_version": "thermometer-alternatives/2026-12-11",
+                  "categories": [
+                    "meat_general"
+                  ],
+                  "checks": [
+                    {
+                      "id": "cut_thickest",
+                      "instruction": "깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요.",
+                      "category": "meat_general"
+                    },
+                    {
+                      "id": "steaming_surface_middle",
+                      "instruction": "겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요.",
+                      "category": "meat_general"
+                    }
+                  ],
+                  "reheat_on_fail": "하나라도 충족하지 않으면 계속 가열한 뒤 같은 방법으로 다시 확인하세요.",
+                  "sources": [
+                    {
+                      "publisher": "UK Food Standards Agency",
+                      "title": "Cooking your food",
+                      "url": "https://www.gov.uk/government/publications/cooking-your-food/cooking-your-food",
+                      "page_updated": "2026-09-07",
+                      "jurisdiction": "England, Northern Ireland and Wales",
+                      "sections": [
+                        "2.1 Using visual cues to check food is cooked properly"
+                      ],
+                      "checked_on": "2026-12-11"
+                    }
+                  ],
+                  "notes": [
+                    "FSA 4.3은 소·양 통고기의 속을 덜 익혀도 된다고 하지만, 이 앱은 식약처 기준(속까지 75℃)을 따르므로 속까지 확인하는 일반 확인법을 쓴다."
+                  ],
+                  "limitations": [
+                    "대체 절차는 온도 측정이 아니며 중심온도 확인으로 기록하지 않는다.",
+                    "미국 USDA는 색·육즙만으로 익음을 판단하지 말고 온도계를 쓰라고 권고한다(https://www.usda.gov/node/50541). 출처 기관 간 견해가 다르다.",
+                    "사진으로 이 절차를 대신하거나 안전을 확정하지 않는다."
+                  ],
+                  "standard_not_confirmed": {
+                    "minimum_c": 75,
+                    "hold_sec": 60,
+                    "core_temperature_confirmed": false
+                  },
+                  "records_required": false
+                }
+              }
+            },
+            "safety_rules_version": "cooking-safety/2026-12-11",
+            "photo_safety_limitation": "사진·단면 색상으로 중심온도, 내부 익힘 또는 식품 안전 충족을 확정하지 않는다.",
+            "backward_compatible_with_reviewed_policy": false
+          },
+          "tool_inventory": {
+            "required": [
+              {
+                "resource_id": "tool:knife",
+                "quantity": 1,
+                "name": "칼"
+              },
+              {
+                "resource_id": "tool:board",
+                "quantity": 1,
+                "name": "도마"
+              },
+              {
+                "resource_id": "tool:1f0d2210bff8",
+                "quantity": 1,
+                "name": "다른 식재료 전용 용기"
+              },
+              {
+                "resource_id": "tool:da816236fd06",
+                "quantity": 1,
+                "name": "생고기·생선 전용 용기"
+              },
+              {
+                "resource_id": "tool:pan",
+                "quantity": 1,
+                "name": "팬"
+              },
+              {
+                "resource_id": "tool:spatula",
+                "quantity": 1,
+                "name": "주걱"
+              },
+              {
+                "resource_id": "tool:bowl",
+                "quantity": 1,
+                "name": "그릇"
+              }
+            ],
+            "confirmed_capacities": {},
+            "confirmation_task_id": "unit-source:prepare-tools",
+            "default_capacity_is_not_ownership": true
+          },
+          "input_context": [
+            {
+              "field": "recipe",
+              "recipe_id": "unit-source",
+              "origin": "menu_selection",
+              "declared_version": null,
+              "source_kind": null,
+              "used": true
+            },
+            {
+              "field": "servings",
+              "value": 2,
+              "origin": "user_setting",
+              "used": true
+            },
+            {
+              "field": "base_servings",
+              "recipe_id": "unit-source",
+              "value": "4",
+              "origin": "user_input",
+              "used": true
+            },
+            {
+              "field": "preferences",
+              "value": false,
+              "origin": "user_setting",
+              "used": true
+            },
+            {
+              "field": "appliances",
+              "value": 0,
+              "origin": "backend_auth",
+              "used": true
+            },
+            {
+              "field": "recognized_ingredients",
+              "value": null,
+              "origin": null,
+              "used": false
+            },
+            {
+              "field": "owned_tools",
+              "value": null,
+              "origin": null,
+              "used": false
+            },
+            {
+              "field": "thermometer",
+              "value": "UNKNOWN",
+              "origin": null,
+              "used": true
+            },
+            {
+              "field": "shared_video",
+              "value": null,
+              "origin": null,
+              "used": false
+            }
+          ],
+          "ingredient_availability": {
+            "status": "UNKNOWN",
+            "items": [],
+            "reason": "인식된 식재료 정보가 전달되지 않았습니다."
+          },
+          "tool_availability": {
+            "status": "UNKNOWN",
+            "items": [
+              {
+                "tool_id": "unit-source:ut-knife",
+                "name": "칼",
+                "status": "UNKNOWN"
+              },
+              {
+                "tool_id": "unit-source:ut-board",
+                "name": "도마",
+                "status": "UNKNOWN"
+              },
+              {
+                "tool_id": "unit-source:ut-1f0d2210bff8",
+                "name": "다른 식재료 전용 용기",
+                "status": "UNKNOWN"
+              },
+              {
+                "tool_id": "unit-source:ut-da816236fd06",
+                "name": "생고기·생선 전용 용기",
+                "status": "UNKNOWN"
+              },
+              {
+                "tool_id": "unit-source:ut-pan",
+                "name": "팬",
+                "status": "UNKNOWN"
+              },
+              {
+                "tool_id": "unit-source:ut-spatula",
+                "name": "주걱",
+                "status": "UNKNOWN"
+              },
+              {
+                "tool_id": "unit-source:ut-bowl",
+                "name": "그릇",
+                "status": "UNKNOWN"
+              }
+            ]
+          },
+          "generation_recovery": {
+            "unit-source": {
+              "initial_errors": [],
+              "code_fixes": [],
+              "after_code_fix": [],
+              "repair": "NOT_NEEDED",
+              "marks": {},
+              "notes": [],
+              "after_repair": [],
+              "final_errors": []
+            }
+          },
+          "execution_assessment": {
+            "schema_version": "planning-assessment/v1",
+            "legacy_plan_status": "READY",
+            "generation": {
+              "status": "COMPLETE",
+              "code_fixes": 0,
+              "repair": {
+                "unit-source": "NOT_NEEDED"
+              },
+              "fallback_tasks": []
+            },
+            "start": {
+              "agent": "ALLOWED_WITH_CONDITIONS",
+              "cooking_contract_allows": true,
+              "runnable_until": null,
+              "integration_gap": false
+            },
+            "tasks": {
+              "unit-source:prepare-tools": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:hygiene-initial": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:prep-veg": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:prep": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:cook": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:serve": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:wash-prep-veg": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:wash-prep": {
+                "status": "OK",
+                "reasons": []
+              },
+              "unit-source:safety-core-temperature": {
+                "status": "OK",
+                "reasons": []
+              }
+            },
+            "tiers": {
+              "blocking": [],
+              "conditional": [
+                {
+                  "code": "HEAT_REVIEW_SCALED_DOWN",
+                  "location": "unit-source",
+                  "source": "notice"
+                }
+              ],
+              "info": []
+            }
+          }
+        }
+      ],
+      "evidence": [],
+      "evidence_events": [],
+      "spec_supplements": [],
+      "web_calculation_previews": [],
+      "missing_fields": [],
+      "api_usage": {
+        "llm_calls": 1,
+        "recipe_calls": 1,
+        "evidence_calls": 0,
+        "search_calls": 0,
+        "extract_calls": 0,
+        "documents": 0,
+        "retries": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "model": "unit-test-no-api",
+        "token_usage_complete": true,
+        "elapsed_sec": 0.181,
+        "remaining_sec": 59.819,
+        "scope": "single_agent_invocation",
+        "events": [
+          {
+            "operation": "llm",
+            "purpose": "recipe",
+            "status": "completed",
+            "elapsed_ms": 2.12
+          }
+        ]
+      }
+    },
+    "plan_status": "READY",
+    "execution_trace": [
+      {
+        "node": "load_context",
+        "elapsed_ms": 0.134,
+        "changed_fields": [
+          "input_valid",
+          "request",
+          "user_context",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 0
+        },
+        "branch": "resolve_recipes",
+        "api_calls": {
+          "llm_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "resolve_recipes",
+        "elapsed_ms": 0.048,
+        "changed_fields": [
+          "curated_complete",
+          "normalized_recipes",
+          "original_recipes",
+          "validation_issues"
+        ],
+        "counts": {
+          "original_recipes": 1,
+          "normalized_recipes": 0,
+          "validation_issues": 0
+        },
+        "branch": "generate_plan",
+        "api_calls": {
+          "llm_calls": 0,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "generate_plan",
+        "elapsed_ms": 88.823,
+        "changed_fields": [
+          "appliance_settings",
+          "appliance_specs",
+          "calculation_trace",
+          "cooking_tasks",
+          "customized_recipes",
+          "ingredients",
+          "normalized_recipes",
+          "recipe_analysis",
+          "required_tools",
+          "stages",
+          "validation_issues"
+        ],
+        "counts": {
+          "normalized_recipes": 1,
+          "customized_recipes": 1,
+          "ingredients": 3,
+          "calculation_trace": 3,
+          "cooking_tasks": 9,
+          "required_tools": 7,
+          "stages": 9,
+          "validation_issues": 0,
+          "recipe_analysis": 1,
+          "appliance_settings": 0,
+          "appliance_specs": 0
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      },
+      {
+        "node": "validate_plan",
+        "elapsed_ms": 16.77,
+        "changed_fields": [
+          "result",
+          "validation_issues"
+        ],
+        "counts": {
+          "validation_issues": 0
+        },
+        "api_calls": {
+          "llm_calls": 1,
+          "search_calls": 0,
+          "extract_calls": 0
+        }
+      }
+    ],
+    "start_allowed": true
+  },
+  "cooking_engine": "agent",
+  "cooking": {
+    "schema_version": "agent-cooking-view/v1",
+    "session_status": "cooking",
+    "current_actions": [
+      {
+        "task_id": "unit-source:prepare-tools",
+        "recipe_id": "unit-source",
+        "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+        "task_type": "CHECK",
+        "started_at": "2026-12-12T13:29:26.509114+00:00",
+        "required_confirmations": [
+          {
+            "check_id": "c41f39ce-2e81-5577-9e81-f09f319fdeff",
+            "code": "STEP_OBSERVED",
+            "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+            "requires": "TAP"
+          }
+        ]
+      }
+    ],
+    "upcoming_steps": [
+      {
+        "task_id": "unit-source:hygiene-initial",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:prep-veg",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:prep",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:cook",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:serve",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:wash-prep-veg",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:wash-prep",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      },
+      {
+        "task_id": "unit-source:safety-core-temperature",
+        "can_start": false,
+        "blocked_by": "DEPENDENCY_UNMET"
+      }
+    ],
+    "completed_steps": [],
+    "notices": []
+  }
+}

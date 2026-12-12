@@ -1,12 +1,12 @@
-# G2 조리 카드 데이터 계약 v1 (Planning → Backend → Frontend·Cooking)
+# G2 조리 카드 데이터 계약 v1.1 (Planning → Backend → Frontend·Cooking)
 
 | 항목 | 값 |
 |---|---|
-| 계약 이름 | `planning-step-card/v1` |
-| 상태 | **초안 v1 — 팀 합의 전**(김민·김아현·한부용 회신 대기). 합의 전에는 확정된 공통 계약으로 기록하지 않는다 |
+| 계약 이름 | `planning-step-card/v1.1` (필드 스키마는 v1과 같음. 데이터 안의 표식 `card.contract`는 `planning-step-card/v1` 그대로) |
+| 상태 | **v1.1 — 필드 계약은 김민·김아현 동의(2026-12-12 회신), 표시 정책은 김아현 회신 반영.** 한부용은 D-002 Cooking 변경(#155)으로 신규 필드 수신을 확인. Audit 명세 반영은 사용자(audit 커밋 담당) 확인 대기 |
 | 작성 | 안지성(Planning 생산자), 2026-12-12 |
 | 근거 | audit `decisions.md` D-006·D-007(G2), 임시 개발 명세서 v0.5(G2·G4), `standard/parts/agent.md` 코드 작업 목록 1번 |
-| 기준 코드 | `one-shot-one-cook` Planning WIP `77cf1ec`(#152 끝) 위 작업 브랜치 `claude/project-thread-7g93z5` |
+| 기준 코드 | v1: `claude/project-thread-7g93z5`(`77cf1ec` 위). v1.1: 통합 브랜치 `claude/project-thread-l171q8`(김민 `dev/min-backend-integration` `d09c731` + main + #153) |
 
 ## 1. 한 줄 요약
 
@@ -35,8 +35,8 @@ Planning이 `plan.cooking_tasks[]`의 각 작업에 **`title`**(사용자용 단
 | `task_id` | string | 필수 | 불가 | — | 계약 위반(거부) | 표시 안 함 | Planning → Backend·Cooking·Frontend | **변경 없음** |
 | `label` | string | 필수 | 불가 | — | 계약 위반 | **표시 안 함**(내부 작업 분류) | Planning → Cooking·분석 | **변경 없음**. 화면 제목으로 쓰지 않는다 |
 | `instruction` | string | 필수 | 불가 | — | 계약 위반 | 카드 상세 설명·음성 안내 | Planning → Backend(세션 `label`로 투영 중)·Cooking·Frontend | **변경 없음**(이름·자료형·생성 방식 유지) |
-| `title` | string \| null | **항상 포함** | 허용 | `null` | 예전 데이터에 키가 없으면 `null`로 처리 | 있으면 카드 제목. `null`이면 `N단계`(제안) | Planning → Backend → Frontend | **신규**. 1~30자, 숫자·온도·시간·안전 판정 단어 없음 |
-| `ingredients` | array | **항상 포함** | 불가(빈 배열 사용) | `[]` | 예전 데이터에 키가 없으면 `[]`로 처리 | 비어 있으면 재료 영역 숨김(제안) | Planning → Backend → Frontend | **신규**. 최대 30개 |
+| `title` | string \| null | **항상 포함** | 허용 | `null` | 예전 데이터에 키가 없으면 `null`로 처리 | 있으면 카드 제목. `null`·빈 값이면 세션 `label`을 제목으로(v1.1, 3-4절) | Planning → Backend → Frontend | **신규**. 1~30자, 숫자·온도·시간·안전 판정 단어 없음 |
+| `ingredients` | array | **항상 포함** | 불가(빈 배열 사용) | `[]` | 예전 데이터에 키가 없으면 `[]`로 처리 | 비어 있으면 재료 영역 숨김(v1.1 확정) | Planning → Backend → Frontend | **신규**. 최대 30개 |
 | `ingredients[].name` | string | 필수 | 불가 | — | 원소 거부 | 재료명 | Planning | **신규**. 레시피 재료명 그대로(1~80자) |
 | `ingredients[].amount_text` | string \| null | 필수(키) | 허용 | — | `null` | 있으면 `재료명 분량`, `null`이면 재료명만 | Planning | **신규**. Planning이 인분 환산·표시 형식까지 끝낸 문자열(1~40자) |
 | 그 밖의 실행 필드(`recipe_id`·`seq`·`depends_on`·`task_type`·`duration_sec`·`required_resources`·`tool_ids`·`appliance_setting_ref` 등) | 기존 | 기존 | 기존 | 기존 | 기존 | 기존 | 기존 | **변경 없음** |
@@ -72,6 +72,28 @@ Planning이 `plan.cooking_tasks[]`의 각 작업에 **`title`**(사용자용 단
 - 원문에 없는 분량은 만들지 않는다. LLM은 재료 키 배정만 하고 숫자는 만들지 않는다.
 - Backend·Frontend는 `amount_text`를 다시 계산·변환·추정하지 않는다.
 - 검수 레시피: 작업 문장의 재료 템플릿(`{재료키}`)으로 참조한 재료를 같은 순서로 넣고, 분량은 렌더링된 값과 같다. 템플릿이 없는 검수 작업은 `[]`이다(검수 데이터에 단계 재료 정보가 없기 때문. 근거 없는 추정 금지).
+
+### 3-4. 화면 표시 규칙 (v1.1, 김아현 회신 반영 — 표시 정책이며 필드 계약 변경 아님)
+
+| 경우 | 카드 제목 | 카드 본문(상세 설명) | 재료 영역 | 음성 |
+|---|---|---|---|---|
+| `title`이 문자열(공백 제외 1자 이상) | `title` | 세션 `label`(= Planning `instruction`) | 아래 재료 규칙 | 세션 `label` 그대로 |
+| `title`이 `null`·빈 문자열·공백뿐 | 세션 `label`(기존 Backend label) | **표시하지 않는다**(제목과 같은 문장 중복 방지) | 아래 재료 규칙 | 세션 `label` 그대로 |
+| `ingredients`가 `null`·키 없음·`[]` | — | — | **재료 영역 숨김** | 영향 없음 |
+| `amount_text`가 `null` | — | — | `재료명`만 표시 | 영향 없음 |
+| `amount_text`가 문자열 | — | — | `재료명 분량`(받은 문자열 그대로, 재계산·단위 변환 금지) | 영향 없음 |
+| 같은 단계에 `name`·`amount_text`가 모두 같은 원소가 둘 이상 | — | — | **한 번만** 표시(첫 원소 순서 유지) | 영향 없음 |
+
+- 생산 계약은 그대로다: 새 Planning 출력과 Backend 세션 응답의 `ingredients`는 항상 배열이다(`null` 아님). 위의 `null` 처리는 **예전 응답·비정상 응답에 대한 Frontend 방어 규칙**이다.
+- 설명 끝의 `사용량: …`(자동 생성 경로)은 음성 안내를 위해 `instruction`에 남긴다(v1.1에서도 삭제하지 않음). 재료 영역과 화면에서 겹쳐 보이는 문제는 Frontend가 본문에서 숨길지 여부를 결정한다 → **추가 확인 필요(김아현)**. Planning은 v1.1에서 `instruction`을 바꾸지 않는다.
+- 이름만 같고 분량이 다른 원소(예: 분할 투입)는 중복이 아니므로 둘 다 표시한다. 현재 Planning은 한 단계에 같은 재료를 한 번만 넣으므로 이 경우는 생산되지 않는다.
+- 표시 필드는 실행 판정·안전 확인·완료 조건에 쓰지 않는다. 안전 확인 버튼은 지금처럼 `cooking.current_actions[].required_confirmations[]`로 그린다.
+
+### 3-5. 분할 투입과 첫 사용 단계 (v1.1, Planning 동작 보정)
+
+- v1 규칙 "원문 단계 분량이 없으면 처음 쓰는 단계에 재료 목록 전체 분량"은 **원문이 그 재료를 다른 단계에서 단계 분량으로 나눠 넣는 경우에는 적용하지 않는다.** 그런 재료는 인용 없는 단계에서 `amount_text=null`(근거 기록 `SPLIT_IN_SOURCE`)이다. 전체 분량과 이후 분할 분량이 겹쳐 합계가 원문보다 커지는 표시를 막는다(통합 검증에서 발견, `0fa39cc`).
+- 이 보정은 표시 값만 바꾼다. 재료 목록·인분 환산·실행 판정은 바뀌지 않는다.
+- 코드가 추가하는 작업(준비물 확인·위생·칼·도마 세척·안전 확인·분리된 대기)은 `ingredients: []`이다. LLM이 나눈 작업(담기 포함)은 배정된 재료를 표시하며, 앞에서 쓴 재료는 `amount_text=null`(재사용)이다 — v1의 "담기는 `[]`" 문구를 실제 동작에 맞춰 고친다.
 
 ## 4. 예시 JSON
 
@@ -123,7 +145,7 @@ Planning이 `plan.cooking_tasks[]`의 각 작업에 **`title`**(사용자용 단
 }
 ```
 
-화면 예: 제목 자리에 `4단계`, 재료 영역에 `튀김용 기름`, `닭다리살`(분량 없이).
+화면 예(v1.1): 제목 자리에 세션 `label`(조리 설명), 본문 설명은 생략, 재료 영역에 `튀김용 기름`, `닭다리살`(분량 없이).
 
 ### 4-3. `ingredients`가 빈 배열인 경우
 
@@ -142,9 +164,11 @@ Planning이 `plan.cooking_tasks[]`의 각 작업에 **`title`**(사용자용 단
 
 화면 예: 재료 영역을 숨긴다.
 
-### 4-4. 세션 응답에서의 위치(제안, 김민 확인)
+### 4-4. 세션 응답에서의 위치(v1.1: 김민 구현 확인 — `app/schemas/contracts.py` `Task`·`StepIngredient`, `agent_cooking.prepare`)
 
-현재 세션 작업은 `{task_id, recipe_id, label(=Planning instruction), state, extra_s, task_revision}`이다. 제안은 **기존 키는 그대로 두고** 같은 원소에 `title`·`ingredients`를 더하는 것이다.
+세션 작업은 `{task_id, recipe_id, label(=Planning instruction), title, ingredients, state, extra_s, task_revision}`이다. Backend 모델 제약: `title` 1~30자 또는 `null`(기본 `null`), `ingredients` 최대 30개(기본 `[]`), `name` 1~80자, `amount_text` 1~40자 또는 `null`(키 필수). 예전 세션은 `title=null`, `ingredients=[]`로 응답한다.
+
+**실제 실행 응답**은 `docs/contracts/examples/g2-session-response-examples.json`(예시 5종 + 조리 완료·이력)과 `g2-session-full-actual.json`(전체 세션 응답)에 있다. 아래는 위치만 보여 주는 축약본이다.
 
 ```json
 {
@@ -179,16 +203,17 @@ Planning이 `plan.cooking_tasks[]`의 각 작업에 **`title`**(사용자용 단
 | Frontend(김아현) | 제목·설명·재료·분량 표시, `null`·`[]` 처리, 기존 음성 안내 유지, 분량 계산·추정 금지 |
 | Cooking(한부용) | 같은 `CookingTask` 모델로 신규 필드 수신 확인, 음성·단계 진행·완료 조건이 쓰는 필드(`instruction`·`task_type`·`depends_on`·정책) 불변 확인, 기존 실행 계약 유지 |
 
-## 6. 담당자 확인 요청
+## 6. 담당자 회신과 남은 확인 (v1.1)
 
-| 담당 | 확인할 것 |
-|---|---|
-| 김민 | ① 세션 `Task`(`extra="forbid"`)에 `title: str \| None`·`ingredients: list[{name, amount_text}]` 추가 가능 여부와 기존 `label` 충돌(세션 `label`=Planning `instruction`) ② 저장·전달·예전 세션 `null`/`[]` 처리 ③ OpenAPI 갱신 ④ `run_menu_request` `allow_external` 기본값 False 변경의 Backend 영향(호출부는 현재 없음, 세션 메뉴 플래닝 요청 기본값은 True 유지) |
-| 김아현 | ① 현재 카드가 세션 `tasks[].label`만 쓰는지 ② `title` null → `N단계`(N=세션 `tasks` 순서 1부터) ③ `amount_text` null → 재료명만 ④ `ingredients` [] → 재료 영역 숨김 ⑤ 자동 생성 `instruction` 끝의 `사용량: …`과 재료 영역이 겹치는 문제: v1은 음성 호환을 위해 유지, 화면에서 숨길지 v1.1에서 Planning이 뺄지 의견 |
-| 한부용 | ① 신규 필드가 Cooking 계획 수신·지문에 주는 영향(키 없는 예전 계획은 지문 불변) ② 음성·단계 진행·완료 조건이 쓰는 필드 확인 ③ D-001·D-002 반영 결과: Planning 익힘 확인 단계가 측정 대신 사용자 확인 코드(`DONENESS_CONFIRMED`, `SAFETY_REQUIRED`)를 쓰므로 Cooking `validator.generated_policy` 변경 필요(별도 요청서) |
+| 담당 | 회신(2026-12-12) | 코드 확인 | 남은 확인 |
+|---|---|---|---|
+| 김민 | 동의. 같은 `task_id`로 `title`·`ingredients` 전달, 세션 `label`=조리 설명 유지, 예전 세션 `null`·`[]`, `MenuPlanRequest.allow_external` 기본 False·명시 True만 허용, OpenAPI 반영 | `dev/min-backend-integration` `d09c731`(PR #156): `Task`·`StepIngredient`, `prepare()`, `allow_external: bool = Field(default=False, strict=True)`, `openapi.json` — 통합 브랜치 테스트 통과 | 사진 인식 후보 `recipe_version` 누락(`jobs.py`, `menu_plan.db_candidates`) — 김민·안지성 |
+| 김아현 | 동의. title 표시, 상세 설명·재료 분리 표시, title 없으면 기존 label, ingredients null/[] 숨김, 중복 방지, 하위 호환, 세션 응답 예시 요청 | Flutter 미구현(브랜치·PR 없음) | 본문 끝 `사용량: …` 화면 숨김 여부, 구현 후 화면 검증 |
+| 한부용 | D-002 Cooking 변경 완료(PR #155) | `validator.generated_policy`가 `DONENESS_CONFIRMED` 수용, 측정·확인 혼합 거부, 예전 `CORE_TEMPERATURE` 계획 호환 — 통합 브랜치 테스트 통과 | Cooking 기준 온도 검사가 고기·해산물 공통 최저치(75℃) — 해산물 85℃를 따로 검사하지 않음(기존 동작, 보고서 참조) |
 
 ## 7. 변경 기록
 
 | 판 | 날짜 | 변경 | 이유 | 영향 |
 |---|---|---|---|---|
 | v1 | 2026-12-12 | 최초 초안 | D-007 G2 남은 항목(필드 이름·자료형·누락 표시·예시 응답) | Planning·Backend·Frontend·Cooking |
+| v1.1 | 2026-12-12 | 표시 규칙(3-4) 추가: title 없음 → 기존 세션 label 대체·본문 중복 금지, ingredients null/[] → 숨김, 같은 재료·분량 중복 1회 표시. 분할 투입 첫 단계 null(3-5). 세션 응답 위치를 김민 구현 기준으로 확정하고 실제 응답 파일 첨부 | 김민·김아현 회신, 통합 검증 | 필드 스키마 변경 없음. Planning 표시 값 1건 보정(분할 투입). Frontend 표시 정책 |
