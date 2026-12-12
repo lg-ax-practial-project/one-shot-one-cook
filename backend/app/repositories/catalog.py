@@ -55,7 +55,7 @@ def recipes(query):
     targets = [compact(target) for target in title_targets(query)]
     with read_catalog() as conn:
         rows = conn.execute(
-            """SELECT r.recipe_id, r.title, d.name AS dish_name, r.verification, r.ingredients,
+            """SELECT r.recipe_id, r.title, r.version, r.base_servings, d.name AS dish_name, r.verification, r.ingredients,
                       r.steps, r.source
                FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
                WHERE r.verification IN ('imported', 'verified')
@@ -75,7 +75,7 @@ def recommend_recipes(ingredients):
 
 def _recipes_by_id(conn, recipe_ids):
     rows = conn.execute(
-        """SELECT r.recipe_id, r.dish_id, r.version, r.title, d.name AS dish_name, r.verification, r.ingredients,
+        """SELECT r.recipe_id, r.dish_id, r.version, r.base_servings, r.title, d.name AS dish_name, r.verification, r.ingredients,
                   r.steps, r.source
            FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
            WHERE r.recipe_id = ANY(%s) AND r.verification IN ('imported', 'verified')

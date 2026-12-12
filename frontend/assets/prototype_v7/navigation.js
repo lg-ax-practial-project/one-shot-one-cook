@@ -704,11 +704,20 @@ function moreRecommendationButton(label, action) {
   return control;
 }
 
+function catalogRecipeLabel(recipe) {
+  const parts = [recipe.title];
+  if (Number.isInteger(recipe.version)) parts.push(`v${recipe.version}`);
+  if (Number.isInteger(recipe.base_servings)) parts.push(`기준 ${recipe.base_servings}인분`);
+  else if (recipe.base_servings === null) parts.push('기준 인분 미확인');
+  if (recipe.source?.scaling_mode === '고정') parts.push('분량 고정');
+  return parts.join(' · ');
+}
+
 function recommendationContent(items, name, details, showDetails, confirm, initialVisible = 5) {
   let selectedRecipe = items[0];
   showDetails(selectedRecipe);
   const submit = button('이 메뉴로 할게요', 'btn', () => confirm(selectedRecipe));
-  if (items.length === 1) return [el('h1', 'hd recommendation-title', selectedRecipe.title), details, submit];
+  if (items.length === 1) return [el('h1', 'hd recommendation-title', catalogRecipeLabel(selectedRecipe)), details, submit];
 
   const options = el('fieldset', 'recommendation-options');
   options.setAttribute('aria-label', '추천 메뉴');
@@ -727,7 +736,7 @@ function recommendationContent(items, name, details, showDetails, confirm, initi
         selectedRecipe = recipe;
         showDetails(recipe);
       });
-      option.append(radio, el('span', '', recipe.title));
+      option.append(radio, el('span', '', catalogRecipeLabel(recipe)));
       return option;
     });
     options.append(...rows);
@@ -861,7 +870,8 @@ function renderDishPhotoCandidates() {
     });
     label.append(checkbox, el('b', '', name));
     card.append(label);
-    if (recipe.title !== name) card.append(el('p', 'mu', recipe.title));
+    const recipeLabel = catalogRecipeLabel(recipe);
+    if (recipeLabel !== name) card.append(el('p', 'mu', recipeLabel));
     const ingredients = (recipe.ingredients ?? []).filter((item) => item.name);
     card.append(el('b', '', '필요한 재료'),
       ingredients.length ? ingredientList(ingredients) : el('p', 'mu', '등록된 재료 정보가 없어요.'));
@@ -869,7 +879,7 @@ function renderDishPhotoCandidates() {
       showReferenceRecipe(recipe, () => dialog.close(), {canStart: false})));
     if (items.length > 1) {
       card.append(button('다른 레시피 보기', 'btn t', () => {
-        openDialog(name, items.map((item) => button(item.title, 'btn g recipe-choice', () => {
+        openDialog(name, items.map((item) => button(catalogRecipeLabel(item), 'btn g recipe-choice', () => {
           group.recipe = item;
           dialog.close();
           renderDishPhotoCandidates();
@@ -1326,7 +1336,7 @@ function referenceRecipes(query) {
 function showReferenceChoices(title, items) {
   const back = () => showReferenceChoices(title, items);
   openDialog(title, items.length
-    ? items.map((recipe) => button(recipe.title, 'btn g', () => showReferenceRecipe(recipe, back)))
+    ? items.map((recipe) => button(catalogRecipeLabel(recipe), 'btn g', () => showReferenceRecipe(recipe, back)))
     : [el('div', 'mu', '검색된 기준 레시피가 없어요.')]);
 }
 
@@ -1477,7 +1487,7 @@ function showReferenceRecipe(recipe, back, {canStart = true} = {}) {
   if (steps.length) children.push(el('b', '', '조리 순서'), ...steps.map((item, i) =>
     el('div', 'card', `${i + 1}. ${item.instruction}`)));
   children.push(button('목록으로', 'btn t', back));
-  openDialog(recipe.title, children);
+  openDialog(catalogRecipeLabel(recipe), children);
   dialog.scrollTop = 0;
 }
 
