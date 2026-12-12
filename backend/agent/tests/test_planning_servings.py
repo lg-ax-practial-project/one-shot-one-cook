@@ -27,6 +27,20 @@ def test_source_text_verifies_the_recorded_value():
     assert resolve(mismatch, {'base_servings': {}})['mode'] == 'KEEP_ORIGINAL'
 
 
+def test_restored_original_servings_text_verifies_the_recorded_value():
+    # PR #153 restore keeps the export's "4인분" in source.servings_evidence (nested), servings_source='원본'.
+    restored = {**original(), 'base_servings': 4, 'source': {
+        'name': '농정원', 'servings_source': '원본', 'scaling_mode': '인분조절',
+        'servings_evidence': {'previous_recipe_id': 'MF-8-v1', 'export_sha256': 'x', 'servings_text': '4인분'}}}
+    out = resolve(restored, {'base_servings': {}})
+    assert out['mode'] == 'VERIFIED' and out['base'] == Decimal(4) and out['evidence']['quote'] == '4인분'
+    # Not taken from the original recipe, or a different number: never verified.
+    other = {**restored, 'source': {**restored['source'], 'servings_source': '추정'}}
+    assert resolve(other, {'base_servings': {}})['mode'] == 'KEEP_ORIGINAL'
+    wrong = {**restored, 'base_servings': 2}
+    assert resolve(wrong, {'base_servings': {}})['mode'] == 'KEEP_ORIGINAL'
+
+
 def test_user_choice_wins_and_keep_original_can_be_chosen():
     raw = {**original(), 'base_servings': 4, 'raw_text': '(4인분)'}
     chosen = resolve(raw, {'base_servings': {'unit-source': 3}, 'context': {'servings_basis': {'unit-source': 'USER_CONFIRMED'}}})

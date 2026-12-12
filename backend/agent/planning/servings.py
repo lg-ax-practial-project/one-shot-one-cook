@@ -23,6 +23,12 @@ def _texts(original):
         for value in source.values():
             if isinstance(value, str):
                 yield value
+        # PR #153 restore: the original export's servings text ("4인분") is kept verbatim in a nested record,
+        # and only for servings taken from the original recipe. Other nested values are never read.
+        evidence = source.get("servings_evidence")
+        if source.get("servings_source") == "원본" and isinstance(evidence, dict):
+            if isinstance(evidence.get("servings_text"), str):
+                yield evidence["servings_text"]
     for step in original.get("steps", []):
         yield step.get("instruction", "")
 
