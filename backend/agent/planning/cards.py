@@ -97,8 +97,10 @@ def scaled_text(name, quoted, base, target):
     return amount_text(row)
 
 
-def generated_card(keys, rows, source, measured, base, target):
-    """Per-step ingredients of a generated task. measured: keys whose full amount was already shown."""
+def generated_card(keys, rows, source, measured, base, target, split=frozenset()):
+    """Per-step ingredients of a generated task. measured: keys whose full amount was already shown.
+    split: keys the source divides with a step amount somewhere; a step without its own quote then shows no
+    amount, because the list total would overlap the later split amounts."""
     items, basis = [], []
     for key in dict.fromkeys(keys):
         row = rows.get(key)
@@ -107,6 +109,8 @@ def generated_card(keys, rows, source, measured, base, target):
         quoted = source_amount(row['name'], source)
         if quoted is not None:
             text, why = scaled_text(row['name'], quoted, base, target), 'SOURCE_STEP'
+        elif key in split:
+            text, why = None, 'SPLIT_IN_SOURCE'
         elif key not in measured:
             text, why = amount_text(row), 'INGREDIENT_LIST'
             why = why if text is not None else 'NO_SOURCE_AMOUNT'

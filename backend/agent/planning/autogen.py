@@ -9,7 +9,7 @@ import re
 import unicodedata
 
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
-from .cards import fixed_title, generated_card, valid_title
+from .cards import fixed_title, generated_card, source_amount, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
@@ -231,6 +231,9 @@ def compose_recipe(original, proposal, request):
     by_ingredient={x['key']:x for x in rows};tasks=[];details={};tool_records={}
     ordered=sorted(proposal.tasks,key=lambda t:t.source_step)
     already_measured=set()
+    # G2: an ingredient the source divides with step amounts never shows its list total on an unquoted step.
+    split_keys={k for k,x in by_ingredient.items() if any(source_amount(x['name'],st.get('instruction',''))
+                                                          for st in original.get('steps',[]))}
     for index,p in enumerate(ordered):
         source=original['steps'][p.source_step-1]['instruction']
         tool_ids=[]
@@ -252,9 +255,9 @@ def compose_recipe(original, proposal, request):
         fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
         # G2 card (planning-step-card/v1): source step amount for split use, list amount on first use,
         # None for reuse or no source amount. The instruction's amount suffix lists the same amounts.
-        card,card_basis=generated_card(p.ingredient_keys,by_ingredient,source,already_measured,base,request['servings'])
+        card,card_basis=generated_card(p.ingredient_keys,by_ingredient,source,already_measured,base,request['servings'],split_keys)
         quantity_text=', '.join(item.name+' '+(item.amount_text or '원문량 미기재')
-                                for item,why in zip(card,card_basis) if why['basis']!='REUSED')
+                                for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'})
         already_measured.update(p.ingredient_keys)
         label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
         instruction=p.instruction+(label+quantity_text if quantity_text else '')

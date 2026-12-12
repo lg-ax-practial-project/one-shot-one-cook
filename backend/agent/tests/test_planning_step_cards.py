@@ -148,3 +148,20 @@ def test_card_model_contract():
     with pytest.raises(ValueError):
         CookingTask.model_validate({'task_id': 'r:t', 'seq': 1, 'label': 'PREP', 'instruction': '썰기',
                                     'ingredients': [{'name': '양파'}]})   # amount_text key is required (null allowed)
+
+
+def test_list_total_is_not_shown_where_the_source_later_splits_the_ingredient():
+    # TASK 4 (2026-12-12): salt first appears without an amount, then the source adds "소금 1/2큰술".
+    # Showing the 1큰술 list total first would overlap the later split amount, so the unquoted step shows null.
+    raw = veg()
+    raw['steps'] = [{'instruction': '감자를 채 썬다.'},
+                    {'instruction': '팬에 식용유를 두르고 감자와 소금을 넣어 볶는다.'},
+                    {'instruction': '소금 1/2큰술과 후추로 간을 하고 그릇에 담는다.'}]
+    req = request(recipe_ids=[RID], servings=2, base_servings={RID: 4})
+    plan, _ = run_planning(req, repository=Repo(raw), runtime=runtime(Provider([veg_proposal()])))
+    assert plan.plan_status == 'READY'
+    got = cards(plan)
+    assert got['cook'][1] == [('식용유', None), ('감자', None), ('소금', None)]   # split elsewhere: no list total
+    assert got['serve'][1] == [('소금', '¼큰술'), ('후추', '약간')]                # the source split amount, scaled
+    cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
+    assert '소금' not in cook.instruction.split('사용량')[-1]                     # the suffix does not repeat it
