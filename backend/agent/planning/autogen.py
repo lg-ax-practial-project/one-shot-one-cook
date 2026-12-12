@@ -29,6 +29,11 @@ CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
 REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근'
 REST_TIME = re.compile(r'(\d+(?:\.\d+)?)\s*(?:[~∼-]\s*(\d+(?:\.\d+)?))?\s*(분|시간)\s*(?:간|정도|이상|가량)?\s*(?:동안)?\s*(?:을|를)?\s*(?:'+REST_WORDS+')')
 REST = re.compile(REST_WORDS)
+# Phase 2 TASK-4: a plain "leave it" wait and the source time attached to it; never near a heat source.
+HOLD_WORDS = REST_WORDS + r'|둬|두어|둔다|두세요|두고|놓아|놔'
+HOLD = re.compile(HOLD_WORDS)
+HOLD_TIME = re.compile(r'(\d+(?:\.\d+)?)\s*(?:[~∼-]\s*(\d+(?:\.\d+)?))?\s*(분|시간)\s*(?:간|정도|이상|가량)?\s*(?:동안)?\s*(?:을|를)?\s*(?:그대로\s*)?(?:'+HOLD_WORDS+')')
+FIRE = re.compile(r'불|오븐|레인지|밥솥|취사|팬|냄비|솥|화구|인덕션|가스')
 
 
 def rest_time(source, instruction, action):
@@ -247,10 +252,20 @@ def compose_recipe(original, proposal, request):
             if tid not in tool_ids:tool_ids.append(tid)
         active_type='MONITORED' if p.action=='COOK' else 'ACTIVE'
         if p.action=='WAIT' and not HEAT.search(source) and re.search(r'냉장|냉동|식히|불리|휴지|대기',source):active_type='PASSIVE'
+        # Phase 2 TASK-4: a source "N분간 둬요/재워요" wait away from any heat source is a safe hands-free wait too.
+        if p.action=='WAIT' and active_type!='PASSIVE' and not HEAT.search(source) and not FIRE.search(source) and HOLD.search(source):
+            active_type='PASSIVE'
         parents=list(p.depends_on)
         # PR-1 preserves source order; PR-4 may establish independent branches.
         if tasks:parents=list(dict.fromkeys(parents+[tasks[-1].task_id]))
         time=source_time(source) if p.action=='COOK' else None
+        if p.action=='WAIT' and active_type=='PASSIVE':
+            # The source's own wait time ("10분간 둬요") replaces an AI estimate; never scaled.
+            wait=HOLD_TIME.search(source)
+            if wait:
+                factor={'분':60,'시간':3600}[wait[3]]
+                low,high=Decimal(wait[1])*factor,Decimal(wait[2] or wait[1])*factor
+                if high==int(high):time={'min_sec':float(low),'max_sec':float(high),'origin':'SOURCE','quote':wait[0]}
         if time and sum(x.action=='COOK' and x.source_step==p.source_step for x in ordered)>1:
             notes.append(notice('SHARED_SOURCE_TIME',rid+':'+p.local_id,'원문 시간의 하위 작업별 배분은 미확인입니다.'));time=None
         if time is None and p.estimated_min_sec is not None:
@@ -575,7 +590,7 @@ def generate(state,runtime):
         instruction='조리 전 필요한 도구를 확인하고 준비하세요: '+', '.join(t.name for t in tools)+'. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.'))
     for task in tasks[1:]:task.depends_on=list(dict.fromkeys(task.depends_on+[prepare_id]))
     order={r.recipe_id:i for i,r in enumerate(recipes)}
-    parallel=None
+    parallel=None;in_recipe=None
     aux_notes=[]
     if len(recipes)>1:
         from .parallel import plan_parallel
@@ -587,7 +602,16 @@ def generate(state,runtime):
             aux_notes.append(notice('AUXILIARY_FAILED','parallel_cooking','병렬 조리 최적화에 실패해 순차 일정으로 안내합니다('+type(exc).__name__+').','INFO'))
             tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
     else:
-        tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+        from .inrecipe_parallel import branch_waits,summarize
+        in_recipe=None
+        try:
+            branched,branch_log=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools)
+            tasks,stages,schedule_issues=schedule(branched,order,state.get('capacities',{}))
+            if schedule_issues:raise ValueError('branch schedule failed')
+            in_recipe=summarize(tasks,details,branch_log,state.get('capacities',{}))
+        except Exception as exc:  # auxiliary: keep the source-order serial schedule
+            aux_notes.append(notice('AUXILIARY_FAILED','in_recipe_parallel','레시피 안 병행 순서를 만들지 못해 원문 순서대로 안내합니다('+type(exc).__name__+').','INFO'))
+            tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
     restricted=[rid+':'+lid for rid,log in recovery.items() for lid,m in log.get('marks',{}).items() if m['status']=='RESTRICTED']
     if restricted:
         from .recovery import restricted_closure
@@ -630,6 +654,7 @@ def generate(state,runtime):
             analysis['appliance_guidance']=guidance
             for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
     if parallel:analysis['parallel_cooking']=parallel
+    if len(recipes)==1 and in_recipe:analysis['in_recipe_parallel']=in_recipe
     analysis['tool_inventory']={'required':[{ 'resource_id':t.resource_id,'quantity':t.quantity,'name':t.name} for t in tools],
         'confirmed_capacities':state.get('capacities',{}),'confirmation_task_id':prepare_id,'default_capacity_is_not_ownership':True}
     from .context import ingredient_availability,provenance,tool_availability
