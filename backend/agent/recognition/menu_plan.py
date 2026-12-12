@@ -32,7 +32,8 @@ def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_e
         return {'schema_version': SCHEMA_VERSION, 'menu': menu, 'origin': 'db', 'status': 'FOUND',
                 'recipe_id': row['recipe_id'], 'recipe_version': row['version'], 'title': row['title'],
                 'planning_source': planning_source_from_db(original), 'repository': repository,
-                'db_candidates': [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in matches[:3]]}
+                'db_candidates': [{'recipe_id': x['recipe_id'], 'title': x['title'], 'recipe_version': x.get('version')}
+                                  for x in matches[:3]]}
     partial = [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in rows[:5]]
     if not allow_external:
         return {'schema_version': SCHEMA_VERSION, 'menu': menu, 'origin': None, 'status': 'NOT_FOUND',

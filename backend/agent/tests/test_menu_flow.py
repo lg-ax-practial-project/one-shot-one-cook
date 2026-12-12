@@ -267,3 +267,20 @@ def test_agent_defaults_are_false_everywhere():
     from agent.recognition import menu_flow, menu_plan
     for fn in (menu_flow.run_menu_request, menu_plan.resolve_menu_source, menu_plan.plan_menu, menu_plan.plan_menus):
         assert inspect.signature(fn).parameters['allow_external'].default is False, fn.__name__
+
+
+@pytest.mark.parametrize('request_data', [{'kind': 'TEXT', 'text': '카레라이스'},
+                                          {'kind': 'DISH_PHOTO', 'image_ref': 'img'}])
+def test_db_candidates_carry_their_own_recipe_version(request_data):
+    # 12/12 integration: Backend jobs.py reads each candidate's recipe_version; it must not fall back to another's.
+    out = run_menu_request(request_data, repository=Repo([CURRY]), dish_observer=Dish('identified', '카레라이스'),
+                           external_runtime=ext(FakeWeb()))
+    assert out['decision'] == 'DB_MATCH'
+    assert [(c['recipe_id'], c['recipe_version']) for c in out['menu_source']['db_candidates']] == [('R-CURRY', 2)]
+
+
+def test_resolve_menu_source_db_candidates_carry_versions():
+    from agent.recognition.menu_plan import resolve_menu_source
+    out = resolve_menu_source('카레라이스', repository=Repo([CURRY]))
+    assert out['status'] == 'FOUND' and out['recipe_version'] == 2
+    assert all(c['recipe_version'] == 2 for c in out['db_candidates'])
