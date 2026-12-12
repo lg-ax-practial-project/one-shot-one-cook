@@ -8,7 +8,9 @@ integration gap, not hidden.
 """
 
 BLOCKING_LIMITATIONS = {"AUTOGEN_UNAVAILABLE", "AUTOGEN_SOURCE_VALIDATION", "AUTOGEN_RECIPE_SET", "REPLAY_MISS",
-                        "LLM_TIMEOUT_OR_CONNECTION", "LLM_SERVER_ERROR", "LLM_BUDGET_EXHAUSTED"}
+                        "LLM_TIMEOUT_OR_CONNECTION", "LLM_SERVER_ERROR", "LLM_BUDGET_EXHAUSTED",
+                        # Phase 2: a source-only preview after a failed first call is never startable (G16).
+                        "SOURCE_ONLY_PREVIEW"}
 
 
 def tier(issue):
@@ -41,6 +43,8 @@ def assess(plan_status, issues, tasks, analysis):
     recovery = analysis.get("generation_recovery", {})
     if not tasks:
         generation = "FAILED"
+    elif any(log.get("source_only") for log in recovery.values()):
+        generation = "SOURCE_ONLY_PREVIEW"
     elif any(log.get("marks") for log in recovery.values()):
         generation = "RECOVERED_WITH_SOURCE_FALLBACK"
     elif any(log.get("code_fixes") or log.get("repair") == "APPLIED" for log in recovery.values()):
