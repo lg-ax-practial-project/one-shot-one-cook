@@ -55,6 +55,26 @@ def resolve_recipes(state, repository):
             complete = False
             issues.append(issue("RECIPE_ID_MISMATCH", rid, "원본 레시피 ID 불일치", "error"))
             continue
+        if original.get("verification") == "retired":
+            # Phase 2 TASK-1: a retired version is never planned for a new request, and never silently swapped
+            # for the active one. Only an explicit pin of this exact version (an existing session or an evaluation
+            # snapshot passing recipe_refs) keeps it, with a notice.
+            pinned = any(ref.get("recipe_id") == rid and ref.get("recipe_version") == original.get("version")
+                         for ref in ((state["request"].get("context") or {}).get("recipe_refs") or []))
+            if not pinned:
+                complete = False
+                active = None
+                finder = getattr(repository, "active_replacement", None)
+                if callable(finder):
+                    try:
+                        active = finder(rid)
+                    except Exception:  # lookup is advisory only
+                        active = None
+                issues.append(issue("RECIPE_RETIRED", rid, "더 이상 사용하지 않는 레시피 버전입니다. "
+                                    + (f"현재 버전({active})을 다시 선택해 주세요." if active else "메뉴를 다시 선택해 주세요."),
+                                    "error"))
+                continue
+            issues.append(issue("RECIPE_RETIRED_PINNED", rid, "선택한 버전은 은퇴했지만 기존 선택을 보존해 그대로 계획합니다."))
         source = original.get("source")
         if isinstance(source, dict) and source.get("scaling_mode") == "고정":
             if original.get("base_servings") != state["request"]["servings"]:

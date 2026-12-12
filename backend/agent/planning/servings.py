@@ -15,33 +15,50 @@ VERIFIED_STATUSES = {"verified", "reviewed", "human_reviewed"}
 SERVING_TEXT = re.compile(r"(\d+(?:\.\d+)?)\s*인분")
 
 
+EXPORT_SERVINGS_TEXT = re.compile(r"\s*([1-9][0-9]*)\s*인분\s*")
+# "2~3인분", "4-6인분", "약 4인분", "4인분 이상": a range or an approximation is never one confirmed base.
+APPROXIMATE_BEFORE = re.compile(r"(?:[~∼\-–]\s*|약\s*|대략\s*)$")
+APPROXIMATE_AFTER = re.compile(r"^\s*(?:[~∼\-–]|이상|이하|내외|정도|가량|분량\s*이상)")
+
+
 def _texts(original):
-    yield original.get("title") or ""
-    yield original.get("raw_text") or ""
+    """(origin_kind, text) pairs from the recipe's own record. Kinds tell the user where the quote came from."""
+    yield "RECIPE_TITLE", original.get("title") or ""
+    yield "RECIPE_TEXT", original.get("raw_text") or ""
     source = original.get("source")
     if isinstance(source, dict):
         for value in source.values():
             if isinstance(value, str):
-                yield value
+                yield "SOURCE_METADATA", value
         # PR #153 restore: the original export's servings text ("4인분") is kept verbatim in a nested record,
-        # and only for servings taken from the original recipe. Other nested values are never read.
+        # and only for servings taken from the original recipe. Other nested values are never read, and the
+        # text must be exactly one "N인분" (the restore script itself rejects ranges and approximations).
         evidence = source.get("servings_evidence")
         if source.get("servings_source") == "원본" and isinstance(evidence, dict):
-            if isinstance(evidence.get("servings_text"), str):
-                yield evidence["servings_text"]
+            text = evidence.get("servings_text")
+            if isinstance(text, str) and EXPORT_SERVINGS_TEXT.fullmatch(text):
+                yield "SOURCE_EXPORT_SERVINGS_TEXT", text
     for step in original.get("steps", []):
-        yield step.get("instruction", "")
+        yield "RECIPE_STEP", step.get("instruction", "")
+
+
+def source_quote(original, value):
+    """(origin_kind, quote) of one exact "N인분" in the recipe's own text equal to the recorded value, else None."""
+    if value is None:
+        return None
+    for kind, text in _texts(original):
+        for match in SERVING_TEXT.finditer(text):
+            if APPROXIMATE_BEFORE.search(text[:match.start()]) or APPROXIMATE_AFTER.match(text[match.end():]):
+                continue
+            if Decimal(match[1]) == Decimal(str(value)):
+                return kind, text[max(0, match.start() - 15):match.end() + 5]
+    return None
 
 
 def source_evidence(original, value):
     """Quote of "N인분" in the recipe's own text that equals the recorded value, else None."""
-    if value is None:
-        return None
-    for text in _texts(original):
-        for match in SERVING_TEXT.finditer(text):
-            if Decimal(match[1]) == Decimal(str(value)):
-                return text[max(0, match.start() - 15):match.end() + 5]
-    return None
+    found = source_quote(original, value)
+    return found[1] if found else None
 
 
 def resolve(original, request):
@@ -51,7 +68,8 @@ def resolve(original, request):
     user = request.get("base_servings", {}).get(rid)
     user = Decimal(str(user)) if user is not None else None
     requested = ((request.get("context") or {}).get("servings_basis") or {}).get(rid)
-    quote = source_evidence(original, recorded)
+    found = source_quote(original, recorded)
+    quote_kind, quote = found if found else (None, None)
     reviewed = original.get("verification") in VERIFIED_STATUSES and recorded is not None
     source = original.get("source") if isinstance(original.get("source"), dict) else {}
     # External recipes: Recognition accepts servings only from a verbatim quote of the retrieved body.
@@ -62,7 +80,10 @@ def resolve(original, request):
     def result(mode, base, origin):
         return {"mode": mode, "base": base, "origin": origin,
                 "recorded_candidate": str(recorded) if recorded is not None and mode != "VERIFIED" else None,
-                "evidence": ({"kind": "SOURCE_TEXT", "quote": quote} if quote else {"kind": "EXTERNAL_VERBATIM_QUOTE"}
+                "evidence": ({"kind": "SOURCE_TEXT", "quote": quote, "origin_kind": quote_kind,
+                              **({"export_sha256": (source.get("servings_evidence") or {}).get("export_sha256"),
+                                  "previous_recipe_id": (source.get("servings_evidence") or {}).get("previous_recipe_id")}
+                                 if quote_kind == "SOURCE_EXPORT_SERVINGS_TEXT" else {})} if quote else {"kind": "EXTERNAL_VERBATIM_QUOTE"}
                              if external_quote else {"kind": "VERIFICATION_STATUS", "value": original.get("verification")}) if mode == "VERIFIED" else None,
                 "notes": notes}
 

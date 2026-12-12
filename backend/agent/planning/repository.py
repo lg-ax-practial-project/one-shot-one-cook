@@ -117,6 +117,18 @@ class LiveRecipeRepository:
                    FROM oneshot.recipes WHERE recipe_id = %s""", (recipe_id,)
             ).fetchone()
 
+    def active_replacement(self, recipe_id):
+        """Read-only: the newest usable version of a retired recipe's family (same rule as the Backend catalog)."""
+        with self.connection_factory() as conn:
+            row = conn.execute(
+                """SELECT r.recipe_id FROM oneshot.recipes old
+                   JOIN oneshot.recipes r ON r.family_key = old.family_key AND r.version > old.version
+                   WHERE old.recipe_id = %s AND old.verification = 'retired'
+                     AND r.verification IN ('verified', 'imported') AND jsonb_array_length(r.steps) > 0
+                   ORDER BY (r.verification = 'verified') DESC, r.version DESC LIMIT 1""", (recipe_id,)
+            ).fetchone()
+        return row["recipe_id"] if row else None
+
     def find_demo_recipes(self):
         with self.connection_factory() as conn:
             return conn.execute(
