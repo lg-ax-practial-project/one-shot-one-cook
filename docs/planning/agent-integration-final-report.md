@@ -6,12 +6,12 @@
 
 | 항목 | 결과 |
 |---|---|
-| 통합 브랜치 | `claude/project-thread-l171q8` (push 완료, PR 미생성) — HEAD `{{HEAD}}` |
+| 통합 브랜치 | `claude/project-thread-l171q8` (push 완료, PR 미생성) — HEAD `2a958f9(코드 기준) + 문서 커밋` |
 | 통합 방식 | C안: 김민 `dev/min-backend-integration`(`d09c731`)을 기반으로 최신 main(`c7ab52e`)과 PR #153을 병합, Agent 범위 수정 3건 추가 |
 | 포함된 성과 | #145 기반(평가 도구) + Planning 스택 #146~#152 + Agent 보완(`claude/project-thread-7g93z5`) + Cooking #155 + Backend #156 + #153 |
 | 제외(별도 PR 유지) | #154 PostgreSQL 전환 경로 — Draft이고 dev DB 전환 일정이 미정. 통합본 위에 병합해 충돌 0·테스트 통과만 확인(로컬 `verify/l171q8-with-154`) |
 | 충돌 | 4개 파일(평가 도구 3, 인분 테스트 1) — 모두 양쪽 성과 보존 |
-| 최종 테스트 | `agent/tests tests` **{{FULL}}** (실패 0) |
+| 최종 테스트 | `agent/tests tests` **1,073 passed · 0 failed · 1 skipped · 3 xfailed** (실패 0) |
 | 실제 API·공유 DB | 실제 LLM·유료 API 호출 0건, 공유 DB 쓰기 0건 |
 | PR 생성 가능 여부 | 가능(사용자 승인 대기). 권장: main 대상 단일 통합 PR |
 | Auto-merge | **아직 불가** — 코드 오너 리뷰, 최신 main CI, 사용자·팀 승인, Frontend 별도 진행이 남음(18절) |
@@ -162,7 +162,24 @@
 
 ## 12. 전체 테스트 결과 (이번 실행, Docker `oneshot-test`, `--network none`)
 
-{{TESTS}}
+| 범위 | 명령 대상 | 결과 |
+|---|---|---|
+| 전체 Agent·Backend 회귀 | `agent/tests tests` (코드 기준 최종 HEAD `2a958f9`) | **1,073 passed · 0 failed · 1 skipped · 3 xfailed** |
+| Planning | `agent/tests -k planning·autogen·quantity·servings·…` | 388 passed |
+| Recognition | `agent/tests -k recognition·menu·retake·dish·…` | 357 passed, 1 skipped |
+| Cooking | `agent/tests -k cooking` | 259 passed, 3 xfailed(기존 의도된 xfail) |
+| Backend | `tests` | 97 passed |
+| G2 카드 계약 | `test_planning_step_cards.py` + 세션 카드 테스트 | 26 passed |
+| D-001·D-002 안전 확인 | thermometer·cooking_generated_policy·agent_cooking | 42 passed |
+| 인분·분량 | servings·quantity·restore_mf_servings·autogen | 87 passed |
+| 기존 세션 호환 | 카드 테스트의 plan_hash·예전 세션 + 실제 응답 추출 | 통과 |
+| CI 계약 단계 | `tests/test_contract.py` | 53 passed |
+| CI 정적 검사 | `ruff check --select E9,F63,F7,F82` | All checks passed |
+| #154 포함 검증본 | `verify/l171q8-with-154` `2c55c77` 전체 | 1,075 passed · 0 failed · 3 skipped(PostgreSQL 실DB 테스트 2건은 DB URL 없어 건너뜀) · 3 xfailed |
+| 해산물 기준 확인(임시, 미커밋) | 8절 | 1 passed |
+
+- 영역별 행은 키워드로 고른 부분집합이라 서로 겹친다. 합계는 전체 행 기준.
+- Flutter 테스트: 이번 미실행. #153의 Flutter 변경은 #153 PR CI `frontend-test` 통과(기존). 통합본에 그 밖의 Frontend 변경은 없다.
 
 비교 기준(기존 보고): Agent 보완 1,031 passed·8 failed, 김민 1,046 passed, 한부용 1,044 passed·1 failed. 테스트 통과 수는 AI 정확도가 아니다. 실제 LLM 제목·분량 품질: NOT_MEASURED.
 
