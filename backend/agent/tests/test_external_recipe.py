@@ -206,7 +206,7 @@ def test_url_guard_rejects_unsafe_urls():
 
 def test_unregistered_menu_flows_into_existing_autogen_planning():
     llm = FakeLLM()
-    out = plan_menu('치킨 가라아게', 2, repository=Repo([{'recipe_id': 'FS-2959-v1', 'version': 1, 'title': '소고기 가라아게'}]),
+    out = plan_menu('치킨 가라아게', 2, repository=Repo([{'recipe_id': 'FS-2959-v1', 'version': 1, 'title': '소고기 가라아게'}]), allow_external=True,
                     external_runtime=ext_runtime(llm=llm),
                     planning_runtime=lambda: RequestRuntime(llm=llm, limits=BudgetLimits(recipe_calls=2)))
     assert out['menu_source']['origin'] == 'external'

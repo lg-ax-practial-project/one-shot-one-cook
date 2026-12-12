@@ -73,7 +73,7 @@ def test_db_identical_menu_never_searches_the_web():
 
 def test_unregistered_text_menu_falls_back_to_web_once_without_second_db_query():
     web, repo = FakeWeb(), Repo([CURRY])
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=repo, external_runtime=ext(web))
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=repo, external_runtime=ext(web), allow_external=True)
     assert out['recognition']['status'] == 'NO_MATCH' and out['recognition']['schema_version'] == 'menu-recognition/v1'
     assert out['decision'] == 'WEB_FALLBACK' and out['menu_source']['status'] == 'FOUND'
     assert out['menu_source']['origin'] == 'external'
@@ -86,7 +86,7 @@ def test_unregistered_text_menu_falls_back_to_web_once_without_second_db_query()
 
 def test_partial_title_candidates_are_not_the_same_menu():
     web = FakeWeb()
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo([PARTIAL]), external_runtime=ext(web))
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo([PARTIAL]), external_runtime=ext(web), allow_external=True)
     assert out['recognition']['status'] == 'CANDIDATES'  # Recognition output itself is unchanged
     assert out['decision'] == 'WEB_FALLBACK' and out['menu_source']['status'] == 'FOUND'
 
@@ -131,7 +131,7 @@ def test_dish_photo_retake_or_unclear_stops_before_db_and_web(status):
 def test_identified_dish_photo_without_db_menu_falls_back_to_web():
     web, dish = FakeWeb(), Dish('identified', '치킨 가라아게')
     out = run_menu_request({'kind': 'DISH_PHOTO', 'image_ref': 'img'}, repository=Repo([CURRY]), dish_observer=dish,
-                           external_runtime=ext(web))
+                           external_runtime=ext(web), allow_external=True)
     assert out['dish_observation']['dish_name'] == '치킨 가라아게' and out['decision'] == 'WEB_FALLBACK'
     assert out['menu_source']['status'] == 'FOUND' and dish.calls == 1
 
@@ -148,7 +148,7 @@ def test_composite_dish_photo_keeps_component_policy_without_web():
 
 
 def test_external_recipe_plans_through_existing_selected_menu_planning():
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo(), external_runtime=ext())
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo(), external_runtime=ext(), allow_external=True)
     repository, external_id = planning_repository(out, db_repository=Repo())
     assert external_id == out['menu_source']['planning_source']['recipe_id']
     payload = {'recipe_ids': [external_id], 'selected_recipes': [{'recipe_id': external_id, 'recipe_version': 1}],
@@ -235,3 +235,35 @@ def test_external_api_error_is_unavailable():
             raise ExternalFailure('TAVILY_REQUEST_FAILED')
     result = find_external_recipe('치킨 가라아게', runtime=ext(Down()))
     assert result['status'] == 'UNAVAILABLE' and 'TAVILY_REQUEST_FAILED' in result['issues']
+
+
+# ---- D-007 G5: allow_external defaults to False ----
+
+
+def test_default_call_never_searches_the_web_for_an_unregistered_menu():
+    web = FakeWeb()
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo([CURRY]), external_runtime=ext(web))
+    assert out['web_search']['triggered'] is False and out['web_search']['allowed'] is False
+    assert out['decision'] == 'NO_FALLBACK' and out['decision_reason'] == 'EXTERNAL_SEARCH_DISABLED'
+    assert out['menu_source']['status'] == 'NOT_FOUND' and web.calls == []
+
+
+def test_default_dish_photo_never_searches_the_web():
+    web, dish = FakeWeb(), Dish('identified', '치킨 가라아게')
+    out = run_menu_request({'kind': 'DISH_PHOTO', 'image_ref': 'img'}, repository=Repo([CURRY]), dish_observer=dish,
+                           external_runtime=ext(web))
+    assert out['decision'] == 'NO_FALLBACK' and web.calls == [] and out['web_search']['allowed'] is False
+
+
+def test_explicit_opt_in_keeps_db_first_and_condition_limits():
+    web = FakeWeb()
+    out = run_menu_request({'kind': 'TEXT', 'text': '카레라이스'}, repository=Repo([CURRY]), external_runtime=ext(web),
+                           allow_external=True)
+    assert out['decision'] == 'DB_MATCH' and web.calls == []  # DB first even when the web is allowed
+
+
+def test_agent_defaults_are_false_everywhere():
+    import inspect
+    from agent.recognition import menu_flow, menu_plan
+    for fn in (menu_flow.run_menu_request, menu_plan.resolve_menu_source, menu_plan.plan_menu, menu_plan.plan_menus):
+        assert inspect.signature(fn).parameters['allow_external'].default is False, fn.__name__
