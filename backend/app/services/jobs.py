@@ -1,12 +1,14 @@
 import time
 
-from app.repositories.db import demand, put, read, task_for, uid, write_session
+from app.repositories.db import demand, put, query, read, task_for, uid, write_session
 from app.schemas.contracts import Job, Task
 
 
 def schedule(db, owner, job):
-    db.execute(
-        "INSERT OR REPLACE INTO outbox VALUES (?,?,?,?)",
+    query(
+        db,
+        """INSERT INTO outbox (job, owner, kind, attempt) VALUES (?,?,?,?)
+           ON CONFLICT(job) DO UPDATE SET attempt=excluded.attempt""",
         (job["job_id"], owner, job["type"], job["attempt"]),
     )
 

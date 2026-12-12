@@ -2,14 +2,17 @@ import asyncio
 import hashlib
 import json
 import logging
-import sqlite3
 import time
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 
+import psycopg
+
 from app.core import config
 from app.repositories import catalog, user_appliances
-from app.repositories.db import Failure, demand, initialize, read, transaction
+from app.repositories.db import (
+    STORAGE_ERRORS, Failure, check_storage, decode, demand, ensure_owner, initialize, query, read, transaction,
+)
 from app.schemas.contracts import (
     Accepted,
     ApplianceModels,
@@ -86,7 +89,7 @@ async def lifespan(app):
     try:
         initialize()
         storage_ready = True
-    except (sqlite3.Error, OSError):
+    except STORAGE_ERRORS:
         logging.getLogger(__name__).warning("Storage unavailable at startup. Initialization will retry.")
         storage_ready = False
     task = asyncio.create_task(maintain(storage_ready))
@@ -120,6 +123,11 @@ def error(status, code, message):
 @app.exception_handler(Failure)
 async def failure(request, exc):
     return error(exc.status, exc.code, exc.message)
+
+
+@app.exception_handler(psycopg.Error)
+async def postgres_error(request, exc):
+    return error(503, "STORAGE_UNAVAILABLE", "데이터 저장소 연결을 확인해 주세요.")
 
 
 @app.exception_handler(RequestValidationError)
@@ -191,11 +199,12 @@ def mutate(request, user, key, payload, model, action, status=200, event_id=None
     scopes = [(request.method + " " + path, str(key))]
     if event_id:
         scopes.append(("event:" + path, str(event_id)))
-    with transaction() as db:
+    with transaction(owner=user) as db:
         response = None
         missing = []
         for scope, identifier in scopes:
-            row = db.execute(
+            row = query(
+                db,
                 "SELECT * FROM receipts WHERE owner=? AND scope=? AND key=?",
                 (user, scope, identifier),
             ).fetchone()
@@ -216,9 +225,14 @@ def mutate(request, user, key, payload, model, action, status=200, event_id=None
             if isinstance(value, tuple):
                 status, value = value
             response = public(model, value)
+        if missing:
+            ensure_owner(db, user)
         for scope, identifier in missing:
-            db.execute(
-                "INSERT OR REPLACE INTO receipts VALUES (?,?,?,?,?,?,?)",
+            query(
+                db,
+                """INSERT INTO receipts VALUES (?,?,?,?,?,?,?)
+                   ON CONFLICT(owner, scope, key) DO UPDATE SET digest=excluded.digest,
+                   code=excluded.code, body=excluded.body, created=excluded.created""",
                 (
                     user,
                     scope,
@@ -245,8 +259,8 @@ def ready():
         raise Failure(503, "QUEUE_UNAVAILABLE", "Redis 연결을 확인해 주세요.") from None
     try:
         with transaction(write=False) as db:
-            db.execute("SELECT 1 FROM records LIMIT 1").fetchone()
-    except (sqlite3.Error, OSError):
+            check_storage(db)
+    except STORAGE_ERRORS:
         raise Failure(503, "STORAGE_UNAVAILABLE", "데이터 저장소 연결을 확인해 주세요.") from None
     return {"status": "ready"}
 
@@ -389,16 +403,17 @@ def history(
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
     with transaction(False) as db:
-        predicate = "FROM records WHERE kind='session' AND owner=? AND json_extract(data,'$.state')=?"
-        total = db.execute("SELECT COUNT(*) " + predicate, (user, state)).fetchone()[0]
-        rows = db.execute(
+        predicate = "FROM records WHERE kind='session' AND owner=? AND (data ->> 'state')=?"
+        total = query(db, "SELECT COUNT(*) AS total " + predicate, (user, state)).fetchone()["total"]
+        rows = query(
+            db,
             "SELECT data "
             + predicate
-            + " ORDER BY json_extract(data,'$.saved_at') DESC,id LIMIT ? OFFSET ?",
+            + " ORDER BY (data ->> 'saved_at') DESC,id LIMIT ? OFFSET ?",
             (user, state, limit, offset),
         )
         return {
-            "items": [public(Saved, json.loads(r[0])) for r in rows],
+            "items": [public(Saved, decode(r["data"])) for r in rows],
             "limit": limit,
             "offset": offset,
             "total": total,
@@ -429,9 +444,10 @@ def guest_token():
 def me(user: Owner):
     with transaction(False) as db:
         consent = consents.get(db, user)
-        row = db.execute(
+        row = query(
+            db,
             """SELECT id FROM records WHERE kind='session' AND owner=?
-            AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
+            AND (data ->> 'state') IN ('planning','ready','cooking','plan_failed')""",
             (user,),
         ).fetchone()
     appliance_ids = []
@@ -490,7 +506,7 @@ def register_user_appliance(request: Request, user: Owner, key: Key, body: Regis
     demand(bool(model_code), "INVALID_INPUT", "가전 모델명을 입력해 주세요.", 422)
     return mutate(
         request, user, key, {"model_code": model_code, "source": body.source}, UserAppliance,
-        lambda db: user_appliances.register(user, model_code), 201,
+        lambda db: user_appliances.register(user, model_code, db=db), 201,
     )
 
 

@@ -141,7 +141,7 @@ def reference_plan(recipe_id):
 @queue.task(name="oneshotcook.process", bind=True, max_retries=2)
 def process(self, owner, job_id, attempt):
     execution_id = uid("exec")
-    with transaction() as db:
+    with transaction(owner=owner) as db:
         try:
             s, job = current(db, owner, job_id, attempt)
         except Failure as exc:
@@ -208,7 +208,7 @@ def process(self, owner, job_id, attempt):
                 else agent.run_photo_check
             )
             result = PhotoOutput.model_validate(call(data))
-        with transaction() as db:
+        with transaction(owner=owner) as db:
             s, job = current(db, owner, job_id, attempt, execution_id)
             if job:
                 job.pop("execution_id", None)
@@ -223,7 +223,7 @@ def process(self, owner, job_id, attempt):
         return
     except (TimeoutError, ConnectionError, SoftTimeLimitExceeded) as exc:
         if not detailed and self.request.retries < 2 and time.time() + 2 < job["deadline"]:
-            with transaction() as db:
+            with transaction(owner=owner) as db:
                 _, pending = current(db, owner, job_id, attempt, execution_id)
                 if pending is None:
                     return
@@ -241,7 +241,7 @@ def process(self, owner, job_id, attempt):
             "Agent integration failed job=%s type=%s", job_id, type(exc).__name__
         )
         code = "AGENT_CONTRACT_ERROR"
-    with transaction() as db:
+    with transaction(owner=owner) as db:
         s, job = current(db, owner, job_id, attempt, execution_id)
         if job:
             fail_job(db, owner, s, job, code, message=error_message)

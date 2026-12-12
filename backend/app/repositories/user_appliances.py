@@ -1,3 +1,7 @@
+from contextlib import nullcontext
+
+import psycopg
+
 from app.repositories.catalog import catalog_connection, read_catalog
 from app.repositories.db import demand, uid
 
@@ -13,8 +17,10 @@ def list_for(owner):
         ).fetchall()
 
 
-def register(owner, model_code):
-    with catalog_connection(read_only=False) as conn:
+def register(owner, model_code, *, db=None):
+    # In PostgreSQL mode register the appliance and the request receipt atomically.
+    connection = nullcontext(db) if isinstance(db, psycopg.Connection) else catalog_connection(read_only=False)
+    with connection as conn:
         model = conn.execute(
             """SELECT model_code, display_name, appliance_type
                FROM oneshot.appliance_specs WHERE model_code = %s""",

@@ -1,8 +1,7 @@
-import json
 import time
 
 from app.core import config
-from app.repositories.db import put, read, transaction, write_session
+from app.repositories.db import decode, put, query, read, transaction, write_session
 from app.services.jobs import fail_job, schedule
 from app.workers.broker import publish
 
@@ -13,8 +12,9 @@ def dispatch():
         rows = db.execute("SELECT * FROM outbox ORDER BY rowid LIMIT 32").fetchall()
     for row in rows:
         publish(row["owner"], row["job"], row["kind"], row["attempt"])
-        with transaction() as db:
-            db.execute(
+        with transaction(owner=row["owner"]) as db:
+            query(
+                db,
                 "DELETE FROM outbox WHERE job=? AND attempt=?",
                 (row["job"], row["attempt"]),
             )
@@ -23,10 +23,10 @@ def dispatch():
 def sweep():
     with transaction() as db:
         active = db.execute("""SELECT owner,data FROM records WHERE kind='job'
-            AND json_extract(data,'$.status') IN ('queued','processing','waiting_input')""")
+            AND (data ->> 'status') IN ('queued','processing','waiting_input')""")
         keep = set()
         for row in active.fetchall():
-            job = json.loads(row["data"])
+            job = decode(row["data"])
             if job["status"] != "waiting_input" and job["deadline"] <= time.time():
                 session = (
                     read(db, "session", row["owner"], job["session_id"])
@@ -49,7 +49,8 @@ def sweep():
         for file in (config.DATA / "photos").glob("img_*.jpg"):
             if file.relative_to(config.DATA).as_posix() not in keep:
                 file.unlink(missing_ok=True)
-        db.execute(
-            "DELETE FROM receipts WHERE scope NOT LIKE 'event:%' AND created<=?",
-            (time.time() - 86400,),
+        query(
+            db,
+            "DELETE FROM receipts WHERE scope NOT LIKE ? AND created<=?",
+            ("event:%", time.time() - 86400),
         )
