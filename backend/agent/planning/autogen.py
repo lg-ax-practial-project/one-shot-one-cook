@@ -18,6 +18,7 @@ from .scheduler import merge_tasks, schedule, topology
 from .utensils import prepare_tools
 
 SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
+DONENESS_CODE='DONENESS_CONFIRMED'  # D-002 user doneness confirmation (SAFETY_REQUIRED); Cooking must accept it
 HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
 # Stricter: a step whose only heat word is a completed participle (볶은 양파, 구운 연어) may describe an earlier
 # result, so source fallback does not add a new heating task for it. Grounding still uses HEAT.
@@ -308,9 +309,11 @@ def compose_recipe(original, proposal, request):
         heating=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='COOK']
         if not heating:issues.append(Issue(code='RAW_FOOD_WITHOUT_HEAT',location=rid,reason='육류·어패류 가열 작업을 확인하지 못했습니다.',severity='error'))
         else:
-            gate='safety-core-temperature';temp=rule['temperature_c'];hold=rule['hold_sec']
-            from .safety_check import gate_plan
-            gate_text,gate_tool,gate_extra,gate_issues,gate_notes=gate_plan(request,original,risk[0],rule)
+            # D-001·D-002: the gate keeps its task ID but asks for an explicit user doneness confirmation;
+            # no thermometer reading is required and thermometer availability never restricts the plan.
+            gate='safety-core-temperature'
+            from .safety_check import confirmation_plan,doneness_requirement
+            gate_text,gate_extra,gate_issues,gate_notes=confirmation_plan(request,original,risk[0],rule,[x.name for x in proposal.extra_ingredients])
             # A plating step that an oven/pan step still depends on is intermediate assembly, not the final serve.
             # Gating it would create a cycle (gate -> heating -> plating -> gate), so it becomes OTHER, with a notice.
             by_task={t.task_id:t for t in tasks};before=set();stack=list(heating)
@@ -324,17 +327,13 @@ def compose_recipe(original, proposal, request):
                     details[key]['action']='OTHER'
                     notes.append(notice('INTERMEDIATE_PLATING',key,'뒤에 가열 단계가 남아 있는 담기 단계라 최종 제공 단계가 아닌 중간 담기로 안내합니다.','INFO'))
             issues+=gate_issues;notes+=[notice(code,rid+':'+gate,message,kind) for code,message,kind in gate_notes]
-            tasks.append(CookingTask(task_id=gate,recipe_id=rid,seq=90,label='SAFETY',task_type='CHECK',duration_sec=hold,
+            # No duration: the former value was the measurement hold time; the safety minimum time is G3 (undecided).
+            tasks.append(CookingTask(task_id=gate,recipe_id=rid,seq=90,label='SAFETY',task_type='CHECK',
                 depends_on=heating,instruction=gate_text))
             for task in tasks:
                 if details.get(rid+':'+task.task_id,{}).get('action')=='SERVE':task.depends_on=list(dict.fromkeys(task.depends_on+[gate]))
-            if gate_tool:
-                tid,resource,name=tool_identity(gate_tool);tool_records.setdefault(tid,Tool(tool_id=tid,name=name,resource_id=resource))
-                tasks[-1].tool_ids=[tid]
-            details[rid+':'+gate]={'action':'SAFETY','safety_requirements':[{'kind':'CORE_TEMPERATURE','minimum_c':temp,
-                'hold_sec':hold,'measurement_required':True,'user_confirmation_is_not_measurement':True,
-                'source_url':SAFETY['source_url'],'checked_on':SAFETY['checked_on'],'satisfied_during_planning':False}],
-                'completion_condition':'중심온도와 유지 시간의 측정 기록이 기준을 충족함','vision_observation':None,**gate_extra}
+            details[rid+':'+gate]={'action':'SAFETY','safety_requirements':[doneness_requirement(rule)],
+                'completion_condition':'사용자가 익힘 상태를 직접 확인함(측정 기록 아님)','vision_observation':None,**gate_extra}
     for tool in tool_records.values():tool.used_by=[t.task_id for t in tasks if tool.tool_id in t.tool_ids]
     for key,value in request.get('preferences',{}).get(rid,{}).items():
         if value!='normal':notes.append(notice('PREFERENCE_GUIDANCE',rid,f'{key}={value}: 필수 분량·안전 조건을 제거하지 않고 해당 조미료를 소량씩 조절하세요.'))
@@ -522,7 +521,6 @@ def generate(state,runtime):
     else:
         tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
     restricted=[rid+':'+lid for rid,log in recovery.items() for lid,m in log.get('marks',{}).items() if m['status']=='RESTRICTED']
-    restricted+=[tid for tid,d in details.items() if d.get('restrict_gate')]  # no official no-thermometer procedure
     if restricted:
         from .recovery import restricted_closure
         closed=restricted_closure(tasks,restricted)
@@ -535,10 +533,10 @@ def generate(state,runtime):
     for task in tasks:
         safety=details.get(task.task_id,{}).get('safety_requirements',[])
         policies[task.task_id]={'min_elapsed_sec':0,'confirmation':'SAFETY_REQUIRED' if task.label=='SAFETY' else 'USER_CONFIRMATION',
-            'confirmation_code':'CORE_MEASUREMENT_REQUIRED' if safety else 'HYGIENE_CONFIRMED' if task.label=='SAFETY' else 'STEP_OBSERVED',
+            'confirmation_code':DONENESS_CODE if safety else 'HYGIENE_CONFIRMED' if task.label=='SAFETY' else 'STEP_OBSERVED',
             'confirmation_instruction':task.instruction,'optional_vision':task.label!='SAFETY',
             'safety_requirements':safety,'vision_observation':details.get(task.task_id,{}).get('vision_observation'),
-            'alternative_check':details.get(task.task_id,{}).get('alternative_check'),'measurement_procedure':details.get(task.task_id,{}).get('measurement_procedure')}
+            'doneness_guidance':details.get(task.task_id,{}).get('doneness_guidance')}
     analysis={'kind':'autogenerated-plan/v1','statically_validated':not any(i.severity in {'error','system'} for i in issues),
         'human_reviewed':False,'base_servings':bases,'tasks':details,'notices':notes,
         'cooking_handoff':{'contract_version':'generated-cooking-policy/v1','status':'ADAPTER_REQUIRED',
@@ -612,9 +610,11 @@ def validate_generated(state):
         gate=prefix+'safety-core-temperature'
         checks=details.get(gate,{}).get('safety_requirements',[])
         rule=risk[1]
-        if gate not in tasks or not any(c.get('kind')=='CORE_TEMPERATURE' and c.get('minimum_c',0)>=rule['temperature_c']
-            and c.get('hold_sec',0)>=rule['hold_sec'] and c.get('measurement_required') is True
-            and c.get('satisfied_during_planning') is False for c in checks):fail('SAFETY_MEASUREMENT_MISSING',rid)
+        # D-001·D-002: an explicit user doneness confirmation after heating and before serving, never a measurement.
+        if gate not in tasks or tasks[gate].label!='SAFETY' or not any(c.get('kind')=='DONENESS_CONFIRMATION'
+            and c.get('user_confirmation_required') is True and c.get('measurement_required') is False
+            and c.get('reference_standard',{}).get('minimum_c',0)>=rule['temperature_c']
+            and c.get('satisfied_during_planning') is False for c in checks):fail('SAFETY_CONFIRMATION_MISSING',rid)
         else:
             for tid,d in details.items():
                 if not tid.startswith(prefix) or tid not in tasks:continue

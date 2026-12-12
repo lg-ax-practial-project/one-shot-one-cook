@@ -78,4 +78,6 @@ def test_step_only_seafood_gets_the_core_temperature_gate():
     ids = [t.task_id for t in plan.cooking_tasks]
     assert 'unit-source:safety-core-temperature' in ids, [i.code for i in plan.validation_issues]
     gate = next(t for t in plan.cooking_tasks if t.task_id == 'unit-source:safety-core-temperature')
-    assert '85℃' in gate.instruction
+    assert '오징어' in gate.instruction  # D-001: seafood rule kept as reference, no measurement
+    detail = plan.recipe_analysis[0]['tasks']['unit-source:safety-core-temperature']
+    assert detail['safety_requirements'][0]['reference_standard']['minimum_c'] == 85

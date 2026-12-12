@@ -126,7 +126,8 @@ def recipe_metrics(result, rid, label):
         "step_only_ingredient_recall": [len(found_extra), len(want_extra)] if generated and want_extra else None,
         "extra_ingredients": extras,
         "needs_core_temp": label.get("needs_core_temp"), "core_gate": gate,
-        "core_gate_rule_c": gate_rule.get("minimum_c") if gate_rule else None,
+        # D-001: the gate keeps the rule as a reference standard (no measurement); older plans had minimum_c.
+        "core_gate_rule_c": (gate_rule.get("reference_standard") or gate_rule).get("minimum_c") if gate_rule else None,
         "label_rule_c": label.get("core_temp_c"),
         "time_source": sum(1 for t in times if t.get("origin") == "SOURCE"),
         "time_ai": sum(1 for t in times if t.get("origin") == "AI_ESTIMATED"),
@@ -169,7 +170,7 @@ def summarize(results, labels):
                     "code_fixes": (assessment.get("generation") or {}).get("code_fixes", ""),
                     "repair": json.dumps((assessment.get("generation") or {}).get("repair") or {}, ensure_ascii=False),
                     "servings_mode": "+".join(b.get("mode", "") for b in bases.values()),
-                    "gate_kind": "+".join("ALTERNATIVE" if d.get("alternative_check") else "MEASUREMENT" for d in gates),
+                    "gate_kind": "+".join("CONFIRMATION" if d.get("doneness_guidance") is not None or any(r.get("kind") == "DONENESS_CONFIRMATION" for r in d.get("safety_requirements", [])) else "ALTERNATIVE" if d.get("alternative_check") else "MEASUREMENT" for d in gates),
                     "reused_analysis": any((x or {}).get("reused_analysis") for x in (_analysis(plan).get("generation_recovery") or {}).values())})
         for rid in result["recipe_ids"]:
             if rid in labels:

@@ -218,7 +218,7 @@ def test_unregistered_menu_flows_into_existing_autogen_planning():
     assert Decimal(str(chicken['adjusted_quantity'])) == Decimal(300)        # source 2인분 -> 2인분
     notices = plan['recipe_analysis'][0]['notices']
     assert any(n['code'] == 'EXTERNAL_SOURCE_UNREVIEWED' for n in notices)
-    assert any('75℃' in t['instruction'] for t in plan['cooking_tasks'])      # chicken -> core temperature gate
+    assert any(t['task_id'].endswith(':safety-core-temperature') and '속까지' in t['instruction'] for t in plan['cooking_tasks'])  # chicken -> doneness confirmation gate (D-002)
     assert plan['recipe_analysis'][0]['base_servings'][plan['recipes'][0]['recipe_id']]['origin'] == 'SOURCE'
     assert plan['recipe_analysis'][0]['base_servings'][plan['recipes'][0]['recipe_id']]['evidence']['kind'] == 'EXTERNAL_VERBATIM_QUOTE'
 

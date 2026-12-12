@@ -57,7 +57,7 @@ def test_real_request_base_servings_and_fraction_scaling_without_llm_quantities(
     amounts={x['key']:x['adjusted_quantity'] for x in plan.ingredients}
     assert amounts=={'beef':Decimal(100),'potato':Decimal(1),'carrot':Decimal('0.25')}
     assert original()['ingredients'][2]['amount_text']=='1/2개'
-    assert any(t.label=='SAFETY' and '75℃' in t.instruction for t in plan.cooking_tasks)
+    assert any(t.label=='SAFETY' and t.task_id.endswith('safety-core-temperature') and '속까지' in t.instruction for t in plan.cooking_tasks)
     assert any(t.task_id.endswith('wash-prep') for t in plan.cooking_tasks)
     assert all(s.kind=='llm_extracted' for s in plan.sources)
     assert plan.recipe_analysis[0]['human_reviewed'] is False
@@ -238,7 +238,7 @@ def generated_state():
 def test_safety_record_and_hygiene_cannot_be_deleted_to_force_ready():
     state=generated_state()
     state['recipe_analysis'][0]['tasks']['unit-source:safety-core-temperature']['safety_requirements']=[]
-    assert any(i.code=='SAFETY_MEASUREMENT_MISSING' for i in validate_generated(state))
+    assert any(i.code=='SAFETY_CONFIRMATION_MISSING' for i in validate_generated(state))
     state=generated_state();state['cooking_tasks']=[t for t in state['cooking_tasks'] if not t.task_id.endswith('wash-prep')]
     assert any(i.code=='CROSS_CONTAMINATION_WASH_MISSING' for i in validate_generated(state))
 

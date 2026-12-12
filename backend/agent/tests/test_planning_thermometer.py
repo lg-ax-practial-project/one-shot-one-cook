@@ -1,12 +1,14 @@
-"""TASK-4: core-temperature gate by thermometer availability. Fake LLM, no DB, no menu exceptions."""
+"""D-001·D-002: the heated meat/seafood gate is an explicit user doneness confirmation, never a measurement.
+
+Thermometer availability changes guidance only; it never requires a reading and never restricts the plan.
+Fake LLM, no DB, no menu exceptions. (Phase-1 TASK-4 measurement/alternative tests were replaced by D-001.)
+"""
 from copy import deepcopy
 
 import pytest
 
 import agent.planning.safety_check as safety_check
-from agent.entrypoints import start_cooking_session
 from agent.planning.graph import run_planning
-from agent.planning.schemas import DetailedPlanningOutput
 from agent.tests.test_autogen import Repository, original, request, runtime
 
 GATE = 'safety-core-temperature'
@@ -42,51 +44,57 @@ def gate(plan, analysis, rid):
     return next(t for t in plan.cooking_tasks if t.task_id == f'{rid}:{GATE}'), analysis['tasks'][f'{rid}:{GATE}']
 
 
-def test_owner_measures_compares_and_rechecks():
+def policy(analysis, rid):
+    return analysis['cooking_handoff']['task_policies'][f'{rid}:{GATE}']
+
+
+@pytest.mark.parametrize('thermometer', ['OWNED', 'NOT_OWNED', None])  # None = not stated (UNKNOWN)
+def test_gate_is_a_user_confirmation_and_never_a_measurement(thermometer):
+    plan, _, analysis = plan_for(chicken(), thermometer)
+    task, detail = gate(plan, analysis, 'unit-chicken')
+    assert plan.plan_status == 'READY'  # thermometer availability alone never blocks or limits the plan
+    assert task.label == 'SAFETY' and task.task_type == 'CHECK' and task.duration_sec is None
+    [requirement] = detail['safety_requirements']
+    assert requirement['kind'] == 'DONENESS_CONFIRMATION' and requirement['user_confirmation_required'] is True
+    assert requirement['measurement_required'] is False and requirement['satisfied_during_planning'] is False
+    assert requirement['reference_standard']['minimum_c'] == 75 and requirement['reference_standard']['reference_only'] is True
+    assert 'measurement_procedure' not in detail and 'alternative_check' not in detail
+    rule = policy(analysis, 'unit-chicken')
+    assert rule['confirmation'] == 'SAFETY_REQUIRED' and rule['confirmation_code'] == 'DONENESS_CONFIRMED'
+    assert rule['min_elapsed_sec'] == 0  # G3 minimum time is not decided: unchanged
+    assert '속까지' in task.instruction and '사진이나 겉색만으로 익었다고 판단하지 마세요' in task.instruction
+    assert not any(t.name == '온도계' for t in plan.required_tools)
+    assert detail['vision_observation'] is None
+    codes = {i.code for i in plan.validation_issues} | {n['code'] for n in analysis['notices']}
+    assert not codes & {'THERMOMETER_UNKNOWN', 'NO_OFFICIAL_ALTERNATIVE', 'CORE_TEMPERATURE_ALTERNATIVE_NEEDS_COOKING_SUPPORT',
+                        'TASK_RESTRICTED', 'SAFETY_MEASUREMENT_MISSING'}
+    assert 'CORE_MEASUREMENT_REQUIRED' not in str(analysis['cooking_handoff'])
+
+
+def test_owner_gets_an_optional_tip_only():
     plan, _, analysis = plan_for(chicken(), 'OWNED')
     task, detail = gate(plan, analysis, 'unit-chicken')
-    assert plan.plan_status == 'READY'
-    steps = [s['id'] for s in detail['measurement_procedure']['steps']]
-    assert steps[:4] == ['probe_thickest', 'compare', 'hold', 'reheat_recheck']
-    assert '75℃' in task.instruction and detail['safety_requirements'][0]['measurement_required'] is True
-    assert any(t.name == '온도계' for t in plan.required_tools)
+    assert '(선택)' in task.instruction and '75℃' in task.instruction
+    assert detail['thermometer_tip'] == {'required': False, 'minimum_c': 75, 'hold_sec': 60}
+    for state in ['NOT_OWNED', None]:
+        task, detail = gate(*plan_for(chicken(), state)[::2], 'unit-chicken')
+        assert '온도계' not in task.instruction and detail['thermometer_tip'] is None
 
 
-def test_unknown_thermometer_keeps_measurement_and_asks():
-    plan, _, analysis = plan_for(chicken())
-    assert any(n['code'] == 'THERMOMETER_UNKNOWN' for n in analysis['notices'])
-    assert 'measurement_procedure' in gate(plan, analysis, 'unit-chicken')[1]
-
-
-def test_karaage_style_without_thermometer_uses_official_procedure_never_a_measurement():
-    plan, trace, analysis = plan_for(chicken(), 'NOT_OWNED')
+def test_official_visual_checks_are_guidance_not_records():
+    plan, _, analysis = plan_for(chicken(), 'NOT_OWNED')
     task, detail = gate(plan, analysis, 'unit-chicken')
-    alt = detail['alternative_check']
-    assert alt['categories'] == ['poultry_pork']
-    assert [c['id'] for c in alt['checks']] == ['cut_thickest', 'juices_clear', 'no_pink', 'steaming_through']
-    assert alt['sources'][0]['url'].startswith('https://www.gov.uk/') and alt['sources'][0]['checked_on']
-    assert alt['standard_not_confirmed']['core_temperature_confirmed'] is False
-    assert alt['result_record']['acknowledgement_is_not_performance'] is True
-    requirement = detail['safety_requirements'][0]
-    assert requirement['measurement_required'] is True and requirement['satisfied_during_planning'] is False
-    assert '온도 측정이 아니며' in task.instruction and '온도계로' not in task.instruction
-    assert not any(t.name == '온도계' for t in plan.required_tools)
-    assert detail['vision_observation'] is None  # a photo never replaces the procedure
-    # Cooking cannot record the alternative yet: the plan is not startable (integration incomplete).
-    assert plan.plan_status == 'LIMITED'
-    assert 'CORE_TEMPERATURE_ALTERNATIVE_NEEDS_COOKING_SUPPORT' in {i.code for i in plan.validation_issues}
-    start = analysis['execution_assessment']['start']
-    assert start['agent'] == 'ALLOWED_WITH_CONDITIONS' and start['integration_gap'] is True
-    out = DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[], execution_trace=trace).model_dump(mode='json')
-    case = {'session_id': 's', 'plan_id': 'p', 'plan_version': 1, 'plan': out,
-            'context': {'data_origin': 'LIVE', 'capacities': {}, 'task_source_refs': {}}}
-    assert start_cooking_session(case)['event_result']['code'] == 'PLAN_NOT_READY'
+    guide = detail['doneness_guidance']
+    assert guide['categories'] == ['poultry_pork'] and guide['records_required'] is False
+    assert [c['id'] for c in guide['checks']] == ['cut_thickest', 'juices_clear', 'no_pink', 'steaming_through']
+    assert guide['sources'][0]['url'].startswith('https://www.gov.uk/') and 'result_record' not in guide
+    assert '육즙' in task.instruction
 
 
 def test_same_food_category_gets_the_same_policy_whatever_the_menu():
     _, _, a = plan_for(chicken('unit-chicken', '닭튀김'), 'NOT_OWNED')
     _, _, b = plan_for(chicken('other-dish', '닭볶음'), 'NOT_OWNED')
-    checks = lambda x, rid: x['tasks'][f'{rid}:{GATE}']['alternative_check']['checks']
+    checks = lambda x, rid: x['tasks'][f'{rid}:{GATE}']['doneness_guidance']['checks']
     assert checks(a, 'unit-chicken') == checks(b, 'other-dish')
 
 
@@ -99,12 +107,20 @@ def test_categories_follow_the_official_table(name, category):
     assert category in [c['id'] for c in safety_check.categories(raw, kind)]
 
 
-def test_no_official_alternative_restricts_the_gate_and_its_dependents(monkeypatch):
+def test_missing_official_guidance_still_asks_for_confirmation_without_restricting(monkeypatch):
     monkeypatch.setitem(safety_check.ALTERNATIVES, 'categories', [])
     plan, _, analysis = plan_for(chicken(), 'NOT_OWNED')
-    tasks = analysis['execution_assessment']['tasks']
-    assert tasks[f'unit-chicken:{GATE}']['status'] == 'RESTRICTED'
-    assert tasks['unit-chicken:serve']['status'] == 'RESTRICTED'
-    assert tasks['unit-chicken:cook']['status'] == 'OK'
-    assert {'NO_OFFICIAL_ALTERNATIVE', 'TASK_RESTRICTED'} <= {i.code for i in plan.validation_issues}
-    assert plan.plan_status == 'LIMITED'
+    task, detail = gate(plan, analysis, 'unit-chicken')
+    assert plan.plan_status == 'READY' and detail['doneness_guidance'] is None
+    assert '속까지 충분히 익었는지 직접 확인하세요' in task.instruction
+    assert all(t['status'] != 'RESTRICTED' for t in analysis['execution_assessment']['tasks'].values())
+
+
+def test_validation_rejects_a_gate_without_the_user_confirmation():
+    from agent.planning.autogen import validate_generated
+    plan, _, analysis = plan_for(chicken(), 'OWNED')
+    detail = analysis['tasks'][f'unit-chicken:{GATE}']
+    detail['safety_requirements'] = [{**detail['safety_requirements'][0], 'user_confirmation_required': False}]
+    state = {'cooking_tasks': plan.cooking_tasks, 'recipe_analysis': [analysis], 'original_recipes': [chicken()],
+             'normalized_recipes': []}
+    assert 'SAFETY_CONFIRMATION_MISSING' in {i.code for i in validate_generated(state)}
