@@ -74,3 +74,12 @@
 - 인분을 늘리거나 줄여도 작업 시간·안전 게이트 문장·유지 시간은 동일하고 재검토 안내만 추가.
 - 인분 변경 시 모델 호출 없이 분석 재사용, 레시피가 바뀌면 재사용하지 않음, 테스트 대역은 캐시하지 않음.
 - 변경된 기존 테스트: `test_autogen.py`(기준 인분 없음 → KEEP_ORIGINAL), `test_cooking_generated_policy.py`(LIMITED 계획을 fixture 모드로 생성, 검증 의도는 동일), `test_external_recipe.py`(근거 종류 확인 추가).
+
+## 2차 추가 (2026-12-12, 하위 호환 필드 추가만)
+
+- `base_servings[rid]`에 `scaling_policy`(`FIXED`·`PER_SERVING`·`null`, PR #153 `source.scaling_mode`), `servings_case`, `non_scalable_ingredients[]`를 추가한다.
+  `servings_case`: `VERIFIED_SCALED`·`VERIFIED_SAME`·`FIXED_SERVINGS_AS_SOURCE`·`USER_CONFIRMED_SCALED`·`USER_CONFIRMED_SAME`·`KEEP_ORIGINAL_BY_USER`·`BASE_UNVERIFIED_KEPT_ORIGINAL`. 고정 분량인데 목표 인분이 다르면 지금처럼 `FIXED_SERVINGS`(LIMITED)로 멈춘다.
+- `evidence.origin_kind`: 근거 위치(`SOURCE_EXPORT_SERVINGS_TEXT`·`RECIPE_TITLE`·`RECIPE_TEXT`·`SOURCE_METADATA`·`RECIPE_STEP`). 내보내기 근거는 `export_sha256`·`previous_recipe_id`를 함께 남긴다.
+- "3~4인분", "약 4인분", "4인분 이상" 같은 범위·근사 표현은 근거로 쓰지 않는다. `servings_text`는 정확히 "N인분" 하나일 때만 읽는다.
+- `tasks[task_id].ingredient_amounts[]`는 작업 문장 뒤 사용량, G2 카드 `ingredients[].amount_text`와 **같은 계산값**이다. 원문 단계 분량이 있으면 그 값(`basis=SOURCE_STEP`), 처음 쓰는 재료는 재료 목록 값(`INGREDIENT_LIST`). 전체량은 `reference_total`로 따로 둔다. 1차에는 단계 분량이 있는 재료도 전체량을 넣어 카드·문장과 달랐다(가라아게 1·2·4인분 각 1개 작업).
+- `verification='retired'` 레시피는 새 요청에서 `RECIPE_RETIRED`(BLOCKED, 모델 호출 없음). 저장소가 알려 주면 활성 버전 ID를 안내만 하고 바꾸지 않는다. `context.recipe_refs`로 같은 버전을 명시하면 `RECIPE_RETIRED_PINNED` 안내와 함께 계획한다(기존 세션·평가 스냅샷 보존). **Backend 요청**: 기존 세션 재계획 때 `recipe_refs`(ID·버전)를 넘겨야 은퇴한 버전 세션이 멈추지 않는다.

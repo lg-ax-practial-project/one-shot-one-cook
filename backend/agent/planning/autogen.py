@@ -53,6 +53,10 @@ def automatic_runtime():
         search_calls=0, extract_calls=0, documents=0))
 
 
+def amount_reference(row):
+    return row.get('display_text') or row.get('display') or None
+
+
 def notice(code, location, message, kind='INFO'):
     return {'code':code,'location':location,'message':message,'kind':kind}
 
@@ -252,7 +256,6 @@ def compose_recipe(original, proposal, request):
         if time is None and p.estimated_min_sec is not None:
             time={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED','quote':None}
         duration=int(time['max_sec']) if time and float(time['max_sec']).is_integer() else None
-        fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
         # G2 card (planning-step-card/v1): source step amount for split use, list amount on first use,
         # None for reuse or no source amount. The instruction's amount suffix lists the same amounts.
         card,card_basis=generated_card(p.ingredient_keys,by_ingredient,source,already_measured,base,request['servings'],split_keys)
@@ -272,7 +275,12 @@ def compose_recipe(original, proposal, request):
             'ingredient_keys':p.ingredient_keys,
             'card':{'contract':'planning-step-card/v1','title_proposed':p.title,'title_accepted':title is not None,
                     'ingredient_basis':card_basis},
-            'ingredient_amounts':[{'key':k,'name':by_ingredient[k]['name'],'text':by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재','scaled':serving['mode']!='KEEP_ORIGINAL'} for k in fresh],'time':time,'completion_condition':p.completion_condition,
+            # Phase 2 TASK-1: the same amounts the instruction suffix and the G2 card show (one calculation). A step
+            # amount quoted by the source is the step's use, never the list total; the total stays a reference.
+            'ingredient_amounts':[{'key':why['key'],'name':item.name,'text':item.amount_text or '원문량 미기재',
+                                   'scaled':serving['mode']!='KEEP_ORIGINAL','basis':why['basis'],
+                                   'reference_total':amount_reference(by_ingredient[why['key']])}
+                                  for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'}],'time':time,'completion_condition':p.completion_condition,
             'completion_origin':'SOURCE' if grounded_completion else 'AI_SUGGESTED',
             'completion_quote':p.completion_quote if grounded_completion else None,
             'action':p.action,'safety_requirements':[],
@@ -362,7 +370,24 @@ def compose_recipe(original, proposal, request):
         'origin':{'VERIFIED':'SOURCE','USER_CONFIRMED':'USER_CONFIRMED'}.get(serving['mode'],'UNKNOWN'),
         'mode':serving['mode'],'basis_origin':serving['origin'],'recorded_candidate':serving['recorded_candidate'],
         'evidence':serving['evidence'],'target_servings':request['servings'],
-        'amounts_scaled':serving['mode']!='KEEP_ORIGINAL','heat_review':review}
+        'amounts_scaled':serving['mode']!='KEEP_ORIGINAL','heat_review':review,
+        **servings_case(serving,request['servings'],source_meta,rows)}
+
+
+def servings_case(serving,target,source_meta,rows):
+    """Phase 2 TASK-1: one explicit servings case per recipe, plus the ingredients that cannot be scaled.
+    FIXED comes from the PR #153 catalog policy (scaling_mode '고정'); a mismatching target never reaches here
+    because resolve_recipes stops it (FIXED_SERVINGS). Nothing here changes any amount."""
+    policy={'고정':'FIXED','인분조절':'PER_SERVING'}.get(source_meta.get('scaling_mode'))
+    mode,base=serving['mode'],serving['base']
+    if mode=='KEEP_ORIGINAL':case='KEEP_ORIGINAL_BY_USER' if serving['origin']=='user_input' else 'BASE_UNVERIFIED_KEPT_ORIGINAL'
+    elif policy=='FIXED':case='FIXED_SERVINGS_AS_SOURCE'
+    elif mode=='USER_CONFIRMED':case='USER_CONFIRMED_SCALED' if Decimal(target)!=base else 'USER_CONFIRMED_SAME'
+    else:case='VERIFIED_SCALED' if Decimal(target)!=base else 'VERIFIED_SAME'
+    unscalable=[{'key':r['key'],'name':r['name'],'amount_text':r.get('amount_text') or '','reason':'NOT_NUMERIC'}
+                for r in rows if r.get('scale')!='linear' or r.get('adjusted_quantity') is None]
+    return {'scaling_policy':policy,'servings_case':case,
+            'non_scalable_ingredients':unscalable if case.endswith('_SCALED') else []}
 
 
 def _prepare(proposal,raw):
