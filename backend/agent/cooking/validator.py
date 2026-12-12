@@ -38,7 +38,8 @@ class RecipeCookingPolicy(Model):
     task_policies: dict[str,TaskPolicy]
 
 
-GENERATED_CODES={'STEP_OBSERVED':'USER_CONFIRMATION','HYGIENE_CONFIRMED':'SAFETY_REQUIRED','CORE_MEASUREMENT_REQUIRED':'SAFETY_REQUIRED'}
+GENERATED_CODES={'STEP_OBSERVED':'USER_CONFIRMATION','HYGIENE_CONFIRMED':'SAFETY_REQUIRED','CORE_MEASUREMENT_REQUIRED':'SAFETY_REQUIRED',
+               'DONENESS_CONFIRMED':'SAFETY_REQUIRED'}
 
 
 def safety_rules():
@@ -66,21 +67,34 @@ def generated_policy(task,raw,detail=None):
     """Rebuild one task policy from the plan instead of trusting the handoff flags; any mismatch rejects the plan."""
     if not isinstance(raw,dict):raise CookingRejected('COOKING_POLICY_MISSING')
     planned=(detail or {}).get('safety_requirements') or []
-    # The handoff copy must agree with the plan's own task record, and the core gate always carries a measurement.
+    # The handoff copy must agree with the plan's own task record, and the core gate always carries a safety requirement.
     if (raw.get('safety_requirements') or [])!=planned or (task.task_id.endswith(':safety-core-temperature') and not planned):
         raise CookingRejected('GENERATED_POLICY_MISMATCH')
     safety=task.label=='SAFETY'
     rules=safety_rules();floor_c=min(rules['meat']['temperature_c'],rules['seafood']['temperature_c'])
     floor_hold=min(rules['meat']['hold_sec'],rules['seafood']['hold_sec'])
-    requirements=[]
+    requirements=[];doneness=False
     for item in raw.get('safety_requirements') or []:
+        if isinstance(item,dict) and item.get('kind')=='DONENESS_CONFIRMATION':
+            # D-002: the user confirms doneness (no measurement asked), but the reference standard may not be weaker.
+            ref=item.get('reference_standard')
+            if (item.get('user_confirmation_required') is not True or item.get('measurement_required') is not False
+                or item.get('satisfied_during_planning') is not False or not isinstance(ref,dict)
+                or not isinstance(ref.get('minimum_c'),(int,float)) or not isinstance(ref.get('hold_sec'),int)
+                or ref['minimum_c']<floor_c or ref['hold_sec']<floor_hold):
+                raise CookingRejected('GENERATED_SAFETY_RULE_INVALID')
+            doneness=True;continue
         if (not isinstance(item,dict) or item.get('kind')!='CORE_TEMPERATURE' or item.get('measurement_required') is not True
             or item.get('satisfied_during_planning') is not False or not isinstance(item.get('minimum_c'),(int,float))
             or not isinstance(item.get('hold_sec'),int) or item['minimum_c']<floor_c or item['hold_sec']<floor_hold):
             raise CookingRejected('GENERATED_SAFETY_RULE_INVALID')
         requirements.append({'kind':'CORE_TEMPERATURE','minimum_c':item['minimum_c'],'hold_sec':item['hold_sec']})
-    code='CORE_MEASUREMENT_REQUIRED' if requirements else 'HYGIENE_CONFIRMED' if safety else 'STEP_OBSERVED'
-    if (requirements and not safety) or raw.get('confirmation_code')!=code or raw.get('confirmation')!=GENERATED_CODES[code]:
+    # Planning emits one form or the other; a mix would let a measurement stand in for the explicit confirmation.
+    if requirements and doneness:raise CookingRejected('GENERATED_SAFETY_RULE_INVALID')
+    # CORE_TEMPERATURE stays accepted so sessions started from older plans keep working.
+    code=('CORE_MEASUREMENT_REQUIRED' if requirements else 'DONENESS_CONFIRMED' if doneness
+          else 'HYGIENE_CONFIRMED' if safety else 'STEP_OBSERVED')
+    if ((requirements or doneness) and not safety) or raw.get('confirmation_code')!=code or raw.get('confirmation')!=GENERATED_CODES[code]:
         raise CookingRejected('GENERATED_POLICY_MISMATCH')
     if raw.get('min_elapsed_sec',0)!=0:raise CookingRejected('GENERATED_POLICY_MISMATCH')
     try:
