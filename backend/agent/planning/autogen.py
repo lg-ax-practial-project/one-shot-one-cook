@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
+from .cards import fixed_title, generated_card, source_amount, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
@@ -18,7 +19,11 @@ from .scheduler import merge_tasks, schedule, topology
 from .utensils import prepare_tools
 
 SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
-HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|졸|찐다|찌는|녹이|녹여|녹인다')
+DONENESS_CODE='DONENESS_CONFIRMED'  # D-002 user doneness confirmation (SAFETY_REQUIRED); Cooking must accept it
+HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
+# Stricter: a step whose only heat word is a completed participle (볶은 양파, 구운 연어) may describe an earlier
+# result, so source fallback does not add a new heating task for it. Grounding still uses HEAT.
+HEAT_ACTION = re.compile(r'볶(?!은(?!\s*(?:뒤|후|다음)))|끓|굽|구운(?=\s*(?:뒤|후|다음))|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
 CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
 # A source time directly followed by a hands-free rest verb ("약 30분 밑간해둡니다", "1시간 재운다").
 REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근'
@@ -162,7 +167,7 @@ def proposal_errors(proposal, original):
     if keys-used:errors.append('INGREDIENT_COVERAGE')
     for i,step in enumerate(steps,1):
         group=[t for t in proposal.tasks if t.source_step==i]
-        if HEAT.search(step['instruction']) and not any(t.action=='COOK' for t in group):errors.append('COOKING_OPERATION_MISSING')
+        if HEAT_ACTION.search(step['instruction']) and not any(t.action=='COOK' for t in group):errors.append('COOKING_OPERATION_MISSING')
         if CUT.search(step['instruction']) and not any(t.action=='PREP' for t in group):errors.append('PREPARATION_OPERATION_MISSING')
     try:
         topology([CookingTask(task_id=t.local_id,recipe_id=original['recipe_id'],seq=i,label=t.local_id,
@@ -179,9 +184,11 @@ def source_time(text):
             'origin':'SOURCE','quote':match[0]}
 
 
-def risk_rule(original):
-    names=' '.join(x.get('name','') for x in original.get('ingredients',[]) if not any(
-        word in x.get('name','') for word in ['소스','스톡','육수','가루','분말','액젓','젓갈']))
+def risk_rule(original, extra_names=()):
+    # Step-only ingredients quoted from the source (e.g. a damaged ingredient list) count too.
+    items=[x.get('name','') for x in original.get('ingredients',[])]+[n for n in extra_names if n]
+    names=' '.join(name for name in items if not any(
+        word in name for word in ['소스','스톡','육수','가루','분말','액젓','젓갈']))
     matches=[(kind,SAFETY[kind]) for kind in ['meat','seafood'] if any(term in names for term in SAFETY[kind]['terms'])]
     return max(matches,key=lambda item:item[1]['temperature_c']) if matches else None
 
@@ -193,14 +200,14 @@ def tool_identity(name):
 
 
 def compose_recipe(original, proposal, request):
-    rid=original['recipe_id'];base_raw=original.get('base_servings')
-    base=Decimal(str(base_raw)) if base_raw is not None else request.get('base_servings',{}).get(rid)
-    base=Decimal(str(base)) if base is not None else None
-    notes=[];issues=[];ingredients=[];rows=[];traces=[]
-    if base is None:
-        issues.append(Issue(code='BASE_SERVINGS_UNKNOWN',location=rid,reason='기준 인분을 입력하세요. 원본량을 유지하며 환산하지 않습니다.'))
-    if base_raw is not None and rid in request.get('base_servings',{}) and Decimal(str(request['base_servings'][rid]))!=base:
-        notes.append(notice('SOURCE_SERVINGS_PRIORITY',rid,'원본에 명시된 기준 인분을 우선 사용했습니다.'))
+    rid=original['recipe_id']
+    from .servings import resolve
+    serving=resolve(original,request);base=serving['base']
+    notes=[notice(code,rid,message) for code,message in serving['notes']];issues=[];ingredients=[];rows=[];traces=[]
+    if serving['mode']=='KEEP_ORIGINAL':
+        candidate=serving['recorded_candidate']
+        notes.append(notice('SERVINGS_KEPT_ORIGINAL',rid,('원문 분량 유지를 선택해 ' if serving['origin']=='user_input' else '기준 인분이 확인되지 않아 ')+'원문 분량을 그대로 안내합니다. 목표 인분으로 환산하지 않았습니다.'
+            +(f' 레시피 DB에 기록된 {candidate}인분은 원문으로 확인되지 않았습니다. 맞다면 기준 인분으로 확인해 주세요.' if candidate else ' 기준 인분을 입력하면 환산합니다.'),'CONDITIONAL'))
     source_meta=original.get('source') if isinstance(original.get('source'),dict) else {}
     if source_meta.get('kind')=='external_web':
         notes.append(notice('EXTERNAL_SOURCE_UNREVIEWED',rid,'DB 미등록 외부 웹 레시피입니다. 원문 출처('+str(source_meta.get('url'))+')를 보존하며 사람이 검수하지 않았습니다.','CONDITIONAL'))
@@ -224,6 +231,9 @@ def compose_recipe(original, proposal, request):
     by_ingredient={x['key']:x for x in rows};tasks=[];details={};tool_records={}
     ordered=sorted(proposal.tasks,key=lambda t:t.source_step)
     already_measured=set()
+    # G2: an ingredient the source divides with step amounts never shows its list total on an unquoted step.
+    split_keys={k for k,x in by_ingredient.items() if any(source_amount(x['name'],st.get('instruction',''))
+                                                          for st in original.get('steps',[]))}
     for index,p in enumerate(ordered):
         source=original['steps'][p.source_step-1]['instruction']
         tool_ids=[]
@@ -243,17 +253,26 @@ def compose_recipe(original, proposal, request):
             time={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED','quote':None}
         duration=int(time['max_sec']) if time and float(time['max_sec']).is_integer() else None
         fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
-        quantity_text=', '.join(by_ingredient[k]['name']+' '+(by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재') for k in fresh)
+        # G2 card (planning-step-card/v1): source step amount for split use, list amount on first use,
+        # None for reuse or no source amount. The instruction's amount suffix lists the same amounts.
+        card,card_basis=generated_card(p.ingredient_keys,by_ingredient,source,already_measured,base,request['servings'],split_keys)
+        quantity_text=', '.join(item.name+' '+(item.amount_text or '원문량 미기재')
+                                for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'})
         already_measured.update(p.ingredient_keys)
-        instruction=p.instruction+(' 사용량: '+quantity_text if quantity_text else '')
+        label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
+        instruction=p.instruction+(label+quantity_text if quantity_text else '')
+        title=valid_title(p.title,p.instruction,source)
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
                                  depends_on=parents,task_type=active_type,duration_sec=duration,tool_ids=tool_ids,
-                                 parallel_safe=active_type=='PASSIVE'))
+                                 parallel_safe=active_type=='PASSIVE',title=title,ingredients=card))
         grounded_completion=bool(p.completion_quote and p.completion_quote in source and p.completion_condition in source)
         if p.completion_quote and not grounded_completion:
             notes.append(notice('COMPLETION_CITATION_REJECTED',rid+':'+p.local_id,'완료 조건 인용이 원문과 일치하지 않아 원문 사실로 쓰지 않고 AI 관찰 제안으로만 표시합니다.','CONDITIONAL'))
         details[rid+':'+p.local_id]={'source_step':p.source_step,'source_instruction':source,
-            'ingredient_keys':p.ingredient_keys,'time':time,'completion_condition':p.completion_condition,
+            'ingredient_keys':p.ingredient_keys,
+            'card':{'contract':'planning-step-card/v1','title_proposed':p.title,'title_accepted':title is not None,
+                    'ingredient_basis':card_basis},
+            'ingredient_amounts':[{'key':k,'name':by_ingredient[k]['name'],'text':by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재','scaled':serving['mode']!='KEEP_ORIGINAL'} for k in fresh],'time':time,'completion_condition':p.completion_condition,
             'completion_origin':'SOURCE' if grounded_completion else 'AI_SUGGESTED',
             'completion_quote':p.completion_quote if grounded_completion else None,
             'action':p.action,'safety_requirements':[],
@@ -277,7 +296,7 @@ def compose_recipe(original, proposal, request):
                 'time':rest,'completion_condition':'원문에 적힌 시간이 지남','completion_origin':'SOURCE','completion_quote':rest['quote'],
                 'action':'WAIT','derived_from':rid+':'+p.local_id,'safety_requirements':[],'vision_observation':None}
             notes.append(notice('PASSIVE_REST_SPLIT',rid+':'+p.local_id,f'원문 "{rest["quote"]}"을 손이 필요 없는 대기 작업으로 분리했습니다.'))
-    risk=risk_rule(original)
+    risk=risk_rule(original,[x.name for x in proposal.extra_ingredients])
     if risk:
         _,rule=risk;cut_ids=[key for key in tool_records if key in {'ut-knife','ut-board'}]
         if cut_ids:
@@ -301,17 +320,31 @@ def compose_recipe(original, proposal, request):
         heating=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='COOK']
         if not heating:issues.append(Issue(code='RAW_FOOD_WITHOUT_HEAT',location=rid,reason='육류·어패류 가열 작업을 확인하지 못했습니다.',severity='error'))
         else:
-            gate='safety-core-temperature';temp=rule['temperature_c'];hold=rule['hold_sec']
-            tasks.append(CookingTask(task_id=gate,recipe_id=rid,seq=90,label='SAFETY',task_type='CHECK',duration_sec=hold,
-                depends_on=heating,instruction=f'식품용 온도계로 가장 두꺼운 부위의 중심온도 {temp}℃ 이상을 확인하고 그 상태로 {hold}초 이상 가열 유지했는지 측정·기록하세요. 미충족이면 계속 가열하고 재확인하세요. 사진·색상만으로 완료하지 마세요.'))
+            # D-001·D-002: the gate keeps its task ID but asks for an explicit user doneness confirmation;
+            # no thermometer reading is required and thermometer availability never restricts the plan.
+            gate='safety-core-temperature'
+            from .safety_check import confirmation_plan,doneness_requirement
+            gate_text,gate_extra,gate_issues,gate_notes=confirmation_plan(request,original,risk[0],rule,[x.name for x in proposal.extra_ingredients])
+            # A plating step that an oven/pan step still depends on is intermediate assembly, not the final serve.
+            # Gating it would create a cycle (gate -> heating -> plating -> gate), so it becomes OTHER, with a notice.
+            by_task={t.task_id:t for t in tasks};before=set();stack=list(heating)
+            while stack:
+                current=by_task.get(stack.pop())
+                for dep in (current.depends_on if current else []):
+                    if dep not in before:before.add(dep);stack.append(dep)
+            for task in tasks:
+                key=rid+':'+task.task_id
+                if task.task_id in before and details.get(key,{}).get('action')=='SERVE':
+                    details[key]['action']='OTHER'
+                    notes.append(notice('INTERMEDIATE_PLATING',key,'뒤에 가열 단계가 남아 있는 담기 단계라 최종 제공 단계가 아닌 중간 담기로 안내합니다.','INFO'))
+            issues+=gate_issues;notes+=[notice(code,rid+':'+gate,message,kind) for code,message,kind in gate_notes]
+            # No duration: the former value was the measurement hold time; the safety minimum time is G3 (undecided).
+            tasks.append(CookingTask(task_id=gate,recipe_id=rid,seq=90,label='SAFETY',task_type='CHECK',
+                depends_on=heating,instruction=gate_text))
             for task in tasks:
                 if details.get(rid+':'+task.task_id,{}).get('action')=='SERVE':task.depends_on=list(dict.fromkeys(task.depends_on+[gate]))
-            tid,resource,name=tool_identity('온도계');tool_records.setdefault(tid,Tool(tool_id=tid,name=name,resource_id=resource))
-            tasks[-1].tool_ids=[tid]
-            details[rid+':'+gate]={'action':'SAFETY','safety_requirements':[{'kind':'CORE_TEMPERATURE','minimum_c':temp,
-                'hold_sec':hold,'measurement_required':True,'user_confirmation_is_not_measurement':True,
-                'source_url':SAFETY['source_url'],'checked_on':SAFETY['checked_on'],'satisfied_during_planning':False}],
-                'completion_condition':'중심온도와 유지 시간의 측정 기록이 기준을 충족함','vision_observation':None}
+            details[rid+':'+gate]={'action':'SAFETY','safety_requirements':[doneness_requirement(rule)],
+                'completion_condition':'사용자가 익힘 상태를 직접 확인함(측정 기록 아님)','vision_observation':None,**gate_extra}
     for tool in tool_records.values():tool.used_by=[t.task_id for t in tasks if tool.tool_id in t.tool_ids]
     for key,value in request.get('preferences',{}).get(rid,{}).items():
         if value!='normal':notes.append(notice('PREFERENCE_GUIDANCE',rid,f'{key}={value}: 필수 분량·안전 조건을 제거하지 않고 해당 조미료를 소량씩 조절하세요.'))
@@ -319,32 +352,56 @@ def compose_recipe(original, proposal, request):
     fingerprint=hashlib.sha256(json.dumps(public_recipe(original),sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
     recipe=CuratedRecipe(recipe_id=rid,recipe_version=original.get('version',1),source=Source(kind='llm_extracted',reference='autogen:'+fingerprint),
         verification={'verified':False,'status':'code_validated_generated','human_reviewed':False},planning=facts)
-    return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,'origin':'SOURCE' if base_raw is not None else 'USER_CONFIRMED' if base else 'UNKNOWN'}
+    from .servings import heat_review
+    review=heat_review(serving['mode'],base,request['servings'],any(d.get('action')=='COOK' for d in details.values()),notes,
+                       lambda code,location,message,kind: notice(code,rid,message,kind))
+    if review and review['time_basis']!='SOURCE':
+        for d in details.values():
+            if d.get('time') and d.get('action')=='COOK':d['time']={**d['time'],'basis':review['time_basis']}
+    return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,
+        'origin':{'VERIFIED':'SOURCE','USER_CONFIRMED':'USER_CONFIRMED'}.get(serving['mode'],'UNKNOWN'),
+        'mode':serving['mode'],'basis_origin':serving['origin'],'recorded_candidate':serving['recorded_candidate'],
+        'evidence':serving['evidence'],'target_servings':request['servings'],
+        'amounts_scaled':serving['mode']!='KEEP_ORIGINAL','heat_review':review}
 
 
-def propose(runtime,originals,errors_out):
+def _prepare(proposal,raw):
+    """Source supplements then deterministic code fixes; returns (proposal, fixes, errors)."""
+    from .recovery import code_fix
+    proposal,fixes=code_fix(bind_source_supplements(proposal,raw),raw)
+    return proposal,fixes,proposal_errors(proposal,raw)
+
+
+def propose(runtime,originals,errors_out,recovery_out=None):
     """One proposal call (+ at most one repair) for the given recipes. Multi-menu requests call this once per
-    recipe so each recipe keeps its own source validation, repair and cache identity."""
+    recipe so each recipe keeps its own source validation, repair and cache identity.
+    TASK-2 order: code fixes first, LLM repair only for what code cannot fix, keep the better of the
+    original/repaired proposal, then source-verbatim fallback (CONDITIONAL) or RESTRICTED marks."""
+    from .recovery import RECOVERABLE, fallback
+    recovery_out=recovery_out if recovery_out is not None else {}
     data={'recipes':[public_recipe(x) for x in originals]}
     batch=ask(runtime,'recipe',PROMPT,data,ProposalBatch)
     source_map={x['recipe_id']:x for x in originals}
-    # Keep the model's proposal separate from Python-generated preparation tasks
-    # and source supplements. Repair should edit only the model-owned fields.
-    by_id={p.recipe_id:bind_source_supplements(p,source_map[p.recipe_id])
-           for p in batch.recipes if p.recipe_id in source_map}
-    errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
-    if len(by_id)!=len(originals) or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+    if len(originals)==1 and len(batch.recipes)==1 and batch.recipes[0].recipe_id not in source_map:
+        batch.recipes[0].recipe_id=originals[0]['recipe_id']  # echo slip; version is restored by code_fix
+    if {p.recipe_id for p in batch.recipes}!=set(source_map) or len(batch.recipes)!=len(originals):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+    by_id={};errors={};log={}
+    for p in batch.recipes:
+        raw=source_map[p.recipe_id]
+        by_id[p.recipe_id],fixes,errors[p.recipe_id]=_prepare(p,raw)
+        log[p.recipe_id]={'initial_errors':proposal_errors(bind_source_supplements(p,raw),raw),'code_fixes':fixes,
+                          'after_code_fix':list(errors[p.recipe_id]),'repair':'NOT_NEEDED','marks':{},'notes':[]}
     if any(errors.values()):
-        # Repair is limited to explicit validation errors; quantities remain
-        # Python-owned, and no safety/validation condition is relaxed.
-        previous={p.recipe_id:p for p in batch.recipes}
+        # Repair only the errors code could not fix. Quantities remain Python-owned and no safety or
+        # validation condition is relaxed. A failed repair call does not discard the proposal.
+        previous={rid:p.model_copy(deep=True) for rid,p in by_id.items()}
         targets={rid:[{'task_id':t.local_id,'source_step':t.source_step,'field':'instruction',
                       'requirement':'원문 가열 동작을 생략하지 말고 명시적으로 조리하라고 안내하세요.'}
                      for t in p.tasks if t.action=='COOK' and not HEAT.search(t.instruction)] for rid,p in previous.items()}
         for raw in originals:
             rid=raw['recipe_id']
             recipe_errors=errors.get(rid,[])
-            if 'INGREDIENT_COVERAGE' in recipe_errors and rid in by_id:
+            if 'INGREDIENT_COVERAGE' in recipe_errors:
                 used={k for t in by_id[rid].tasks for k in t.ingredient_keys}
                 missing=[x['key'] for x in raw.get('ingredients',[]) if x['key'] not in used]
                 targets[rid].append({'field':'ingredient_keys','missing_ingredient_keys':missing,
@@ -358,21 +415,60 @@ def propose(runtime,originals,errors_out):
             if 'OBSERVATION_CANNOT_CERTIFY_SAFETY' in recipe_errors:
                 targets[rid].append({'field':'completion_condition',
                     'requirement':'겉색이나 질감 등 관찰한 상태만 적고 내부 익힘이나 안전을 확정하지 마세요. 별도 안전 단계는 Python이 추가합니다.'})
-        batch=ask(runtime,'recipe',PROMPT,{**data,'previous':batch.model_dump(mode='json'),'repair_only':errors,'repair_targets':targets},ProposalBatch)
-        for proposed in batch.recipes:
-            if errors.get(proposed.recipe_id)==['COOKING_INSTRUCTION_MISSING']:
-                old=previous[proposed.recipe_id].model_copy(deep=True)
+        try:
+            repaired=ask(runtime,'recipe',PROMPT,{**data,'previous':ProposalBatch(recipes=list(previous.values())).model_dump(mode='json'),
+                                                   'repair_only':errors,'repair_targets':targets},ProposalBatch)
+        except ExternalFailure as exc:
+            repaired=None
+            for rid in log:
+                if errors[rid]:log[rid]['repair']='FAILED:'+exc.code
+        for proposed in (repaired.recipes if repaired else []):
+            rid=proposed.recipe_id
+            if rid not in source_map or not errors.get(rid):continue
+            raw=source_map[rid]
+            if errors[rid]==['COOKING_INSTRUCTION_MISSING']:
+                # Keep every good task; take only the repaired instructions of the flagged tasks.
+                old=previous[rid].model_copy(deep=True)
                 edits={t.local_id:t for t in proposed.tasks}
-                bad={t['task_id'] for t in targets[proposed.recipe_id]}
+                bad={t['task_id'] for t in targets[rid]}
                 for task in old.tasks:
                     if task.local_id in bad and task.local_id in edits:task.instruction=edits[task.local_id].instruction
-                proposed.tasks=old.tasks;proposed.extra_ingredients=old.extra_ingredients
-        batch.recipes=[bind_source_supplements(p,source_map[p.recipe_id]) if p.recipe_id in source_map else p for p in batch.recipes]
-        by_id={x.recipe_id:x for x in batch.recipes}
-        errors={raw['recipe_id']:proposal_errors(by_id[raw['recipe_id']],raw) if raw['recipe_id'] in by_id else ['MISSING_RECIPE'] for raw in originals}
-    errors_out.update(errors)
-    if set(by_id)!={x['recipe_id'] for x in originals} or len(by_id)!=len(batch.recipes):raise ExternalFailure('AUTOGEN_RECIPE_SET')
+                candidate,fixes,candidate_errors=old,[],proposal_errors(old,raw)
+            else:
+                candidate,fixes,candidate_errors=_prepare(proposed,raw)
+            if len(candidate_errors)<=len(errors[rid]):
+                by_id[rid],errors[rid]=candidate,candidate_errors
+                log[rid]['code_fixes']+=fixes;log[rid]['repair']='APPLIED'
+            else:
+                log[rid]['repair']='REJECTED_WORSE'
+        for raw in originals:
+            rid=raw['recipe_id']
+            if errors[rid] and log[rid]['repair']=='NOT_NEEDED':log[rid]['repair']='NOT_RETURNED'
+    for raw in originals:
+        rid=raw['recipe_id']
+        log[rid]['after_repair']=list(errors[rid])
+        if errors[rid] and set(errors[rid])<=RECOVERABLE:
+            proposal,marks,notes=fallback(by_id[rid],raw)
+            remaining=proposal_errors(proposal,raw)
+            restricted=any(m['status']=='RESTRICTED' for m in marks.values())
+            if restricted:remaining=[e for e in remaining if e!='UNSAFE_INSTRUCTION']
+            if not remaining:
+                by_id[rid],errors[rid]=proposal,[]
+                log[rid]['marks'],log[rid]['notes']=marks,notes
+        log[rid]['final_errors']=list(errors[rid])
+    errors_out.update(errors);recovery_out.update(log)
     return by_id,errors
+
+
+RECOVERY_VERSION='planning-recovery/1'
+
+
+def analysis_key(runtime,raw):
+    """Reuse key: recipe fingerprint, prompt, model and recovery code version. None if not reusable."""
+    from .llm.provider import PROMPT_VERSION
+    if not getattr(runtime.llm,'reusable_analysis',False) or not getattr(runtime.llm,'model',None):return None
+    payload=json.dumps([PROMPT_VERSION,runtime.llm.model,PROMPT,RECOVERY_VERSION,public_recipe(raw)],sort_keys=True,ensure_ascii=False,default=str)
+    return hashlib.sha256(payload.encode()).hexdigest()
 
 
 def generate(state,runtime):
@@ -380,20 +476,41 @@ def generate(state,runtime):
     originals=state.get('original_recipes',[])
     if runtime is None or runtime.llm is None or not originals:
         return {'cooking_tasks':[],'validation_issues':issues+[Issue(code='AUTOGEN_UNAVAILABLE',location='generation',reason='자동 생성 Provider와 원본을 확인하세요.')]}
-    errors={};by_id={}
+    from .context import recipe_ref_issues
+    ref_issues=recipe_ref_issues(state['request'],originals)
+    if ref_issues:
+        # Never spend a model call on a recipe version the user did not select.
+        return {'cooking_tasks':[],'stages':[],'ingredients':[],'calculation_trace':[],'validation_issues':issues+ref_issues}
+    errors={};by_id={};recovery={}
+    from .servings import ANALYSIS_CACHE
     try:
         for raw in originals:
-            part,_=propose(runtime,[raw],errors)
+            rid=raw['recipe_id'];key=analysis_key(runtime,raw)
+            hit=ANALYSIS_CACHE.get(key) if key else None
+            if hit:
+                # Servings, appliance or preference changes reuse the validated analysis: only Python
+                # recomputes quantities, schedule and guidance. No model call is spent.
+                by_id[rid]=hit['proposal'];errors[rid]=[];recovery[rid]={**hit['recovery'],'reused_analysis':True}
+                runtime.events.append({'operation':'analysis_reuse','status':'hit','recipe_id':rid})
+                continue
+            part,_=propose(runtime,[raw],errors,recovery)
             by_id.update(part)
+            if key and not errors.get(rid):ANALYSIS_CACHE.put(key,{'proposal':part[rid],'recovery':recovery.get(rid,{})})
         if any(errors.values()):raise ExternalFailure('AUTOGEN_SOURCE_VALIDATION')
     except ExternalFailure as exc:
-        return {'cooking_tasks':[],'recipe_analysis':[{'kind':'autogenerated-plan/v1','errors':errors}],
+        return {'cooking_tasks':[],'recipe_analysis':[{'kind':'autogenerated-plan/v1','errors':errors,'generation_recovery':recovery}],
             'validation_issues':issues+[Issue(code=exc.code,location='generation',reason='자동 생성 근거 검증을 통과하지 못했습니다.')],
             'stages':[],'ingredients':[],'calculation_trace':[]}
     recipes=[];rows=[];traces=[];details={};notes=[];bases={}
     for raw in originals:
         recipe,new_rows,new_traces,new_details,new_notes,new_issues,base=compose_recipe(raw,by_id[raw['recipe_id']],state['request'])
         recipes.append(recipe);rows+=new_rows;traces+=new_traces;details.update(new_details);notes+=new_notes;issues+=new_issues;bases[raw['recipe_id']]=base
+        log=recovery.get(raw['recipe_id'],{})
+        notes+=log.get('notes',[])
+        for local_id,mark in log.get('marks',{}).items():
+            key=raw['recipe_id']+':'+local_id
+            if key in details:details[key]['recovery']=mark
+            notes.append(notice('TASK_'+mark['status'],key,('원문 문장으로 대체한 작업입니다. 원문을 확인하며 진행하세요: ' if mark['status']=='CONDITIONAL' else '안전하게 안내할 수 없어 제한한 작업입니다: ')+', '.join(mark['codes']),'CONDITIONAL'))
     tasks=merge_tasks(recipes)
     tools,tasks,tool_issues=prepare_tools(recipes,tasks);issues+=tool_issues
     prepare_id=recipes[0].recipe_id+':prepare-tools'
@@ -402,20 +519,39 @@ def generate(state,runtime):
     for task in tasks[1:]:task.depends_on=list(dict.fromkeys(task.depends_on+[prepare_id]))
     order={r.recipe_id:i for i,r in enumerate(recipes)}
     parallel=None
+    aux_notes=[]
     if len(recipes)>1:
         from .parallel import plan_parallel
-        tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,state.get('capacities',{}),
-                                                             state['request'].get('appliance_ids',[]))
+        try:
+            tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,state.get('capacities',{}),
+                                                                 state['request'].get('appliance_ids',[]))
+        except Exception as exc:  # auxiliary: fall back to the conservative serial schedule
+            parallel=None
+            aux_notes.append(notice('AUXILIARY_FAILED','parallel_cooking','병렬 조리 최적화에 실패해 순차 일정으로 안내합니다('+type(exc).__name__+').','INFO'))
+            tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
     else:
         tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+    restricted=[rid+':'+lid for rid,log in recovery.items() for lid,m in log.get('marks',{}).items() if m['status']=='RESTRICTED']
+    if restricted:
+        from .recovery import restricted_closure
+        closed=restricted_closure(tasks,restricted)
+        for tid in sorted(closed):
+            details.setdefault(tid,{})['restriction']={'status':'RESTRICTED','root':tid in restricted}
+        issues.append(Issue(code='TASK_RESTRICTED',location=','.join(sorted(closed)),
+            reason='안전하게 안내할 수 없는 작업과 그 뒤 작업을 제한했습니다. 앞선 작업은 그대로 유지합니다.'))
     issues+=schedule_issues
+    for task in tasks:
+        # Code-added tasks (tools, hygiene, wash, rest, safety gate) carry code-owned titles and no new ingredient.
+        if 'title' not in task.model_fields_set:task.title=fixed_title(task.task_id.split(':',1)[-1])
+        if 'ingredients' not in task.model_fields_set:task.ingredients=[]
     policies={}
     for task in tasks:
         safety=details.get(task.task_id,{}).get('safety_requirements',[])
         policies[task.task_id]={'min_elapsed_sec':0,'confirmation':'SAFETY_REQUIRED' if task.label=='SAFETY' else 'USER_CONFIRMATION',
-            'confirmation_code':'CORE_MEASUREMENT_REQUIRED' if safety else 'HYGIENE_CONFIRMED' if task.label=='SAFETY' else 'STEP_OBSERVED',
+            'confirmation_code':DONENESS_CODE if safety else 'HYGIENE_CONFIRMED' if task.label=='SAFETY' else 'STEP_OBSERVED',
             'confirmation_instruction':task.instruction,'optional_vision':task.label!='SAFETY',
-            'safety_requirements':safety,'vision_observation':details.get(task.task_id,{}).get('vision_observation')}
+            'safety_requirements':safety,'vision_observation':details.get(task.task_id,{}).get('vision_observation'),
+            'doneness_guidance':details.get(task.task_id,{}).get('doneness_guidance')}
     analysis={'kind':'autogenerated-plan/v1','statically_validated':not any(i.severity in {'error','system'} for i in issues),
         'human_reviewed':False,'base_servings':bases,'tasks':details,'notices':notes,
         'cooking_handoff':{'contract_version':'generated-cooking-policy/v1','status':'ADAPTER_REQUIRED',
@@ -425,12 +561,35 @@ def generate(state,runtime):
         # Manual/AI-suggested guidance from pre-captured official guides only. It never
         # changes tasks, quantities or safety gates, and never starts a device.
         from .appliance.guidance import plan_appliance_guidance
-        guidance=plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids'],stages=stages if parallel else None)
-        analysis['appliance_guidance']=guidance
-        for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
+        try:
+            guidance=plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids'],stages=stages if parallel else None)
+        except Exception as exc:  # auxiliary: manual cooking path stays available
+            guidance=None
+            aux_notes.append(notice('AUXILIARY_FAILED','appliance_guidance','가전 설정 안내를 만들지 못했습니다. 수동 조리 안내는 그대로 사용할 수 있습니다('+type(exc).__name__+').','INFO'))
+        if guidance:
+            from .appliance.guidance import bind_guidance
+            try:guidance=bind_guidance(guidance,tasks,details)
+            except Exception as exc:aux_notes.append(notice('AUXILIARY_FAILED','appliance_binding','가전 설정 연결 정보를 만들지 못했습니다('+type(exc).__name__+').','INFO'))
+            analysis['appliance_guidance']=guidance
+            for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
     if parallel:analysis['parallel_cooking']=parallel
     analysis['tool_inventory']={'required':[{ 'resource_id':t.resource_id,'quantity':t.quantity,'name':t.name} for t in tools],
         'confirmed_capacities':state.get('capacities',{}),'confirmation_task_id':prepare_id,'default_capacity_is_not_ownership':True}
+    from .context import ingredient_availability,provenance,tool_availability
+    try:
+        analysis['input_context']=provenance(state['request'],originals)
+        analysis['ingredient_availability']=ingredient_availability(state['request'],rows)
+        analysis['tool_availability']=tool_availability(state['request'],tools)
+    except Exception as exc:  # auxiliary annotation only
+        analysis.setdefault('ingredient_availability',{'status':'UNKNOWN','items':[]})
+        analysis.setdefault('tool_availability',{'status':'UNKNOWN','items':[]})
+        aux_notes.append(notice('AUXILIARY_FAILED','input_context','입력 확인 정보를 만들지 못했습니다('+type(exc).__name__+').','INFO'))
+    if analysis['ingredient_availability'].get('not_recognized'):
+        notes.append(notice('INGREDIENT_NOT_RECOGNIZED','ingredients','사진·입력에서 확인되지 않은 재료가 있습니다: '+', '.join(analysis['ingredient_availability']['not_recognized'][:12])+'. 준비 여부를 확인하세요.','CONDITIONAL'))
+    if analysis['tool_availability'].get('not_declared'):
+        notes.append(notice('TOOL_NOT_DECLARED','tools','보유 도구 목록에 없는 도구가 있습니다: '+', '.join(analysis['tool_availability']['not_declared'])+'. 준비 여부를 확인하세요.','CONDITIONAL'))
+    notes+=aux_notes
+    analysis['generation_recovery']=recovery
     return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,
         'cooking_tasks':tasks,'required_tools':tools,'stages':stages,'validation_issues':issues,
         'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[],
@@ -461,14 +620,16 @@ def validate_generated(state):
                 expected = resolve_catalog_quantity(item)
                 if (found.quantity, found.unit) != (expected['quantity'], expected['unit']):
                     fail('ORIGINAL_QUANTITY_MISMATCH', rid)
-        risk=risk_rule(raw)
+        risk=risk_rule(raw,[x.name for k,x in generated.items() if str(k).startswith('extra-')])
         if not risk:continue
         gate=prefix+'safety-core-temperature'
         checks=details.get(gate,{}).get('safety_requirements',[])
         rule=risk[1]
-        if gate not in tasks or not any(c.get('kind')=='CORE_TEMPERATURE' and c.get('minimum_c',0)>=rule['temperature_c']
-            and c.get('hold_sec',0)>=rule['hold_sec'] and c.get('measurement_required') is True
-            and c.get('satisfied_during_planning') is False for c in checks):fail('SAFETY_MEASUREMENT_MISSING',rid)
+        # D-001·D-002: an explicit user doneness confirmation after heating and before serving, never a measurement.
+        if gate not in tasks or tasks[gate].label!='SAFETY' or not any(c.get('kind')=='DONENESS_CONFIRMATION'
+            and c.get('user_confirmation_required') is True and c.get('measurement_required') is False
+            and c.get('reference_standard',{}).get('minimum_c',0)>=rule['temperature_c']
+            and c.get('satisfied_during_planning') is False for c in checks):fail('SAFETY_CONFIRMATION_MISSING',rid)
         else:
             for tid,d in details.items():
                 if not tid.startswith(prefix) or tid not in tasks:continue

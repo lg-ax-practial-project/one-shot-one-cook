@@ -47,6 +47,42 @@
         }
       }
     },
+    "/v1/guest-tokens": {
+      "post": {
+        "summary": "Guest Token",
+        "operationId": "guest_token_v1_guest_tokens_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions": {
       "post": {
         "summary": "Create",
@@ -73,7 +109,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateSession"
+                "$ref": "#/components/schemas/SessionCreateRequest"
               }
             }
           }
@@ -127,7 +163,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -147,7 +183,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -264,7 +300,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -284,7 +320,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -378,7 +414,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -398,7 +434,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -492,7 +528,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -512,7 +548,255 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/questions": {
+      "post": {
+        "summary": "Cooking Question",
+        "operationId": "cooking_question_v1_sessions__session_id__questions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookingQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookingAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/voice-intent": {
+      "post": {
+        "summary": "Cooking Voice Intent",
+        "operationId": "cooking_voice_intent_v1_sessions__session_id__voice_intent_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookingVoiceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookingVoiceIntent"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -626,7 +910,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -646,7 +930,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -779,7 +1063,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -799,7 +1083,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -913,7 +1197,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -933,7 +1217,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1057,7 +1341,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1077,7 +1361,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1191,7 +1475,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1211,7 +1495,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1325,7 +1609,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1345,7 +1629,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1479,7 +1763,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1499,7 +1783,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1570,7 +1854,7 @@
             }
           },
           "413": {
-            "description": "Request Entity Too Large",
+            "description": "Content Too Large",
             "content": {
               "application/json": {
                 "schema": {
@@ -1590,7 +1874,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Entity",
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
@@ -1707,7 +1991,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1727,7 +2011,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1839,7 +2123,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1859,7 +2143,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -1880,6 +2164,369 @@
               }
             },
             "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/appliance-models": {
+      "get": {
+        "summary": "Appliance Models",
+        "operationId": "appliance_models_v1_appliance_models_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "induction",
+                    "microwave",
+                    "hybrid",
+                    "oven"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplianceModels"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/user-appliances": {
+      "get": {
+        "summary": "List User Appliances",
+        "operationId": "list_user_appliances_v1_user_appliances_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAppliances"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Register User Appliance",
+        "operationId": "register_user_appliance_v1_user_appliances_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterAppliance"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAppliance"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAppliance"
+                }
+              }
+            },
+            "description": "OK"
           }
         }
       }
@@ -1951,7 +2598,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -1971,7 +2618,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -2094,7 +2741,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -2114,7 +2761,370 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/recognitions/text": {
+      "post": {
+        "summary": "Recognize Text",
+        "operationId": "recognize_text_v1_recognitions_text_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextRecognitionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextRecognitionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/recommendations": {
+      "post": {
+        "summary": "Recommend",
+        "operationId": "recommend_v1_recommendations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/recommendations/{set_id}": {
+      "get": {
+        "summary": "More Recommendations",
+        "operationId": "more_recommendations_v1_recommendations__set_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Set Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -2196,7 +3206,7 @@
             }
           },
           "413": {
-            "description": "Request Entity Too Large",
+            "description": "Content Too Large",
             "content": {
               "application/json": {
                 "schema": {
@@ -2216,7 +3226,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Entity",
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
@@ -2324,7 +3334,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -2344,7 +3354,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -2365,6 +3375,132 @@
               }
             },
             "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/reference-video": {
+      "get": {
+        "summary": "Reference Videos",
+        "operationId": "reference_videos_v1_reference_video_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceVideos"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         }
       }
@@ -2449,7 +3585,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -2469,7 +3605,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -2564,7 +3700,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -2584,7 +3720,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -2669,364 +3805,11 @@
         }
       }
     },
-    "/v1/reference-video": {
-      "get": {
-        "summary": "Reference Videos",
-        "operationId": "reference_videos_v1_reference_video_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200,
-              "title": "Q"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReferenceVideos"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request Entity Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          }
-        }
-      }
-    },
-    "/v1/appliance-models": {
-      "get": {
-        "summary": "Appliance Models",
-        "operationId": "appliance_models_v1_appliance_models_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "category",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "induction",
-                    "microwave",
-                    "hybrid",
-                    "oven"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Category"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplianceModels"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request Entity Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        }
-      }
-    },
-    "/v1/user-appliances": {
-      "get": {
-        "summary": "List User Appliances",
-        "operationId": "list_user_appliances_v1_user_appliances_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAppliances"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request Entity Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        }
-      },
+    "/v1/menu-plans": {
       "post": {
-        "summary": "Register User Appliance",
-        "operationId": "register_user_appliance_v1_user_appliances_post",
+        "summary": "Menu Plan",
+        "description": "Read-only Agent plan preview for a menu name (DB first, unreviewed web recipe fallback).",
+        "operationId": "menu_plan_v1_menu_plans_post",
         "security": [
           {
             "HTTPBearer": []
@@ -3049,18 +3832,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegisterAppliance"
+                "$ref": "#/components/schemas/MenuPlanRequest"
               }
             }
           }
         },
         "responses": {
-          "201": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserAppliance"
+                  "$ref": "#/components/schemas/MenuAccepted"
                 }
               }
             }
@@ -3103,7 +3886,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -3123,7 +3906,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -3144,16 +3927,6 @@
               }
             },
             "description": "Service Unavailable"
-          },
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAppliance"
-                }
-              }
-            },
-            "description": "OK"
           }
         }
       }
@@ -3272,6 +4045,47 @@
         ],
         "title": "Answer"
       },
+      "ApplianceModel": {
+        "properties": {
+          "model_code": {
+            "type": "string",
+            "title": "Model Code"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "appliance_type": {
+            "type": "string",
+            "title": "Appliance Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_code",
+          "display_name",
+          "appliance_type"
+        ],
+        "title": "ApplianceModel"
+      },
+      "ApplianceModels": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplianceModel"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ApplianceModels"
+      },
       "Body_photo_v1_sessions__session_id__photos_post": {
         "properties": {
           "photo": {
@@ -3388,6 +4202,21 @@
             "type": "boolean",
             "title": "Confirm Unmet",
             "default": false
+          },
+          "safety_confirmed": {
+            "type": "boolean",
+            "title": "Safety Confirmed",
+            "default": false
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafetyMeasurement"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3486,6 +4315,56 @@
         ],
         "title": "ConsentStatus"
       },
+      "CookingAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "state_changed": {
+            "type": "boolean",
+            "const": false,
+            "title": "State Changed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "CookingAnswer"
+      },
+      "CookingQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Question"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "CookingQuestion"
+      },
       "CookingSpeech": {
         "properties": {
           "text": {
@@ -3502,47 +4381,41 @@
         ],
         "title": "CookingSpeech"
       },
-      "CreateSession": {
+      "CookingVoiceInput": {
         "properties": {
-          "recipe_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 2,
-            "minItems": 1,
-            "title": "Recipe Ids"
-          },
-          "servings": {
-            "type": "integer",
-            "maximum": 4.0,
-            "minimum": 1.0,
-            "title": "Servings"
-          },
-          "preferences": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Preference"
-            },
-            "type": "object",
-            "title": "Preferences"
-          },
-          "appliance_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 8,
-            "title": "Appliance Ids"
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Text"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "recipe_ids",
-          "servings",
-          "appliance_ids"
+          "text"
         ],
-        "title": "CreateSession"
+        "title": "CookingVoiceInput"
+      },
+      "CookingVoiceIntent": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "next_step",
+              "cooking_question",
+              "no_action"
+            ],
+            "title": "Intent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "title": "CookingVoiceIntent"
       },
       "Created": {
         "properties": {
@@ -3574,6 +4447,115 @@
           "session_id"
         ],
         "title": "Created"
+      },
+      "DetailedPlanPayload": {
+        "properties": {
+          "data_mode": {
+            "type": "string",
+            "const": "live",
+            "title": "Data Mode"
+          },
+          "execution_ready": {
+            "type": "boolean",
+            "title": "Execution Ready"
+          },
+          "plan_status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "LIMITED",
+              "BLOCKED"
+            ],
+            "title": "Plan Status"
+          },
+          "validation_issues": {
+            "items": {
+              "$ref": "#/components/schemas/PlanningIssue"
+            },
+            "type": "array",
+            "title": "Validation Issues"
+          },
+          "cooking_tasks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Cooking Tasks"
+          },
+          "appliance_settings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Appliance Settings"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "data_mode",
+          "execution_ready",
+          "plan_status",
+          "validation_issues",
+          "cooking_tasks",
+          "appliance_settings"
+        ],
+        "title": "DetailedPlanPayload"
+      },
+      "DetailedPlanResult": {
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "const": "planning-3.0",
+            "title": "Contract Version"
+          },
+          "task_drafts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 0,
+            "title": "Task Drafts"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/DetailedPlanPayload"
+          },
+          "plan_status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "LIMITED",
+              "BLOCKED"
+            ],
+            "title": "Plan Status"
+          },
+          "execution_trace": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Execution Trace"
+          },
+          "start_allowed": {
+            "type": "boolean",
+            "title": "Start Allowed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract_version",
+          "task_drafts",
+          "plan",
+          "plan_status",
+          "execution_trace"
+        ],
+        "title": "DetailedPlanResult"
       },
       "Draft": {
         "properties": {
@@ -3665,6 +4647,73 @@
         ],
         "title": "History"
       },
+      "Ingredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Ingredient"
+      },
+      "IngredientRecognitionOutput": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "ingredient-recognition/v1",
+            "title": "Schema Version",
+            "default": "ingredient-recognition/v1"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "RETAKE_REQUIRED",
+              "NOT_INGREDIENT"
+            ],
+            "title": "Status"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Ingredients"
+          },
+          "uncertain_ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/UncertainIngredient"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Uncertain Ingredients"
+          },
+          "retake": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Retake"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "IngredientRecognitionOutput"
+      },
       "Ingredients": {
         "properties": {
           "ingredients": {
@@ -3741,7 +4790,8 @@
             "enum": [
               "plan",
               "photo_check",
-              "menu_recognition"
+              "menu_recognition",
+              "menu_plan"
             ],
             "title": "Type"
           },
@@ -3773,13 +4823,25 @@
                 "$ref": "#/components/schemas/PlanOutput"
               },
               {
+                "$ref": "#/components/schemas/ReferencePlanOutput"
+              },
+              {
                 "$ref": "#/components/schemas/PlanningPreview"
+              },
+              {
+                "$ref": "#/components/schemas/DetailedPlanResult"
               },
               {
                 "$ref": "#/components/schemas/PhotoOutput"
               },
               {
                 "$ref": "#/components/schemas/MenuResult"
+              },
+              {
+                "$ref": "#/components/schemas/IngredientRecognitionOutput"
+              },
+              {
+                "$ref": "#/components/schemas/MenuPlanPreview"
               },
               {
                 "type": "null"
@@ -3809,6 +4871,7 @@
         ],
         "title": "Job"
       },
+      "JsonValue": {},
       "Match": {
         "properties": {
           "recipe_id": {
@@ -3937,6 +5000,112 @@
         ],
         "title": "MenuAccepted"
       },
+      "MenuPlanPreview": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "menu-plan-preview/v1",
+            "title": "Schema Version"
+          },
+          "menu": {
+            "type": "string",
+            "title": "Menu"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "db",
+                  "external"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "plan_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "READY",
+                  "LIMITED",
+                  "BLOCKED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Status"
+          },
+          "executable": {
+            "type": "boolean",
+            "const": false,
+            "title": "Executable"
+          },
+          "tasks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "menu",
+          "origin",
+          "plan_status",
+          "executable",
+          "tasks",
+          "issues"
+        ],
+        "title": "MenuPlanPreview",
+        "description": "Agent menu-plan-preview/v1. Never executable: no session, tasks or device commands come from it."
+      },
+      "MenuPlanRequest": {
+        "properties": {
+          "menu": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Menu"
+          },
+          "servings": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Servings",
+            "default": 2
+          },
+          "allow_external": {
+            "type": "boolean",
+            "title": "Allow External",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "menu"
+        ],
+        "title": "MenuPlanRequest"
+      },
       "MenuResult": {
         "properties": {
           "source": {
@@ -3966,6 +5135,101 @@
               "retake"
             ],
             "title": "Next Action"
+          },
+          "dish_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Name"
+          },
+          "retake": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Retake"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DB_MATCH",
+                  "COMPONENT_DISHES",
+                  "WEB_FALLBACK",
+                  "NO_FALLBACK"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "menu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "candidates": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Candidates"
+          },
+          "lookup_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXACT_MENU",
+                  "COMPONENT_DISHES"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lookup Basis"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
           }
         },
         "additionalProperties": false,
@@ -4292,6 +5556,364 @@
         ],
         "title": "RecipeSearch"
       },
+      "RecommendationInput": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "RECOMMEND",
+              "DISH",
+              "OUT_OF_SCOPE",
+              "GENERAL"
+            ],
+            "title": "Intent",
+            "default": "RECOMMEND"
+          },
+          "confirmed_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Confirmed Ingredients"
+          },
+          "selection_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MAIN_SELECTED",
+                  "ALL_AVAILABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Mode"
+          },
+          "main_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Main Ingredients"
+          },
+          "hard_constraints": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Hard Constraints"
+          },
+          "preferences": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Preferences"
+          },
+          "inferred_conditions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Inferred Conditions"
+          },
+          "semantic_query": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Query"
+          },
+          "dish_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Name"
+          },
+          "page_size": {
+            "type": "integer",
+            "const": 5,
+            "title": "Page Size",
+            "default": 5
+          },
+          "request_context_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Context Id"
+          },
+          "request_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Request Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_context_id",
+          "request_revision"
+        ],
+        "title": "RecommendationInput"
+      },
+      "RecommendationPage": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "recommendation-page/v1",
+            "title": "Schema Version",
+            "default": "recommendation-page/v1"
+          },
+          "recommendation_set_id": {
+            "type": "string",
+            "title": "Recommendation Set Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CANDIDATES",
+              "WAIT_INPUT",
+              "NO_MATCH",
+              "REVIEW_REQUIRED",
+              "OUT_OF_SCOPE"
+            ],
+            "title": "Status"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Items"
+          },
+          "candidates": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Candidates"
+          },
+          "estimated_candidates": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Estimated Candidates"
+          },
+          "review_candidates": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Review Candidates"
+          },
+          "allergy_check_candidates": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Allergy Check Candidates"
+          },
+          "safety_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Safety Notice"
+          },
+          "selection": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Selection"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "statistics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Statistics"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recommendation_set_id",
+          "status",
+          "next_cursor",
+          "has_more",
+          "items",
+          "candidates",
+          "estimated_candidates",
+          "review_candidates",
+          "selection",
+          "issues",
+          "policy_version",
+          "statistics",
+          "cache_hit"
+        ],
+        "title": "RecommendationPage"
+      },
+      "ReferencePlanOutput": {
+        "properties": {
+          "task_drafts": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "type": "array",
+            "title": "Task Drafts"
+          },
+          "recipe_title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Recipe Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_drafts",
+          "recipe_title"
+        ],
+        "title": "ReferencePlanOutput"
+      },
+      "ReferenceVideo": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "ReferenceVideo"
+      },
+      "ReferenceVideos": {
+        "properties": {
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceVideo"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Videos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "videos"
+        ],
+        "title": "ReferenceVideos"
+      },
+      "RegisterAppliance": {
+        "properties": {
+          "model_code": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Model Code"
+          },
+          "source": {
+            "type": "string",
+            "const": "catalog",
+            "title": "Source",
+            "default": "catalog"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_code"
+        ],
+        "title": "RegisterAppliance"
+      },
       "Replan": {
         "properties": {
           "plan_version": {
@@ -4333,6 +5955,72 @@
           "plan_version"
         ],
         "title": "Replan"
+      },
+      "Retake": {
+        "properties": {
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "BLUR",
+              "LOW_LIGHT",
+              "OCCLUDED",
+              "TOO_FAR",
+              "GLARE",
+              "UNIDENTIFIABLE",
+              "NOT_INGREDIENT"
+            ],
+            "title": "Reason Code"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "guidance": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Guidance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason_code",
+          "reason",
+          "guidance"
+        ],
+        "title": "Retake"
+      },
+      "SafetyMeasurement": {
+        "properties": {
+          "temperature_c": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": -50.0,
+            "title": "Temperature C"
+          },
+          "held_sec": {
+            "type": "integer",
+            "maximum": 7200.0,
+            "minimum": 0.0,
+            "title": "Held Sec"
+          },
+          "method": {
+            "type": "string",
+            "const": "FOOD_THERMOMETER",
+            "title": "Method",
+            "default": "FOOD_THERMOMETER"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "temperature_c",
+          "held_sec"
+        ],
+        "title": "SafetyMeasurement"
       },
       "Saved": {
         "properties": {
@@ -4430,6 +6118,66 @@
               }
             ],
             "title": "Saved At"
+          },
+          "guide_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "reference",
+                  "detailed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guide Mode"
+          },
+          "recipe_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Title"
+          },
+          "planning_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetailedPlanResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cooking_engine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "agent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooking Engine"
+          },
+          "cooking": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooking"
           }
         },
         "additionalProperties": false,
@@ -4441,6 +6189,114 @@
           "recipe_ids"
         ],
         "title": "Session"
+      },
+      "SessionCreateRequest": {
+        "properties": {
+          "recipe_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Recipe Ids"
+          },
+          "servings": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Servings"
+          },
+          "preferences": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Preference"
+            },
+            "type": "object",
+            "title": "Preferences"
+          },
+          "appliance_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Appliance Ids"
+          },
+          "guide_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "reference",
+                  "detailed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guide Mode"
+          },
+          "auto_generate": {
+            "type": "boolean",
+            "title": "Auto Generate",
+            "default": false
+          },
+          "base_servings": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer",
+                  "maximum": 20.0,
+                  "minimum": 1.0
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Servings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recipe_ids",
+          "servings",
+          "appliance_ids"
+        ],
+        "title": "SessionCreateRequest"
+      },
+      "StepIngredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "amount_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "amount_text"
+        ],
+        "title": "StepIngredient"
       },
       "Task": {
         "properties": {
@@ -4455,6 +6311,27 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/StepIngredient"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Ingredients"
           },
           "state": {
             "type": "string",
@@ -4487,121 +6364,138 @@
         ],
         "title": "Task"
       },
-      "Version": {
+      "TextRecognitionRequest": {
         "properties": {
-          "plan_version": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Plan Version"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "plan_version"
-        ],
-        "title": "Version"
-      },
-      "ReferenceVideo": {
-        "properties": {
-          "title": {
+          "text": {
             "type": "string",
+            "maxLength": 200,
             "minLength": 1,
-            "title": "Title"
-          },
-          "url": {
-            "type": "string",
-            "title": "Url"
+            "title": "Text"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "title",
-          "url"
+          "text"
         ],
-        "title": "ReferenceVideo"
+        "title": "TextRecognitionRequest"
       },
-      "ReferenceVideos": {
+      "TextRecognitionResult": {
         "properties": {
-          "videos": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CANDIDATES",
+              "LIMITED",
+              "NO_MATCH"
+            ],
+            "title": "Status"
+          },
+          "items": {
             "items": {
-              "$ref": "#/components/schemas/ReferenceVideo"
+              "additionalProperties": true,
+              "type": "object"
             },
             "type": "array",
             "maxItems": 3,
-            "title": "Videos"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "videos"
-        ],
-        "title": "ReferenceVideos"
-      },
-      "ApplianceModel": {
-        "properties": {
-          "model_code": {
-            "type": "string",
-            "title": "Model Code"
+            "title": "Items"
           },
-          "display_name": {
-            "type": "string",
-            "title": "Display Name"
-          },
-          "appliance_type": {
-            "type": "string",
-            "title": "Appliance Type"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "model_code",
-          "display_name",
-          "appliance_type"
-        ],
-        "title": "ApplianceModel"
-      },
-      "ApplianceModels": {
-        "properties": {
-          "items": {
+          "issues": {
             "items": {
-              "$ref": "#/components/schemas/ApplianceModel"
+              "type": "string"
             },
             "type": "array",
-            "title": "Items"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "ApplianceModels"
-      },
-      "RegisterAppliance": {
-        "properties": {
-          "model_code": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Model Code"
+            "title": "Issues"
           },
-          "source": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "safety_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Safety Notice"
+          },
+          "decision": {
             "type": "string",
-            "const": "catalog",
-            "title": "Source",
-            "default": "catalog"
+            "enum": [
+              "DB_MATCH",
+              "COMPONENT_DISHES",
+              "WEB_FALLBACK",
+              "NO_FALLBACK"
+            ],
+            "title": "Decision"
+          },
+          "menu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "model_code"
+          "status",
+          "items",
+          "issues",
+          "decision",
+          "menu",
+          "decision_reason"
         ],
-        "title": "RegisterAppliance"
+        "title": "TextRecognitionResult"
+      },
+      "UncertainIngredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "UncertainIngredient"
       },
       "UserAppliance": {
         "properties": {
@@ -4657,6 +6551,21 @@
           "items"
         ],
         "title": "UserAppliances"
+      },
+      "Version": {
+        "properties": {
+          "plan_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Plan Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_version"
+        ],
+        "title": "Version"
       }
     },
     "securitySchemes": {

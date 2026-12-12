@@ -4,7 +4,7 @@ from typing import Protocol
 
 from ..runtime import ExternalFailure, cache_key
 
-PROMPT_VERSION = "planning-extraction-3.1"
+PROMPT_VERSION = "planning-extraction-3.2"  # 3.2: G2 step title in the task proposal
 
 
 class StructuredProvider(Protocol):
@@ -44,6 +44,10 @@ def strict_schema(model):
 
 
 class OpenAIProvider:
+    # A validated proposal depends only on the recipe, prompt and model, so it may be reused across
+    # requests in this process (TASK-3). Test doubles leave this unset and are never cached.
+    reusable_analysis = True
+
     def __init__(self, client=None):
         self.model = os.getenv("PLANNING_LLM_MODEL", "").strip()
         self.client = client

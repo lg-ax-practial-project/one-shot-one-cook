@@ -70,10 +70,17 @@ class SessionCreateRequest(CreateSession):
         return self
 
 
+class StepIngredient(Model):
+    name: str = Field(min_length=1, max_length=80)
+    amount_text: str | None = Field(min_length=1, max_length=40)
+
+
 class Task(Model):
     task_id: str
     recipe_id: str
     label: str
+    title: str | None = Field(default=None, min_length=1, max_length=30)
+    ingredients: list[StepIngredient] = Field(default_factory=list, max_length=30)
     state: Literal["pending", "active", "done"] = "pending"
     extra_s: int = Field(default=0, ge=0)
     task_revision: int = 0
@@ -116,12 +123,19 @@ class TextRecognitionRequest(Model):
     text: str = Field(min_length=1, max_length=200)
 
 
+MenuDecision = Literal["DB_MATCH", "COMPONENT_DISHES", "WEB_FALLBACK", "NO_FALLBACK"]
+
+
 class TextRecognitionResult(Model):
     status: Literal["CANDIDATES", "LIMITED", "NO_MATCH"]
     items: list[dict] = Field(max_length=3)
     issues: list[str]
     message: str | None = None
     safety_notice: str | None = None
+    decision: MenuDecision
+    menu: str | None
+    decision_reason: str | None
+
 
 class MenuResult(Model):
     source: str
@@ -132,7 +146,10 @@ class MenuResult(Model):
     ]
     dish_name: str | None = None
     retake: Retake | None = None
-    # Shared video link only (video-link-recognition/v1): DB menus of the same identity, chosen by the user.
+    decision: MenuDecision | None = None
+    menu: str | None = None
+    decision_reason: str | None = None
+    # DB candidates are offered for explicit selection.
     candidates: list[dict] = Field(default_factory=list, max_length=10)
     lookup_basis: Literal["EXACT_MENU", "COMPONENT_DISHES"] | None = None
     notice: str | None = None
@@ -384,7 +401,7 @@ class PlanningPreview(Model):
 class MenuPlanRequest(Model):
     menu: str = Field(min_length=1, max_length=60)
     servings: int = Field(default=2, ge=1, le=4)
-    allow_external: bool = True
+    allow_external: bool = Field(default=False, strict=True)
 
 
 class MenuPlanPreview(Model):

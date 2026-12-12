@@ -22,8 +22,12 @@ def recognize(text, *, runner=None, originals=None):
 
     demand(config.TEXT_RECOGNITION_ENABLED, "FEATURE_DISABLED", "문장 검색이 꺼져 있어요.", 503)
     demand(text.strip(), "INVALID_INPUT", "찾고 싶은 요리나 재료를 적어 주세요.", 422)
-    result = (runner or _run)(text.strip())
+    flow = (runner or _run)(text.strip())
+    result = flow["recognition"]
     candidates = result.get("candidates", [])
+    source = flow.get("menu_source") or {}
+    if not candidates and flow["decision"] == "DB_MATCH" and source.get("recipe_id"):
+        candidates = [{"recipe_id": source["recipe_id"], "recipe_version": source["recipe_version"]}]
     rows = (originals or _originals)([c["recipe_id"] for c in candidates]) if candidates else {}
     items = []
     for candidate in candidates:
@@ -40,6 +44,9 @@ def recognize(text, *, runner=None, originals=None):
     status = "CANDIDATES" if items else "LIMITED" if message else "NO_MATCH"
     return {
         "status": status,
+        "decision": flow["decision"],
+        "menu": flow["menu"],
+        "decision_reason": flow["decision_reason"],
         "items": items,
         "issues": issues,
         "message": message,
@@ -48,18 +55,23 @@ def recognize(text, *, runner=None, originals=None):
 
 
 def _run(text):
-    from agent.entrypoints import run_menu_recognition_detailed
     from agent.recognition.errors import RecognitionPermanentError, RecognitionTemporaryError
+
+    try:
+        return recognize_menu({"kind": "TEXT", "text": text})
+    except (RecognitionPermanentError, RecognitionTemporaryError) as exc:
+        raise Failure(503, exc.code, "문장 분석을 지금 할 수 없어요. 메뉴 이름으로 검색해 주세요.") from None
+
+
+def recognize_menu(data, **kwargs):
+    from agent.recognition.menu_flow import run_menu_request
     from agent.recognition.retrieval import CatalogRepository
     from app.repositories import catalog
 
-    try:
-        return run_menu_recognition_detailed(
-            {"kind": "TEXT", "text": text},
-            repository=CatalogRepository(connection_factory=catalog.read_catalog),
-        )
-    except (RecognitionPermanentError, RecognitionTemporaryError) as exc:
-        raise Failure(503, exc.code, "문장 분석을 지금 할 수 없어요. 메뉴 이름으로 검색해 주세요.") from None
+    return run_menu_request(
+        data, allow_external=False,
+        repository=CatalogRepository(connection_factory=catalog.read_catalog), **kwargs,
+    )
 
 
 def _originals(recipe_ids):

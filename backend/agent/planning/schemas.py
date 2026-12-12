@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 from app.schemas.contracts import CreateSession
 from .appliance.models import CookingCondition, SettingValues
 
@@ -12,12 +12,69 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+ContextOrigin = Literal["recognition", "menu_selection", "user_input", "user_setting", "user_profile",
+                        "verified_recipe", "shared_link", "backend_auth"]
+
+
+class ContextModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class RecipeRef(ContextModel):
+    """Which recipe the user selected and where that choice came from."""
+    recipe_id: str = Field(min_length=1, max_length=120)
+    recipe_version: int | None = Field(default=None, ge=1, strict=True)
+    source_kind: Literal["db", "external_web", "curated"] | None = None
+    origin: Literal["recognition", "menu_selection", "user_input"]
+
+
+class RecognizedIngredient(ContextModel):
+    name: str = Field(min_length=1, max_length=60)
+    origin: Literal["recognition", "user_input"]
+    confirmed_by_user: bool = False
+
+
+class OwnedTool(ContextModel):
+    name: str = Field(min_length=1, max_length=40)
+    origin: Literal["user_input", "user_profile"]
+
+
+class SharedVideoRef(ContextModel):
+    video_id: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
+    url: str | None = Field(default=None, max_length=300, pattern=r"^https://(www\.|m\.)?(youtube\.com|youtu\.be)/")
+    origin: Literal["recognition", "shared_link", "user_input"]
+
+
+class PlanningContext(ContextModel):
+    """User context with provenance (planning-context/v1). Every field is optional: None/UNKNOWN means
+    "not provided", never "the user has nothing". user_id stays in Backend; owned appliances arrive
+    as appliance_ids resolved by Backend from the authenticated account."""
+    schema_version: Literal["planning-context/v1"] = "planning-context/v1"
+    recipe_refs: list[RecipeRef] = Field(default_factory=list, max_length=2)
+    recognized_ingredients: list[RecognizedIngredient] | None = Field(default=None, max_length=80)
+    owned_tools: list[OwnedTool] | None = Field(default=None, max_length=40)
+    thermometer: Literal["OWNED", "NOT_OWNED", "UNKNOWN"] = "UNKNOWN"
+    thermometer_origin: Literal["user_input", "user_profile"] | None = None
+    # How each recipe's original servings are handled (TASK-3). Absent = decide from verified data.
+    servings_basis: dict[str, Literal["VERIFIED", "USER_CONFIRMED", "KEEP_ORIGINAL"]] = Field(default_factory=dict)
+    shared_video: SharedVideoRef | None = None
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if len({r.recipe_id for r in self.recipe_refs}) != len(self.recipe_refs):
+            raise ValueError("duplicate recipe reference")
+        if (self.thermometer == "UNKNOWN") != (self.thermometer_origin is None):
+            raise ValueError("thermometer answer needs its origin")
+        return self
+
+
 class PlanningRequest(CreateSession):
     job_id: str | None = None
     session_id: str | None = None
     task_id: str | None = None
     auto_generate: bool = Field(default=False, strict=True)
     base_servings: dict[str, Decimal] = Field(default_factory=dict)
+    context: PlanningContext | None = None
 
     @model_validator(mode="after")
     def valid_base_servings(self):
@@ -25,6 +82,13 @@ class PlanningRequest(CreateSession):
             raise ValueError('reference-only guide cannot request executable automatic planning')
         if set(self.base_servings) - set(self.recipe_ids) or any(not x.is_finite() or x <= 0 for x in self.base_servings.values()):
             raise ValueError("base servings must be positive and belong to selected recipes")
+        if self.context is not None:
+            ids = set(self.recipe_ids)
+            if {r.recipe_id for r in self.context.recipe_refs} - ids or set(self.context.servings_basis) - ids:
+                raise ValueError("context must reference selected recipes")
+            if any(v == "USER_CONFIRMED" and rid not in self.base_servings
+                   for rid, v in self.context.servings_basis.items()):
+                raise ValueError("user-confirmed servings basis needs the confirmed base servings")
         return self
 
 
@@ -112,6 +176,15 @@ class ApplianceSetting(Model):
         return self
 
 
+class StepIngredient(Model):
+    """G2 card ingredient (planning-step-card/v1). amount_text is final display text from Planning, or None."""
+    name: str = Field(min_length=1, max_length=80)
+    amount_text: str | None = Field(min_length=1, max_length=40)
+
+
+CARD_FIELDS = ("title", "ingredients")
+
+
 class CookingTask(Model):
     task_id: str = Field(min_length=1)
     recipe_id: str = ""
@@ -130,6 +203,21 @@ class CookingTask(Model):
     allow_with_monitored: bool = False
     quantity_safe_without_templates: bool = False
     quantity_template_complete: bool = False
+    # G2 display fields (planning-step-card/v1). Never execution policy: they do not change plan readiness.
+    title: str | None = Field(default=None, min_length=1, max_length=30)
+    ingredients: list[StepIngredient] = Field(default_factory=list, max_length=30)
+
+    @model_serializer(mode="wrap")
+    def _card_fields_only_when_given(self, handler):
+        # New Planning output always sets both fields (null/[] included). A plan stored before the card
+        # contract has no such keys: omitting unset card fields keeps its dump, and so Cooking's plan_hash
+        # of an in-progress session, unchanged.
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in CARD_FIELDS:
+                if key not in self.model_fields_set:
+                    data.pop(key, None)
+        return data
 
     @model_validator(mode="after")
     def resources_positive(self):

@@ -70,7 +70,7 @@ class CatalogRepository(LiveRecipeRepository):
     def recommendation_data(self, request, runtime):
         """Read-only source acquisition; ranking belongs exclusively to the Graph's pure engine."""
         with self.connection_factory() as conn:
-            rows=conn.execute("""SELECT r.recipe_id,r.dish_id,r.version,r.title,r.verification,r.ingredients,
+            rows=conn.execute("""SELECT r.recipe_id,r.dish_id,r.version,r.base_servings,r.title,r.verification,r.ingredients,
                                  r.steps,r.source FROM oneshot.recipes r JOIN oneshot.dishes d USING(dish_id)
                                  WHERE r.verification IN ('imported','verified') AND jsonb_array_length(r.steps)>0
                                  ORDER BY r.recipe_id""").fetchall()

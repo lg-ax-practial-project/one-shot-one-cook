@@ -206,7 +206,7 @@ def test_url_guard_rejects_unsafe_urls():
 
 def test_unregistered_menu_flows_into_existing_autogen_planning():
     llm = FakeLLM()
-    out = plan_menu('치킨 가라아게', 2, repository=Repo([{'recipe_id': 'FS-2959-v1', 'version': 1, 'title': '소고기 가라아게'}]),
+    out = plan_menu('치킨 가라아게', 2, repository=Repo([{'recipe_id': 'FS-2959-v1', 'version': 1, 'title': '소고기 가라아게'}]), allow_external=True,
                     external_runtime=ext_runtime(llm=llm),
                     planning_runtime=lambda: RequestRuntime(llm=llm, limits=BudgetLimits(recipe_calls=2)))
     assert out['menu_source']['origin'] == 'external'
@@ -218,8 +218,9 @@ def test_unregistered_menu_flows_into_existing_autogen_planning():
     assert Decimal(str(chicken['adjusted_quantity'])) == Decimal(300)        # source 2인분 -> 2인분
     notices = plan['recipe_analysis'][0]['notices']
     assert any(n['code'] == 'EXTERNAL_SOURCE_UNREVIEWED' for n in notices)
-    assert any('75℃' in t['instruction'] for t in plan['cooking_tasks'])      # chicken -> core temperature gate
+    assert any(t['task_id'].endswith(':safety-core-temperature') and '속까지' in t['instruction'] for t in plan['cooking_tasks'])  # chicken -> doneness confirmation gate (D-002)
     assert plan['recipe_analysis'][0]['base_servings'][plan['recipes'][0]['recipe_id']]['origin'] == 'SOURCE'
+    assert plan['recipe_analysis'][0]['base_servings'][plan['recipes'][0]['recipe_id']]['evidence']['kind'] == 'EXTERNAL_VERBATIM_QUOTE'
 
 
 def test_db_registered_menu_never_calls_external_search():

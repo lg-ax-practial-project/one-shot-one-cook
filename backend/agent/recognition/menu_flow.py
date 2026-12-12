@@ -57,10 +57,13 @@ def _specific_menu(state, output):
     return state['query']
 
 
-def run_menu_request(data, *, allow_external=True, repository=None, resolver=None, provider=None,
+def run_menu_request(data, *, allow_external=False, repository=None, resolver=None, provider=None,
                      recognition_runtime=None, external_runtime=None, dish_observer=None, now=None):
     """data: {'kind': 'TEXT', 'text': ...} | {'kind': 'DISH_PHOTO', 'image_ref': ...} | other
     menu-recognition/v1 inputs (passed through, no menu source step).
+
+    allow_external defaults to False (D-007 G5): the DB is always searched first and an external web
+    search runs only when the caller passes allow_external=True explicitly.
 
     Returns menu-request/v1: recognition output unchanged, plus the menu-source summary (with the
     external planning source when one was verified) and the executed steps."""

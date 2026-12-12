@@ -63,23 +63,45 @@ def recognize_dish(data):
     from agent.recognition.dish import recognize_dish as observe_dish
     from agent.recognition.errors import RecognitionPermanentError
     from agent.recognition.vision import configured_provider
+    from app.services.text_recognition import recognize_menu
 
     try:
         provider = configured_provider()
-        observation = observe_dish(data["image_ref"], provider=provider)
+        flow = recognize_menu(
+            {"kind": "DISH_PHOTO", "image_ref": data["image_ref"]},
+            dish_observer=lambda ref: observe_dish(ref, provider=provider),
+        )
     except RecognitionPermanentError as exc:
         if exc.retryable:
             raise
         raise Failure(500, exc.code, exc.message) from None
+    observation = flow["dish_observation"]
+    if flow["decision"] == "COMPONENT_DISHES":
+        found = flow["component_lookup"]["candidates"]
+    elif flow["decision"] == "DB_MATCH":
+        source = flow["menu_source"]
+        found = source["db_candidates"]
+    else:
+        found = []
+    candidates = [{
+        "recipe_id": c["recipe_id"],
+        "title": c.get("title") or c.get("menu_name"),
+        "menu_name": c.get("menu_name") or c.get("title"),
+        "recipe_version": c.get("recipe_version", (flow.get("menu_source") or {}).get("recipe_version")),
+    } for c in found][:10]
     return MenuResult(
         source=provider.provider,
         detected_ingredients=[],
-        recipe_ids=[],
+        recipe_ids=[c["recipe_id"] for c in candidates],
         next_action={
             "identified": "confirm_menu", "retake": "retake", "unclear": "search_by_name",
-        }[observation.status],
-        dish_name=observation.dish_name,
-        retake=observation.retake,
+        }[observation["status"]],
+        dish_name=observation["dish_name"],
+        retake=observation["retake"],
+        candidates=candidates,
+        decision=flow["decision"],
+        menu=flow["menu"],
+        decision_reason=flow["decision_reason"],
     )
 
 

@@ -17,7 +17,7 @@ def db_match(menu, repository, rows=None):
     return [row for row in rows if title_order(row, menu)[0] <= 1]
 
 
-def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_external=True, now=None,
+def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_external=False, now=None,
                         title_rows=None):
     """title_rows: the same read-only title lookup already made for this menu (Recognition), reused so
     one request does not query the catalog twice."""
@@ -32,7 +32,8 @@ def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_e
         return {'schema_version': SCHEMA_VERSION, 'menu': menu, 'origin': 'db', 'status': 'FOUND',
                 'recipe_id': row['recipe_id'], 'recipe_version': row['version'], 'title': row['title'],
                 'planning_source': planning_source_from_db(original), 'repository': repository,
-                'db_candidates': [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in matches[:3]]}
+                'db_candidates': [{'recipe_id': x['recipe_id'], 'title': x['title'], 'recipe_version': x.get('version')}
+                                  for x in matches[:3]]}
     partial = [{'recipe_id': x['recipe_id'], 'title': x['title']} for x in rows[:5]]
     if not allow_external:
         return {'schema_version': SCHEMA_VERSION, 'menu': menu, 'origin': None, 'status': 'NOT_FOUND',
@@ -47,7 +48,7 @@ def resolve_menu_source(menu, *, repository=None, external_runtime=None, allow_e
 
 
 def plan_menu(menu, servings, *, base_servings=None, preferences=None, appliance_ids=None, repository=None,
-              external_runtime=None, planning_runtime=None, allow_external=True, now=None):
+              external_runtime=None, planning_runtime=None, allow_external=False, now=None):
     from agent.entrypoints import run_plan_detailed
     resolved = resolve_menu_source(menu, repository=repository, external_runtime=external_runtime,
                                    allow_external=allow_external, now=now)
@@ -81,7 +82,7 @@ class SelectedSourcesRepository:
 
 
 def plan_menus(menus, servings, *, base_servings=None, appliance_ids=None, capacities=None, repository=None,
-               external_runtime=None, planning_runtime=None, allow_external=True, now=None):
+               external_runtime=None, planning_runtime=None, allow_external=False, now=None):
     """Two menus cooked together: each menu resolves on its own (DB first), then one generated plan merges them."""
     from agent.entrypoints import run_plan_detailed
     if not 1 <= len(menus) <= 2 or len(set(menus)) != len(menus):

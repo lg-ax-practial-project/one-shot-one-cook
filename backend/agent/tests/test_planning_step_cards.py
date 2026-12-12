@@ -1,0 +1,167 @@
+"""G2 step cards (planning-step-card/v1): title and per-step ingredients. Fake LLM, no DB, no API call."""
+from copy import deepcopy
+
+import pytest
+
+from agent.cooking.validator import fingerprint
+from agent.entrypoints import start_cooking_session
+from agent.planning.cards import source_amount, valid_title
+from agent.planning.graph import run_planning
+from agent.planning.schemas import CookingTask, DetailedPlanningOutput
+from agent.tests.test_autogen import Provider, request, runtime
+from agent.tests.test_planning_thermometer import Repo
+
+RID = 'unit-veg'
+
+
+def veg():
+    return {'recipe_id': RID, 'dish_id': 'unit-dish', 'version': 1, 'title': '감자볶음', 'base_servings': None,
+            'verification': 'imported', 'source': {'kind': 'unit_test_not_real_recipe'},
+            'ingredients': [{'key': 'potato', 'name': '감자', 'amount_text': '2개'},
+                            {'key': 'salt', 'name': '소금', 'amount_text': '1큰술'},
+                            {'key': 'oil', 'name': '식용유', 'amount_text': '원문에 분량 명시 없음'},
+                            {'key': 'pepper', 'name': '후추', 'amount_text': '약간'}],
+            'steps': [{'instruction': '감자를 채 썬다.'},
+                      {'instruction': '팬에 식용유를 두르고 감자와 소금 1/2큰술을 넣어 볶는다.'},
+                      {'instruction': '소금 1/2큰술과 후추로 간을 하고 그릇에 담는다.'}]}
+
+
+def veg_proposal(titles=('감자 채 썰기', '감자 볶기', '간하고 담기')):
+    def task(key, step, action, text, keys, tools, parents, title):
+        return {'local_id': key, 'source_step': step, 'action': action, 'instruction': text, 'ingredient_keys': keys,
+                'tools': tools, 'depends_on': parents, 'estimated_min_sec': None, 'estimated_max_sec': None,
+                'completion_condition': '원문에서 요구한 상태', 'completion_quote': None, 'title': title}
+    return {'recipe_id': RID, 'recipe_version': 1, 'extra_ingredients': [], 'tasks': [
+        task('prep', 1, 'PREP', '감자를 채 썰어 별도 용기에 담으세요.', ['potato'], ['칼', '도마'], [], titles[0]),
+        task('cook', 2, 'COOK', '팬에 식용유를 두르고 감자와 소금을 넣어 볶으세요.', ['oil', 'potato', 'salt'], ['팬'], ['prep'], titles[1]),
+        task('serve', 3, 'SERVE', '소금과 후추로 간을 하고 그릇에 담으세요.', ['salt', 'pepper'], ['그릇'], ['cook'], titles[2])]}
+
+
+def plan_for(titles=('감자 채 썰기', '감자 볶기', '간하고 담기'), base=4, servings=2):
+    req = request(recipe_ids=[RID], servings=servings, base_servings=({RID: base} if base else {}))
+    plan, trace = run_planning(req, repository=Repo(veg()), runtime=runtime(Provider([veg_proposal(titles)])))
+    return plan, trace
+
+
+def cards(plan):
+    return {t.task_id.split(':', 1)[1]: (t.title, [(i.name, i.amount_text) for i in t.ingredients]) for t in plan.cooking_tasks}
+
+
+def output(plan, trace):
+    return DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[], execution_trace=trace).model_dump(mode='json')
+
+
+def test_normal_titles_split_reuse_qualitative_and_missing_amounts():
+    plan, _ = plan_for()
+    assert plan.plan_status == 'READY'
+    got = cards(plan)
+    assert got['prep'] == ('감자 채 썰기', [('감자', '1개')])                       # 2개 x (2/4 servings)
+    assert got['cook'] == ('감자 볶기', [('식용유', None), ('감자', None), ('소금', '¼큰술')])  # no amount / reuse / split
+    assert got['serve'] == ('간하고 담기', [('소금', '¼큰술'), ('후추', '약간')])        # split again / source wording
+    assert got['prepare-tools'] == ('조리 도구 준비', [])                           # code task: no ingredient
+    cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
+    assert cook.instruction.endswith('사용량: 식용유 원문량 미기재, 소금 ¼큰술')        # instruction lists the same amounts
+    assert cook.label == 'COOK'                                                      # label unchanged, never a title
+
+
+def test_titles_failing_the_check_become_null_without_changing_readiness():
+    good, _ = plan_for()
+    bad, _ = plan_for(titles=('감자 데치기', '감자 2개 볶기', None))   # added action, a number, none proposed
+    got = cards(bad)
+    assert got['prep'][0] is None and got['cook'][0] is None and got['serve'][0] is None
+    assert bad.plan_status == good.plan_status == 'READY'
+    assert [t.instruction for t in bad.cooking_tasks] == [t.instruction for t in good.cooking_tasks]
+    assert [t.task_id for t in bad.cooking_tasks] == [t.task_id for t in good.cooking_tasks]
+
+
+def test_keep_original_amounts_without_base_servings():
+    plan, _ = plan_for(base=None, servings=2)
+    got = cards(plan)
+    assert got['prep'][1] == [('감자', '2개')] and dict(got['serve'][1])['소금'] == '½큰술'
+
+
+def test_new_output_always_has_the_card_keys():
+    plan, trace = plan_for()
+    for task in output(plan, trace)['plan']['cooking_tasks']:
+        assert 'title' in task and isinstance(task['ingredients'], list)
+        assert all(set(i) == {'name', 'amount_text'} for i in task['ingredients'])
+
+
+def test_old_plan_without_card_keys_keeps_its_cooking_fingerprint():
+    plan, trace = plan_for()
+    new = output(plan, trace)
+    old = deepcopy(new)
+    for task in old['plan']['cooking_tasks']:
+        task.pop('title'); task.pop('ingredients')
+    reread = DetailedPlanningOutput.model_validate(old)
+    assert all(t.title is None and t.ingredients == [] for t in reread.plan.cooking_tasks)  # read as null / []
+    assert fingerprint(reread.plan) == fingerprint(old['plan'])                          # in-progress sessions survive
+    assert fingerprint(DetailedPlanningOutput.model_validate(new).plan) == fingerprint(new['plan'])
+
+
+def test_existing_cooking_receives_the_new_fields_and_starts():
+    plan, trace = plan_for()
+    case = {'session_id': 's', 'plan_id': 'p', 'plan_version': 1, 'plan': output(plan, trace),
+            'context': {'data_origin': 'LIVE', 'capacities': {}, 'task_source_refs': {}}}
+    response = start_cooking_session(case)
+    assert response['event_result']['code'] == 'SESSION_STARTED'
+    assert [t['task_id'] for t in response['proposed_state']['tasks']] == [t.task_id for t in plan.cooking_tasks]
+
+
+def test_card_basis_is_recorded_for_review():
+    plan, _ = plan_for()
+    analysis = next(x for x in plan.recipe_analysis if x.get('kind') == 'autogenerated-plan/v1')
+    basis = analysis['tasks'][f'{RID}:cook']['card']['ingredient_basis']
+    assert [b['basis'] for b in basis] == ['NO_SOURCE_AMOUNT', 'REUSED', 'SOURCE_STEP']
+
+
+def test_curated_cards_follow_quantity_templates(live_recipe, request_data, memory_repository):
+    raw = deepcopy(live_recipe)
+    raw['planning']['tasks'][0]['title'] = '테스트 재료 준비'
+    rid = raw['recipe_id']
+    plan, _ = run_planning({**request_data, 'recipe_ids': [rid]}, repository=memory_repository({rid: raw}))
+    assert plan.plan_status == 'READY'
+    got = cards(plan)
+    assert got['prep'] == ('테스트 재료 준비', [('테스트 재료', '200g'), ('테스트 고정 물', '200mL'), ('테스트 정성 재료', '적당량')])
+    assert got['wait'] == (None, [])
+    prep = next(t for t in plan.cooking_tasks if t.task_id.endswith(':prep'))
+    assert '200g' in prep.instruction and '200mL' in prep.instruction   # card amounts = rendered instruction amounts
+
+
+@pytest.mark.parametrize('title,ok', [('양파 썰기', True), ('양파 볶기', False), ('양파 1개 썰기', False),
+                                      ('속까지 익히기', False), ('안전 확인', False), ('', False), (None, False),
+                                      ('아주 긴 제목' * 6, False)])
+def test_title_check(title, ok):
+    assert (valid_title(title, '양파를 먹기 좋게 썰어 주세요.', '양파를 썬다.') is not None) is ok
+
+
+@pytest.mark.parametrize('name,source,expected', [('소금', '소금 1/2큰술을 넣는다', '1/2큰술'), ('소금', '소금을 약간 넣는다', '약간'),
+                                                  ('감자', '감자와 소금을 넣는다', None), ('간장', '진간장 2큰술', '2큰술'),
+                                                  ('설탕', '설탕, 소금 약간', None)])
+def test_source_amount(name, source, expected):
+    assert source_amount(name, source) == expected
+
+
+def test_card_model_contract():
+    task = CookingTask.model_validate({'task_id': 'r:t', 'seq': 1, 'label': 'PREP', 'instruction': '썰기'})
+    assert task.title is None and task.ingredients == [] and 'title' not in task.model_dump()
+    with pytest.raises(ValueError):
+        CookingTask.model_validate({'task_id': 'r:t', 'seq': 1, 'label': 'PREP', 'instruction': '썰기',
+                                    'ingredients': [{'name': '양파'}]})   # amount_text key is required (null allowed)
+
+
+def test_list_total_is_not_shown_where_the_source_later_splits_the_ingredient():
+    # TASK 4 (2026-12-12): salt first appears without an amount, then the source adds "소금 1/2큰술".
+    # Showing the 1큰술 list total first would overlap the later split amount, so the unquoted step shows null.
+    raw = veg()
+    raw['steps'] = [{'instruction': '감자를 채 썬다.'},
+                    {'instruction': '팬에 식용유를 두르고 감자와 소금을 넣어 볶는다.'},
+                    {'instruction': '소금 1/2큰술과 후추로 간을 하고 그릇에 담는다.'}]
+    req = request(recipe_ids=[RID], servings=2, base_servings={RID: 4})
+    plan, _ = run_planning(req, repository=Repo(raw), runtime=runtime(Provider([veg_proposal()])))
+    assert plan.plan_status == 'READY'
+    got = cards(plan)
+    assert got['cook'][1] == [('식용유', None), ('감자', None), ('소금', None)]   # split elsewhere: no list total
+    assert got['serve'][1] == [('소금', '¼큰술'), ('후추', '약간')]                # the source split amount, scaled
+    cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
+    assert '소금' not in cook.instruction.split('사용량')[-1]                     # the suffix does not repeat it

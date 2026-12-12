@@ -55,7 +55,7 @@ def recipes(query):
     targets = [compact(target) for target in title_targets(query)]
     with read_catalog() as conn:
         rows = conn.execute(
-            """SELECT r.recipe_id, r.title, d.name AS dish_name, r.verification, r.ingredients,
+            """SELECT r.recipe_id, r.title, r.version, r.base_servings, d.name AS dish_name, r.verification, r.ingredients,
                       r.steps, r.source
                FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
                WHERE r.verification IN ('imported', 'verified')
@@ -75,7 +75,7 @@ def recommend_recipes(ingredients):
 
 def _recipes_by_id(conn, recipe_ids):
     rows = conn.execute(
-        """SELECT r.recipe_id, r.dish_id, r.version, r.title, d.name AS dish_name, r.verification, r.ingredients,
+        """SELECT r.recipe_id, r.dish_id, r.version, r.base_servings, r.title, d.name AS dish_name, r.verification, r.ingredients,
                   r.steps, r.source
            FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id = r.dish_id
            WHERE r.recipe_id = ANY(%s) AND r.verification IN ('imported', 'verified')
@@ -88,6 +88,24 @@ def _recipes_by_id(conn, recipe_ids):
 def recipe_by_id(recipe_id):
     with read_catalog() as conn:
         return _recipes_by_id(conn, [recipe_id]).get(recipe_id)
+
+
+def recipe_replacements(recipe_ids):
+    with read_catalog() as conn:
+        rows = conn.execute(
+            """SELECT old.recipe_id, replacement.recipe_id AS replacement_id
+               FROM oneshot.recipes old
+               LEFT JOIN LATERAL (
+                   SELECT r.recipe_id FROM oneshot.recipes r
+                   WHERE r.family_key = old.family_key AND r.version > old.version
+                     AND r.verification IN ('verified', 'imported')
+                     AND jsonb_array_length(r.steps) > 0
+                   ORDER BY (r.verification = 'verified') DESC, r.version DESC LIMIT 1
+               ) replacement ON true
+               WHERE old.recipe_id = ANY(%s) AND old.verification = 'retired'""",
+            (recipe_ids,),
+        ).fetchall()
+    return {row["recipe_id"]: row["replacement_id"] for row in rows}
 
 
 # Tune against labeled examples before expanding the pilot catalog.

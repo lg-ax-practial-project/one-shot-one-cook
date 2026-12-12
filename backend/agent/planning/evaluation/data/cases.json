@@ -434,6 +434,82 @@
    },
    "live": false,
    "variant": "two_menu_base_input"
+  },
+  {
+   "case_id": "D02-nothermo",
+   "set": "dev",
+   "recipe_ids": [
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 2,
+   "live": false,
+   "variant": "thermometer_not_owned",
+   "context": {
+    "thermometer": "NOT_OWNED",
+    "thermometer_origin": "user_input"
+   }
+  },
+  {
+   "case_id": "D02-thermo",
+   "set": "dev",
+   "recipe_ids": [
+    "maff-chicken-karaage-v1"
+   ],
+   "servings": 2,
+   "live": false,
+   "variant": "thermometer_owned",
+   "context": {
+    "thermometer": "OWNED",
+    "thermometer_origin": "user_input"
+   }
+  },
+  {
+   "case_id": "D04-nothermo",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-202-v1"
+   ],
+   "servings": 2,
+   "base_servings": {
+    "MF-202-v1": 2
+   },
+   "live": false,
+   "variant": "thermometer_not_owned",
+   "context": {
+    "thermometer": "NOT_OWNED",
+    "thermometer_origin": "user_input"
+   }
+  },
+  {
+   "case_id": "D01-keep",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-8-v1"
+   ],
+   "servings": 2,
+   "live": false,
+   "variant": "servings_keep_original",
+   "context": {
+    "servings_basis": {
+     "MF-8-v1": "KEEP_ORIGINAL"
+    }
+   }
+  },
+  {
+   "case_id": "D01-video",
+   "set": "dev",
+   "recipe_ids": [
+    "MF-8-v1"
+   ],
+   "servings": 2,
+   "live": false,
+   "variant": "shared_video_snapshot",
+   "context": {
+    "shared_video": {
+     "video_id": "abcdefghijk",
+     "origin": "shared_link"
+    }
+   }
   }
  ]
 }

@@ -1,0 +1,471 @@
+{
+  "_meta": {
+    "contract": "planning-step-card/v1.1 (필드 스키마 v1과 같음, 표시 정책 보완)",
+    "generated": "2026-12-12, 통합 브랜치 claude/project-thread-l171q8",
+    "source": "실제 실행 결과다. Backend 테스트 경로(FastAPI TestClient + 가짜 LLM Planning agent.tests.test_autogen)로 POST /v1/sessions → worker → GET /v1/sessions/{id}, POST /start·/events·/finish·/save 응답을 그대로 저장했다. 네트워크·공유 DB·유료 API 호출 없음",
+    "caution": "값은 테스트 레시피(쇠고기 감자볶음, recipe_id unit-source)다. 실제 LLM 제목·분량 품질 예시가 아니다",
+    "where": "세션 응답 최상위 tasks[] 각 원소에 title·ingredients가 있다. tasks[].label = Planning instruction(상세 설명·음성). 안전 확인 버튼은 cooking.current_actions[].required_confirmations[]",
+    "display_rules": [
+      "title 있음 → 제목=title, 본문=label",
+      "title null·빈 값 → 제목=label, 본문 생략",
+      "ingredients null·[] → 재료 영역 숨김",
+      "amount_text null → 재료명만",
+      "같은 name+amount_text → 한 번만",
+      "분량은 받은 문자열 그대로(재계산 금지)"
+    ]
+  },
+  "1_full_title_description_ingredients_amount": {
+    "note": "POST /v1/sessions/{id}/start 직후 실제 응답(planning_result만 축약). tasks[]에 5가지 경우가 함께 들어 있다",
+    "session": {
+      "plan_version": 2,
+      "session_id": "ses_73cac2341ef9492f9896b39fd584522f",
+      "state": "cooking",
+      "hold": "none",
+      "recipe_ids": [
+        "unit-source"
+      ],
+      "tasks": [
+        {
+          "task_id": "unit-source:prepare-tools",
+          "recipe_id": "unit-source",
+          "label": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+          "title": "조리 도구 준비",
+          "ingredients": [],
+          "state": "active",
+          "extra_s": 0,
+          "task_revision": 1
+        },
+        {
+          "task_id": "unit-source:hygiene-initial",
+          "recipe_id": "unit-source",
+          "label": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+          "title": "손 씻고 칼·도마 소독",
+          "ingredients": [],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:prep-veg",
+          "recipe_id": "unit-source",
+          "label": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+          "title": null,
+          "ingredients": [
+            {
+              "name": "감자",
+              "amount_text": "1개"
+            },
+            {
+              "name": "당근",
+              "amount_text": "¼개"
+            }
+          ],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:prep",
+          "recipe_id": "unit-source",
+          "label": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g",
+          "title": null,
+          "ingredients": [
+            {
+              "name": "쇠고기",
+              "amount_text": "100g"
+            }
+          ],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:cook",
+          "recipe_id": "unit-source",
+          "label": "팬에 재료를 넣고 볶으세요.",
+          "title": null,
+          "ingredients": [
+            {
+              "name": "쇠고기",
+              "amount_text": null
+            },
+            {
+              "name": "감자",
+              "amount_text": null
+            },
+            {
+              "name": "당근",
+              "amount_text": null
+            }
+          ],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:serve",
+          "recipe_id": "unit-source",
+          "label": "그릇에 담으세요.",
+          "title": null,
+          "ingredients": [
+            {
+              "name": "쇠고기",
+              "amount_text": null
+            },
+            {
+              "name": "감자",
+              "amount_text": null
+            },
+            {
+              "name": "당근",
+              "amount_text": null
+            }
+          ],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:wash-prep-veg",
+          "recipe_id": "unit-source",
+          "label": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+          "title": "칼·도마 세척",
+          "ingredients": [],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:wash-prep",
+          "recipe_id": "unit-source",
+          "label": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.",
+          "title": "칼·도마 세척",
+          "ingredients": [],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        },
+        {
+          "task_id": "unit-source:safety-core-temperature",
+          "recipe_id": "unit-source",
+          "label": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+          "title": "속까지 익었는지 확인",
+          "ingredients": [],
+          "state": "pending",
+          "extra_s": 0,
+          "task_revision": 0
+        }
+      ],
+      "active_jobs": [],
+      "saved_at": null,
+      "guide_mode": "detailed",
+      "recipe_title": null,
+      "planning_result": {
+        "contract_version": "planning-3.0",
+        "plan_status": "READY",
+        "start_allowed": true,
+        "…": "생략 — 전체는 g2-session-full-actual.json. plan.cooking_tasks[]에도 같은 task_id로 title·ingredients가 있음"
+      },
+      "cooking_engine": "agent",
+      "cooking": {
+        "schema_version": "agent-cooking-view/v1",
+        "session_status": "cooking",
+        "current_actions": [
+          {
+            "task_id": "unit-source:prepare-tools",
+            "recipe_id": "unit-source",
+            "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+            "task_type": "CHECK",
+            "started_at": "2026-12-12T13:29:26.509114+00:00",
+            "required_confirmations": [
+              {
+                "check_id": "c41f39ce-2e81-5577-9e81-f09f319fdeff",
+                "code": "STEP_OBSERVED",
+                "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+                "requires": "TAP"
+              }
+            ]
+          }
+        ],
+        "upcoming_steps": [
+          {
+            "task_id": "unit-source:hygiene-initial",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:prep-veg",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:prep",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:cook",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:serve",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:wash-prep-veg",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:wash-prep",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          },
+          {
+            "task_id": "unit-source:safety-core-temperature",
+            "can_start": false,
+            "blocked_by": "DEPENDENCY_UNMET"
+          }
+        ],
+        "completed_steps": [],
+        "notices": []
+      }
+    }
+  },
+  "2_title_null": {
+    "note": "실제 Planning 결과 그대로 title=null인 작업(가짜 LLM 제목이 코드 검증에서 탈락). 화면 제목=label",
+    "task": {
+      "task_id": "unit-source:prep-veg",
+      "recipe_id": "unit-source",
+      "label": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "감자",
+          "amount_text": "1개"
+        },
+        {
+          "name": "당근",
+          "amount_text": "¼개"
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    }
+  },
+  "2b_title_null_forced": {
+    "note": "Planning 결과에서 한 작업의 title을 null로 바꿔 Backend를 실제로 통과시킨 응답",
+    "changed_task_id": "unit-source:prep-veg",
+    "task": {
+      "task_id": "unit-source:prep-veg",
+      "recipe_id": "unit-source",
+      "label": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "감자",
+          "amount_text": "1개"
+        },
+        {
+          "name": "당근",
+          "amount_text": "¼개"
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    }
+  },
+  "3_amount_text_null": {
+    "note": "앞 단계에서 손질한 재료를 다시 쓰는 단계 → amount_text=null, 재료명만",
+    "task": {
+      "task_id": "unit-source:cook",
+      "recipe_id": "unit-source",
+      "label": "팬에 재료를 넣고 볶으세요.",
+      "title": null,
+      "ingredients": [
+        {
+          "name": "쇠고기",
+          "amount_text": null
+        },
+        {
+          "name": "감자",
+          "amount_text": null
+        },
+        {
+          "name": "당근",
+          "amount_text": null
+        }
+      ],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    }
+  },
+  "4_ingredients_empty": {
+    "note": "안전 확인 단계 → ingredients=[], 재료 영역 숨김. 아래 current_action은 같은 세션에서 이 단계가 진행 중일 때의 실제 응답(측정 요구 없음, SAFETY_CONFIRMATION)",
+    "task": {
+      "task_id": "unit-source:safety-core-temperature",
+      "recipe_id": "unit-source",
+      "label": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+      "title": "속까지 익었는지 확인",
+      "ingredients": [],
+      "state": "pending",
+      "extra_s": 0,
+      "task_revision": 0
+    },
+    "current_action": {
+      "task_id": "unit-source:safety-core-temperature",
+      "recipe_id": "unit-source",
+      "instruction": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+      "task_type": "CHECK",
+      "started_at": "2026-12-12T13:29:26.974290+00:00",
+      "required_confirmations": [
+        {
+          "check_id": "5ab6bbb1-9b93-5081-b992-aeeaf44abfd4",
+          "code": "DONENESS_CONFIRMED",
+          "instruction": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요.",
+          "requires": "SAFETY_CONFIRMATION"
+        }
+      ]
+    }
+  },
+  "5_legacy_session": {
+    "note": "G2 이전 계획(키 없음)을 Backend에 통과시킨 응답 → title=null, ingredients=[] (키는 항상 있음)",
+    "tasks": [
+      {
+        "task_id": "unit-source:prepare-tools",
+        "recipe_id": "unit-source",
+        "label": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다.",
+        "title": null,
+        "ingredients": [],
+        "state": "pending",
+        "extra_s": 0,
+        "task_revision": 0
+      },
+      {
+        "task_id": "unit-source:hygiene-initial",
+        "recipe_id": "unit-source",
+        "label": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.",
+        "title": null,
+        "ingredients": [],
+        "state": "pending",
+        "extra_s": 0,
+        "task_revision": 0
+      },
+      {
+        "task_id": "unit-source:prep-veg",
+        "recipe_id": "unit-source",
+        "label": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개",
+        "title": null,
+        "ingredients": [],
+        "state": "pending",
+        "extra_s": 0,
+        "task_revision": 0
+      }
+    ],
+    "tasks_total": 9
+  },
+  "6_walk_and_history": {
+    "note": "같은 세션을 시작→단계 완료→안전 확인→완료→저장→이력까지 실제 진행. without_confirmation=[422, SAFETY_CONFIRMATION_REQUIRED]은 확인 없이 완료 요청 시 거부된 결과",
+    "steps": [
+      {
+        "task_id": "unit-source:prepare-tools",
+        "needs": [
+          "TAP"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:hygiene-initial",
+        "needs": [
+          "SAFETY_CONFIRMATION"
+        ],
+        "without_confirmation": [
+          422,
+          "SAFETY_CONFIRMATION_REQUIRED"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:prep-veg",
+        "needs": [
+          "TAP"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:wash-prep-veg",
+        "needs": [
+          "SAFETY_CONFIRMATION"
+        ],
+        "without_confirmation": [
+          422,
+          "SAFETY_CONFIRMATION_REQUIRED"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:prep",
+        "needs": [
+          "TAP"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:wash-prep",
+        "needs": [
+          "SAFETY_CONFIRMATION"
+        ],
+        "without_confirmation": [
+          422,
+          "SAFETY_CONFIRMATION_REQUIRED"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:cook",
+        "needs": [
+          "TAP"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:safety-core-temperature",
+        "needs": [
+          "SAFETY_CONFIRMATION"
+        ],
+        "without_confirmation": [
+          422,
+          "SAFETY_CONFIRMATION_REQUIRED"
+        ],
+        "status": 200
+      },
+      {
+        "task_id": "unit-source:serve",
+        "needs": [
+          "TAP"
+        ],
+        "status": 200
+      }
+    ],
+    "final_state": "finished",
+    "save_status": 201,
+    "history": {
+      "items": [
+        {
+          "plan_version": 13,
+          "session_id": "ses_73cac2341ef9492f9896b39fd584522f",
+          "state": "saved",
+          "saved_at": "2026-12-12T13:29:27.166975+00:00"
+        }
+      ],
+      "limit": 20,
+      "offset": 0,
+      "total": 1
+    }
+  }
+}
