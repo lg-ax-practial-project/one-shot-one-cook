@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
+from .cards import fixed_title, generated_card, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
@@ -249,18 +250,25 @@ def compose_recipe(original, proposal, request):
             time={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED','quote':None}
         duration=int(time['max_sec']) if time and float(time['max_sec']).is_integer() else None
         fresh=[k for k in dict.fromkeys(p.ingredient_keys) if k not in already_measured]
-        quantity_text=', '.join(by_ingredient[k]['name']+' '+(by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재') for k in fresh)
+        # G2 card (planning-step-card/v1): source step amount for split use, list amount on first use,
+        # None for reuse or no source amount. The instruction's amount suffix lists the same amounts.
+        card,card_basis=generated_card(p.ingredient_keys,by_ingredient,source,already_measured,base,request['servings'])
+        quantity_text=', '.join(item.name+' '+(item.amount_text or '원문량 미기재')
+                                for item,why in zip(card,card_basis) if why['basis']!='REUSED')
         already_measured.update(p.ingredient_keys)
         label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
         instruction=p.instruction+(label+quantity_text if quantity_text else '')
+        title=valid_title(p.title,p.instruction,source)
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
                                  depends_on=parents,task_type=active_type,duration_sec=duration,tool_ids=tool_ids,
-                                 parallel_safe=active_type=='PASSIVE'))
+                                 parallel_safe=active_type=='PASSIVE',title=title,ingredients=card))
         grounded_completion=bool(p.completion_quote and p.completion_quote in source and p.completion_condition in source)
         if p.completion_quote and not grounded_completion:
             notes.append(notice('COMPLETION_CITATION_REJECTED',rid+':'+p.local_id,'완료 조건 인용이 원문과 일치하지 않아 원문 사실로 쓰지 않고 AI 관찰 제안으로만 표시합니다.','CONDITIONAL'))
         details[rid+':'+p.local_id]={'source_step':p.source_step,'source_instruction':source,
             'ingredient_keys':p.ingredient_keys,
+            'card':{'contract':'planning-step-card/v1','title_proposed':p.title,'title_accepted':title is not None,
+                    'ingredient_basis':card_basis},
             'ingredient_amounts':[{'key':k,'name':by_ingredient[k]['name'],'text':by_ingredient[k].get('display_text') or by_ingredient[k]['display'] or '원문량 미기재','scaled':serving['mode']!='KEEP_ORIGINAL'} for k in fresh],'time':time,'completion_condition':p.completion_condition,
             'completion_origin':'SOURCE' if grounded_completion else 'AI_SUGGESTED',
             'completion_quote':p.completion_quote if grounded_completion else None,
@@ -529,6 +537,10 @@ def generate(state,runtime):
         issues.append(Issue(code='TASK_RESTRICTED',location=','.join(sorted(closed)),
             reason='안전하게 안내할 수 없는 작업과 그 뒤 작업을 제한했습니다. 앞선 작업은 그대로 유지합니다.'))
     issues+=schedule_issues
+    for task in tasks:
+        # Code-added tasks (tools, hygiene, wash, rest, safety gate) carry code-owned titles and no new ingredient.
+        if 'title' not in task.model_fields_set:task.title=fixed_title(task.task_id.split(':',1)[-1])
+        if 'ingredients' not in task.model_fields_set:task.ingredients=[]
     policies={}
     for task in tasks:
         safety=details.get(task.task_id,{}).get('safety_requirements',[])

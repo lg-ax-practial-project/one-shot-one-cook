@@ -146,6 +146,11 @@ def customize_recipes(state):
             if changed and has_templates and not task.quantity_template_complete:
                 issues.append(issue("INSTRUCTION_TEMPLATE_COVERAGE", rid + ":" + task.task_id,
                                     "변경 대상 수량이 모두 템플릿으로 반영되는지 검수 필요"))
+            # G2 card (planning-step-card/v1): reviewed title if it passes the same check, ingredients from the
+            # instruction's own quantity templates (same rendered amounts). No template -> [] (no guessing).
+            from .cards import curated_card, valid_title
+            task.title = valid_title(task.title, task.instruction)
+            task.ingredients = curated_card(task.instruction, facts.ingredients, local)
             try:
                 task.instruction = render_instruction(task.instruction, local)
             except ValueError:

@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 from app.schemas.contracts import CreateSession
 from .appliance.models import CookingCondition, SettingValues
 
@@ -176,6 +176,15 @@ class ApplianceSetting(Model):
         return self
 
 
+class StepIngredient(Model):
+    """G2 card ingredient (planning-step-card/v1). amount_text is final display text from Planning, or None."""
+    name: str = Field(min_length=1, max_length=80)
+    amount_text: str | None = Field(min_length=1, max_length=40)
+
+
+CARD_FIELDS = ("title", "ingredients")
+
+
 class CookingTask(Model):
     task_id: str = Field(min_length=1)
     recipe_id: str = ""
@@ -194,6 +203,21 @@ class CookingTask(Model):
     allow_with_monitored: bool = False
     quantity_safe_without_templates: bool = False
     quantity_template_complete: bool = False
+    # G2 display fields (planning-step-card/v1). Never execution policy: they do not change plan readiness.
+    title: str | None = Field(default=None, min_length=1, max_length=30)
+    ingredients: list[StepIngredient] = Field(default_factory=list, max_length=30)
+
+    @model_serializer(mode="wrap")
+    def _card_fields_only_when_given(self, handler):
+        # New Planning output always sets both fields (null/[] included). A plan stored before the card
+        # contract has no such keys: omitting unset card fields keeps its dump, and so Cooking's plan_hash
+        # of an in-progress session, unchanged.
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in CARD_FIELDS:
+                if key not in self.model_fields_set:
+                    data.pop(key, None)
+        return data
 
     @model_validator(mode="after")
     def resources_positive(self):

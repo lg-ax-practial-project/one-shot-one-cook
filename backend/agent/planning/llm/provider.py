@@ -4,7 +4,7 @@ from typing import Protocol
 
 from ..runtime import ExternalFailure, cache_key
 
-PROMPT_VERSION = "planning-extraction-3.1"
+PROMPT_VERSION = "planning-extraction-3.2"  # 3.2: G2 step title in the task proposal
 
 
 class StructuredProvider(Protocol):

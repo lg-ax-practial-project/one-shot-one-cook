@@ -23,6 +23,8 @@ class TaskProposal(Model):
     estimated_max_sec: int | None = Field(ge=1, le=10800)
     completion_condition: str = Field(min_length=1, max_length=250)
     completion_quote: str | None = Field(max_length=250)
+    # G2 card title, proposed in this same structuring call (no extra call); code validates it or drops it.
+    title: str | None = Field(default=None, max_length=40)
 
 
 class RecipeProposal(Model):
@@ -63,4 +65,7 @@ same recipe. Use an empty list for the first task. Preserve source order unless 
 Cooking heat needs
 supervision. WAIT is only passive non-heating waiting. Food temperature safety and washing are added by Python.
 Never mark verification/reviewed. Preferences cannot remove essential steps or safety conditions.
+title is a short Korean step title for the user (max 20 characters) built only from words in this
+task's instruction or its source step, e.g. "양파 썰기". No numbers, quantities, times, temperatures, safety or
+doneness claims, and no action the instruction does not contain. Use null if unsure.
 '''
