@@ -22,9 +22,13 @@ def enabled(monkeypatch):
     monkeypatch.setattr(config, "TEXT_RECOGNITION_ENABLED", True)
 
 
+def flow(result, *, decision="NO_FALLBACK", menu=None, reason=None):
+    return {"recognition": result, "decision": decision, "menu": menu, "decision_reason": reason}
+
+
 def recognize(text, result, rows=None):
     return text_recognition.recognize(
-        text, runner=lambda t: result, originals=lambda ids: rows if rows is not None else {i: row(i) for i in ids}
+        text, runner=lambda t: flow(result), originals=lambda ids: rows if rows is not None else {i: row(i) for i in ids}
     )
 
 
@@ -81,10 +85,15 @@ def test_endpoint_requires_the_feature_flag(api):  # noqa: F811
 
 
 def test_endpoint_returns_recognized_recipes(api, enabled, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(text_recognition, "_run", lambda t: {"status": "CANDIDATES", "issues": [],
-                                                             "candidates": [candidate("a")]})
+    monkeypatch.setattr(text_recognition, "_run", lambda t: flow(
+        {"status": "CANDIDATES", "issues": [], "candidates": [candidate("a")]},
+        decision="DB_MATCH", menu="닭고기 요리", reason="IDENTICAL_DB_MENU",
+    ))
     monkeypatch.setattr(text_recognition, "_originals", lambda ids: {i: row(i) for i in ids})
     response = api.post("/v1/recognitions/text", json={"text": " 닭고기로 안 매운 요리 "})
     assert response.status_code == 200
+    assert {k: response.json()[k] for k in ("decision", "menu", "decision_reason")} == {
+        "decision": "DB_MATCH", "menu": "닭고기 요리", "decision_reason": "IDENTICAL_DB_MENU",
+    }
     assert [i["recipe_id"] for i in response.json()["items"]] == ["a"]
     assert api.post("/v1/recognitions/text", json={"text": "x" * 201}).status_code == 422

@@ -129,7 +129,20 @@ def test_curry_rice_title_is_ranked_above_other_curry_dishes(monkeypatch):
 def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch, observation):
     import json
 
-    from agent.recognition import vision
+    from types import SimpleNamespace
+
+    from agent.recognition import menu_flow, vision
+
+    def catalog_lookup(data, **kwargs):
+        name = data["text"]
+        return (
+            {"status": "CANDIDATES", "issues": [], "candidates": [
+                {"recipe_id": "recipe_test", "recipe_version": 2, "menu_name": name},
+            ]},
+            {"request": SimpleNamespace(kind="TEXT"), "method": "title", "query": name},
+        )
+
+    monkeypatch.setattr(menu_flow, "_recognize", catalog_lookup)
 
     monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
     monkeypatch.setenv("RECOGNITION_VISION_PROVIDER", "openai")
@@ -155,7 +168,11 @@ def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch,
     job = api.get(f"/v1/jobs/{job_id}").json()
     assert job["status"] == "completed"
     assert job["result"]["source"] == "openai"
-    assert job["result"]["recipe_ids"] == []
+    matched = observation["status"] == "identified"
+    assert job["result"]["recipe_ids"] == (["recipe_test"] if matched else [])
+    assert job["result"]["decision"] == ("DB_MATCH" if matched else "NO_FALLBACK")
+    if matched:
+        assert job["result"]["candidates"][0]["recipe_version"] == 2
     assert job["result"]["dish_name"] == observation["dish_name"]
     assert job["result"]["retake"] == observation["retake"]
     assert job["result"]["next_action"] == {
@@ -164,7 +181,9 @@ def test_dish_photo_job_returns_observation_instead_of_fixture(api, monkeypatch,
 
 
 def test_dish_photo_job_uses_mock_without_openai_key(api, monkeypatch):
-    from agent.recognition import vision
+    from agent.recognition import menu_flow, vision
+
+    monkeypatch.setattr(menu_flow, "_recognize", lambda *a, **kw: ({"candidates": []}, {}))
 
     monkeypatch.setattr(config, "INGREDIENT_RECOGNITION_ENABLED", True)
     monkeypatch.setenv("APP_ENV", "test")

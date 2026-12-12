@@ -69,6 +69,7 @@ def prepare(session, job, result):
     session.update(
         state="ready", cooking_engine=ENGINE, planning_result=result,
         tasks=[{"task_id": t["task_id"], "recipe_id": t["recipe_id"], "label": t["instruction"],
+                "title": t.get("title"), "ingredients": t.get("ingredients", []),
                 "state": "pending", "extra_s": 0, "task_revision": 0} for t in plan["cooking_tasks"]],
     )
     session["_cooking"] = {"plan_id": job["job_id"], "context": context_for(agent_plan(result)), "state": None}
