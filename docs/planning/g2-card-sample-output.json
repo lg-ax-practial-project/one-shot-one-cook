@@ -1,0 +1,175 @@
+{
+ "veg_generated": {
+  "plan_status": "READY",
+  "tasks": [
+   {
+    "task_id": "unit-veg:prepare-tools",
+    "label": "PREPARATION",
+    "title": "조리 도구 준비",
+    "ingredients": [],
+    "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 팬, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다."
+   },
+   {
+    "task_id": "unit-veg:prep",
+    "label": "PREP",
+    "title": "감자 채 썰기",
+    "ingredients": [
+     {
+      "name": "감자",
+      "amount_text": "1개"
+     }
+    ],
+    "instruction": "감자를 채 썰어 별도 용기에 담으세요. 사용량: 감자 1개"
+   },
+   {
+    "task_id": "unit-veg:cook",
+    "label": "COOK",
+    "title": "감자 볶기",
+    "ingredients": [
+     {
+      "name": "식용유",
+      "amount_text": null
+     },
+     {
+      "name": "감자",
+      "amount_text": null
+     },
+     {
+      "name": "소금",
+      "amount_text": "¼큰술"
+     }
+    ],
+    "instruction": "팬에 식용유를 두르고 감자와 소금을 넣어 볶으세요. 사용량: 식용유 원문량 미기재, 소금 ¼큰술"
+   },
+   {
+    "task_id": "unit-veg:serve",
+    "label": "SERVE",
+    "title": "간하고 담기",
+    "ingredients": [
+     {
+      "name": "소금",
+      "amount_text": "¼큰술"
+     },
+     {
+      "name": "후추",
+      "amount_text": "약간"
+     }
+    ],
+    "instruction": "소금과 후추로 간을 하고 그릇에 담으세요. 사용량: 소금 ¼큰술, 후추 약간"
+   }
+  ]
+ },
+ "veg_cooking_start": "SESSION_STARTED",
+ "beef_generated": {
+  "plan_status": "READY",
+  "tasks": [
+   {
+    "task_id": "unit-source:prepare-tools",
+    "label": "PREPARATION",
+    "title": "조리 도구 준비",
+    "ingredients": [],
+    "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 다른 식재료 전용 용기, 생고기·생선 전용 용기, 팬, 주걱, 그릇. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다."
+   },
+   {
+    "task_id": "unit-source:hygiene-initial",
+    "label": "SAFETY",
+    "title": "손 씻고 칼·도마 소독",
+    "ingredients": [],
+    "instruction": "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요."
+   },
+   {
+    "task_id": "unit-source:prep-veg",
+    "label": "PREP",
+    "title": null,
+    "ingredients": [
+     {
+      "name": "감자",
+      "amount_text": "1개"
+     },
+     {
+      "name": "당근",
+      "amount_text": "¼개"
+     }
+    ],
+    "instruction": "다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요. 사용량: 감자 1개, 당근 ¼개"
+   },
+   {
+    "task_id": "unit-source:prep",
+    "label": "PREP",
+    "title": null,
+    "ingredients": [
+     {
+      "name": "쇠고기",
+      "amount_text": "100g"
+     }
+    ],
+    "instruction": "생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요. 사용량: 쇠고기 100g"
+   },
+   {
+    "task_id": "unit-source:cook",
+    "label": "COOK",
+    "title": null,
+    "ingredients": [
+     {
+      "name": "쇠고기",
+      "amount_text": null
+     },
+     {
+      "name": "감자",
+      "amount_text": null
+     },
+     {
+      "name": "당근",
+      "amount_text": null
+     }
+    ],
+    "instruction": "팬에 재료를 넣고 볶으세요."
+   },
+   {
+    "task_id": "unit-source:serve",
+    "label": "SERVE",
+    "title": null,
+    "ingredients": [
+     {
+      "name": "쇠고기",
+      "amount_text": null
+     },
+     {
+      "name": "감자",
+      "amount_text": null
+     },
+     {
+      "name": "당근",
+      "amount_text": null
+     }
+    ],
+    "instruction": "그릇에 담으세요."
+   },
+   {
+    "task_id": "unit-source:wash-prep-veg",
+    "label": "SAFETY",
+    "title": "칼·도마 세척",
+    "ingredients": [],
+    "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+   },
+   {
+    "task_id": "unit-source:wash-prep",
+    "label": "SAFETY",
+    "title": "칼·도마 세척",
+    "ingredients": [],
+    "instruction": "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요."
+   },
+   {
+    "task_id": "unit-source:safety-core-temperature",
+    "label": "SAFETY",
+    "title": "속까지 익었는지 확인",
+    "ingredients": [],
+    "instruction": "쇠고기 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 부분을 갈라 보세요. 2) 겉면과 자른 가운데에서 모두 김이 오르는지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요."
+   }
+  ]
+ },
+ "beef_cooking_start": {
+  "code": "GENERATED_SAFETY_RULE_INVALID",
+  "detail": "자동 생성 계획의 안전 측정 기준이 고정 기준보다 약합니다."
+ }
+}

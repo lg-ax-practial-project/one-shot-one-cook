@@ -82,8 +82,8 @@ Planning 결과 plan.cooking_tasks[]에 title(string|null)·ingredients([{name, 
 ```text
 [원샷원쿡] 부용님, G2 카드 계약 v1 초안과 D-001·D-002 Planning 반영 관련 확인 부탁드려요.
 1) CookingTask에 title·ingredients가 추가돼요. 키가 없는 예전 계획은 지문(plan_hash)이 바뀌지 않게 직렬화했어요. 음성·단계 진행·완료 조건은 instruction·task_type·depends_on·정책을 그대로 씁니다.
-2) D-001·D-002로 Planning 익힘 확인 단계가 측정 대신 사용자 확인(confirmation_code=DONENESS_CONFIRMED, SAFETY_REQUIRED)을 냅니다. 지금 Cooking validator.generated_policy는 이 단계에 측정 요구가 없으면 GENERATED_POLICY_MISMATCH로 거부해서, Cooking 쪽 변경이 필요해요. 변경 요청서와 검증용 패치를 따로 드릴게요.
-3) 사진 재촬영 한도(G15)를 "최초 촬영 + 재촬영 2회"로 맞추면서 check_rules.retake_limit 의미를 재촬영 횟수로 바꿨어요. 동작(사진 3장 뒤 질문 전환)은 같아요. Cooking 코드라 검토 부탁드려요.
+2) D-001·D-002로 Planning 익힘 확인 단계가 측정 대신 사용자 확인(confirmation_code=DONENESS_CONFIRMED, SAFETY_REQUIRED)을 냅니다. 지금 Cooking validator.generated_policy는 이 단계에 측정(CORE_TEMPERATURE) 요구가 없으면 GENERATED_SAFETY_RULE_INVALID로 거부해서, Cooking 쪽 변경이 필요해요. 변경 요청서(docs/planning/d002-cooking-backend-change-request.md)에 바꿀 위치와 제안 코드를 정리했어요. Cooking 코드는 제가 직접 고치지 않았어요.
+3) 사진 재촬영 한도(G15): check_rules.retake_limit()=3은 "사진 시도 횟수"라서 이미 "최초 촬영 + 재촬영 2회"(D3 TC-E2E-04)와 같아요. 코드는 바꾸지 않고 테스트로 고정만 했어요. 다만 설명 문구의 "재촬영 한도 3회"는 오해 소지가 있어 "사진 3장(재촬영 2회)"으로 고치는 걸 제안드려요.
 ```
 
 ## 4. 사용자 실행 안내 (audit 저장소 반영)
