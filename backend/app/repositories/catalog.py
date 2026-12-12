@@ -90,6 +90,24 @@ def recipe_by_id(recipe_id):
         return _recipes_by_id(conn, [recipe_id]).get(recipe_id)
 
 
+def recipe_replacements(recipe_ids):
+    with read_catalog() as conn:
+        rows = conn.execute(
+            """SELECT old.recipe_id, replacement.recipe_id AS replacement_id
+               FROM oneshot.recipes old
+               LEFT JOIN LATERAL (
+                   SELECT r.recipe_id FROM oneshot.recipes r
+                   WHERE r.family_key = old.family_key AND r.version > old.version
+                     AND r.verification IN ('verified', 'imported')
+                     AND jsonb_array_length(r.steps) > 0
+                   ORDER BY (r.verification = 'verified') DESC, r.version DESC LIMIT 1
+               ) replacement ON true
+               WHERE old.recipe_id = ANY(%s) AND old.verification = 'retired'""",
+            (recipe_ids,),
+        ).fetchall()
+    return {row["recipe_id"]: row["replacement_id"] for row in rows}
+
+
 # Tune against labeled examples before expanding the pilot catalog.
 PILOT_MAX_COSINE_DISTANCE = 0.50
 

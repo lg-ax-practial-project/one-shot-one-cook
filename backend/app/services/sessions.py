@@ -38,6 +38,23 @@ def create(db, owner, body):
         (owner,),
     ).fetchone()
     demand(not existing, "ACTIVE_SESSION_EXISTS", "진행 중인 조리가 있어요.")
+    if config.DATABASE_URL and (detailed or body.guide_mode == "reference"):
+        from app.repositories.catalog import recipe_replacements
+
+        replacements = recipe_replacements(body.recipe_ids)
+        demand(all(replacements.values()), "RECIPE_RETIRED",
+               "이 레시피의 새 버전이 없어요. 메뉴를 다시 선택해 주세요.", 409)
+        if replacements:
+            recipe_ids = [replacements.get(rid, rid) for rid in body.recipe_ids]
+            demand(len(set(recipe_ids)) == len(recipe_ids), "INVALID_INPUT",
+                   "같은 레시피가 선택됐어요. 메뉴를 다시 선택해 주세요.", 422)
+            body = body.model_copy(update={
+                "recipe_ids": recipe_ids,
+                "preferences": {replacements.get(rid, rid): pref for rid, pref in body.preferences.items()},
+                "base_servings": {
+                    rid: value for rid, value in (body.base_servings or {}).items() if rid not in replacements
+                } or None,
+            })
     s = Session(
         session_id=uid("ses"),
         state="planning",

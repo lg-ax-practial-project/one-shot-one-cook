@@ -14,6 +14,9 @@ from agent.planning.schemas import Ingredient
     ("적당량", None, None, "qualitative"), ("각 2g", None, None, "ambiguous"),
     ("", None, None, "unknown"), ("1/0g", None, None, "unknown"),
     ("약 20g", "20", "g", "numeric"), ("-2g", None, None, "unknown"),
+    ("1과1/2컵", "1.5", "컵", "numeric"), ("2와 1/2큰술", "2.5", "큰술", "numeric"),
+    ("½개", "0.5", "개", "numeric"), ("1과½큰술", "1.5", "큰술", "numeric"),
+    ("1½큰술", "1.5", "큰술", "numeric"), ("1과1/0컵", None, None, "unknown"),
 ])
 def test_parse(text, value, unit, kind):
     parsed = parse_quantity(text)

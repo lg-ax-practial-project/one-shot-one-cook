@@ -1026,6 +1026,7 @@ class PrototypeFlow {
     final job = await _poll(() => api.getPlanJob(jobId), (job) => job.status);
     final session = await api.getSession(_sessionId!);
     _session = session;
+    _meal = session.recipeIds;
     _planJob = null;
     _keys.remove('plan:$input');
     final preview = session.planningResult;
@@ -1490,6 +1491,7 @@ class PrototypeFlow {
       items.map((item) => _plan.getSession(item['session_id'] as String)),
     );
     for (final detail in details) {
+      _referenceTitles.addAll(detail.planTitles);
       if (detail.recipeTitle case final String title when detail.reference) {
         _referenceTitles[detail.recipeIds.single] = title;
       }
