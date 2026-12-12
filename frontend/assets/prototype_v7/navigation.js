@@ -3,8 +3,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const flash = $('#flash');
 const dialog = $('#app-dialog');
-const shared = new URLSearchParams(location.search).get('shared');
-let sharedPending = Boolean(shared);
+let pendingSharedVideo = new URLSearchParams(location.search).get('shared');
 let cookingTutorialPending = new URLSearchParams(location.search).get('cookingTutorial') === '1';
 let screenId;
 let screenRevision = 0;
@@ -136,6 +135,7 @@ function show(id) {
   if (content) content.scrollTop = 0;
   document.title = `원샷원쿡 · ${screens.get(id).dataset.cap}`;
   updateGesturePreviewPosition();
+  queueMicrotask(openSharedVideo);
 }
 
 const visited = new Set(['s00', 's00w']);
@@ -189,6 +189,7 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
     hideSpinner();
     busy = false;
     resumeWakeListening();
+    openSharedVideo();
   }
 }
 
@@ -446,10 +447,18 @@ function offerNewCooking(proceed) {
 }
 
 function openSharedVideo() {
-  if (!sharedPending) return;
-  sharedPending = false;
-  offerNewCooking(() => askVideo(shared));
+  if (!pendingSharedVideo || screenId !== 's03' || busy || dialog.open) return;
+  const video = pendingSharedVideo;
+  pendingSharedVideo = null;
+  offerNewCooking(() => askVideo(video));
 }
+
+window.oneCookReceiveShare = (video) => {
+  if (typeof video !== 'string' || !video) return;
+  pendingSharedVideo = video;
+  openSharedVideo();
+};
+dialog.addEventListener('close', openSharedVideo);
 
 control(menuCards[0], () => offerNewCooking(() => askVideo('')));
 control(menuCards[1], () => offerNewCooking(() => photoSources('dish_photo', 's03')));
@@ -1640,30 +1649,42 @@ function arrangeCookingControls(screen) {
   video.classList.add('cooking-video');
   tools.before(video);
   tools.replaceChildren(repeat, mic, appliance);
-  if (!nativeHost) {
-    const wake = button('', 'btn g cooking-mode wake-toggle', toggleWakeListening);
-    wake.innerHTML = '<svg aria-hidden="true"><use href="#i-voice-mode"/></svg>';
-    setCookingModeButton(wake, '음성 모드', false);
-    const status = el('p', 'mu wake-status');
-    status.setAttribute('role', 'status');
-    const gesture = button('', 'btn g cooking-mode gesture-toggle', toggleGestureMode);
-    gesture.innerHTML = '<svg aria-hidden="true"><use href="#i-hand-mode"/></svg>';
-    setCookingModeButton(gesture, '손동작 모드', false);
-    const heading = el('div', 'cooking-topbar');
-    const previewSlot = el('span', 'gesture-preview-slot');
-    previewSlot.hidden = true;
-    previewSlot.setAttribute('aria-hidden', 'true');
-    heading.append(previewSlot, wake, gesture);
-    $('.scr', screen).prepend(heading);
-    const gestureStatus = el('p', 'mu gesture-status');
-    gestureStatus.setAttribute('role', 'status');
-    tools.after(status, gestureStatus);
-  }
+  if (!nativeHost) addCookingModes(screen);
+}
+
+function addCookingModes(screen) {
+  const content = $('.scr', screen);
+  if ($('.cooking-topbar', content)) return;
+  const tools = $('.sub3', screen);
+  const wake = button('', 'btn g cooking-mode wake-toggle', toggleWakeListening);
+  wake.innerHTML = '<svg aria-hidden="true"><use href="#i-voice-mode"/></svg>';
+  setCookingModeButton(wake, '음성 모드', false);
+  const status = el('p', 'mu wake-status');
+  status.setAttribute('role', 'status');
+  const gesture = button('', 'btn g cooking-mode gesture-toggle', toggleGestureMode);
+  gesture.innerHTML = '<svg aria-hidden="true"><use href="#i-hand-mode"/></svg>';
+  setCookingModeButton(gesture, '손동작 모드', false);
+  const heading = el('div', 'cooking-topbar');
+  const previewSlot = el('span', 'gesture-preview-slot');
+  previewSlot.hidden = true;
+  previewSlot.setAttribute('aria-hidden', 'true');
+  heading.append(previewSlot, wake, gesture);
+  const back = $('.screen-back', content);
+  if (back) heading.prepend(back);
+  content.prepend(heading);
+  const gestureStatus = el('p', 'mu gesture-status');
+  gestureStatus.setAttribute('role', 'status');
+  tools.after(status, gestureStatus);
 }
 
 for (const screen of [screens.get('s07'), screens.get('s07t')]) {
   arrangeCookingControls(screen);
 }
+
+window.oneCookEnableAndroidCookingModes = (showTutorial) => {
+  for (const id of ['s07', 's07t']) addCookingModes(screens.get(id));
+  cookingTutorialPending = showTutorial === true;
+};
 
 function showVoiceStatus(screen, message = '') {
   const anchor = $('.step', screen);
@@ -1741,17 +1762,19 @@ function setCookingModeButton(button, mode, enabled) {
 }
 
 function updateGesturePreviewPosition() {
-  if (!gestureEnabled || !hostOrigin || !isCookingScreen(screenId)) return;
+  if (!gestureEnabled || (!hostOrigin && !nativeHost) || !isCookingScreen(screenId)) return;
   const screen = screens.get(screenId);
   const slot = $('.gesture-preview-slot', screen);
   const bounds = slot.getBoundingClientRect();
   const content = $('.scr', screen).getBoundingClientRect();
   const visible = bounds.width > 0 && bounds.top >= Math.max(0, content.top)
     && bounds.bottom <= Math.min(window.innerHeight, content.bottom);
-  window.parent.postMessage(JSON.stringify({
+  const position = JSON.stringify({
     channel: 'oneCookGesturePreview',
     x: bounds.left, y: bounds.top, width: visible ? bounds.width : 0,
-  }), hostOrigin);
+  });
+  if (nativeHost) nativeHost.postMessage(position);
+  else window.parent.postMessage(position, hostOrigin);
 }
 
 window.addEventListener('resize', updateGesturePreviewPosition);

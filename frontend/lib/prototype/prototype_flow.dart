@@ -1298,12 +1298,14 @@ class PrototypeFlow {
     return {'voice': await _speech.speak(instruction)};
   }
 
+  SttService get speechInput => _stt ??= SttService();
+
   Future<_Data> _listen(
     void Function(String)? update, {
     bool reference = false,
   }) async {
     String? status;
-    final words = await (_stt ??= SttService()).listen(
+    final words = await speechInput.listen(
       onStatus: (text) {
         final message = politeRecipeInstruction(text);
         status = message;
