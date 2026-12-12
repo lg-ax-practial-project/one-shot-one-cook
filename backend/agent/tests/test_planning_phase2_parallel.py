@@ -114,7 +114,8 @@ def cooking(plan, capacities=None):
 def test_cooking_engine_runs_the_wait_and_the_egg_prep_at_the_same_time():
     plan, _ = plan_for(KARAAGE, karaage_proposal(), capacities={'tool:bowl': 2})
     send, finish = cooking(plan, {'tool:bowl': 2})
-    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 'wash-t2', 't3', 't4']:
+    # handwash-t4: hands touched the raw chicken while mixing it with the marinade (no knife wash covers it).
+    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 'wash-t2', 't3', 't4', 'handwash-t4']:
         finish(KARAAGE + ':' + local)
     assert send('task_started', KARAAGE + ':t5')['status'] == 'ACCEPTED'
     assert send('task_started', KARAAGE + ':t6')['status'] == 'ACCEPTED'  # both active

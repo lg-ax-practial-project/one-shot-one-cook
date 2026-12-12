@@ -340,6 +340,24 @@ def compose_recipe(original, proposal, request):
             for later in tasks:
                 if prep.task_id in later.depends_on:later.depends_on=[clean_id if x==prep.task_id else x for x in later.depends_on]
             tasks.append(clean)
+        # Hand contact with raw meat/fish without a knife or board (soaking, marinating, coating by hand):
+        # the knife/board wash above never covers it, so a hand wash comes before the next task.
+        raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name','')}]})}
+        terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
+        raw_word=re.compile(r'(?<![가-힣])(?:'+'|'.join(map(re.escape,sorted(terms,key=len,reverse=True)))+r')(?!소스|가루|액젓|젓|분말|스톡|육수|려|러|리)')
+        first_cook=next((i for i,t in enumerate(tasks) if details.get(rid+':'+t.task_id,{}).get('action')=='COOK'),len(tasks))
+        for position,prep in enumerate(list(tasks)):
+            detail=details.get(rid+':'+prep.task_id,{})
+            if prep.task_type=='CHECK' or detail.get('action') not in {'PREP','OTHER'}:continue
+            if any(t in cut_ids for t in prep.tool_ids):continue  # its knife/board wash includes washing hands
+            # The raw food is a listed key, or (before any heating) the task names it ("손질한 닭을 양념에 버무려요").
+            if not (raw_keys&set(detail.get('ingredient_keys',[])) or (position<first_cook and raw_word.search(prep.instruction))):continue
+            hand_id='handwash-'+prep.task_id
+            hand=CookingTask(task_id=hand_id,recipe_id=rid,seq=prep.seq,label='SAFETY',task_type='CHECK',tool_ids=[],
+                depends_on=[prep.task_id],instruction='생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재료와 도구에 옮기지 않게 합니다.')
+            for later in tasks:
+                if prep.task_id in later.depends_on:later.depends_on=[hand_id if x==prep.task_id else x for x in later.depends_on]
+            tasks.append(hand)
         heating=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='COOK']
         if not heating:issues.append(Issue(code='RAW_FOOD_WITHOUT_HEAT',location=rid,reason='육류·어패류 가열 작업을 확인하지 못했습니다.',severity='error'))
         else:
