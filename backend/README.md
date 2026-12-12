@@ -25,7 +25,18 @@ Windows의 `run.cmd`는 첫 실행 시 `.env`와 외부 토큰 설정이 없으�
 
 FastAPI가 작업 번호와 발행 대기 기록을 DB에 함께 저장해. 발행기가 Redis로 번호를 보내면 **별도 컨테이너의 Celery 워커**가 처리하고, 서버는 Agent의 답을 검사해 세션과 작업 결과를 함께 기록해. 앱은 작업 번호로 진행 상태를 조회해.
 
-사진 파일은 서버와 워커만 접근하는 Docker 볼륨에 보관해. 메타데이터를 제거하고 축소한 JPEG를 저장하며, 작업 종료 뒤 정리 작업이 파일을 지워. 질문 대기 중인 사진은 답변 또는 세션 취소까지 유지해. SQLite는 단일 호스트 로컬 통합용이야. 팀 운영 DB 및 객체 저장소는 한부용과 연결할 부분이야.
+사진 파일은 서버와 워커만 접근하는 Docker 볼륨에 보관해. 메타데이터를 제거하고 축소한 JPEG를 저장하며, 작업 종료 뒤 정리 작업이 파일을 지워. 질문 대기 중인 사진은 답변 또는 세션 취소까지 유지해.
+
+### PostgreSQL로 조리 기록을 옮겨 로컬에서 시험하기
+
+기본값은 `RECORDS_BACKEND=sqlite`다. PostgreSQL 모드에서는 카탈로그와 같은 DB의 `oneshot.users.user_id`에 세션·작업·동의·추천(`records`), 게스트 토큰 해시(`guest_tokens`), 중복 요청 처리 결과(`receipts`), 발행 대기 작업(`outbox`)을 연결한다. 로그인은 별도 기능이다. 사진 파일은 기존 공유 경로를 사용하고 Redis는 작업을 전달한다.
+
+1. 개발 PC의 별도 PostgreSQL DB와 Redis를 준비한다. `backend`에서 앱 의존성과 `migrations/requirements.txt`를 설치하고, 개발 토큰 두 개와 시험 DB 전용 `DATABASE_URL`(postgresql+psycopg 드라이버)을 프로세스 환경변수로 지정한다. `python -m alembic current`로 현재 버전을 확인한다. `0004_runtime_records`에는 `0003_recommendation_data`가 선행한다. 새 로컬 DB에서 `python -m alembic upgrade 0004_runtime_records`를 실행한다. 앱 시작 시 PostgreSQL 스키마를 생성하지 않는다.
+2. 기존 데이터가 있다면 새 접수를 막고 대기·처리·입력 대기 작업과 발행 대기열을 비운다. API와 워커를 정지하고 SQLite 백업을 만든다. `python -m scripts.migrate_runtime_records ./snapshot.sqlite3`로 건수를 확인한다. 동일 명령 끝에 `--apply`를 붙이면 빈 대상에 한 번에 복사하고 전체 값을 대조한다. 같은 원본으로 재실행하면 검증만 한다. 대상에 다른 내용이 있으면 중단한다.
+3. API와 워커 양쪽에 `RECORDS_BACKEND=postgresql`과 같은 `DATABASE_URL`, `CELERY_BROKER_URL`, `DATA_DIR`를 설정해 아래 프로세스 실행 명령으로 시작한다. 기본 Compose는 전환 변수를 전달하지 않는다. `/ready`, 이력, 재접속, 중복 제출과 다른 사용자의 접근 거절을 확인한다. PostgreSQL 장애 시 SQLite로 자동 전환하지 않는다.
+4. 새 쓰기 전에는 두 프로세스를 멈추고 기존 SQLite 백업과 설정으로 복귀할 수 있다. 새 쓰기가 발생했다면 양쪽 쓰기를 멈춘 후 PostgreSQL 변경분을 보존하고 대조해야 한다. 이전 도구는 역방향 복사를 지원하지 않는다.
+
+자동 테스트는 기본적으로 임시 SQLite를 쓴다. 로컬 관리자 DB(`127.0.0.1` 또는 `::1`의 `postgres`) 접속 URL을 `RECORDS_TEST_DATABASE_URL`로 지정한 뒤 `python -m pytest -q tests`를 실행하면 무작위 이름의 전용 DB를 생성해 마이그레이션과 동시 요청까지 시험하고 해당 DB만 정리한다. 이 계정에는 로컬 DB 생성 권한이 필요하다.
 
 **AI 응답·레시피·가전은 개발용 샘플**이야. 실제 사진 판독, 영상 분석, 일정 계산과 가전 제어는 팀 통합 단계에서 연결해.
 
@@ -73,7 +84,7 @@ docker compose -f backend/compose.yaml -f backend/compose.ec2.yaml up -d --no-bu
 EC2의 Docker Compose에는 `!reset`과 `!override` 지원이 필요해. API와 워커는 같은 ECR 이미지를 사용하고 `APP_ENV=dev`로 실행돼. API 포트는 `0.0.0.0:8080`이야. Redis와 작업 데이터 볼륨은 기본 Compose 구성을 이어서 사용해.
 
 - `GET /health`는 API 프로세스 생존 확인이야. Redis나 저장소 오류와 관계없이 API가 요청을 처리할 수 있으면 200을 반환해.
-- `GET /ready`는 Redis 연결과 SQLite 읽기가 가능할 때 200을 반환해. Redis 오류는 `503 QUEUE_UNAVAILABLE`, 저장소 오류는 `503 STORAGE_UNAVAILABLE`야. Jenkins는 배포 후 이 경로로 판정해. 워커와 사진 처리까지는 통합 테스트에서 확인해.
+- `GET /ready`는 Redis 연결과 선택한 기록 저장소 읽기가 가능할 때 200을 반환해. Redis 오류는 `503 QUEUE_UNAVAILABLE`, 저장소 오류는 `503 STORAGE_UNAVAILABLE`야. Jenkins는 배포 후 이 경로로 판정해. 워커와 사진 처리까지는 통합 테스트에서 확인해.
 
 ### D4 로컬 PostgreSQL 마이그레이션
 

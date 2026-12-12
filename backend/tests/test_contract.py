@@ -3,7 +3,7 @@ import io
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
-from unittest.mock import Mock
+from unittest.mock import ANY, Mock
 from uuid import uuid4
 
 import pytest
@@ -11,7 +11,7 @@ import httpx
 from redis.exceptions import ConnectionError
 from app.api import main
 from app.core import config
-from app.repositories.db import initialize, put, read, transaction
+from app.repositories.db import initialize, put, query, read, transaction
 from app.schemas.contracts import PhotoOutput
 from app.services import cooking_speech, fixture_agent, maintenance, reference_photo, reference_video
 from app.workers.jobs import process
@@ -47,7 +47,8 @@ def test_appliance_registration_contract_and_idempotency(api, monkeypatch):
     monkeypatch.setattr(main.user_appliances, "register", register)
     monkeypatch.setattr(main.user_appliances, "list_for",
                         lambda owner: [item] if owner == "user_demo_01" else [])
-    monkeypatch.setattr(config, "DATABASE_URL", "fixture")
+    if not config.DATABASE_URL:
+        monkeypatch.setattr(config, "DATABASE_URL", "fixture")
     assert api.get("/v1/appliance-models?category=induction").json() == {"items": [model]}
     models.assert_called_once_with("induction")
     key = str(uuid4())
@@ -55,7 +56,7 @@ def test_appliance_registration_contract_and_idempotency(api, monkeypatch):
     assert post(api, "/v1/user-appliances", body, key).status_code == 201
     assert post(api, "/v1/user-appliances", body, key).json() == item
     assert post(api, "/v1/user-appliances", {"model_code": "OTHER"}, key).status_code == 409
-    register.assert_called_once_with("user_demo_01", "BEF3WWQT")
+    register.assert_called_once_with("user_demo_01", "BEF3WWQT", db=ANY)
     assert api.get("/v1/user-appliances").json() == {"items": [item]}
     assert api.get("/v1/me").json()["appliance_ids"] == ["app_test"]
     main.app.dependency_overrides[main.owner] = lambda: "other_guest"
@@ -570,7 +571,7 @@ def test_expired_execution_requeues_and_fences_old_delivery(api):
         put(db, "job", owner, job_id, job)
     maintenance.sweep()
     with transaction(write=False) as db:
-        assert db.execute("SELECT attempt FROM outbox WHERE job=?", (job_id,)).fetchone()[0] == 1
+        assert query(db, "SELECT attempt FROM outbox WHERE job=?", (job_id,)).fetchone()["attempt"] == 1
     process.run(owner, job_id, 0)
     assert api.get(f"/v1/jobs/{job_id}").json()["status"] == "queued"
     process.run(owner, job_id, 1)
@@ -614,6 +615,8 @@ def test_health_schema_documents_only_applicable_responses(api):
 
 
 def test_liveness_and_readiness_with_storage_outage(tmp_path, monkeypatch):
+    if config.RECORDS_BACKEND == "postgresql":
+        monkeypatch.setattr(config, "DATABASE_URL", "")
     unavailable_path = tmp_path / "unavailable"
     unavailable_path.touch()
     monkeypatch.setattr(config, "DATA", unavailable_path)
@@ -623,6 +626,17 @@ def test_liveness_and_readiness_with_storage_outage(tmp_path, monkeypatch):
         response = client.get("/ready")
         assert response.status_code == 503
         assert response.json()["error"]["code"] == "STORAGE_UNAVAILABLE"
+
+
+def test_concurrent_session_creation_and_replay(api):
+    key = str(uuid4())
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(lambda _: post(api, "/v1/sessions", PLAN, key), range(4)))
+    assert all(response.status_code == 202 for response in responses)
+    assert len({response.json()["job_id"] for response in responses}) == 1
+    assert post(api, "/v1/sessions", PLAN).json()["error"]["code"] == "ACTIVE_SESSION_EXISTS"
+    with transaction(False) as db:
+        assert db.execute("SELECT COUNT(*) AS total FROM outbox").fetchone()["total"] == 1
 
 
 def plan(api):
@@ -735,7 +749,7 @@ def test_queue_receipt_replay_and_conflict(api):
         == "KEY_CONFLICT"
     )
     with transaction(False) as db:
-        assert db.execute("SELECT count(*) FROM outbox").fetchone()[0] == 1
+        assert db.execute("SELECT count(*) AS total FROM outbox").fetchone()["total"] == 1
 
 
 def test_schema_and_owner(api):

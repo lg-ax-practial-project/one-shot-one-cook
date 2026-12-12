@@ -3,7 +3,7 @@ import secrets
 import time
 
 from app.core import config
-from app.repositories.db import demand, transaction, uid
+from app.repositories.db import demand, ensure_owner, query, transaction, uid
 
 
 def digest(token):
@@ -16,12 +16,15 @@ def issue():
     with transaction() as db:
         now = int(time.time())
         # Keep expired tokens until they no longer count towards the 24-hour cap.
-        db.execute("DELETE FROM guest_tokens WHERE issued <= ?", (now - 86400,))
-        count = db.execute("SELECT COUNT(*) FROM guest_tokens").fetchone()[0]
+        query(db, "DELETE FROM guest_tokens WHERE issued <= ?", (now - 86400,))
+        count = db.execute("SELECT COUNT(*) AS total FROM guest_tokens").fetchone()["total"]
         demand(count < config.GUEST_DAILY_LIMIT, "RATE_LIMITED", "오늘 체험 인원이 찼어요.", 429)
-        db.execute(
+        owner = uid("guest")
+        ensure_owner(db, owner)
+        query(
+            db,
             "INSERT INTO guest_tokens(digest, owner, issued, expires) VALUES (?, ?, ?, ?)",
-            (digest(token), uid("guest"), now, now + config.GUEST_TTL_SECONDS),
+            (digest(token), owner, now, now + config.GUEST_TTL_SECONDS),
         )
     return {"access_token": token, "token_type": "Bearer", "expires_in": config.GUEST_TTL_SECONDS}
 
@@ -30,7 +33,8 @@ def resolve(token):
     if not config.GUEST_DAILY_LIMIT or not token.startswith("guest_"):
         return None
     with transaction(False) as db:
-        row = db.execute(
+        row = query(
+            db,
             "SELECT owner FROM guest_tokens WHERE digest=? AND expires>?",
             (digest(token), int(time.time())),
         ).fetchone()

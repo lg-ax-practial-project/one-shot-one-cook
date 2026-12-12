@@ -1,7 +1,7 @@
 import time
 
 from app.core import config
-from app.repositories.db import demand, now, put, read, task_for, uid, write_session
+from app.repositories.db import demand, now, put, query, read, task_for, uid, write_session
 from app.schemas.contracts import Session
 from app.services.jobs import abandon, enqueue, schedule
 from app.services.photos import save_photo
@@ -32,9 +32,10 @@ def create(db, owner, body):
             "등록한 가전을 확인해 주세요.",
             404,
         )
-    existing = db.execute(
+    existing = query(
+        db,
         """SELECT 1 FROM records WHERE kind='session' AND owner=?
-        AND json_extract(data,'$.state') IN ('planning','ready','cooking','plan_failed')""",
+        AND (data ->> 'state') IN ('planning','ready','cooking','plan_failed')""",
         (owner,),
     ).fetchone()
     demand(not existing, "ACTIVE_SESSION_EXISTS", "진행 중인 조리가 있어요.")
