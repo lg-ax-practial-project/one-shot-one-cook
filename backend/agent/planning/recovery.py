@@ -261,6 +261,33 @@ def retry_advice(code, transient=False):
             'retryable': action in {'RETRY_LATER', 'RETRY_ONCE', 'NEW_REQUEST'}}
 
 
+def _risk_terms_from_steps(original, tasks):
+    """Phase 2 TASK-7: raw meat/seafood named only in a source step (damaged ingredient list) still counts
+    for the D-001/D-002 doneness gate in a source-only preview. Verbatim quote, no amount."""
+    from .autogen import SAFETY
+    from .autogen_models import ExtraIngredient
+    listed = ' '.join(x.get('name', '') for x in original.get('ingredients', []))
+    found = []
+    for kind in ['meat', 'seafood']:
+        for term in SAFETY[kind]['terms']:
+            if term in listed or any(term in x.name for x in found):
+                continue
+            for i, step in enumerate(original.get('steps', []), 1):
+                text = step.get('instruction', '')
+                # A whole word, not a seasoning or another word (새우젓, 굴소스, 굴려).
+                match = re.search(r'(?<![가-힣])' + re.escape(term) + r'(?!소스|가루|액젓|젓|분말|스톡|육수|려|러|리)', text)
+                if not match:
+                    continue
+                at = match.start()
+                found.append(ExtraIngredient(name=term, step=i, quote=text[max(0, at - 10):at + len(term) + 40],
+                                             amount_text=None))
+                task = next((t for t in tasks if t.source_step == i), None)
+                if task is not None:
+                    task.ingredient_keys.append(f'extra-{len(found)}')
+                break
+    return found
+
+
 def source_only_proposal(original):
     """A minimal plan built by code from the source steps alone: one verbatim task per step, the operation
     inferred from the step's own verb, ingredients assigned only where the step names them. No model output,
@@ -285,7 +312,7 @@ def source_only_proposal(original):
                                   completion_condition='원문 단계의 동작을 마쳤는지 직접 확인하세요(안전 판정 아님).',
                                   completion_quote=None, title=None))
     return RecipeProposal(recipe_id=original['recipe_id'], recipe_version=original.get('version', 1),
-                          extra_ingredients=[], tasks=tasks or [TaskProposal(
+                          extra_ingredients=_risk_terms_from_steps(original, tasks), tasks=tasks or [TaskProposal(
                               local_id='src-1', source_step=1, action='OTHER', instruction='원문을 확인하세요.',
                               ingredient_keys=[], tools=[FALLBACK_TOOL], depends_on=[], estimated_min_sec=None,
                               estimated_max_sec=None, completion_condition='원문 확인', completion_quote=None)])
