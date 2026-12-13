@@ -39,8 +39,11 @@ class SttService {
   Future<String?> listen({
     required ValueChanged<String> onStatus,
     required ValueChanged<String> onWords,
+    bool Function()? shouldListen,
   }) async {
-    if (_disposed) return null;
+    if (_disposed || _pending != null || shouldListen?.call() == false) {
+      return null;
+    }
 
     _lastErrorCode = null;
     onStatus('마이크 준비 중…');
@@ -57,7 +60,7 @@ class SttService {
       },
     );
 
-    if (_disposed) return null;
+    if (_disposed || shouldListen?.call() == false) return null;
 
     if (!ready) {
       onStatus('마이크 권한과 기기의 음성 인식 서비스를 확인해.');
@@ -85,6 +88,9 @@ class SttService {
       }
     }
 
+    if (_disposed || _pending != null || shouldListen?.call() == false) {
+      return null;
+    }
     final result = Completer<String>();
     _pending = result;
     _onStatus = onStatus;
@@ -139,6 +145,11 @@ class SttService {
     }
 
     return words;
+  }
+
+  Future<void> cancel() async {
+    _finish('');
+    if (_speech.isListening) await _speech.cancel();
   }
 
   Future<void> dispose() async {
