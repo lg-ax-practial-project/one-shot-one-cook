@@ -73,6 +73,7 @@ jobs:
       DEMO_TOKEN_01: ci-token-01
       DEMO_TOKEN_02: ci-token-02
       BACKEND_IMAGE: oneshotcook-api-local # compose.ec2.yaml requires it; use the image built here
+      RECORDS_BACKEND: sqlite # CI has no PostgreSQL; the PostgreSQL records path is checked by local tests and the dev deploy /ready
 
     steps:
       - name: Checkout repository
