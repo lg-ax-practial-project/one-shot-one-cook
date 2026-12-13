@@ -124,6 +124,12 @@ def similar(kind, model, vector):
         statement = sql.SQL(
             """SELECT entity_id, label FROM oneshot.catalog_embedding_pilot
                WHERE entity_type = %(kind)s AND model = %(model)s
+                 AND (%(kind)s <> 'dish' OR EXISTS (
+                     SELECT 1 FROM oneshot.recipes r
+                     WHERE r.dish_id = catalog_embedding_pilot.entity_id
+                       AND r.verification IN ('imported', 'verified')
+                       AND jsonb_array_length(r.steps) > 0
+                 ))
                  AND embedding OPERATOR({op}.<=>) %(vector)s::{vector_type} <= %(max_distance)s
                ORDER BY embedding OPERATOR({op}.<=>) %(vector)s::{vector_type}, entity_id LIMIT 3"""
         ).format(op=sql.Identifier(schema), vector_type=sql.Identifier(schema, "vector"))
