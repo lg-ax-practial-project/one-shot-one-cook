@@ -43,7 +43,7 @@ def submit(owner,key,body,*,runner=None):
     payload=body.model_dump(mode='json')
     digest=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     context_id=body.request_context_id;revision=body.request_revision;now=time.time()
-    with transaction() as db:
+    with transaction(owner=owner) as db:
         current=find(db,'recommendation_context',owner,context_id)
         if current:
             demand(revision>=current['revision'],'STALE_RECOMMENDATION','이전 입력의 요청이에요.')
@@ -78,14 +78,14 @@ def submit(owner,key,body,*,runner=None):
                   'cursors':{uid('cursor'):offset for offset in range(5,len(result['ranked_candidates']),5)}}
         response=_page(snapshot)
     except Exception as exc:
-        with transaction() as db:
+        with transaction(owner=owner) as db:
             current=read(db,'recommendation_context',owner,context_id)
             if current.get('pending')==nonce:
                 current['pending']=None;put(db,'recommendation_context',owner,context_id,current)
             put(db,'recommendation_request',owner,key,{'digest':digest,'state':'failed','expires_at':now+TTL_SECONDS})
         if isinstance(exc,Failure):raise
         raise Failure(503,'RECOMMENDATION_UNAVAILABLE','추천 결과를 확인할 수 없어요. 다시 요청해 주세요.') from None
-    with transaction() as db:
+    with transaction(owner=owner) as db:
         current=read(db,'recommendation_context',owner,context_id)
         stale=current.get('pending')!=nonce or current['revision']!=revision
         if stale:

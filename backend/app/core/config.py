@@ -3,6 +3,10 @@ from pathlib import Path
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
+# Switch the API and workers together only after migrating the runtime data.
+RECORDS_BACKEND = os.getenv("RECORDS_BACKEND", "sqlite")
+if RECORDS_BACKEND not in {"sqlite", "postgresql"}:
+    raise ValueError("Unknown RECORDS_BACKEND")
 DATA = Path(os.getenv("DATA_DIR", ".local"))
 BROKER = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 AGENT = os.getenv("AGENT_MODULE", "app.services.fixture_agent")
