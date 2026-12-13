@@ -36,7 +36,8 @@ x-ec2-runtime: &ec2-runtime
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
     # G8: store sessions/jobs in the same PostgreSQL as the catalog (records migrated with scripts/migrate_runtime_records.py)
-    RECORDS_BACKEND: postgresql
+    # CI has no PostgreSQL and sets RECORDS_BACKEND=sqlite; EC2 leaves it unset, so postgresql applies
+    RECORDS_BACKEND: ${RECORDS_BACKEND:-postgresql}
 
 services:
   redis:
