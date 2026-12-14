@@ -62,6 +62,10 @@ class PlanningContext(ContextModel):
     # Absent = unconfirmed (count 1 assumed for scheduling, never "enough").
     tool_capacities: dict[Annotated[str, Field(pattern=r"^tool:[a-z0-9_-]{1,40}$")],
                           Annotated[int, Field(ge=0, le=20, strict=True)]] = Field(default_factory=dict, max_length=20)
+    # STEP 5 TASK 5: Backend-verified ownership, catalog id -> the user's registered appliance id. Only with
+    # this mapping may Planning bind an approval-gated (Mock) setting to a task. Absent = guidance only.
+    registered_appliances: dict[Annotated[str, Field(pattern=r"^catalog:[A-Z0-9][A-Z0-9-]{0,39}$")],
+                                Annotated[str, Field(min_length=1, max_length=80)]] = Field(default_factory=dict, max_length=8)
 
     @model_validator(mode="after")
     def consistent(self):
@@ -90,6 +94,8 @@ class PlanningRequest(CreateSession):
             ids = set(self.recipe_ids)
             if {r.recipe_id for r in self.context.recipe_refs} - ids or set(self.context.servings_basis) - ids:
                 raise ValueError("context must reference selected recipes")
+            if set(self.context.registered_appliances) - set(self.appliance_ids):
+                raise ValueError("registered appliances must be selected appliances")
             if any(v == "USER_CONFIRMED" and rid not in self.base_servings
                    for rid, v in self.context.servings_basis.items()):
                 raise ValueError("user-confirmed servings basis needs the confirmed base servings")

@@ -464,3 +464,49 @@ def send_guarded(command, confirmed_fields=(), *, cooking_approved=False, backen
     else:
         result['manual_path_available'] = True
     return result
+
+
+# --- STEP 5 TASK 5: approval-gated Mock settings for registered appliances ---------------------------------
+SETTING_RULE = 'SOURCE_TEMPERATURE_IS_A_MODEL_CONFIRMED_VALUE'
+
+
+def registered_oven_settings(bundle, tasks, registered, data_mode='live'):
+    """Executable settings (MOCK transfer after user approval, never a heating start) only where:
+    - the task is an oven step whose own source text gives one temperature,
+    - that temperature is a value the model manual shows (no value is picked from a range), and
+    - Backend verified that the user owns this model (registered: catalog id -> registered appliance id).
+    Everything else stays manual/reference guidance. Time and preheat are not confirmed for this model,
+    so they are never part of the transferred setting; the user sets them."""
+    from ..schemas import ApplianceSetting
+    by_id = {t.task_id: t for t in tasks}
+    guides, settings = load_guides(), []
+    for task_id, guidance in (bundle or {}).get('tasks', {}).items():
+        temperature = guidance.get('temperature') or {}
+        task = by_id.get(task_id)
+        if (task is None or guidance.get('kind') != 'OVEN' or guidance.get('status') == 'BLOCKED'
+                or not guidance.get('mock_command') or temperature.get('status') != 'VALIDATED'):
+            continue
+        model = guidance.get('model_code')
+        registered_id = registered.get('catalog:' + str(model))
+        guide = guides.get(model)
+        if not registered_id or guide is None:
+            continue
+        mode = guide['modes'][guidance['mode']]
+        resource = f'appliance:{registered_id}:device'
+        manual = [name for name in guidance['mock_command'].get('requires_user_confirmation', [])]
+        settings.append(ApplianceSetting(
+            setting_id=task_id + ':oven-setting', task_ids=[task_id], recipe_id=task.recipe_id,
+            appliance_id=registered_id, model_code=model, cooking_mode=guidance['mode'],
+            source_setting={'temperature_c': temperature['value_c'], 'source_text': (guidance.get('source_text') or '')[:300]},
+            final_setting={'temperature_c': temperature['value_c']}, compatibility='DIRECT_MATCH',
+            calculation_trace=[{'rule': SETTING_RULE, 'source_c': temperature['value_c'],
+                                'model_confirmed_values_c': mode['confirmed_temperatures_c'],
+                                'not_transferred': manual, 'evidence': [e['excerpt'] for e in temperature.get('basis', [])]}],
+            source_refs=[f"{guide['guide_id']}@{guide['guide_version']}"] + [e['url'] for e in temperature.get('basis', [])][:3],
+            validation_status='VERIFIED', execution_type='manual', requires_user_approval=True,
+            limitation=('승인하면 온도 설정값만 Mock으로 전달합니다. 가열 시작'
+                        + (''.join('·조리 시간' if m == 'duration_sec' else '·예열' if m == 'preheat' else '' for m in manual))
+                        + '은 사용자가 직접 정하고 기기에서 시작합니다.'),
+            data_mode=data_mode, selection_origin='registered',
+            required_resources={resource: 1}, resource_capacities={resource: 1}))
+    return settings

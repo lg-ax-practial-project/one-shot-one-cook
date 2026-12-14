@@ -212,6 +212,9 @@ def squash(text):
     return re.sub(r'\s+','',text or '')
 
 
+PHOTO_ACTIONS={'PREP','COOK'}
+
+
 def compose_recipe(original, proposal, request):
     rid=original['recipe_id']
     from .servings import resolve
@@ -620,25 +623,44 @@ def generate(state,runtime):
     order={r.recipe_id:i for i,r in enumerate(recipes)}
     parallel=None;in_recipe=None
     aux_notes=[]
+    settings=[];caps=dict(state.get('capacities',{}))
+    registered=((state['request'].get('context') or {}).get('registered_appliances') or {})
+    if registered and state['request'].get('appliance_ids'):
+        # STEP 5 TASK 5: approval-gated Mock settings only for Backend-verified registered appliances and only
+        # where the source temperature is a model-confirmed value. Bound before scheduling so the device is a resource.
+        from .appliance.guidance import plan_appliance_guidance,registered_oven_settings
+        try:
+            settings=registered_oven_settings(plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids']),
+                                              tasks,registered,state.get('data_mode','live'))
+        except Exception as exc:  # auxiliary: manual guidance stays available
+            settings=[]
+            aux_notes.append(notice('AUXILIARY_FAILED','appliance_settings','가전 설정안을 만들지 못했습니다. 수동 안내로 진행합니다('+type(exc).__name__+').','INFO'))
+        by_id={t.task_id:t for t in tasks}
+        for setting in settings:
+            task=by_id[setting.task_ids[0]]
+            task.appliance_setting_ref=setting.setting_id
+            task.required_resources.update(setting.required_resources)
+            for key,count in setting.resource_capacities.items():caps[key]=min(caps.get(key,count),count)
+            notes.append(notice('APPLIANCE_SETTING_PROPOSED',task.task_id,setting.limitation,'INFO'))
     if len(recipes)>1:
         from .parallel import plan_parallel
         try:
-            tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,state.get('capacities',{}),
+            tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,caps,
                                                                  state['request'].get('appliance_ids',[]))
         except Exception as exc:  # auxiliary: fall back to the conservative serial schedule
             parallel=None
             aux_notes.append(notice('AUXILIARY_FAILED','parallel_cooking','병렬 조리 최적화에 실패해 순차 일정으로 안내합니다('+type(exc).__name__+').','INFO'))
-            tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+            tasks,stages,schedule_issues=schedule(tasks,order,caps)
     else:
         from .inrecipe_parallel import branch_waits,summarize
         in_recipe=None
         try:
-            branched,branch_log,hygiene_merges=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools,state.get('capacities',{}))
+            branched,branch_log,hygiene_merges=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools,caps)
             # Reuse the lane of a container the task already waits for, so a confirmed extra container does not
             # add an artificial edge back to the resting food.
-            tasks,stages,schedule_issues=schedule(branched,order,state.get('capacities',{}),prefer_own_lane=True)
+            tasks,stages,schedule_issues=schedule(branched,order,caps,prefer_own_lane=True)
             if schedule_issues:raise ValueError('branch schedule failed')
-            in_recipe=summarize(tasks,details,branch_log,state.get('capacities',{}))
+            in_recipe=summarize(tasks,details,branch_log,caps)
             in_recipe['hygiene_merges']=hygiene_merges
             for merge in hygiene_merges:
                 details.pop(merge['removed'],None)
@@ -648,7 +670,7 @@ def generate(state,runtime):
                 notes.append(notice('PARALLEL_RESOURCE_QUESTION','in_recipe_parallel',f'{asked}가 있으면 기다리는 동안 다른 준비를 함께 할 수 있어요. 보유 개수를 알려 주시면 반영합니다. 확인 전에는 순서대로 안내합니다.','INFO'))
         except Exception as exc:  # auxiliary: keep the source-order serial schedule
             aux_notes.append(notice('AUXILIARY_FAILED','in_recipe_parallel','레시피 안 병행 순서를 만들지 못해 원문 순서대로 안내합니다('+type(exc).__name__+').','INFO'))
-            tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+            tasks,stages,schedule_issues=schedule(tasks,order,caps)
     restricted=[rid+':'+lid for rid,log in recovery.items() for lid,m in log.get('marks',{}).items() if m['status']=='RESTRICTED']
     if restricted:
         from .recovery import restricted_closure
@@ -662,12 +684,21 @@ def generate(state,runtime):
         # Code-added tasks (tools, hygiene, wash, rest, safety gate) carry code-owned titles and no new ingredient.
         if 'title' not in task.model_fields_set:task.title=fixed_title(task.task_id.split(':',1)[-1])
         if 'ingredients' not in task.model_fields_set:task.ingredients=[]
-    policies={}
+    policies={};photo_points=[]
     for task in tasks:
         safety=details.get(task.task_id,{}).get('safety_requirements',[])
+        detail=details.get(task.task_id,{})
+        # STEP 5 TASK 6: offer the optional photo check only where the photo shows the step's own result:
+        # hands-on preparation (cut, mixed, coated) and heating progress with an observable completion state.
+        # Not for tool/hygiene/safety checks, resting, serving or other steps; never mandatory.
+        photo=(task.label!='SAFETY' and task.task_type!='CHECK' and detail.get('action') in PHOTO_ACTIONS
+               and bool(detail.get('vision_observation')) and bool(detail.get('completion_condition')))
+        if photo:photo_points.append({'task_id':task.task_id,'action':detail['action'],
+            'look_for':detail['completion_condition'],'completion_origin':detail.get('completion_origin'),
+            'raw_animal_heating':detail['action']=='COOK' and bool(details.get(task.recipe_id+':safety-core-temperature'))})
         policies[task.task_id]={'min_elapsed_sec':0,'confirmation':'SAFETY_REQUIRED' if task.label=='SAFETY' else 'USER_CONFIRMATION',
             'confirmation_code':DONENESS_CODE if safety else 'HYGIENE_CONFIRMED' if task.label=='SAFETY' else 'STEP_OBSERVED',
-            'confirmation_instruction':task.instruction,'optional_vision':task.label!='SAFETY',
+            'confirmation_instruction':task.instruction,'optional_vision':photo,
             'safety_requirements':safety,'vision_observation':details.get(task.task_id,{}).get('vision_observation'),
             'doneness_guidance':details.get(task.task_id,{}).get('doneness_guidance')}
     analysis={'kind':'autogenerated-plan/v1','statically_validated':not any(i.severity in {'error','system'} for i in issues),
@@ -675,6 +706,9 @@ def generate(state,runtime):
         'cooking_handoff':{'contract_version':'generated-cooking-policy/v1','status':'ADAPTER_REQUIRED',
             'task_policies':policies,'safety_rules_version':SAFETY['version'],'photo_safety_limitation':SAFETY['photo_limitation'],
             'backward_compatible_with_reviewed_policy':False}}
+    analysis['photo_checkpoints']={'schema_version':'planning-photo-points/v1','task_ids':[p['task_id'] for p in photo_points],
+        'points':photo_points,'optional':True,'photo_cannot_verify':SAFETY['photo_limitation'],
+        'rule':'PREP/COOK steps with an observable completion state; checks, rests and serving excluded'}
     if state['request'].get('appliance_ids'):
         # Manual/AI-suggested guidance from pre-captured official guides only. It never
         # changes tasks, quantities or safety gates, and never starts a device.
@@ -716,7 +750,7 @@ def generate(state,runtime):
             'policy':'G16: 미검수·모델 미분석 계획은 미리보기로만 제공(실행 범위 확대 없음)'}
     return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,
         'cooking_tasks':tasks,'required_tools':tools,'stages':stages,'validation_issues':issues,
-        'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[],
+        'recipe_analysis':[analysis],'appliance_settings':settings,'appliance_specs':[],
         **({'capacities':parallel['capacities']} if parallel else {})}
 
 
