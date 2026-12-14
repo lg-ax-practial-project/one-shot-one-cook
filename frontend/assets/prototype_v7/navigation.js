@@ -348,7 +348,8 @@ function renderKitchen() {
       choice.setAttribute('aria-pressed', String(chosenAppliances.has(id)));
       updateKitchenAction();
     });
-    choice.append(el('span', 'mu', item.connection === 'not_connected' ? '기기 미연결' : item.model_code));
+    choice.append(el('span', 'mu', item.is_demo ? item.model_code + ' · 시연용 · 실물 미연결'
+      : item.connection === 'not_connected' ? '기기 미연결' : item.model_code));
     choice.setAttribute('aria-pressed', String(chosenAppliances.has(id)));
     return choice;
   }));

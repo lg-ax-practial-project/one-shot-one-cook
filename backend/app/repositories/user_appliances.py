@@ -9,7 +9,8 @@ from app.repositories.db import demand, uid
 def list_for(owner):
     with read_catalog() as conn:
         return conn.execute(
-            """SELECT u.appliance_id, u.model_code, s.display_name, s.appliance_type, u.connection
+            """SELECT u.appliance_id, u.model_code, s.display_name, s.appliance_type, u.connection,
+                      (u.registered_via = 'mock') AS is_demo
                FROM oneshot.user_appliances u JOIN oneshot.appliance_specs s USING (model_code)
                WHERE u.user_id = %s AND u.removed_at IS NULL
                ORDER BY u.registered_at, u.appliance_id""",
@@ -31,7 +32,7 @@ def register(owner, model_code, *, db=None):
         # Serialize registration for the same user, including requests with different keys.
         conn.execute("SELECT user_id FROM oneshot.users WHERE user_id = %s FOR UPDATE", (owner,))
         existing = conn.execute(
-            """SELECT appliance_id, connection FROM oneshot.user_appliances
+            """SELECT appliance_id, connection, (registered_via = 'mock') AS is_demo FROM oneshot.user_appliances
                WHERE user_id = %s AND model_code = %s AND removed_at IS NULL
                ORDER BY registered_at, appliance_id LIMIT 1""",
             (owner, model_code),
@@ -40,7 +41,7 @@ def register(owner, model_code, *, db=None):
             return 200, {**model, **existing}
         registered = conn.execute(
             """INSERT INTO oneshot.user_appliances (appliance_id, user_id, model_code, registered_via)
-               VALUES (%s, %s, %s, 'manual') RETURNING appliance_id, connection""",
+               VALUES (%s, %s, %s, 'manual') RETURNING appliance_id, connection, false AS is_demo""",
             (uid("app"), owner, model_code),
         ).fetchone()
         return 201, {**model, **registered}

@@ -260,6 +260,7 @@ class RegisterAppliance(Model):
 class UserAppliance(ApplianceModel):
     appliance_id: str
     connection: Literal["not_connected", "status_only"]
+    is_demo: bool = False
 
 
 class UserAppliances(Model):
@@ -271,6 +272,7 @@ class Me(Model):
     active_session_id: str | None
     appliance_ids: list[str]
     consent: ConsentStatus | None = None
+    demo_appliance_status: Literal["ready", "unavailable"] | None = None
 
 
 class AgentContext(Model):
