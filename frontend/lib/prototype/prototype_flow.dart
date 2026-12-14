@@ -88,6 +88,8 @@ class PrototypeFlow {
     bool? useProxy,
     this.captureTaskPhoto,
     this.showCookingVideo,
+    this.readMemberProfile,
+    this.writeMemberProfile,
     this.readGuestToken,
     this.writeGuestToken,
     this.readVideoSelection,
@@ -106,6 +108,8 @@ class PrototypeFlow {
   final FutureOr<void> Function(String)? writeVideoSelection;
   final Future<void> Function(Uri watchUrl, String? stepLabel)?
   showCookingVideo;
+  final ({String? name, String label})? Function()? readMemberProfile;
+  final void Function(({String? name, String label})?)? writeMemberProfile;
   final String? Function()? readGuestToken;
   final void Function(String?)? writeGuestToken;
   final bool _ownsClient;
@@ -298,6 +302,20 @@ class PrototypeFlow {
     void Function(String)? updateVoice,
     void Function(String) updateProgress,
   ) async {
+    if (action == 'logout') {
+      _token = null;
+      _memberName = null;
+      _memberLabel = null;
+      writeMemberProfile?.call(null);
+      writeGuestToken?.call(null);
+      _agreed = false;
+      _historyAllowed = false;
+      _appliances = [];
+      _registeredApplianceIds.clear();
+      _clearSession();
+      _clearMemberRequests();
+      return {};
+    }
     if (action == 'googleToken') {
       final token = data['token'];
       if (token is! String || token.isEmpty) {
@@ -305,17 +323,12 @@ class PrototypeFlow {
       }
       final me = await GuestAuthApi(client: _client).getMe(token);
       _clearSession();
-      _menuJob = null;
-      _menuQuery = null;
-      _menuPhoto = null;
-      _recommendationSetId = null;
-      _recommendationRevision++;
-      _labels.clear();
-      _referenceSteps.clear();
-      _referenceTitles.clear();
+      _clearMemberRequests();
       _token = token;
       _memberName = (data['displayName'] as String?)?.trim();
+      _memberLabel = data['provider'] == 'kakao' ? '카카오 사용자' : 'Google 사용자';
       writeGuestToken?.call(token);
+      writeMemberProfile?.call((name: _memberName, label: _memberLabel!));
       _agreed = me.privacyAccepted;
       _appliances = me.applianceIds;
       _historyAllowed = me.historyAccepted;
@@ -666,6 +679,9 @@ class PrototypeFlow {
       final me = await GuestAuthApi(client: _client).getMe(token);
       _token = token;
       if (!me.privacyAccepted) return {'restored': false};
+      final profile = readMemberProfile?.call();
+      _memberName = profile?.name;
+      _memberLabel = profile?.label;
       _agreed = true;
       _historyAllowed = me.historyAccepted;
       _activeSessionId = me.activeSessionId;
@@ -675,16 +691,31 @@ class PrototypeFlow {
     } on GuestAuthException catch (error) {
       if (!error.expired) rethrow;
       writeGuestToken?.call(null);
+      writeMemberProfile?.call(null);
       return {'restored': false};
     }
   }
 
   String? _memberName;
+  String? _memberLabel;
+
+  void _clearMemberRequests() {
+    _menuJob = null;
+    _menuQuery = null;
+    _menuPhoto = null;
+    _recommendationSetId = null;
+    _recommendationRevision++;
+    _labels.clear();
+    _referenceSteps.clear();
+    _referenceTitles.clear();
+    _keys.clear();
+  }
 
   Future<_Data> _kitchen() async {
     final active = await _readActiveSession();
     return {
       'displayName': _memberName,
+      'memberLabel': _memberLabel,
       'appliances': _appliances,
       'hasActiveSession': active != null,
       ..._activeChoice(active),

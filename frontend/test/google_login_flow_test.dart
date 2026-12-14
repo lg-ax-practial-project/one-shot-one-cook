@@ -66,4 +66,51 @@ void main() {
       expect(result['data']['appliances'], ['my_appliance']);
     });
   }
+
+  test('카카오 이름을 복구하고 로그아웃 시 이름과 토큰을 지운다', () async {
+    String? token;
+    ({String? name, String label})? profile;
+    final flow = PrototypeFlow(
+      client: MockClient(
+        (request) async => http.Response(
+          '{"user_id":"member","appliance_ids":[],"consent":{"items":{"privacy":true}}}',
+          200,
+        ),
+      ),
+      useProxy: false,
+      readGuestToken: () => token,
+      writeGuestToken: (value) => token = value,
+      readMemberProfile: () => profile,
+      writeMemberProfile: (value) => profile = value,
+    );
+    addTearDown(flow.dispose);
+
+    Future<Map<String, dynamic>> send(
+      String action, [
+      Object data = const {},
+    ]) async {
+      return jsonDecode(
+        (await flow.handle(
+          jsonEncode({
+            'channel': 'oneCookRequest',
+            'id': 1,
+            'action': action,
+            'data': data,
+          }),
+        ))!,
+      ) as Map<String, dynamic>;
+    }
+
+    final login = await send('googleToken', {
+      'token': 'test-token',
+      'provider': 'kakao',
+      'displayName': '아현',
+    });
+    expect(login['data']['displayName'], '아현');
+    expect((await send('restoreGuest'))['data']['displayName'], '아현');
+    expect((await send('logout'))['error'], isNull);
+    expect(token, isNull);
+    expect(profile, isNull);
+    expect((await send('restoreGuest'))['data']['restored'], isFalse);
+  });
 }

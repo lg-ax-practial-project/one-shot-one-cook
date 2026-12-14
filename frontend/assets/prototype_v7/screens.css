@@ -257,5 +257,7 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 #s09 .ph:has(.cooking-photo-result:not([hidden])) > div:first-child { display: none !important; }
 #s09 .photo-result-message { background: white; border: 1px solid var(--line); padding: 16px; }
 
-#member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 47%; font-size: 14px; font-weight: 700; }
+#member-profile { display: grid; justify-items: end; max-width: 48%; }
+#member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 14px; font-weight: 700; }
+.mast #member-logout { height: auto; min-height: 26px; font-size: 12px; text-decoration: underline; }
 .tabs { padding-inline: 12px; }
