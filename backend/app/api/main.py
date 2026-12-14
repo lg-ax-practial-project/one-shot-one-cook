@@ -705,11 +705,11 @@ def kakao_callback(request: Request, code: str = "", state: str = "", error: str
     payload = {"type": "onecook-kakao", "error": "카카오 로그인을 다시 시도해 주세요."}
     try:
         if not error:
-            payload = {"type": "onecook-kakao", "token": kakao_login.complete(code, state, request.cookies.get("kakao_login_state", ""))}
+            payload = {"type": "onecook-kakao", **kakao_login.complete(code, state, request.cookies.get("kakao_login_state", ""), include_profile=True)}
     except Failure:
         pass
     nonce = secrets.token_urlsafe(24)
-    script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload) + "," + json.dumps(kakao_login.origin()) + ");window.close();}"
+    script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload).replace("<", "\\u003c") + "," + json.dumps(kakao_login.origin()) + ");window.close();}"
     response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})
     response.delete_cookie("kakao_login_state", path="/v1/auth/kakao")
     return response
