@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src data:; img-src data: https://i.ytimg.com; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src data:; img-src 'self' data: https://i.ytimg.com; form-action 'none'; base-uri 'none'">
   <title>원샷원쿡</title>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="screens.css">
@@ -14,19 +14,28 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <defs>
-  <symbol id="mas" viewBox="0 0 120 112">
-   <path d="M44 14c-6-6 6-10 0-16M60 12c-6-6 6-10 0-16M76 14c-6-6 6-10 0-16" fill="none" stroke="#E7CBA6" stroke-width="4" stroke-linecap="round" transform="translate(0 12)"/>
-   <rect x="6" y="52" width="16" height="10" rx="5" fill="#C8761A"/><rect x="98" y="52" width="16" height="10" rx="5" fill="#C8761A"/>
-   <path d="M16 46h88v36c0 14-12 24-26 24H42c-14 0-26-10-26-24z" fill="#F0A030"/>
-   <path d="M16 74v8c0 14 12 24 26 24h36c14 0 26-10 26-24v-8c-6 16-22 22-44 22S22 90 16 74z" fill="#D9861C"/>
-   <path d="M22 50h6v30c0 6 2 10 6 14-8-2-12-8-12-16z" fill="#FFD08A" opacity=".7"/>
-   <ellipse cx="60" cy="44" rx="48" ry="9" fill="#E07B2A"/><ellipse cx="60" cy="41" rx="44" ry="6" fill="#F39445"/>
-   <rect x="52" y="30" width="16" height="9" rx="4.5" fill="#C8761A"/>
-   <circle cx="46" cy="68" r="4.5" fill="#2E2219"/><circle cx="74" cy="68" r="4.5" fill="#2E2219"/>
-   <circle cx="47.5" cy="66.5" r="1.4" fill="#fff"/><circle cx="75.5" cy="66.5" r="1.4" fill="#fff"/>
-   <ellipse cx="38" cy="78" rx="6" ry="3.5" fill="#F27A5E" opacity=".55"/><ellipse cx="82" cy="78" rx="6" ry="3.5" fill="#F27A5E" opacity=".55"/>
-   <path d="M52 78q8 7 16 0" fill="none" stroke="#2E2219" stroke-width="3" stroke-linecap="round"/>
-  </symbol>
+  <symbol id="d1-hand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12V6a1.500 1.500 0 0 1 3 0v5M11 10.500v-6a1.500 1.500 0 0 1 3 0v6M14 10.500V6a1.500 1.500 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4.500L2.800 14a1.500 1.500 0 0 1 2.600-1.500L8 15.500"/></symbol>
+  <symbol id="d1-thumb" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 11v9H4v-9zM7 11l4-7.500a2 2 0 0 1 2.500 2.300L13 9.500h5.500a1.800 1.800 0 0 1 1.800 2.200l-1.500 6.800a2 2 0 0 1-2 1.500H7"/></symbol>
+  <symbol id="d1-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="d1-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="d1-ok" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="d1-link" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/></symbol>
+  <symbol id="d1-cam" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4zM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z"/></symbol>
+  <symbol id="d1-veg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14a7 7 0 0 1-14 0zM12 12c0-4 2-6 5-7M12 12c0-3-1.500-5-4-6"/></symbol>
+  <symbol id="d1-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></symbol>
+  <symbol id="d1-hist" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 7v5l3.500 2M4.500 12A7.500 7.500 0 1 0 7 6.400M4.500 4.500v3.800h3.800"/></symbol>
+  <symbol id="d1-mic" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11.500a6 6 0 0 0 12 0M12 17.500V21"/></symbol>
+  <symbol id="d1-play" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 5.500v13l11-6.500z"/></symbol>
+  <symbol id="d1-oven" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4zM4 9h16M7 12h10v4.500H7zM7 7h.01M10 7h.01"/></symbol>
+  <symbol id="d1-heat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3c1 3.500 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2.200 1-3.500 2-4.500.3 1.500 1 2.200 1.800 2.500C10.500 8.500 11 5.500 12 3z"/></symbol>
+  <symbol id="d1-warn" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4l9 16H3zM12 10v4.500M12 17.300v.2"/></symbol>
+  <symbol id="d1-redo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.500 12A7.500 7.500 0 1 0 7 6.400M4.500 4.500v3.800h3.800"/></symbol>
+  <symbol id="d1-person" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20a7.500 7.500 0 0 1 15 0"/></symbol>
+  <symbol id="d1-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 10a6 6 0 1 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 19.500a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="d1-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="d1-search" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></symbol>
+  <symbol id="d1-q" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.1"/></symbol>
+  <symbol id="mas" viewBox="0 0 140 130" stroke="var(--edge)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" fill="none"><ellipse cx="72" cy="111" rx="47" ry="6" stroke="none" fill="#f1dab5"/><path d="M45 64H19q-11 1 1 12h20m64-12h20q10 3-2 12h-20" fill="var(--lid)"/><path d="M29 57h85v20q0 32-29 32H58Q29 109 29 77Z" fill="var(--pot)"/><path d="M36 64h70" stroke="var(--light)" stroke-width="5"/><g transform="rotate(-10 64 48)"><rect x="55" y="21" width="22" height="13" rx="6" fill="var(--lid)"/><path d="M20 49q40-37 91 0Z" fill="var(--pot)"/><rect x="18" y="46" width="96" height="9" rx="4" fill="var(--lid)"/></g><path d="M53 76v4m34-4v4" stroke-width="5"/><path d="M64 84q6 9 12 0"/><path d="M45 86h7m35 0h7" stroke="var(--cheek)" stroke-width="6"/><path d="M110 14v15m-7-7h14M21 31v9m-5-5h10" stroke="var(--a)"/><path d="M44 22Q34 17 41 8m36 5q6-4 1-10" stroke="#c18b57"/></symbol>
   <symbol id="dish" viewBox="0 0 220 150">
    <ellipse cx="110" cy="128" rx="96" ry="14" fill="#000" opacity=".08"/>
    <ellipse cx="110" cy="84" rx="100" ry="54" fill="#fff"/><ellipse cx="110" cy="84" rx="84" ry="42" fill="#F6EEE3"/>
@@ -61,7 +70,7 @@
   <symbol id="i-bask" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-type" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10h1M11 10h1M15 10h2M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-ok"viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="ingr" viewBox="0 0 220 150">
    <rect x="14" y="22" width="192" height="116" rx="18" fill="#D9A866"/><rect x="14" y="22" width="192" height="116" rx="18" fill="none" stroke="#C48E4C" stroke-width="3"/>
@@ -180,34 +189,21 @@
 
 <main class="app-viewport">
 <div class="stagebox" id="stage">
-<div class="scrn on" id="s00" data-cap="S00 스플래시 · 앱 실행"><div class="ph" style="background:#FAD08A">
-   <div class="scr" style="justify-content:center;align-items:center;text-align:center;gap:6px">
-    <div style="width:170px;height:170px;border-radius:50%;background:#FFF0D2;display:grid;place-items:center;box-shadow:inset 0 -10px 0 rgba(200,110,20,.14)"><svg class="steam" style="width:130px;height:120px"><use href="#mas"/></svg></div>
-    <div style="font-family:Pretendard,sans-serif;font-weight:800;font-size:48px;line-height:1.1;color:#2E2219;margin:6px 0 10px;padding-top:8px">원샷원쿡</div>
-    <div style="font-weight:700;font-size:17px;color:#3A2410">가전 설정까지 챙겨 주는 요리 비서</div>
-    <div style="font-weight:600;font-size:14.5px;color:#5A3A12;background:rgba(255,250,240,.75);padding:6px 14px;border-radius:99px;margin-top:8px">궁금한 건 언제든 물어보세요</div>
-   </div>
-   <div class="ft" style="justify-items:center"><span class="chip lg" style="background:#fff">LG ThinQ 연동</span></div>
-  </div></div>
-<div class="scrn" id="s00w" data-cap="S00 시작 화면 · 서비스 소개"><div class="ph">
-   <div class="scr" style="gap:14px">
-    <div class="pic" style="height:200px;position:relative"><svg viewBox="0 0 220 150" style="width:78%"><use href="#dish"/></svg><svg style="position:absolute;right:10px;bottom:8px;width:76px;height:70px"><use href="#mas"/></svg></div>
-    <div class="hd" style="font-size:23px">레시피에 나를 맞추지 말고,<br>나에게 레시피를 맞춰요</div>
-    <div style="display:grid;gap:10px">
-     <div class="li"><span class="ico"><svg><use href="#i-plug"/></svg></span><div><b>우리 집 LG 가전에 맞춰서</b><div class="mu">'중불'이 우리 집 인덕션 몇 단인지까지</div></div></div>
-     <div class="li"><span class="ico"><svg><use href="#i-cam"/></svg></span><div><b>"이 정도면 됐어?" 사진 한 장</b><div class="mu">애매할 땐 찍으면 다음 할 일을 알려줘요</div></div></div>
-     <div class="li"><span class="ico"><svg><use href="#i-snd"/></svg></span><div><b>두 가지 요리도 같이 완성</b><div class="mu">손 안 대도 음성으로 순서를 챙겨요</div></div></div>
-    </div>
-   </div>
-   <div class="ft">
-    <button class="btn" type="button">시작하기</button>
-    <button class="btn g" type="button">로그인</button>
-   </div>
-  </div></div>
+<div class="scrn on" id="s00" data-cap="시작"><div class="ph">
+<button class="splash"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg><strong>원샷원쿡</strong><span>가전 설정까지 챙겨 주는 요리 비서</span></button>
+</div></div>
+<div class="scrn" id="s00w" data-cap="시작하기"><div class="ph">
+  <div class="scr intro">
+    <svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
+    <h1>오늘은 같이<br>뭘 만들어 볼까요?</h1>
+    <p class="mu">메뉴를 고르면 우리 집 가전에 맞춰<br>요리 순서를 안내해 드려요.</p>
+  </div>
+  <div class="ft"><button class="btn">시작하기</button><button class="btn g">로그인</button></div>
+</div></div>
 <div class="scrn" id="login" data-cap="로그인"><div class="ph">
    <div class="scr login-screen">
     <div class="login-heading">
-     <svg class="mas" aria-hidden="true" viewBox="0 0 120 112"><use href="#mas"/></svg>
+     <svg class="mas" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
      <h1 class="hd">로그인</h1>
     </div>
     <div class="login-providers" role="group" aria-label="로그인 방법">
@@ -216,22 +212,24 @@
     </div>
    </div>
   </div></div>
-<div class="scrn" id="s01" data-cap="S01 개인정보 동의·권한"><div class="ph">
-   <div class="scr">
-    <svg class="mas" style="margin:14px auto 0"><use href="#mas"/></svg>
-    <div class="hd" style="text-align:center">같이 요리하기 전에<br>몇 가지만 확인할게요</div>
-    <div class="card" style="display:grid;gap:10px">
-     <label class="li consent-choice"><input type="checkbox" id="privacy" checked><span class="ck"><svg aria-hidden="true"><use href="#i-ok"/></svg></span>개인정보 처리 동의 <span class="chip" style="margin-left:auto">필수</span></label>
-     <label class="li consent-choice"><input type="checkbox" id="history-consent"><span class="ck"><svg aria-hidden="true"><use href="#i-ok"/></svg></span>조리 이력 저장 <span class="chip ok" style="margin-left:auto">선택</span></label>
-     <label class="li consent-choice"><input type="checkbox" id="photo-consent"><span class="ck"><svg aria-hidden="true"><use href="#i-ok"/></svg></span>테스트용 사진 보관 <span class="chip ok" style="margin-left:auto">선택</span></label>
+<div class="scrn" id="s01" data-cap="동의·권한"><div class="ph">
+  <div class="scr">
+    <h1>요리하기 전에<br>몇 가지만 확인할게요</h1>
+    <h2>동의</h2>
+    <div class="card list">
+      <label class="consent-choice"><span>개인정보 처리 (필수)<small>사진을 분석하고 조리 계획을 만드는 데 써요.</small></span><input type="checkbox" role="switch" id="privacy"></label>
+      <label class="consent-choice"><span>조리 이력 저장 (선택)<small>같은 메뉴를 다시 만들 때 불러와요.</small></span><input type="checkbox" role="switch" id="history-consent"></label>
+      <label class="consent-choice"><span>테스트용 사진 보관 (선택)<small>동의하지 않아도 사진 분석을 이용할 수 있어요.</small></span><input type="checkbox" role="switch" id="photo-consent"></label>
     </div>
-    <div class="card" style="display:grid;gap:8px">
-     <div class="li"><span class="ico"><svg><use href="#i-cam"/></svg></span><div><b>카메라</b><div class="mu">음식 상태를 사진으로 확인해요</div></div></div>
-     <div class="li"><span class="ico"><svg><use href="#i-mic"/></svg></span><div><b>마이크</b><div class="mu">꺼도 버튼으로 진행할 수 있어요</div></div></div>
+    <h2>기기 권한</h2>
+    <div class="card list">
+      <div class="li"><span class="ico"><svg aria-hidden="true"><use href="#d1-cam"/></svg></span><div><b>카메라</b><div class="mu">음식 상태를 촬영하거나 손동작을 인식해요.</div></div></div>
+      <div class="li"><span class="ico"><svg aria-hidden="true"><use href="#d1-mic"/></svg></span><div><b>마이크</b><div class="mu">손이 바쁠 때 말로 진행해요.</div></div></div>
     </div>
-   </div>
-   <div class="ft"><button class="btn">동의하고 시작</button></div>
-  </div></div>
+    <div class="mu">각 기능을 처음 사용할 때 기기에서 권한을 요청해요.</div>
+  </div>
+  <div class="ft"><button class="btn">동의하고 시작</button></div>
+</div></div>
 <div class="scrn" id="s02" data-cap="S02 내 가전 등록"><div class="ph">
    <div class="scr">
     <div class="hd">내 가전 등록</div>
@@ -255,26 +253,42 @@
    </div>
    <div class="ft"><button class="btn">다시 불러오기</button><button class="btn g">ThinQ 앱 열기</button></div>
   </div></div>
-<div class="scrn" id="s03" data-cap="S03 메뉴 입력 · 시작 화면"><div class="ph">
-   <div class="scr">
-    <div class="home-heading"><svg style="width:52px;height:48px" aria-hidden="true"><use href="#mas"/></svg><div class="hd">오늘은 뭘<br>만들어 볼까요?</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-     <div class="card" style="display:grid;gap:8px"><span class="ico"><svg><use href="#i-link"/></svg></span><b>영상 링크</b><span class="mu">유튜브·인스타 공유</span></div>
-     <div class="card" style="display:grid;gap:8px"><span class="ico"><svg><use href="#i-cam"/></svg></span><b>완성 음식 사진</b><span class="mu">완성된 모습 찍기</span></div>
-     <div class="card" style="display:grid;gap:8px"><span class="ico"><svg><use href="#i-bask"/></svg></span><b>재료 사진</b><span class="mu">있는 재료로 추천</span></div>
-     <div class="card" style="display:grid;gap:8px"><span class="ico"><svg><use href="#i-type"/></svg></span><b>메뉴 이름</b><span class="mu">직접 입력하기</span></div>
+<div class="scrn" id="s03" data-cap="홈"><div class="ph">
+  <div class="scr front">
+    <div class="mast"><div class="word"><svg width="36" height="36" viewBox="0 0 60 60" stroke="var(--edge)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 30h50" stroke-width="7"/><path d="M10 25h40v12Q50 52 35 52H25Q10 52 10 37Z" fill="var(--pot)"/><g transform="rotate(-7 29 19)"><path d="M24 10q6-11 12 0" fill="var(--lid)"/><path d="M8 20Q30 0 52 20Z" fill="var(--pot)"/></g><path d="M21 34v2m18-2v2m-13 4q4 5 8 0"/></svg>원샷원쿡</div>
+      <button id="manage-appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
     </div>
-    <div class="card" style="display:flex;align-items:center;gap:10px"><svg style="width:56px;height:40px;flex:none"><use href="#dish"/></svg><div><b style="font-size:14px">조리 이력</b><div class="mu">저장한 요리 보기</div></div><span class="chip" style="margin-left:auto">다시</span></div>
-    <button class="btn g" id="manage-appliances" type="button">내 가전 관리</button>
-   </div>
-  </div></div>
+    <div class="welcome"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
+      <h1>오늘은 같이<br>뭘 만들어 볼까요?</h1>
+      <p class="mu">요리하다 막히면 사진으로 물어보세요.</p>
+    </div>
+    <div role="search" id="menu-search" class="field">
+      <svg aria-hidden="true"><use href="#d1-search"/></svg><input id="menu-query" aria-label="메뉴 이름 또는 영상 링크" placeholder="메뉴 이름이나 영상 링크" autocomplete="off" maxlength="2048" enterkeyhint="search">
+      <button aria-label="찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+    <div class="tiles">
+      <button id="menu-link"><svg aria-hidden="true"><use href="#d1-link"/></svg>영상 링크</button>
+      <button id="menu-dish"><svg aria-hidden="true"><use href="#d1-cam"/></svg>음식 사진</button>
+      <button id="menu-ingredients"><svg aria-hidden="true"><use href="#d1-veg"/></svg>재료 사진</button>
+    </div>
+    <div class="today"><h2>오늘의 한 끼</h2><span>병행 조리</span></div>
+    <button id="today-meal" class="duo">
+      <span class="im"><img src="d1-curry.jpg" alt=""><img src="d1-karaage.jpg" alt=""></span>
+      <span class="tx"><span><b>카레 + 치킨 가라아게</b><small>인덕션 · 광파오븐</small></span><svg aria-hidden="true"><use href="#d1-next"/></svg></span>
+    </button>
+  </div>
+  <nav class="tabs" aria-label="주 메뉴">
+    <button data-tab="home" aria-current="page"><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
+    <button data-tab="history" ><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
+  </nav>
+</div></div>
 <div class="scrn" id="s03i" data-cap="S03-1 재료 사진 · 분석 중"><div class="ph">
    <div class="scr">
     <div class="pic" style="height:190px;position:relative"><svg viewBox="0 0 220 150" style="width:92%"><use href="#ingr"/></svg><div class="scanl"></div><span class="chip" style="position:absolute;left:10px;top:10px">분석 중</span></div>
     <div style="display:flex;align-items:center;gap:10px"><svg class="mas stir" style="width:56px;height:52px;flex:none"><use href="#mas"/></svg><div class="hd">사진 속 재료를<br>찾고 있어요</div></div>
     <div class="card" style="display:grid;gap:11px">
      <div class="li"><span class="ck"><svg><use href="#i-ok"/></svg></span>사진 올리기</div>
-     <div class="li" style="font-weight:700"><span class="ck off" style="box-shadow:inset 0 0 0 3px #F0A030"></span>재료 찾는 중</div>
+     <div class="li" style="font-weight:700"><span class="ck off" ></span>재료 찾는 중</div>
     </div>
     <div class="mu" style="text-align:center">사진이 흐리거나 어두운지도 함께 봐요</div>
    </div>
@@ -323,8 +337,10 @@
      <h1 class="hd">사진 속 메뉴 후보</h1>
      <div id="dish-photo-candidates"></div>
      <button id="add-photo-dish" type="button" class="btn g">빠진 메뉴 추가</button>
-     <button id="cook-photo-dishes" type="button" class="btn">선택한 메뉴로 조리할게요</button>
-     <button id="retake-dish-photo" type="button" class="btn t">다른 사진 선택</button>
+     <div class="dish-actions">
+      <button id="retake-dish-photo" type="button" class="btn g">다른 사진 선택</button>
+      <button id="cook-photo-dishes" type="button" class="btn">선택한 메뉴로 조리할게요</button>
+     </div>
     </section>
     <section id="ingredient-photo-results" hidden></section>
     <section id="recipe-recommendation" class="recommendation-content" hidden>
@@ -346,38 +362,28 @@
     <div class="card" style="display:grid;gap:4px"><b></b><div class="mu"></div></div>
    </div>
    <div class="ft">
-    <button id="generate-cooking-plan" class="btn" type="button">다음</button>
+    <button id="generate-cooking-plan" class="btn" type="button">레시피 만들기</button>
    </div>
   </div></div>
-<div class="scrn" id="s05" data-cap="S05 계획 생성 중"><div class="ph">
-   <div class="scr">
-    <svg class="mas stir" style="width:130px;height:120px;margin:22px auto 4px"><use href="#mas"/></svg>
-    <div class="hd" style="text-align:center">우리 집 주방에 맞게<br>레시피를 짜고 있어요</div>
-    <div class="card" style="display:grid;gap:11px">
-     <div class="li"><span class="ck"><svg><use href="#i-ok"/></svg></span>기준 레시피 찾기</div>
-     <div class="li"><span class="ck"><svg><use href="#i-ok"/></svg></span><span id="planning-preferences"></span></div>
-     <div class="li" style="font-weight:700"><span class="ck off" style="box-shadow:inset 0 0 0 3px #F0A030"></span>인덕션·광파오븐에 맞추는 중</div>
-     <div class="li" style="color:#857260"><span class="ck off"></span>한 끼 타임라인 만들기</div>
-    </div>
-    <div class="mu" style="text-align:center">보통 30초, 길면 5분까지 걸려요.<br>다른 화면을 봐도 다 되면 알려드릴게요.</div>
-   </div>
-  </div></div>
+<div class="scrn" id="s05" data-cap="계획 생성"><div class="ph">
+  <div class="scr"></div>
+</div></div>
 <div class="scrn" id="s06" data-cap="S06 맞춤 레시피·타임라인"><div class="ph">
    <div class="scr" style="gap:10px">
     <div class="hd"></div>
     <div class="card" id="plan-timeline"></div>
+    <div class="card" id="plan-ingredients"></div>
     <details class="card" id="plan-steps">
-     <summary>조리법 간단히 보기 <span class="disclosure-arrow" aria-hidden="true">▼</span></summary>
+     <summary>조리 순서 <span class="disclosure-arrow" aria-hidden="true">▼</span></summary>
      <div id="plan-step-list"></div>
     </details>
-    <div class="card" id="plan-ingredients"></div>
    </div>
    <div class="ft" style="grid-template-columns:1fr 2fr"><button class="btn g">취향 수정</button><button class="btn">조리 시작</button></div>
   </div></div>
 <div class="scrn" id="s07" data-cap="S07 조리 진행 · 기본"><div class="ph">
    <div class="scr" style="gap:10px">
     <div class="prg"></div>
-    <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px"></span></div>
+    <div class="pic now-img"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip"></span></div>
     <div class="step"></div>
     <div class="sub3">
      <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
@@ -392,7 +398,7 @@
 <div class="scrn" id="s07t" data-cap="S07 조리 진행 · 미리 알림 (눌어붙음 주의)"><div class="ph">
    <div class="scr" style="gap:10px">
     <div class="prg"></div>
-    <div class="pic" style="height:136px;position:relative"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip lg" style="position:absolute;left:10px;top:10px"></span></div>
+    <div class="pic now-img"><svg viewBox="0 0 220 150" style="width:64%"><use href="#pan"/></svg><span class="chip"></span></div>
     <div class="step"></div>
     <div class="sub3">
      <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
@@ -417,7 +423,7 @@
    <div class="ft"><button class="btn">조리 화면으로 돌아가기</button></div>
   </div></div>
 <div class="scrn" id="s09" data-cap="S09 상태 확인 촬영 · 가이드"><div class="ph" style="background:#1E1712;color:#FFF7EC">
-   <div style="padding:6px 14px 10px;display:flex;gap:6px"><span class="chip" style="background:#F0A030;color:#2E2219"></span><span class="chip" style="background:#3A2E25;color:#E7D6C2"></span></div>
+   <div style="padding:6px 14px 10px;display:flex;gap:6px"><span class="chip" ></span><span class="chip" ></span></div>
    <div class="vf"><div class="ring"><svg viewBox="0 0 220 150"><use href="#pan"/></svg></div>
     <div style="position:absolute;left:14px;right:14px;top:12px;background:rgba(255,247,236,.94);color:#2E2219;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14.5px">음식이나 조리 도구가 화면 가운데에 오도록 찍어 주세요.</div>
    </div>
@@ -425,8 +431,8 @@
   </div></div>
 <div class="scrn" id="s11" data-cap="S11 조리 완료·요약"><div class="ph">
    <div class="scr" style="gap:10px">
-    <div class="pic" style="height:150px;position:relative"><svg viewBox="0 0 220 150"><use href="#dish"/></svg><svg style="position:absolute;right:8px;bottom:6px;width:58px;height:54px"><use href="#mas"/></svg></div>
-    <div class="hd" style="text-align:center">조리 완료</div>
+    <div class="pic finish-photo"></div>
+    <div class="finish-title"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg><div class="hd"></div></div>
     <div class="card"><dl class="sum" style="margin:0">
      <dt>걸린 시간</dt><dd></dd>
      <dt>조리 진행</dt><dd></dd>
@@ -439,13 +445,17 @@
    <div class="scr">
     <div class="hd">지금까지 만든 요리</div>
     <div class="chip ok" style="align-self:flex-start"><svg><use href="#i-ok"/></svg>방금 저장했어요</div>
-    <div class="card" style="display:grid;gap:8px;box-shadow:inset 0 0 0 2px #F0A030">
+    <div class="card" style="display:grid;gap:8px">
      <b>같은 메뉴 다시 만들기</b>
      <div class="mu">인원과 취향을 다시 선택해 주세요.</div>
      <button class="btn" style="min-height:46px">같은 메뉴 다시 만들기</button>
     </div>
    </div>
-  </div></div>
+  <nav class="tabs" aria-label="주 메뉴">
+    <button data-tab="home" ><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
+    <button data-tab="history" aria-current="page"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
+  </nav>
+</div></div>
 <div class="scrn" id="s12e" data-cap="S12 빈 목록 상태"><div class="ph">
    <div class="scr" style="justify-content:center;align-items:center;text-align:center">
     <svg class="mas" style="width:120px;height:110px"><use href="#mas"/></svg>
@@ -453,7 +463,11 @@
     <div class="mu" style="max-width:24ch">첫 요리를 끝내면 여기에 시간과 취향이 차곡차곡 쌓여요.</div>
    </div>
    <div class="ft"><button class="btn">첫 요리 시작하기</button></div>
-  </div></div>
+  <nav class="tabs" aria-label="주 메뉴">
+    <button data-tab="home" ><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
+    <button data-tab="history" aria-current="page"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
+  </nav>
+</div></div>
   <div class="scrn" id="reference-guide" data-cap="S07 조리 진행 · 기준 레시피"></div>
   <div class="flash" id="flash" role="status"><span id="ftxt"></span></div>
   <dialog id="app-dialog" aria-labelledby="dialog-title"></dialog>

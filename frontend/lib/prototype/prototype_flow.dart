@@ -195,6 +195,31 @@ class PrototypeFlow {
         return _closed ? null : jsonEncode(reply(error: _message(error)));
       }
     }
+    // Home loads both lists in the background. Neither should block a
+    // search, a shared link, or the other lookup.
+    final action = decoded['action'];
+    if (_agreed &&
+        (action == 'applianceModels' || action == 'userAppliances')) {
+      final token = _token;
+      final registered = action == 'userAppliances';
+      try {
+        final items = await ApplianceApi(
+          _client,
+          token,
+        ).list(registered ? 'user-appliances' : 'appliance-models');
+        if (_closed || token != _token) {
+          return jsonEncode(reply(data: {'items': []}));
+        }
+        if (registered) {
+          _registeredApplianceIds.addAll(
+            items.map((item) => item['appliance_id'] as String),
+          );
+        }
+        return jsonEncode(reply(data: {'items': items}));
+      } catch (error) {
+        return jsonEncode(reply(error: _message(error)));
+      }
+    }
     if (_agreed && decoded['action'] == 'recommendCookingVideo') {
       try {
         final data = decoded['data'] as _Data;
@@ -302,19 +327,6 @@ class PrototypeFlow {
     if (action == 'restoreGuest') return _restoreGuest();
     if (!_agreed) throw const FormatException('먼저 개인정보 처리에 동의해 주세요.');
     switch (action) {
-      case 'applianceModels':
-        return {
-          'items': await ApplianceApi(_client, _token).list('appliance-models'),
-        };
-      case 'userAppliances':
-        final items = await ApplianceApi(
-          _client,
-          _token,
-        ).list('user-appliances');
-        _registeredApplianceIds.addAll(
-          items.map((item) => item['appliance_id'] as String),
-        );
-        return {'items': items};
       case 'registerAppliance':
         final code = (data['modelCode'] as String? ?? '').trim().toUpperCase();
         if (code.isEmpty || code.length > 100) {
@@ -1196,7 +1208,7 @@ class PrototypeFlow {
           {
             'id': id,
             'label':
-                session.recipeTitle ??
+                (_meal.length == 1 ? session.recipeTitle : null) ??
                 _labels[id] ??
                 session.planTitles[id] ??
                 id,

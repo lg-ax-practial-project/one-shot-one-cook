@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +8,67 @@ import 'package:http/testing.dart';
 import 'package:onecook/prototype/prototype_flow.dart';
 
 void main() {
+  test('홈에서 가전 목록을 읽는 동안에도 바로 메뉴를 검색할 수 있다', () async {
+    final load = Completer<void>();
+    final calls = <String>[];
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      calls.add(path);
+      if (path == '/v1/me') {
+        return http.Response(
+          jsonEncode({
+            'user_id': 'user-test',
+            'appliance_ids': [],
+            'consent': {
+              'items': {'privacy': true},
+            },
+          }),
+          200,
+        );
+      }
+      if (path != '/v1/catalog/recipes') await load.future;
+      return http.Response('{"items":[]}', 200);
+    });
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'test-token',
+    );
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> action(
+      String name, [
+      Map<String, String> data = const {},
+    ]) async {
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': name,
+          'data': data,
+        }),
+      );
+      return jsonDecode(reply!) as Map<String, dynamic>;
+    }
+
+    expect((await action('restoreGuest'))['data']['restored'], true);
+    final appliances = action('userAppliances');
+    final models = action('applianceModels');
+    final result = await action('searchMenu', {'query': '카레'});
+    load.complete();
+    for (final reply in [result, await appliances, await models]) {
+      expect(reply['error'], isNull);
+      expect(reply['data']['items'], isEmpty);
+    }
+    expect(
+      calls,
+      containsAll([
+        '/v1/user-appliances',
+        '/v1/appliance-models',
+        '/v1/catalog/recipes',
+      ]),
+    );
+  });
+
   test('문장과 조건은 문장 분석으로, 메뉴 이름은 제목 검색으로 보낸다', () {
     for (final text in ['닭고기로 안 매운 요리', '땅콩 알레르기 있어', '감자, 양파', '두부로 뭐 해먹지']) {
       expect(isMenuSentence(text), isTrue, reason: text);

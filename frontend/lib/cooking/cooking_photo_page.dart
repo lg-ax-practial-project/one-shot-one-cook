@@ -223,32 +223,41 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
     final photo = _photo;
     final cameraReady = controller != null && controller.value.isInitialized;
 
+    final previewHeight = (MediaQuery.sizeOf(context).height * 0.50).clamp(
+      220.0,
+      480.0,
+    );
     return Scaffold(
-      backgroundColor: AppColors.dark,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: BackButton(onPressed: () => Navigator.of(context).pop()),
-        backgroundColor: AppColors.dark,
-        foregroundColor: AppColors.onDark,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.text,
+        centerTitle: true,
         title: Text(
           '상태 확인 촬영',
-          style: AppText.bodyBold.copyWith(color: AppColors.onDark),
+          style: AppText.bodyBold.copyWith(color: AppColors.text),
         ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSizes.pagePadding),
           children: [
-            Text(
-              widget.guideText,
-              style: AppText.body.copyWith(color: AppColors.onDark),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+              ),
+              padding: const EdgeInsets.all(14),
+              child: Text(widget.guideText, style: AppText.body),
             ),
             const SizedBox(height: 16),
             if (kIsWeb && photo == null && _cameras.length > 1) ...[
               DropdownButton<CameraDescription>(
                 value: _selectedCamera,
                 isExpanded: true,
-                dropdownColor: AppColors.dark,
-                style: AppText.body.copyWith(color: AppColors.onDark),
+                dropdownColor: AppColors.surface,
+                style: AppText.body.copyWith(color: AppColors.text),
                 items: [
                   for (final (index, camera) in _cameras.indexed)
                     DropdownMenuItem(
@@ -276,14 +285,14 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
                 borderRadius: BorderRadius.circular(AppSizes.cardRadius),
                 child: Image.memory(
                   photo,
-                  height: 360,
+                  height: previewHeight,
                   fit: BoxFit.contain,
                   semanticLabel: '촬영한 조리 상태 사진',
                 ),
               )
             else if (cameraReady)
               SizedBox(
-                height: 360,
+                height: previewHeight,
                 child: Center(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppSizes.cardRadius),
@@ -295,7 +304,7 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
               const SizedBox(height: 12),
               Text(
                 message,
-                style: AppText.body.copyWith(color: AppColors.onDark),
+                style: AppText.body.copyWith(color: AppColors.text),
               ),
             ],
             const SizedBox(height: 16),
@@ -312,9 +321,19 @@ class _CookingPhotoPageState extends State<CookingPhotoPage>
                 child: const Text('다시 찍기'),
               )
             else if (!_loading && cameraReady)
-              FilledButton(
-                onPressed: _takingPhoto ? null : _takePhoto,
-                child: Text(_takingPhoto ? '촬영 중…' : '촬영'),
+              Center(
+                child: IconButton.filled(
+                  tooltip: _takingPhoto ? '촬영 중…' : '촬영',
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(72),
+                    side: const BorderSide(
+                      color: AppColors.primarySoft,
+                      width: 5,
+                    ),
+                  ),
+                  onPressed: _takingPhoto ? null : _takePhoto,
+                  icon: const Icon(Icons.camera_alt_outlined, size: 32),
+                ),
               )
             else if (!_loading && _message != null)
               OutlinedButton(
