@@ -33,6 +33,10 @@ def provision_for_google(db, owner, claims):
 
 
 def provision_for_kakao(db, owner, subject):
+    mode = find(db, "demo_settings", "_auth", "kakao_all")
+    if config.ENV in {"local", "test", "development", "dev"} and mode and mode.get("enabled") is True:
+        provision_allowed(db, owner)
+        return
     key = hashlib.sha256(str(subject).encode()).hexdigest()
     allowed = find(db, "demo_team_kakao", "_auth", key)
     if allowed and allowed.get("enabled") is True:

@@ -40,3 +40,17 @@ def test_only_allowlisted_kakao_member_gets_demo(members, monkeypatch):
         demo_appliances.provision_for_kakao(db, owner, 123456)
         assert db.execute("SELECT count(*) AS n FROM oneshot.user_appliances WHERE user_id=%s", (owner,)).fetchone()["n"] == 2
         assert db.execute("SELECT count(*) AS n FROM oneshot.user_appliances WHERE user_id=%s", (other,)).fetchone()["n"] == 0
+
+
+def test_all_kakao_demo_mode_is_environment_scoped_and_idempotent(members, monkeypatch):
+    from app.services import demo_appliances
+    owner, other = members
+    monkeypatch.setattr(demo_appliances.config, "ENV", "dev")
+    with transaction() as db:
+        put(db, "demo_settings", "_auth", "kakao_all", {"enabled": True})
+        demo_appliances.provision_for_kakao(db, owner, 888888)
+        demo_appliances.provision_for_kakao(db, owner, 888888)
+        assert db.execute("SELECT count(*) AS n FROM oneshot.user_appliances WHERE user_id=%s", (owner,)).fetchone()["n"] == 2
+        monkeypatch.setattr(demo_appliances.config, "ENV", "production")
+        demo_appliances.provision_for_kakao(db, other, 777777)
+        assert db.execute("SELECT count(*) AS n FROM oneshot.user_appliances WHERE user_id=%s", (other,)).fetchone()["n"] == 0
