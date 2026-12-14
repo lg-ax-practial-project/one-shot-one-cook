@@ -34,6 +34,9 @@ def git(*a):
     return subprocess.run(['git', *a], capture_output=True, text=True).stdout.strip()
 
 
+NEVER_LOADED = {'DATABASE_URL'}  # evaluation never connects to the shared DB
+
+
 def load_env(path):
     """Fill only missing variables from KEY=VALUE lines. Values are never printed, logged or written."""
     names = []
@@ -43,7 +46,7 @@ def load_env(path):
             continue
         key, value = line.split('=', 1)
         key = key.strip().removeprefix('export ').strip()
-        if key and key not in os.environ:
+        if key and key not in os.environ and key not in NEVER_LOADED:
             os.environ[key] = value.strip().strip('"').strip("'")
             names.append(key)
     return sorted(names)
@@ -217,6 +220,9 @@ def main():
             'data_version': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in sorted((DATA / 'recipes').glob('*.json')) if p.stem in a.recipes},
             'mode': 'replay-exact' if a.exact_only else 'replay-loose',
             'external_calls': sum(r.get('calls', 0) for r in live_rows)}
+    compact = {'meta': meta, 'live': [{k: v for k, v in r.items() if k != 'output'} for r in live_rows],
+               'rows': [{k: v for k, v in r.items() if k != 'output'} for r in rows]}
+    Path(a.out).with_suffix('.summary.json').write_text(json.dumps(compact, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     Path(a.out).write_text(json.dumps({'meta': meta, 'live': live_rows, 'rows': rows}, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     for r in rows:
         m = r['metrics']
