@@ -1558,6 +1558,19 @@ function renderCookingAction(viewport, instruction = '') {
   fallback.after(scenes);
 }
 
+function cookingStepDetail(task) {
+  if (!task?.title || task.title === task.label) return '';
+  const usage = task.label.match(/\s+사용량\s*[:：]\s*(.+)$/su);
+  if (!usage || !task.ingredients?.length) return task.label;
+  const normalize = (value) => value.trim().replace(/\s+/gu, ' ');
+  const displayed = new Set(task.ingredients.map(({name, amount_text}) =>
+    normalize([name, amount_text].filter(Boolean).join(' '))));
+  const listed = usage[1].trim().replace(/[.。]$/u, '').split(',').map(normalize);
+  return listed.every((item) => displayed.has(item))
+    ? task.label.slice(0, usage.index).trimEnd()
+    : task.label;
+}
+
 function renderSession(data, replace = false) {
   const previousStep = session?.shown;
   session = data;
@@ -1593,7 +1606,18 @@ function renderSession(data, replace = false) {
     row.append(meter(count, recipe.tasks.length), el('span', '', `${count}/${recipe.tasks.length}`));
     return row;
   }));
-  $('.step', viewport).textContent = readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.label ?? '현재 단계를 확인해 주세요.';
+  $('.step', viewport).textContent = readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.title ?? task?.label ?? '현재 단계를 확인해 주세요.';
+  const stepDetails = $('.cooking-step-details', viewport);
+  const detail = cookingStepDetail(task);
+  const ingredients = task?.ingredients ?? [];
+  stepDetails.replaceChildren(
+    ...(detail ? [el('p', 'mu cooking-step-instruction', detail)] : []),
+    ...(ingredients.length ? [
+      el('b', 'cooking-step-ingredient-title', '이 단계에서 사용할 재료'),
+      ingredientList(ingredients),
+    ] : []),
+  );
+  stepDetails.hidden = !detail && !ingredients.length;
   renderCookingAction(viewport, task?.label);
   const chip = $('.pic .chip', viewport);
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
@@ -1659,6 +1683,9 @@ function arrangeCookingControls(screen) {
   video.classList.add('cooking-video');
   tools.before(video);
   tools.replaceChildren(repeat, mic, appliance);
+  const details = el('div', 'cooking-step-details');
+  details.hidden = true;
+  tools.after(details);
   if (!nativeHost) addCookingModes(screen);
 }
 

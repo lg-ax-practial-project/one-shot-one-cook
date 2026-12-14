@@ -406,6 +406,36 @@ class CookingPlanApi {
 
 typedef CookingTask = ({String id, String label, String state});
 
+typedef CookingTaskIngredient = ({String name, String? amountText});
+
+class CookingTaskCard {
+  const CookingTaskCard({this.title, this.ingredients = const []});
+
+  final String? title;
+  final List<CookingTaskIngredient> ingredients;
+
+  factory CookingTaskCard.fromJson(Map<String, dynamic> task) {
+    final title = _nonBlank(task['title']);
+    final rawIngredients = task['ingredients'];
+    final ingredients = <CookingTaskIngredient>{};
+    if (rawIngredients is List) {
+      for (final item in rawIngredients.whereType<Map<String, dynamic>>()) {
+        final name = _nonBlank(item['name']);
+        if (name != null) {
+          ingredients.add((
+            name: name,
+            amountText: _nonBlank(item['amount_text']),
+          ));
+        }
+      }
+    }
+    return CookingTaskCard(title: title, ingredients: ingredients.toList());
+  }
+
+  static String? _nonBlank(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value.trim() : null;
+}
+
 class CookingSession {
   const CookingSession({
     required this.state,
@@ -413,6 +443,7 @@ class CookingSession {
     required this.tasks,
     this.recipeIds = const [],
     this.taskRecipes = const {},
+    this.taskCards = const {},
     this.hold = 'none',
     this.reference = false,
     this.recipeTitle,
@@ -425,6 +456,7 @@ class CookingSession {
   final List<CookingTask> tasks;
   final List<String> recipeIds;
   final Map<String, String> taskRecipes;
+  final Map<String, CookingTaskCard> taskCards;
   final String hold;
   final bool reference;
   final String? recipeTitle;
@@ -471,6 +503,10 @@ class CookingSession {
         for (final task in tasks)
           if (task['recipe_id'] is String)
             task['task_id'] as String: task['recipe_id'] as String,
+      },
+      taskCards: {
+        for (final task in tasks)
+          task['task_id'] as String: CookingTaskCard.fromJson(task),
       },
       tasks: [
         for (final task in tasks)

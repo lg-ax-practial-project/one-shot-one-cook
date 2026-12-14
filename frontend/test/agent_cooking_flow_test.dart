@@ -33,6 +33,15 @@ void main() {
           {
             'task_id': id,
             'label': label,
+            if (id == 'wash') ...{
+              'title': '  세척·소독  ',
+              'ingredients': [
+                {'name': '소금', 'amount_text': '1g'},
+                {'name': '소금', 'amount_text': '1g'},
+                {'name': '물', 'amount_text': null},
+              ],
+            },
+            if (id == 'core') ...{'title': ' ', 'ingredients': null},
             'state': index < step
                 ? 'done'
                 : index == step
@@ -108,6 +117,17 @@ void main() {
     expect(resumed['recipes'], [
       {'id': 'MF-8-v1', 'label': '카레라이스'},
     ]);
+
+    final tasks = (resumed['tasks'] as List).cast<Map<String, dynamic>>();
+    expect(tasks[0]['title'], '세척·소독');
+    expect(tasks[0]['ingredients'], [
+      {'name': '소금', 'amount_text': '1g'},
+      {'name': '물', 'amount_text': null},
+    ]);
+    for (final task in tasks.skip(1)) {
+      expect(task.containsKey('title'), isFalse);
+      expect(task.containsKey('ingredients'), isFalse);
+    }
 
     final ask = await request('next');
     expect(ask['confirmation'], {
