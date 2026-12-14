@@ -85,6 +85,11 @@ def initialize():
             check_storage(db)
         return
     with transaction() as db:
+        db.execute("CREATE TABLE IF NOT EXISTS users(user_id TEXT PRIMARY KEY)")
+        db.execute("""CREATE TABLE IF NOT EXISTS social_accounts(
+            provider TEXT NOT NULL, provider_subject TEXT NOT NULL,
+            user_id TEXT NOT NULL REFERENCES users(user_id),
+            PRIMARY KEY(provider,provider_subject), UNIQUE(user_id,provider))""")
         db.execute("""CREATE TABLE IF NOT EXISTS guest_tokens(
             digest TEXT PRIMARY KEY, owner TEXT NOT NULL, issued INTEGER NOT NULL,
             expires INTEGER NOT NULL)""")

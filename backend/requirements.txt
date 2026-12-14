@@ -38,3 +38,6 @@ tzlocal==5.4.5
 uvicorn==0.55.0
 vine==5.1.0
 wcwidth==0.9.5
+google-auth==2.63.3
+requests==2.34.2
+PyJWT==2.15.1

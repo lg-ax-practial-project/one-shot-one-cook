@@ -26,6 +26,8 @@ x-ec2-runtime: &ec2-runtime
   restart: unless-stopped
   environment:
     APP_ENV: dev
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    APP_JWT_SECRET: ${APP_JWT_SECRET:-}
     GUEST_DAILY_LIMIT: "20"
     GUEST_TTL_SECONDS: "3600"
     RECOGNITION_VISION_PROVIDER: openai
