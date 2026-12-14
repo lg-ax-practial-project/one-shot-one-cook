@@ -330,6 +330,7 @@ def compose_recipe(original, proposal, request):
             for tid in cut_ids:
                 tool_records[tid].cleaning_required=True;tool_records[tid].cleaning_tasks=[initial]
                 tool_records[tid].cleaning_instruction=SAFETY['cross_contamination']
+        raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name','')}]})}
         for prep in list(tasks):
             if prep.task_type=='CHECK' or details.get(rid+':'+prep.task_id,{}).get('action')!='PREP':continue
             dirty=[t for t in prep.tool_ids if t in cut_ids]
@@ -342,7 +343,6 @@ def compose_recipe(original, proposal, request):
             tasks.append(clean)
         # Hand contact with raw meat/fish without a knife or board (soaking, marinating, coating by hand):
         # the knife/board wash above never covers it, so a hand wash comes before the next task.
-        raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name','')}]})}
         terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
         raw_word=re.compile(r'(?<![가-힣])(?:'+'|'.join(map(re.escape,sorted(terms,key=len,reverse=True)))+r')(?!소스|가루|액젓|젓|분말|스톡|육수|려|러|리)')
         first_cook=next((i for i,t in enumerate(tasks) if details.get(rid+':'+t.task_id,{}).get('action')=='COOK'),len(tasks))
@@ -626,10 +626,19 @@ def generate(state,runtime):
         from .inrecipe_parallel import branch_waits,summarize
         in_recipe=None
         try:
-            branched,branch_log=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools)
-            tasks,stages,schedule_issues=schedule(branched,order,state.get('capacities',{}))
+            branched,branch_log,hygiene_merges=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools,state.get('capacities',{}))
+            # Reuse the lane of a container the task already waits for, so a confirmed extra container does not
+            # add an artificial edge back to the resting food.
+            tasks,stages,schedule_issues=schedule(branched,order,state.get('capacities',{}),prefer_own_lane=True)
             if schedule_issues:raise ValueError('branch schedule failed')
             in_recipe=summarize(tasks,details,branch_log,state.get('capacities',{}))
+            in_recipe['hygiene_merges']=hygiene_merges
+            for merge in hygiene_merges:
+                details.pop(merge['removed'],None)
+                notes.append(notice('HANDWASH_MERGED',merge['removed'],'같은 생고기·생선을 이어서 다루는 단계라 중간 손 씻기를 합치고, 마지막 취급 뒤에 한 번 씻도록 안내합니다.','INFO'))
+            if in_recipe['resource_questions']:
+                asked=', '.join(f"{q['name']} {q['needed']}개" for q in in_recipe['resource_questions'])
+                notes.append(notice('PARALLEL_RESOURCE_QUESTION','in_recipe_parallel',f'{asked}가 있으면 기다리는 동안 다른 준비를 함께 할 수 있어요. 보유 개수를 알려 주시면 반영합니다. 확인 전에는 순서대로 안내합니다.','INFO'))
         except Exception as exc:  # auxiliary: keep the source-order serial schedule
             aux_notes.append(notice('AUXILIARY_FAILED','in_recipe_parallel','레시피 안 병행 순서를 만들지 못해 원문 순서대로 안내합니다('+type(exc).__name__+').','INFO'))
             tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))

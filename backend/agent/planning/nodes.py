@@ -25,7 +25,10 @@ def load_context(state):
             raise ValueError("invalid capacity mapping")
         if any(not isinstance(k, str) or not k or type(n) is not int or n < 0 for k, n in capacities.items()):
             raise ValueError("invalid capacity")
-        return {"request": request.model_dump(), "user_context": {
+        if request.context is not None:
+            # Explicit capacities (developer/fixture input) win over the user's answer in the request context.
+            capacities = {**request.context.tool_capacities, **capacities}
+        return {"request": request.model_dump(), "capacities": capacities, "user_context": {
             "preferences": request.preferences, "appliance_ids": request.appliance_ids,
             "context": request.context.model_dump(mode="json") if request.context else None},
             "input_valid": True, "validation_issues": issues}

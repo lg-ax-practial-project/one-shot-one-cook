@@ -29,7 +29,7 @@ def _local(task_id):
 
 def _is_code_task(task_id):
     local = _local(task_id)
-    return local in CODE_TASKS or local.startswith('wash-')
+    return local in CODE_TASKS or local.startswith(('wash-', 'handwash-'))
 
 
 def waits(tasks, details):
@@ -46,8 +46,29 @@ def _wait_label(task, details):
         match[0] if match else '', '그대로 두는')
 
 
-def branch_waits(tasks, details, tools):
-    """Re-link the source-order chain around each safe wait. Returns (tasks, log). Safety edges are kept."""
+def _independent(task, detail, used_before):
+    """Hands-on preparation that needs nothing made earlier: new ingredients only, no reference to an earlier result."""
+    keys = set(detail.get('ingredient_keys', []))
+    if detail.get('action') not in {'PREP', 'OTHER'} or task.task_type != 'ACTIVE':
+        return 'HEATING_OR_CHECK_NEEDS_THE_RESULT' if detail.get('action') == 'COOK' else 'NOT_PREPARATION'
+    if not keys:
+        return 'INGREDIENTS_UNKNOWN'
+    if keys & used_before:
+        return 'USES_EARLIER_INGREDIENT'
+    if REFERS_EARLIER.search(task.instruction):
+        return 'REFERS_TO_EARLIER_RESULT'
+    return None
+
+
+def branch_waits(tasks, details, tools, capacities=None):
+    """Re-link the source-order chain around each safe wait. Returns (tasks, log, hygiene_merges). Safety edges are kept.
+
+    STEP 5 TASK 4: besides the preparation right after the wait, later independent preparation (before any heating)
+    may also start during the wait, but only while every container that holds food meanwhile is confirmed:
+    the resting food keeps its container, and each preparation done early keeps its own container until used.
+    Unconfirmed container counts are never assumed; the needed count is reported once as a resource question.
+    """
+    capacities = capacities or {}
     by_id = {t.task_id: t for t in tasks}
     order = [t.task_id for t in tasks]
     names = {t.resource_id: t.name for t in tools}
@@ -56,47 +77,124 @@ def branch_waits(tasks, details, tools):
         position = order.index(wait.task_id)
         producers = [by_id[p] for p in wait.depends_on if p in by_id and not _is_code_task(p)]
         # The resting food stays in its producer's containers until the wait is confirmed done.
-        held = {r for p in producers for r in p.required_resources if r.startswith('tool:') and CONTAINER.search(names.get(r, r))}
+        held = {r for p in producers + [wait] for r in p.required_resources
+                if r.startswith('tool:') and CONTAINER.search(names.get(r, r))}
         for resource in sorted(held):
             wait.required_resources[resource] = max(wait.required_resources.get(resource, 0), 1)
         used_before = {k for tid in order[:position + 1] for k in details.get(tid, {}).get('ingredient_keys', [])}
-        window, stop = [], None
+        candidates, stop, jumped_tools = [], None, set()
         for tid in order[position + 1:]:
             task, detail = by_id[tid], details.get(tid, {})
             if _is_code_task(tid):
                 continue
-            keys = set(detail.get('ingredient_keys', []))
-            reason = None
-            if wait.task_id not in task.depends_on and not any(w in task.depends_on for w in window):
-                reason = 'NOT_NEXT_IN_SOURCE_ORDER'
-            elif detail.get('action') not in {'PREP', 'OTHER'} or task.task_type != 'ACTIVE':
-                reason = 'HEATING_OR_CHECK_NEEDS_THE_RESULT' if detail.get('action') == 'COOK' else 'NOT_PREPARATION'
-            elif not keys:
-                reason = 'INGREDIENTS_UNKNOWN'
-            elif keys & used_before:
-                reason = 'USES_EARLIER_INGREDIENT'
-            elif REFERS_EARLIER.search(task.instruction):
-                reason = 'REFERS_TO_EARLIER_RESULT'
-            if reason:
-                stop = {'task_id': tid, 'reason': reason}
-                break
+            if stop is None:
+                if wait.task_id not in task.depends_on and not any(w in task.depends_on for w in candidates):
+                    reason = 'NOT_NEXT_IN_SOURCE_ORDER'
+                else:
+                    reason = _independent(task, detail, used_before)
+                if reason:
+                    stop = {'task_id': tid, 'reason': reason}
+                else:
+                    candidates.append(tid)
+            elif _independent(task, detail, used_before) is None and not (
+                    {r for r in task.required_resources if not CONTAINER.search(names.get(r, r))} & jumped_tools):
+                # Later independent preparation, still before any heating. It never jumps over a task that uses the
+                # same knife, board or utensil, so the existing wash order stays as it is.
+                candidates.append(tid)
+            if stop is not None and tid not in candidates:
+                jumped_tools |= {r for r in task.required_resources if not CONTAINER.search(names.get(r, r))}
+            if detail.get('action') == 'COOK':
+                break  # never move preparation past the first heating step after the wait
+            used_before |= set(detail.get('ingredient_keys', []))
+        # Containers holding food at the same time: the resting food plus each early preparation's own container.
+        window, need, question = [], {r: 1 for r in held}, {}
+        for tid in candidates:
+            containers = [r for r in by_id[tid].required_resources if r.startswith('tool:') and CONTAINER.search(names.get(r, r))]
+            trial = dict(need)
+            for r in containers:
+                trial[r] = trial.get(r, 0) + 1
+            short = {r: n for r, n in trial.items() if n > capacities.get(r, 1)}
+            if short:
+                for r, n in trial.items():
+                    question[r] = max(question.get(r, 0), n)
+                continue
+            need = trial
             window.append(tid)
+        if question:
+            # Ask once for everything the whole window would need (counted with all candidates).
+            total = {r: 1 for r in held}
+            for tid in candidates:
+                for r in by_id[tid].required_resources:
+                    if r.startswith('tool:') and CONTAINER.search(names.get(r, r)):
+                        total[r] = total.get(r, 0) + 1
+            question = {r: total[r] for r in total if total[r] > capacities.get(r, 1)}
+        join_id = stop['task_id'] if stop else None
         entry = {'wait_task_id': wait.task_id, 'wait_label': _wait_label(wait, details), 'held_resources': sorted(held),
-                 'window': list(window), 'join_task_id': stop['task_id'] if stop else None,
-                 'stopped_by': stop['reason'] if stop else 'END_OF_PLAN'}
+                 'window': list(window), 'join_task_id': join_id, 'stopped_by': stop['reason'] if stop else 'END_OF_PLAN',
+                 'candidates': candidates,
+                 'resource_question': [{'resource_id': r, 'name': names.get(r, r), 'needed': n, 'confirmed': capacities.get(r)}
+                                       for r, n in sorted(question.items())]}
         if not window or stop is None:
             entry['applied'] = False
-            entry['reason'] = 'NO_INDEPENDENT_PREPARATION' if not window else 'NO_TASK_NEEDS_THE_WAIT_RESULT'
+            entry['reason'] = ('SHARED_CONTAINER_CAPACITY_UNCONFIRMED' if candidates and question else
+                               'NO_INDEPENDENT_PREPARATION' if not candidates else 'NO_TASK_NEEDS_THE_WAIT_RESULT')
             log.append(entry)
             continue
-        first, join = by_id[window[0]], by_id[stop['task_id']]
-        # The first window task starts when the wait could start (the wait's own parents done); it never waits
-        # for the rest to finish. The join task still needs the wait done, plus the window (source order).
-        first.depends_on = sorted(set(d for d in first.depends_on if d != wait.task_id) | set(wait.depends_on))
-        join.depends_on = sorted(set(join.depends_on) | {wait.task_id, window[-1]})
+        join = by_id[join_id]
+        previous = None
+        for tid in window:
+            task = by_id[tid]
+            old = [d for d in task.depends_on if d != wait.task_id]
+            # Later tasks that followed this one in source order keep that order through its former parents.
+            for later in tasks:
+                if tid in later.depends_on and later.task_id not in window and later.task_id != join_id:
+                    later.depends_on = sorted(set(later.depends_on) | set(old) - {later.task_id})
+            task.depends_on = sorted(set(wait.depends_on) | ({previous} if previous else set()))
+            previous = tid
+        join.depends_on = sorted(set(join.depends_on) - set(window) | {wait.task_id, window[-1]})
         entry['applied'] = True
         log.append(entry)
-    return tasks, log
+    return tasks, log, merge_handwash(tasks)
+
+
+def merge_handwash(tasks):
+    """STEP 5 TASK 3: a hand wash between two raw meat/fish handling steps protects nothing.
+
+    The hand wash after X is dropped only when every task that waits for it handles the same raw food again and
+    has its own wash afterwards (the contamination stretch continues). Washes before any other food stay.
+    """
+    by_id = {t.task_id: t for t in tasks}
+    raw = set()
+    for task in tasks:
+        prefix, local = task.task_id.rsplit(':', 1) if ':' in task.task_id else ('', task.task_id)
+        for mark in ('handwash-', 'wash-'):
+            if local.startswith(mark):
+                raw.add((prefix + ':' if prefix else '') + local[len(mark):])
+    merges = []
+    for hand in [t for t in tasks if _local(t.task_id).startswith('handwash-')]:
+        source = hand.task_id[:-len(_local(hand.task_id))] + _local(hand.task_id)[len('handwash-'):]
+        dependents = [t for t in tasks if hand.task_id in t.depends_on]
+        if not dependents or any(t.task_id not in raw for t in dependents):
+            continue
+        for task in dependents:
+            task.depends_on = sorted(set(d for d in task.depends_on if d != hand.task_id) | {source})
+        tasks.remove(hand)
+        del by_id[hand.task_id]
+        merges.append({'removed': hand.task_id, 'after': source, 'covered_by': [
+            next((x for x in (t.task_id.replace(_local(t.task_id), 'handwash-' + _local(t.task_id)),
+                              t.task_id.replace(_local(t.task_id), 'wash-' + _local(t.task_id))) if x in by_id), None)
+            for t in dependents], 'reason': 'SAME_RAW_FOOD_HANDLING_CONTINUES'})
+    return merges
+
+
+def _questions(log):
+    """One combined question: the largest container count any window needs, per container."""
+    merged = {}
+    for entry in log:
+        for item in entry.get('resource_question', []):
+            if item['needed'] > (merged.get(item['resource_id']) or {}).get('needed', 0):
+                merged[item['resource_id']] = {**item, 'for_wait': entry['wait_task_id']}
+    return sorted(merged.values(), key=lambda x: x['resource_id'])
 
 
 def summarize(tasks, details, log, capacities):
@@ -132,6 +230,7 @@ def summarize(tasks, details, log, capacities):
             'held_resources': entry['held_resources'], 'applied': overlapping,
             'not_applied_reason': None if overlapping else (reason or entry.get('stopped_by')),
             'shared_resources': shared,
+            'resource_question': entry.get('resource_question', []),
             'source_time_sec': (details.get(wait.task_id, {}).get('time') or {}).get('max_sec')})
     # Dependency, resource and cross-contamination conflicts in the final DAG (must be 0).
     for left in tasks:
@@ -155,12 +254,14 @@ def summarize(tasks, details, log, capacities):
         'sequential_reason': None if any(w['applied'] for w in windows) else (
             'NO_SAFE_HANDS_FREE_WAIT' if not windows else 'NO_INDEPENDENT_TASK_DURING_WAIT'),
         'conflicts': conflicts,
+        'confirmed_capacities': {k: v for k, v in capacities.items() if k.startswith('tool:')},
+        'resource_questions': _questions(log),
         'cooking_compatibility': {
             'type': 'A', 'agent_cooking_engine': 'CONCURRENT_ACTIVE_TASKS_SUPPORTED',
             'service': 'SERIAL_ONE_ACTIVE_TASK', 'service_integration': 'PENDING_CHANGE_REQUEST',
             'note': 'Backend는 진행 중 작업이 없을 때만 다음 작업을 시작하므로 서비스에서는 순차로 진행됩니다(안전). '
                     '대기 작업이 먼저 목록에 있어 원문보다 오래 두지 않습니다.'},
         'policy': {'clock_schedule': False, 'times_invented': False, 'wait_completion_from_elapsed_time': False,
-                   'heating_as_unattended_wait': False, 'reordered_beyond_source': False,
+                   'heating_as_unattended_wait': False, 'reordered_beyond_source': 'INDEPENDENT_PREPARATION_BEFORE_HEATING_ONLY',
                    'multi_recipe_path': 'parallel-cooking/v1 (unchanged)'},
     }
