@@ -1,7 +1,7 @@
 """Internal versioned planning contract. Never confuses unknown quantities with zero."""
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 from app.schemas.contracts import CreateSession
@@ -58,6 +58,10 @@ class PlanningContext(ContextModel):
     # How each recipe's original servings are handled (TASK-3). Absent = decide from verified data.
     servings_basis: dict[str, Literal["VERIFIED", "USER_CONFIRMED", "KEEP_ORIGINAL"]] = Field(default_factory=dict)
     shared_video: SharedVideoRef | None = None
+    # STEP 5 TASK 4: container/tool counts the user confirmed (answer to the plan's resource question).
+    # Absent = unconfirmed (count 1 assumed for scheduling, never "enough").
+    tool_capacities: dict[Annotated[str, Field(pattern=r"^tool:[a-z0-9_-]{1,40}$")],
+                          Annotated[int, Field(ge=0, le=20, strict=True)]] = Field(default_factory=dict, max_length=20)
 
     @model_validator(mode="after")
     def consistent(self):
