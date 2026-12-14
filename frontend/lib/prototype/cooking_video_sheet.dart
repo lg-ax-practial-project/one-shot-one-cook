@@ -20,6 +20,7 @@ Future<void> showCookingVideoSheet(
   final embedUrl = Uri.https('www.youtube.com', '/embed/$id', {
     'playsinline': '1',
     'enablejsapi': '1',
+    'autoplay': '1',
     if (start != null && start > 0) 'start': '$start',
   });
   gestures.videoOpen = true;
