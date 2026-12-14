@@ -11,6 +11,7 @@ import '../cooking/cooking_photo_page.dart';
 import '../theme/app_theme.dart';
 import 'android_hand_gestures.dart';
 import 'android_wake_word.dart';
+import 'cooking_video_gestures.dart';
 import 'cooking_video_sheet.dart';
 import 'prototype_asset.dart';
 import 'prototype_flow.dart';
@@ -33,10 +34,15 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
   bool _pageReady = false;
   bool _failed = false;
 
+  final _videoGestures = CookingVideoGestures();
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
-    showCookingVideo: (url, step) =>
-        showCookingVideoSheet(context, url, stepLabel: step),
+    showCookingVideo: (url, step) => showCookingVideoSheet(
+      context,
+      url,
+      stepLabel: step,
+      gestures: _videoGestures,
+    ),
     readGuestToken: () => _guestToken,
     writeGuestToken: (value) {
       _guestToken = value;
@@ -47,9 +53,11 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
     () => _flow.speechInput,
     (type, text) => _emitMode('oneCookWakeEvent', type, text),
   );
-  late final _gestures = AndroidHandGestures(
-    (type, text) => _emitMode('oneCookGestureEvent', type, text),
-  );
+  late final _gestures = AndroidHandGestures((type, text) {
+    if (mounted && !_videoGestures.route(type)) {
+      _emitMode('oneCookGestureEvent', type, text);
+    }
+  });
 
   @override
   void initState() {
@@ -318,6 +326,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
       _flow.dispose();
     }
     _previewBounds.dispose();
+    _videoGestures.dispose();
     super.dispose();
   }
 

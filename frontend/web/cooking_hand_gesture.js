@@ -46,7 +46,7 @@
     });
   }
 
-  function createThumbGate() {
+  function createGestureGate() {
     let candidate, candidateAt, releasedAt, lastAt, lastAction;
     return (action, now) => {
       if (lastAt !== undefined && now - lastAt > 350) {
@@ -65,14 +65,15 @@
         candidate = action;
         candidateAt = now;
       }
-      if (action === lastAction || now - candidateAt < 450) return false;
+      const holdMs = action === 'playVideo' ? 300 : 450;
+      if (action === lastAction || now - candidateAt < holdMs) return false;
       lastAction = action;
       return true;
     };
   }
 
   function watchFrames(engine, id) {
-    const thumbGate = createThumbGate();
+    const gestureGate = createGestureGate();
     let lastSample = -Infinity;
     let lastVideoTime = -1;
     function watch(now) {
@@ -84,9 +85,11 @@
           const gesture = engine.recognizeForVideo(preview, now).gestures[0]?.[0];
           const action = gesture?.score >= .75 && (
             gesture.categoryName === 'Thumb_Up' ? 'next' :
-              gesture.categoryName === 'Thumb_Down' ? 'previous' : null
+              gesture.categoryName === 'Thumb_Down' ? 'previous' :
+                gesture.categoryName === 'Open_Palm' ? 'playVideo' :
+                  gesture.categoryName === 'Closed_Fist' ? 'pauseVideo' : null
           );
-          if (thumbGate(action, now)) {
+          if (gestureGate(action, now)) {
             emit(action, '');
           }
         }

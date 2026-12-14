@@ -9,6 +9,7 @@ import 'package:web/web.dart' as web;
 import '../theme/app_theme.dart';
 import '../cooking/cooking_photo_page.dart';
 import 'prototype_asset.dart';
+import 'cooking_video_gestures.dart';
 import 'cooking_video_sheet.dart';
 import 'prototype_flow.dart';
 
@@ -35,10 +36,15 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
   static const _guestKey = 'oneshotcook.guest';
   static const _cookingTutorialKey = 'oneshotcook.cookingTutorial.v1';
   late final bool _showCookingTutorial = _shouldShowCookingTutorial();
+  final _videoGestures = CookingVideoGestures();
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
-    showCookingVideo: (url, step) =>
-        showCookingVideoSheet(context, url, stepLabel: step),
+    showCookingVideo: (url, step) => showCookingVideoSheet(
+      context,
+      url,
+      stepLabel: step,
+      gestures: _videoGestures,
+    ),
     readGuestToken: () {
       try {
         return web.window.sessionStorage.getItem(_guestKey);
@@ -137,6 +143,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
             channel == 'oneCookGestureControl') {
       final gesture = channel == 'oneCookGestureControl';
       final emit = ((JSString type, JSString text) {
+        if (!mounted || (gesture && _videoGestures.route(type.toDart))) return;
         reply(
           jsonEncode({
             'channel': gesture ? 'oneCookGestureEvent' : 'oneCookWakeEvent',
@@ -197,6 +204,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       ).toDart.catchError((Object _) => null),
     );
     _flow.dispose();
+    _videoGestures.dispose();
     super.dispose();
   }
 
