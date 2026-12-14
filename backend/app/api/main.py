@@ -54,6 +54,7 @@ from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from app.services import recommendations as recommendation_service
 from app.services import text_recognition
+from app.repositories.db import find
 from app.schemas.recommendations import RecommendationInput, RecommendationPage
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -487,6 +488,7 @@ def google_auth_limit(request):
 def me(user: Owner):
     with transaction(False) as db:
         consent = consents.get(db, user)
+        demo_setup = find(db, "demo_appliance_setup", user, "current")
         row = query(
             db,
             """SELECT id FROM records WHERE kind='session' AND owner=?
@@ -506,6 +508,7 @@ def me(user: Owner):
         "active_session_id": row["id"] if row else None,
         "appliance_ids": appliance_ids,
         "consent": consent,
+        "demo_appliance_status": demo_setup["status"] if demo_setup else None,
     }
 
 

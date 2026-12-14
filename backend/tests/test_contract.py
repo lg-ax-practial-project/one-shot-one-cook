@@ -40,7 +40,7 @@ def post(api, url, body, key=None):
 
 def test_appliance_registration_contract_and_idempotency(api, monkeypatch):
     model = {"model_code": "BEF3WWQT", "display_name": "LG 인덕션", "appliance_type": "induction"}
-    item = {**model, "appliance_id": "app_test", "connection": "not_connected"}
+    item = {**model, "appliance_id": "app_test", "connection": "not_connected", "is_demo": False}
     models = Mock(return_value=[model])
     register = Mock(return_value=(201, item))
     monkeypatch.setattr(main.catalog, "appliance_models", models)

@@ -9,6 +9,7 @@ from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_oauth2_token
 
 from app.core import config
+from app.services import demo_appliances
 from app.repositories.db import Failure, demand, ensure_owner, find, put, query, transaction, uid
 
 ISSUER = "oneshotcook"
@@ -75,6 +76,8 @@ def login(credential, nonce):
                 query(db, "INSERT INTO users(user_id) VALUES (?)", (owner,))
             query(db, "INSERT INTO social_accounts(provider,provider_subject,user_id) VALUES (?,?,?)",
                   ("google", subject, owner))
+        # Verified email is used transiently for the private demo roster, never persisted.
+        demo_appliances.provision_for_google(db, owner, claims)
         # Persist only the provider subject, never ID tokens, email, or profile photos.
         token_id = secrets.token_urlsafe(32)
         put(db, "member_session", owner, digest(token_id), {"expires": now + LIFETIME})
