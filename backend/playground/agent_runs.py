@@ -59,9 +59,10 @@ def timed(fn):
         return None, round(time.perf_counter() - started, 3), exc
 
 
-def record(state, stage, request, output, elapsed, *, stats=None, error=None, note=None):
-    """Keep one LIVE run in this browser session and, if configured, a redacted copy on disk."""
-    entry = {'stage': stage, 'origin': 'LIVE', 'called_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+def record(state, stage, request, output, elapsed, *, stats=None, error=None, note=None, origin='LIVE'):
+    """Keep one run (LIVE, or REPLAY for recorded model answers) in this browser session and, if configured, a redacted copy on disk."""
+    user = state.get('playground_user') or {}
+    entry = {'stage': stage, 'origin': origin, 'user_id': user.get('user_id'), 'called_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
              'elapsed_sec': elapsed, 'error': error, 'note': note, 'usage': usage(stats),
              'request': redact(request), 'output': redact(output)}
     state.setdefault('agent_runs', []).append(entry)
@@ -87,12 +88,14 @@ def code_version():
 
 
 def render_runs(st, state, code, *, stages=None):
-    runs = [r for r in state.get('agent_runs', []) if stages is None or r['stage'] in stages]
+    user = (state.get('playground_user') or {}).get('user_id')
+    runs = [r for r in state.get('agent_runs', []) if (stages is None or r['stage'] in stages)
+            and r.get('user_id') == user]
     st.write(f"코드 SHA `{code['sha'][:12]}` · 브랜치 `{code['branch']}`" + (' · 커밋 안 된 변경 있음' if code['uncommitted_changes'] else ''))
     if not runs:
         st.caption('아직 실제 호출이 없습니다.')
         return
-    st.caption('LIVE = 이 세션에서 버튼으로 실제 호출한 결과. 화면 갱신은 저장된 결과를 다시 그릴 뿐 재호출하지 않습니다. '
+    st.caption('선택한 테스트 사용자의 실행 기록만 표시합니다. LIVE = 이 세션에서 버튼으로 실제 호출한 결과, REPLAY = 저장된 모델 응답 재생. 화면 갱신은 저장된 결과를 다시 그릴 뿐 재호출하지 않습니다. '
                'Agent 내부 캐시 적중은 cache_events로 표시합니다.')
     st.dataframe([{'단계': r['stage'], '출처': r['origin'], '호출 시각(UTC)': r['called_at'], '응답 시간(초)': r['elapsed_sec'],
                    '오류': r['error'] or '', **{k: str(v) for k, v in r['usage'].items()}} for r in runs], hide_index=True)

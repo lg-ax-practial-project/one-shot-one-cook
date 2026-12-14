@@ -25,12 +25,18 @@ from playground.phase3_panel import render_phase3_panel
 from playground.recognition_panel import render_recognition
 from playground.planning_result import render_planning_result
 from playground.cooking_panel import render_cooking
+from playground.user_flow_panel import render_plan_tab, render_sidebar
 
 st.set_page_config(page_title="Agent Playground", layout="wide")
 st.title("원샷원쿡 Agent 테스트")
-menu, planning, cooking = st.tabs(["Agent 테스트 (인식 → 추천 → 계획)", "개발자 도구 (Fixture·가전·직접 Planning)", "Cooking"])
+# The sidebar runs first: a user switch must clear user-scoped state before any widget of the tabs is created.
+user = render_sidebar(st)
+menu, flow_plan, planning, cooking = st.tabs(["메뉴 인식 → 추천 → 계획 (실제 호출)", "조리 계획 (저장된 응답 재생)",
+                                               "개발자 도구 (Fixture·가전·직접 Planning)", "Cooking"])
 with menu:
     render_recognition(st)
+with flow_plan:
+    render_plan_tab(st, user)
 with planning:
     st.caption("개발자용 직접 Planning·가전 계산 도구입니다. 일반 테스트는 첫 번째 탭을 사용하세요. Backend C0 실행 계약과 미연결")
     mode = st.radio("데이터 모드", ["fixture", "live"], horizontal=True)

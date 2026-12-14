@@ -63,14 +63,20 @@ def latest_vision(progress):
 
 
 def render_result(st, result):
-    st.write({'판단': ASSESSMENT_LABEL[result['assessment']] + ' (' + result['assessment'] + ')',
-              '권장 행동': result['recommended_action'], '사진 품질': result['image_quality'],
-              '체크 지점': result['checkpoint_id'] + ' · ' + result['checkpoint_source'],
-              '요청 시점 task_revision': result['task_revision'], '경과/최소(초)': [result['elapsed_sec'], result['min_elapsed_sec']],
-              'Provider': result['provider']})
+    """Observation first, then the rule-based Agent judgement, then the next action (SPEC-006 order)."""
+    if str(result['provider']).lower().startswith('mock'):
+        st.caption('Mock 사진 확인 · 실제 사진 분석이 아닙니다.')
+    st.markdown('**① 사진에서 관찰한 것**')
     st.write({'관찰 상태': {o['label']: o['value'] for o in result['observed_state']},
-              '불확실': [o['label'] for o in result['uncertain_observations']],
-              '기대 상태': {e['label']: e['expected_values'] for e in result['expected_state']}})
+              '불확실': [o['label'] for o in result['uncertain_observations']], '사진 품질': result['image_quality']})
+    st.markdown('**② Agent 판단 (규칙)**')
+    st.write({'판단': ASSESSMENT_LABEL[result['assessment']] + ' (' + result['assessment'] + ')',
+              '기대 상태': {e['label']: e['expected_values'] for e in result['expected_state']},
+              '경과/최소(초)': [result['elapsed_sec'], result['min_elapsed_sec']]})
+    st.markdown('**③ 다음 행동**')
+    st.write({'권장 행동': result['recommended_action']})
+    st.caption(f"체크 지점 {result['checkpoint_id']} · {result['checkpoint_source']} · 요청 시점 task_revision "
+               f"{result['task_revision']} · Provider {result['provider']}")
     if result['retake_guidance']:
         st.warning('재촬영 안내(' + result['retake_reason'] + '): ' + result['retake_guidance'])
     if result['safety_notice']:

@@ -26,10 +26,12 @@ print(json.dumps({'status':'OK','psycopg':psycopg.__version__,'driver_impl':psyc
 '''
 
 
-def uses_backend_venv(executable):
-    """backend/.venv of this checkout or of the main checkout when run from a worktree."""
-    path = Path(executable).resolve()
-    venv = path.parents[1]
+def uses_backend_venv(prefix):
+    """backend/.venv of this checkout or of the main checkout when run from a worktree.
+
+    Uses the interpreter prefix (the venv folder), not the executable path: on Linux and macOS the venv
+    python is a symlink to the system interpreter, so resolving the executable left the venv."""
+    venv = Path(prefix).resolve()
     return venv.name == '.venv' and venv.parent.name == 'backend'
 
 
@@ -53,7 +55,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error('invalid port')
-    if not uses_backend_venv(sys.executable):
+    if not uses_backend_venv(sys.prefix):
         parser.error('Use backend/.venv Python to run playground/launch.py')
     try:
         env = child_environment(BACKEND, vision_model=args.vision_model, video_model=args.video_model)

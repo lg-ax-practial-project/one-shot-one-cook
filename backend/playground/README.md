@@ -7,10 +7,10 @@ Backend API/Worker와 별도로 사용하는 로컬 개발 화면이다. 운영 
 ```powershell
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirements-dev.txt
 .\.venv\Scripts\python.exe playground/launch.py --check
-.\.venv\Scripts\python.exe playground/launch.py --port 18509 --vision-model gpt-4.1-mini
+.\.venv\Scripts\python.exe playground/launch.py --port 18509 --vision-model gpt-6.1-terra
 ```
 
-마지막 모델은 2026-12-07 실제 사진 요청으로 확인한 실행 예시다. 코드 기본값이 아니다. 계정에서 확인한 다른 모델은 `--vision-model`로 지정하거나 `backend/.env`의 `RECOGNITION_VISION_MODEL`로 설정한다. 둘 다 없으면 UI가 빈 모델 입력과 안내를 표시한다. 참고 영상 모델은 별도 `--video-model` 또는 `REFERENCE_VIDEO_MODEL`이며 지정하지 않아도 메뉴 추천·Planning을 사용할 수 있다.
+마지막 모델은 D-014 기준 모델(Recognition Vision·Planning LLM·Cooking Vision·Cooking Dialogue 공통)이다. 코드 기본값이 아니다. 호출이 실패해도 다른 모델로 바꾸지 않는다. 계정에서 확인한 다른 모델은 `--vision-model`로 지정하거나 `backend/.env`의 `RECOGNITION_VISION_MODEL`로 설정한다. 둘 다 없으면 UI가 빈 모델 입력과 안내를 표시한다. 참고 영상 모델은 별도 `--video-model` 또는 `REFERENCE_VIDEO_MODEL`이며 지정하지 않아도 메뉴 추천·Planning을 사용할 수 있다.
 
 - 필요한 DB 변수: `DATABASE_URL` **또는** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. 개별 변수 경로는 DATABASE_URL 없이 지원한다. 실제 접근 정보는 출력하거나 커밋하지 않는다.
 - 실제 재료 사진: `OPENAI_API_KEY`, Provider `openai`, 확인한 Vision 모델 ID. 재료 텍스트 벡터 검색: `OPENAI_API_KEY` 및 기존 `text-embedding-3-large`/1536차원 카탈로그.
@@ -21,3 +21,25 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirem
 - `--check`는 의존성·드라이버 구현·개발 설정만 점검한다. DB/외부 API 접속 성공을 뜻하지 않는다. `uv pip check --python .venv/Scripts/python.exe`로 의존성 호환성을 별도 확인할 수 있다.
 
 브라우저: [로컬 Playground](http://127.0.0.1:18509). `LIMITED`/`BLOCKED`는 정상 제한 결과이며 조리 시작을 허용하지 않는다. [오류 분석과 실제 검증](../../docs/agent/catalog-unavailable-fix-report.md).
+
+## 사용자 중심 테스트 (STEP 4)
+
+- **사이드바 테스트 사용자**: A 인덕션(BEF3WBQT) · B 광파오븐(MLJ39KR) · C 둘 다 · D 등록 가전 없음. 로컬 fixture이며 DB·운영 계정이 아니다. 선택한 사용자의 보유 가전이 Planning 입력에 자동 적용된다(Backend `detailed_planning.run`처럼 `catalog:<모델>`). 사용자를 바꾸면 그 사용자의 입력·인식·계획·조리 상태를 지운다. 실행 기록은 남기되 선택한 사용자 것만 보인다.
+- **탭**: 메뉴 인식(실제 호출, 버튼을 누를 때만) · 조리 계획(저장된 응답 재생, 유료 호출 없음) · 개발자 도구(fixture/live) · Cooking.
+- **조리 계획 탭**: 평가용 레시피 스냅샷(2026-12-10 카탈로그 읽기 전용 사본)과 녹화 `final-20261211.jsonl`로 실제 Planning 그래프를 돌린다. 녹화는 전부 loose 일치(프롬프트 변경 후)라 디버깅용이며 검증 기준이 아니다. 녹화가 없으면 REPLAY_MISS로 끝나고 실제 호출로 넘어가지 않는다.
+- **Cooking 탭**: 입력에서 "선택 사용자 조리 계획"을 고르면 조리 계획 탭 결과로 시작한다(Backend와 같은 `context_for`). 가전 설정 전송은 항상 Mock이다. 완료 화면은 DB에 저장하지 않은 테스트 결과다.
+- **ThinQ**: 실제 API를 쓰지 않는다(상태 조회·설정 전송 모두 Mock).
+
+### 모델 스모크 (실제 유료 호출 · 사용자 PC에서 직접 실행)
+
+자동 rerun으로 호출하지 않는다. 명령마다 최대 호출 수가 정해져 있다.
+
+```powershell
+# Recognition Vision 1회 (사진은 backend 아래 경로만 허용, 예시 경로에 직접 둔다)
+.\.venv\Scripts\python.exe -m agent.recognition.cli --image playground\samples\recognition\curry.jpg --provider openai --model gpt-6.1-terra --output .local\smoke-recognition.json
+# Planning LLM 최대 1회 (카레 D01, 실패해도 재시도·다른 모델 없음)
+$env:PLANNING_LLM_MODEL = "gpt-6.1-terra"
+.\.venv\Scripts\python.exe -m agent.planning.evaluation.runner --mode live --select D01 --max-calls 1 --record .local\smoke-planning.jsonl --out .local\smoke-planning.json
+# Cooking Vision 1회 (TEST_FIXTURE 체크 지점 fixture-prep-a:wait 기준)
+.\.venv\Scripts\python.exe -m agent.cooking.check_cli --image playground\samples\cooking_checks\pan.jpg --provider openai --model gpt-6.1-terra --output .local\smoke-cooking.json
+```
