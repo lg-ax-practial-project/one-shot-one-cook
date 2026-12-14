@@ -218,6 +218,10 @@ button:disabled { opacity: .48; cursor: default; }
 .sub3 .cooking-mic { color: #171717; padding-inline: 4px; }
 .sub3 .cooking-mic:disabled { opacity: .68; }
 .sub3 .cooking-mic svg { color: #d97513; }
+.cooking-step-details { margin-top: 14px; }
+.cooking-step-instruction { margin: 0; white-space: pre-line; }
+.cooking-step-ingredient-title { display: block; margin-top: 10px; }
+
 .cooking-topbar { display: flex; align-items: center; gap: 8px; }
 .cooking-topbar .screen-back { flex: none; margin-right: auto; align-self: center; }
 .gesture-preview-slot { flex: 0 1 96px; aspect-ratio: 16/9; margin-right: auto; }

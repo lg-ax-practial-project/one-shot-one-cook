@@ -1166,6 +1166,17 @@ class PrototypeFlow {
             'label': politeRecipeInstruction(task.label),
             'state': task.state,
             'recipeId': session.taskRecipes[task.id],
+            if (session.taskCards[task.id]?.title case final String title)
+              'title': title,
+            if (session.taskCards[task.id]?.ingredients case final ingredients?
+                when ingredients.isNotEmpty)
+              'ingredients': [
+                for (final ingredient in ingredients)
+                  {
+                    'name': ingredient.name,
+                    'amount_text': ingredient.amountText,
+                  },
+              ],
           },
       ],
       'elapsedMinutes': _startedAt == null
