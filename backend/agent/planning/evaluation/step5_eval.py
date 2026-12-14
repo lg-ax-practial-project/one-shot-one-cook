@@ -34,7 +34,7 @@ def git(*a):
     return subprocess.run(['git', *a], capture_output=True, text=True).stdout.strip()
 
 
-NEVER_LOADED = {'DATABASE_URL'}  # evaluation never connects to the shared DB
+NEVER_LOADED = {'DATABASE_URL'}  # with every DB_* name: evaluation never connects to the shared DB
 
 
 def load_env(path):
@@ -46,7 +46,7 @@ def load_env(path):
             continue
         key, value = line.split('=', 1)
         key = key.strip().removeprefix('export ').strip()
-        if key and key not in os.environ and key not in NEVER_LOADED:
+        if key and key not in os.environ and key not in NEVER_LOADED and not key.startswith('DB_'):
             os.environ[key] = value.strip().strip('"').strip("'")
             names.append(key)
     return sorted(names)
