@@ -78,6 +78,8 @@ internal class HandRecognition(context: Context, messenger: BinaryMessenger) {
             return when (gesture.categoryName()) {
                 "Thumb_Up" -> "next"
                 "Thumb_Down" -> "previous"
+                "Open_Palm" -> "playVideo"
+                "Closed_Fist" -> "pauseVideo"
                 else -> null
             }
         } finally {

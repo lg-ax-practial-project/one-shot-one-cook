@@ -144,7 +144,10 @@ class AndroidHandGestures {
     if (_candidate != action) {
       _candidate = action;
       _candidateAt = now;
-    } else if (_lastAction != action && now - _candidateAt >= 450) {
+      return;
+    }
+    final holdMs = action == 'playVideo' ? 300 : 450;
+    if (_lastAction != action && now - _candidateAt >= holdMs) {
       _lastAction = action;
       emit(action, '');
     }
