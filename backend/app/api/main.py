@@ -64,7 +64,7 @@ from fastapi.responses import JSONResponse, Response, HTMLResponse, RedirectResp
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
 from pydantic import BaseModel, Field
-from app.services import google_login, kakao_login
+from app.services import google_login, kakao_login, google_code_login
 from redis import Redis
 from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
@@ -712,4 +712,29 @@ def kakao_callback(request: Request, code: str = "", state: str = "", error: str
     script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload).replace("<", "\\u003c") + "," + json.dumps(kakao_login.origin()) + ");window.close();}"
     response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})
     response.delete_cookie("kakao_login_state", path="/v1/auth/kakao")
+    return response
+
+
+@app.get("/v1/auth/google/start")
+def google_code_start(request: Request):
+    google_auth_limit(request)
+    state, url = google_code_login.begin()
+    response = RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
+    response.set_cookie("google_code_state", state, max_age=300, httponly=True,
+                        secure=google_code_login.origin().startswith("https://"), samesite="lax", path="/v1/auth/google")
+    return response
+
+
+@app.get("/v1/auth/google/callback")
+def google_code_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    payload = {"type": "onecook-google", "error": "구글 로그인을 다시 시도해 주세요."}
+    try:
+        if not error:
+            payload = {"type": "onecook-google", **google_code_login.complete(code, state, request.cookies.get("google_code_state", ""))}
+    except Failure:
+        pass
+    nonce = secrets.token_urlsafe(24)
+    script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload).replace("<", "\\u003c") + "," + json.dumps(google_code_login.origin()) + ");window.close();}"
+    response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})
+    response.delete_cookie("google_code_state", path="/v1/auth/google")
     return response
