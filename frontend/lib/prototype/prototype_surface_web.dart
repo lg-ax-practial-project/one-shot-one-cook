@@ -16,6 +16,9 @@ import 'prototype_flow.dart';
 @JS('oneCookWakeControl')
 external JSPromise<JSAny?> _wakeControl(JSString action, JSFunction callback);
 
+@JS('oneCookKakaoLogin')
+external JSPromise<JSString> _kakaoLogin();
+
 @JS('oneCookGoogleLogin')
 external JSPromise<JSString> _googleLogin();
 
@@ -182,10 +185,12 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     if (message case {
       'channel': 'oneCookRequest',
       'id': final int id,
-      'action': 'googleLogin',
-    }) {
+      'action': final String loginAction,
+    } when loginAction == 'googleLogin' || loginAction == 'kakaoLogin') {
       try {
-        final profile = jsonDecode((await _googleLogin().toDart).toDart);
+        final profile = loginAction == 'kakaoLogin'
+            ? {'token': (await _kakaoLogin().toDart).toDart}
+            : jsonDecode((await _googleLogin().toDart).toDart);
         wire = jsonEncode({
           'channel': 'oneCookRequest',
           'id': id,
@@ -197,7 +202,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
           jsonEncode({
             'channel': 'oneCookReply',
             'id': id,
-            'error': '구글 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
+            'error': '로그인을 완료하지 못했어요. 팝업 허용 후 다시 시도해 주세요.',
           }),
         );
         return;
