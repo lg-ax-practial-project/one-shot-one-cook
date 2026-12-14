@@ -16,6 +16,9 @@ import 'prototype_flow.dart';
 @JS('oneCookWakeControl')
 external JSPromise<JSAny?> _wakeControl(JSString action, JSFunction callback);
 
+@JS('oneCookGoogleLogin')
+external JSPromise<JSString> _googleLogin();
+
 @JS('oneCookGestureControl')
 external JSPromise<JSAny?> _gestureControl(
   JSString action,
@@ -99,7 +102,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       }
     }
 
-    final wire = (data as JSString).toDart;
+    var wire = (data as JSString).toDart;
     final Object? message;
     try {
       message = jsonDecode(wire);
@@ -170,6 +173,30 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
         );
       }
       return;
+    }
+    if (message case {
+      'channel': 'oneCookRequest',
+      'id': final int id,
+      'action': 'googleLogin',
+    }) {
+      try {
+        final token = (await _googleLogin().toDart).toDart;
+        wire = jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': id,
+          'action': 'googleToken',
+          'data': {'token': token},
+        });
+      } catch (_) {
+        reply(
+          jsonEncode({
+            'channel': 'oneCookReply',
+            'id': id,
+            'error': '구글 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
+          }),
+        );
+        return;
+      }
     }
     final result = await _flow.handle(
       wire,

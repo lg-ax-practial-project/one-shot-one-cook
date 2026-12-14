@@ -61,6 +61,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
+from pydantic import BaseModel, Field
+from app.services import google_login
 from redis import Redis
 from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
@@ -151,7 +153,7 @@ def owner(
     user = None
     if credentials:
         token = credentials.credentials
-        user = config.TOKENS.get(token) or guests.resolve(token)
+        user = config.TOKENS.get(token) or guests.resolve(token) or google_login.resolve(token)
     demand(user, "AUTH_REQUIRED", "인증 토큰을 확인해 주세요.", 401)
     photo = request.method == "POST" and (
         request.url.path.endswith("/photos")
@@ -438,6 +440,47 @@ def replan(request: Request, user: Owner, key: Key, session_id: str, body: Repla
 @app.post("/v1/guest-tokens", status_code=201, responses={403: {"model": ErrorResponse}, 429: {"model": ErrorResponse}})
 def guest_token():
     return JSONResponse(guests.issue(), status_code=201, headers={"Cache-Control": "no-store"})
+
+
+class GoogleLoginInput(BaseModel):
+    credential: str = Field(min_length=1, max_length=16384)
+    nonce: str = Field(min_length=32, max_length=128)
+
+
+@app.post("/v1/auth/google/challenge")
+def google_challenge(request: Request):
+    google_auth_limit(request)
+    settings = google_login.challenge()
+    response = JSONResponse(settings, headers={"Cache-Control": "no-store"})
+    response.set_cookie("google_login_nonce", settings["nonce"], max_age=300,
+                        httponly=True, secure=config.ENV not in {"local", "test"} or request.url.scheme == "https",
+                        samesite="strict", path="/v1/auth/google")
+    return response
+
+
+@app.post("/v1/auth/google")
+def google_sign_in(body: GoogleLoginInput, request: Request):
+    google_auth_limit(request)
+    import secrets
+    cookie = request.cookies.get("google_login_nonce", "")
+    demand(secrets.compare_digest(cookie, body.nonce),
+           "GOOGLE_AUTH_FAILED", "구글 인증을 다시 진행해 주세요.", 401)
+    response = JSONResponse(google_login.login(body.credential, body.nonce),
+                            headers={"Cache-Control": "no-store"})
+    response.delete_cookie("google_login_nonce", path="/v1/auth/google")
+    return response
+
+
+def google_auth_limit(request):
+    client = request.client.host if request.client else "unknown"
+    key = "rate:google:" + hashlib.sha256(client.encode()).hexdigest() + ":" + str(int(time.time()) // 60)
+    try:
+        with redis.pipeline() as pipe:
+            pipe.incr(key).expire(key, 65)
+            count, _ = pipe.execute()
+    except RedisError:
+        raise Failure(503, "QUEUE_UNAVAILABLE", "잠시 후 다시 로그인해 주세요.") from None
+    demand(count <= 60, "RATE_LIMITED", "잠시 후 다시 로그인해 주세요.", 429)
 
 
 @api.get("/v1/me", response_model=Me)

@@ -255,6 +255,31 @@ class PrototypeFlow {
     void Function(String)? updateVoice,
     void Function(String) updateProgress,
   ) async {
+    if (action == 'googleToken') {
+      final token = data['token'];
+      if (token is! String || token.isEmpty) {
+        throw const FormatException('구글 로그인을 다시 진행해 주세요.');
+      }
+      final me = await GuestAuthApi(client: _client).getMe(token);
+      _clearSession();
+      _menuJob = null;
+      _menuQuery = null;
+      _menuPhoto = null;
+      _recommendationSetId = null;
+      _recommendationRevision++;
+      _labels.clear();
+      _referenceSteps.clear();
+      _referenceTitles.clear();
+      _token = token;
+      writeGuestToken?.call(token);
+      _agreed = me.privacyAccepted;
+      _appliances = me.applianceIds;
+      _historyAllowed = me.historyAccepted;
+      _activeSessionId = me.activeSessionId;
+      _registeredApplianceIds.clear();
+      _keys.clear();
+      return {'consented': _agreed, if (_agreed) ...await _kitchen()};
+    }
     if (action == 'consent') return _consent(data);
     if (action == 'restoreGuest') return _restoreGuest();
     if (!_agreed) throw const FormatException('먼저 개인정보 처리에 동의해 주세요.');
@@ -608,8 +633,8 @@ class PrototypeFlow {
     if (token == null || token.isEmpty) return {'restored': false};
     try {
       final me = await GuestAuthApi(client: _client).getMe(token);
-      if (!me.privacyAccepted) return {'restored': false};
       _token = token;
+      if (!me.privacyAccepted) return {'restored': false};
       _agreed = true;
       _historyAllowed = me.historyAccepted;
       _activeSessionId = me.activeSessionId;

@@ -34,3 +34,7 @@ TOKENS = {
 TOKENS.pop("", None)
 if ENV not in {"local", "development", "dev", "test"} or len(TOKENS) != 2:
     raise RuntimeError("Local integration stack needs two distinct development tokens.")
+
+# Google web sign-in; disabled until client and a private JWT signing key are configured.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+APP_JWT_SECRET = os.getenv("APP_JWT_SECRET", "")
