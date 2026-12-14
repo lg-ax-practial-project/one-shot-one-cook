@@ -42,3 +42,6 @@ APP_JWT_SECRET = os.getenv("APP_JWT_SECRET", "")
 KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "").strip()
 KAKAO_CLIENT_SECRET = os.getenv("KAKAO_CLIENT_SECRET", "").strip()
 KAKAO_REDIRECT_URI = os.getenv("KAKAO_REDIRECT_URI", "").strip()
+
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()

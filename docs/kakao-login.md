@@ -21,3 +21,7 @@
 ## 전체 카카오 회원 시연 모드
 
 2026-12-14 김민 확정: DEV 시연에서는 모든 카카오 회원에게 두 모델을 자동 준비한다. 관리자가 records(kind=demo_settings, owner=_auth, id=kakao_all)의 enabled를 true로 설정하면 local/test/development/dev 환경의 검증된 카카오 로그인에만 적용한다. false 또는 설정 부재 시 기존 개별 허용 목록을 사용한다. production에서는 이 모드를 적용하지 않는다. 회원번호 수집/수동 등록 없이 첫 로그인·재로그인 때 본인 가전을 준비하며 이미 저장한 JWT 재접속만으로는 신규 준비하지 않는다. 가전은 계속 mock/not_connected이며 일반 사용자도 시연 환경에 로그인하면 생성된다. 끄더라도 기존 가전은 삭제하지 않는다. DB 이전 시 이 설정도 함께 복원한다.
+
+## 선택적 표시 이름
+
+카카오 로그인 callback의 기존 postMessage(type=onecook-kakao, token)에 동의한 kakao_account.profile.nickname이 비어 있지 않을 때만 display_name을 추가한다. nickname 동의 필요 상태이거나 값 누락/빈 문자열이면 필드를 생략한다. 닉네임을 DB/JWT/서버 로그에 저장하지 않는다. HTML script 문맥의 < 문자를 유니코드 escape하여 닉네임에 의한 script 종료 삽입을 막는다. 프론트는 display_name을 텍스트로 표시하고 없으면 카카오 사용자로 표시한다. 기존 main의 JS 브리지는 token만 반환하므로 아현 담당 브리지에서 display_name 전달을 연결해야 한다. 콘솔의 카카오 로그인 동의항목에서 닉네임(profile_nickname)을 선택 동의로 설정해야 실제 제공될 수 있다. 추가 동의를 강제로 요청하지 않는다.

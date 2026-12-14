@@ -54,3 +54,34 @@ def test_all_kakao_demo_mode_is_environment_scoped_and_idempotent(members, monke
         monkeypatch.setattr(demo_appliances.config, "ENV", "production")
         demo_appliances.provision_for_kakao(db, other, 777777)
         assert db.execute("SELECT count(*) AS n FROM oneshot.user_appliances WHERE user_id=%s", (other,)).fetchone()["n"] == 0
+
+
+@pytest.mark.parametrize("account,expected", [
+    ({"profile": {"nickname": "  테스트 이름  "}, "profile_nickname_needs_agreement": False}, "테스트 이름"),
+    ({"profile": {"nickname": "테스트"}, "profile_nickname_needs_agreement": True}, None),
+    ({"profile": {"nickname": " "}}, None),
+    ({}, None),
+])
+def test_optional_kakao_display_name(auth_api, monkeypatch, account, expected):
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REST_API_KEY", "test-key")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_CLIENT_SECRET", "test-secret")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REDIRECT_URI", "http://localhost:8183/v1/auth/kakao/callback")
+    monkeypatch.setattr(kakao_login.requests, "post", Mock(return_value=Mock(json=lambda: {"access_token": "test-access"})))
+    monkeypatch.setattr(kakao_login.requests, "get", Mock(return_value=Mock(json=lambda: {"id": 123456, "kakao_account": account})))
+    state, _ = kakao_login.begin()
+    result = kakao_login.complete("code", state, state, include_profile=True)
+    assert google_login.resolve(result["token"])
+    if expected is None:
+        assert "display_name" not in result
+    else:
+        assert result["display_name"] == expected
+
+
+def test_callback_escapes_profile_script_content(auth_api, monkeypatch):
+    monkeypatch.setattr(kakao_login, "origin", lambda: "http://localhost:8183")
+    monkeypatch.setattr(kakao_login, "complete", lambda *args, **kwargs: {"token": "test-token", "display_name": "</script><script>alert(1)</script>"})
+    response = auth_api.get("/v1/auth/kakao/callback?code=test&state=test")
+    assert response.status_code == 200
+    assert "</script><script>" not in response.text
+    assert "display_name" in response.text
+    assert response.headers["cache-control"] == "no-store"

@@ -25,7 +25,7 @@ def begin():
     })
 
 
-def complete(code, state, cookie):
+def complete(code, state, cookie, *, include_profile=False):
     demand(isinstance(state, str) and len(state) <= 128 and cookie
            and secrets.compare_digest(state, cookie) and code and len(code) <= 2048,
            "KAKAO_AUTH_FAILED", "카카오 인증을 다시 진행해 주세요.", 401)
@@ -47,7 +47,8 @@ def complete(code, state, cookie):
         response = requests.get("https://kapi.kakao.com/v2/user/me",
                                 headers={"Authorization": "Bearer " + access}, timeout=5)
         response.raise_for_status()
-        subject = response.json()["id"]
+        user_info = response.json()
+        subject = user_info["id"]
         demand(type(subject) is int and subject > 0,
                "KAKAO_AUTH_FAILED", "카카오 인증을 다시 진행해 주세요.", 401)
     except (requests.RequestException, ValueError, KeyError, TypeError):
@@ -68,8 +69,18 @@ def complete(code, state, cookie):
         demo_appliances.provision_for_kakao(db, owner, subject)
         token_id = secrets.token_urlsafe(32)
         put(db, "member_session", owner, digest(token_id), {"expires": now + LIFETIME})
-    return jwt.encode({"sub": owner, "iss": ISSUER, "aud": AUDIENCE, "iat": now,
+    token = jwt.encode({"sub": owner, "iss": ISSUER, "aud": AUDIENCE, "iat": now,
                        "exp": now + LIFETIME, "jti": token_id}, config.APP_JWT_SECRET, algorithm="HS256")
+    if not include_profile:
+        return token
+    result = {"token": token}
+    account = user_info.get("kakao_account")
+    if isinstance(account, dict) and account.get("profile_nickname_needs_agreement") is not True:
+        profile = account.get("profile")
+        name = profile.get("nickname") if isinstance(profile, dict) else None
+        if isinstance(name, str) and name.strip():
+            result["display_name"] = name.strip()
+    return result
 
 
 def origin():
