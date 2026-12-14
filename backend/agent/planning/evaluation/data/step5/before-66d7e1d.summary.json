@@ -1,0 +1,3890 @@
+{
+ "meta": {
+  "label": "before-66d7e1d",
+  "sha": "66d7e1d0597a56bb9820cef40f6a41c9fa783b57",
+  "dirty": false,
+  "model": "gpt-6.1-terra",
+  "recordings": [
+   "C:\\Users\\D4C\\step5-eval\\live-step5.jsonl"
+  ],
+  "exact_only": true,
+  "data_version": {
+   "maff-chicken-karaage-v1.json": "8fab50a7786a",
+   "MF-8-v1.json": "7bd8c4dbf986"
+  },
+  "mode": "replay-exact",
+  "external_calls": 8,
+  "live_metrics": "rebuilt offline by exact replay of each run's own recorded answers"
+ },
+ "live": [
+  {
+   "recipe": "MF-8-v1",
+   "run": 0,
+   "calls": 1,
+   "recorded_purposes": [
+    "proposal"
+   ],
+   "replay": {
+    "exact": 1
+   },
+   "api_usage": {
+    "llm_calls": 1,
+    "recipe_calls": 1,
+    "evidence_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 1797,
+    "output_tokens": 1725,
+    "model": "gpt-6.1-terra",
+    "token_usage_complete": true,
+    "elapsed_sec": 0.078,
+    "remaining_sec": 59.922,
+    "scope": "single_agent_invocation",
+    "events": [
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     }
+    ]
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "run": 1,
+   "calls": 1,
+   "recorded_purposes": [
+    "proposal"
+   ],
+   "replay": {
+    "exact": 1
+   },
+   "api_usage": {
+    "llm_calls": 1,
+    "recipe_calls": 1,
+    "evidence_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 1797,
+    "output_tokens": 1944,
+    "model": "gpt-6.1-terra",
+    "token_usage_complete": true,
+    "elapsed_sec": 0.031,
+    "remaining_sec": 59.969,
+    "scope": "single_agent_invocation",
+    "events": [
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     }
+    ]
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "run": 2,
+   "calls": 1,
+   "recorded_purposes": [
+    "proposal"
+   ],
+   "replay": {
+    "exact": 1
+   },
+   "api_usage": {
+    "llm_calls": 1,
+    "recipe_calls": 1,
+    "evidence_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 1797,
+    "output_tokens": 1918,
+    "model": "gpt-6.1-terra",
+    "token_usage_complete": true,
+    "elapsed_sec": 0.031,
+    "remaining_sec": 59.969,
+    "scope": "single_agent_invocation",
+    "events": [
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     }
+    ]
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 13,
+    "deps": 78,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "run": 0,
+   "calls": 1,
+   "recorded_purposes": [
+    "proposal"
+   ],
+   "replay": {
+    "exact": 1
+   },
+   "api_usage": {
+    "llm_calls": 1,
+    "recipe_calls": 1,
+    "evidence_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 1757,
+    "output_tokens": 1599,
+    "model": "gpt-6.1-terra",
+    "token_usage_complete": true,
+    "elapsed_sec": 0.031,
+    "remaining_sec": 59.969,
+    "scope": "single_agent_invocation",
+    "events": [
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     }
+    ]
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "run": 1,
+   "calls": 2,
+   "recorded_purposes": [
+    "proposal",
+    "repair"
+   ],
+   "replay": {
+    "exact": 2
+   },
+   "api_usage": {
+    "llm_calls": 2,
+    "recipe_calls": 2,
+    "evidence_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 4892,
+    "output_tokens": 2781,
+    "model": "gpt-6.1-terra",
+    "token_usage_complete": true,
+    "elapsed_sec": 0.032,
+    "remaining_sec": 59.968,
+    "scope": "single_agent_invocation",
+    "events": [
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     },
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     }
+    ]
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 141,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": true,
+      "reason": null
+     }
+    ],
+    "multi_task_stages": 1,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 2,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "TASK_CONDITIONAL"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "run": 2,
+   "calls": 2,
+   "recorded_purposes": [
+    "proposal",
+    "repair"
+   ],
+   "replay": {
+    "exact": 2
+   },
+   "api_usage": {
+    "llm_calls": 2,
+    "recipe_calls": 2,
+    "evidence_calls": 0,
+    "search_calls": 0,
+    "extract_calls": 0,
+    "documents": 0,
+    "retries": 0,
+    "input_tokens": 4910,
+    "output_tokens": 2725,
+    "model": "gpt-6.1-terra",
+    "token_usage_complete": true,
+    "elapsed_sec": 0.031,
+    "remaining_sec": 59.969,
+    "scope": "single_agent_invocation",
+    "events": [
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     },
+     {
+      "operation": "llm",
+      "purpose": "recipe",
+      "status": "completed",
+      "elapsed_ms": 0.0
+     }
+    ]
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 17,
+    "deps": 125,
+    "cycle": false,
+    "hygiene_tasks": 5,
+    "hygiene_dup": 2,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": true,
+      "reason": null
+     }
+    ],
+    "multi_task_stages": 1,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 2,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  }
+ ],
+ "rows": [
+  {
+   "recipe": "MF-8-v1",
+   "user": "A",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "B",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 1,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 1,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 4,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 4,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 1,
+   "base_servings": 4,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 1,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true,
+    "base_servings": {
+     "MF-8-v1": 4
+    }
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "50g",
+      true
+     ],
+     [
+      "감자",
+      "½개",
+      true
+     ],
+     [
+      "양파",
+      "¼개",
+      true
+     ],
+     [
+      "당근",
+      "0.125개",
+      true
+     ],
+     [
+      "완두콩",
+      "1큰술",
+      true
+     ],
+     [
+      "카레",
+      "17.5g",
+      true
+     ],
+     [
+      "우유",
+      "0.125컵",
+      true
+     ],
+     [
+      "밥",
+      "1공기",
+      true
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "½컵",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "HEAT_REVIEW_SCALED_DOWN"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": 4,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true,
+    "base_servings": {
+     "MF-8-v1": 4
+    }
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "100g",
+      true
+     ],
+     [
+      "감자",
+      "1개",
+      true
+     ],
+     [
+      "양파",
+      "½개",
+      true
+     ],
+     [
+      "당근",
+      "¼개",
+      true
+     ],
+     [
+      "완두콩",
+      "2큰술",
+      true
+     ],
+     [
+      "카레",
+      "35g",
+      true
+     ],
+     [
+      "우유",
+      "¼컵",
+      true
+     ],
+     [
+      "밥",
+      "2공기",
+      true
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "1컵",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "HEAT_REVIEW_SCALED_DOWN"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 4,
+   "base_servings": 4,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 4,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true,
+    "base_servings": {
+     "MF-8-v1": 4
+    }
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      true
+     ],
+     [
+      "감자",
+      "2개",
+      true
+     ],
+     [
+      "양파",
+      "1개",
+      true
+     ],
+     [
+      "당근",
+      "½개",
+      true
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      true
+     ],
+     [
+      "카레",
+      "70g",
+      true
+     ],
+     [
+      "우유",
+      "½컵",
+      true
+     ],
+     [
+      "밥",
+      "4공기",
+      true
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": {
+    "spicy": "low",
+    "salt": "low"
+   },
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {
+     "MF-8-v1": {
+      "spicy": "low",
+      "salt": "low"
+     }
+    },
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "PREFERENCE_ADJUSTMENT",
+     "PREFERENCE_ADJUSTMENT"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": {
+    "tool:bowl": 3
+   },
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 4,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "MF-8-v1",
+   "user": "D",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "MF-8-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 14,
+    "deps": 91,
+    "cycle": false,
+    "hygiene_tasks": 3,
+    "hygiene_dup": 1,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으"
+    ],
+    "safety_tasks": [
+     "MF-8-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 0,
+    "appliance_settings": 0,
+    "parallel_windows": [],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "쇠고기",
+      "200g",
+      false
+     ],
+     [
+      "감자",
+      "2개",
+      false
+     ],
+     [
+      "양파",
+      "1개",
+      false
+     ],
+     [
+      "당근",
+      "½개",
+      false
+     ],
+     [
+      "완두콩",
+      "4큰술",
+      false
+     ],
+     [
+      "카레",
+      "70g",
+      false
+     ],
+     [
+      "우유",
+      "½컵",
+      false
+     ],
+     [
+      "밥",
+      "4공기",
+      false
+     ],
+     [
+      "소금",
+      "약간",
+      true
+     ],
+     [
+      "통후추",
+      "약간",
+      true
+     ],
+     [
+      "버터",
+      "",
+      true
+     ],
+     [
+      "물",
+      "2컵",
+      false
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "LIQUID_SCALING_REFERENCE",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "A",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "B",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 1,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 1,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 4,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 4,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 1,
+   "base_servings": 1,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 1,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true,
+    "base_servings": {
+     "maff-chicken-karaage-v1": 1
+    }
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      true
+     ],
+     [
+      "박력분",
+      "10g",
+      true
+     ],
+     [
+      "감자전분",
+      "10g",
+      true
+     ],
+     [
+      "달걀",
+      "1개",
+      true
+     ],
+     [
+      "생강",
+      "5g",
+      true
+     ],
+     [
+      "마늘",
+      "5g",
+      true
+     ],
+     [
+      "간장",
+      "3큰술",
+      true
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      true
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": 1,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true,
+    "base_servings": {
+     "maff-chicken-karaage-v1": 1
+    }
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "300g",
+      true
+     ],
+     [
+      "박력분",
+      "20g",
+      true
+     ],
+     [
+      "감자전분",
+      "20g",
+      true
+     ],
+     [
+      "달걀",
+      "2개",
+      true
+     ],
+     [
+      "생강",
+      "10g",
+      true
+     ],
+     [
+      "마늘",
+      "10g",
+      true
+     ],
+     [
+      "간장",
+      "6큰술",
+      true
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "2큰술",
+      true
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "HEAT_REVIEW_SCALED_UP",
+     "BATCH_SPLIT_SUGGESTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 4,
+   "base_servings": 1,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 4,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true,
+    "base_servings": {
+     "maff-chicken-karaage-v1": 1
+    }
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "600g",
+      true
+     ],
+     [
+      "박력분",
+      "40g",
+      true
+     ],
+     [
+      "감자전분",
+      "40g",
+      true
+     ],
+     [
+      "달걀",
+      "4개",
+      true
+     ],
+     [
+      "생강",
+      "20g",
+      true
+     ],
+     [
+      "마늘",
+      "20g",
+      true
+     ],
+     [
+      "간장",
+      "12큰술",
+      true
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "4큰술",
+      true
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "HEAT_REVIEW_SCALED_UP",
+     "BATCH_SPLIT_SUGGESTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": {
+    "spicy": "low",
+    "salt": "low"
+   },
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {
+     "maff-chicken-karaage-v1": {
+      "spicy": "low",
+      "salt": "low"
+     }
+    },
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "PREFERENCE_ADJUSTMENT",
+     "PREFERENCE_ADJUSTMENT"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "C",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": {
+    "tool:bowl": 3
+   },
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [
+     "catalog:BEF3WBQT",
+     "catalog:MLJ39KR"
+    ],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 142,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 1,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": true,
+      "reason": null
+     }
+    ],
+    "multi_task_stages": 1,
+    "cooking": {
+     "started": false,
+     "code": "START_REJECTED:PLAN_STRUCTURE_INVALID"
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  },
+  {
+   "recipe": "maff-chicken-karaage-v1",
+   "user": "D",
+   "servings": 2,
+   "base_servings": null,
+   "preferences": null,
+   "capacities": null,
+   "replay": {
+    "exact": 1
+   },
+   "request": {
+    "recipe_ids": [
+     "maff-chicken-karaage-v1"
+    ],
+    "servings": 2,
+    "preferences": {},
+    "appliance_ids": [],
+    "guide_mode": "detailed",
+    "auto_generate": true
+   },
+   "metrics": {
+    "plan_status": "READY",
+    "start": "ALLOWED_WITH_CONDITIONS",
+    "tasks": 18,
+    "deps": 147,
+    "cycle": false,
+    "hygiene_tasks": 6,
+    "hygiene_dup": 3,
+    "hygiene": [
+     "조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 ",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재",
+     "생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재"
+    ],
+    "safety_tasks": [
+     "maff-chicken-karaage-v1:safety-core-temperature"
+    ],
+    "unowned_appliance": [],
+    "guided_tasks": 0,
+    "appliance_settings": 0,
+    "parallel_windows": [
+     {
+      "wait": "maff-chicken-karaage-v1:task-4",
+      "applied": false,
+      "reason": "SHARED_CONTAINER_CAPACITY_UNCONFIRMED"
+     }
+    ],
+    "multi_task_stages": 0,
+    "cooking": {
+     "started": true,
+     "finished": true,
+     "max_active": 1,
+     "capacities": {},
+     "rejected": [],
+     "mock_commands": 0
+    },
+    "ingredients": [
+     [
+      "닭다리살",
+      "150g",
+      false
+     ],
+     [
+      "박력분",
+      "10g",
+      false
+     ],
+     [
+      "감자전분",
+      "10g",
+      false
+     ],
+     [
+      "달걀",
+      "1개",
+      false
+     ],
+     [
+      "생강",
+      "5g",
+      false
+     ],
+     [
+      "마늘",
+      "5g",
+      false
+     ],
+     [
+      "간장",
+      "3큰술",
+      false
+     ],
+     [
+      "소금",
+      "한 꼬집",
+      true
+     ],
+     [
+      "후추",
+      "한 꼬집",
+      true
+     ],
+     [
+      "참기름",
+      "1큰술",
+      false
+     ],
+     [
+      "튀김용 기름",
+      "원문에 분량 명시 없음",
+      true
+     ]
+    ],
+    "issues": [],
+    "notices": [
+     "SERVINGS_KEPT_ORIGINAL",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "SEASON_TO_TASTE",
+     "QUANTITY_NOT_NUMERIC",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED",
+     "COMPLETION_CITATION_REJECTED"
+    ]
+   }
+  }
+ ]
+}
