@@ -5,13 +5,13 @@ import 'package:onecook/prototype/prototype_asset.dart';
 import 'package:onecook/prototype/prototype_surface.dart';
 
 void main() {
-  testWidgets('앱 시작점은 v7 시안을 연다', (tester) async {
+  testWidgets('앱 시작점은 D-1 화면을 연다', (tester) async {
     await tester.pumpWidget(const MyApp());
 
     expect(find.byType(PrototypeSurface), findsOneWidget);
   });
 
-  test('v7 화면과 기준 레시피 안내 화면을 앱에 포함한다', () async {
+  test('D-1 화면과 기준 레시피 안내 화면을 앱에 포함한다', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final html = await rootBundle.loadString(prototypeAsset);
     final screens = RegExp(r'class="scrn(?: on)?" id="([^"]+)"')

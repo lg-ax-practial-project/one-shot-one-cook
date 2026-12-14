@@ -1,41 +1,32 @@
-// 원샷원쿡 디자인 테마 (v7 목업 기준, 2026-12-07)
-//
-// 사용법 (main.dart):
-//   import 'theme/app_theme.dart';
-//   MaterialApp(theme: AppTheme.light, ...)
-//
-// 색 대비는 모두 WCAG 2.2 AA(일반 글자 4.5:1 이상)를 확인한 값입니다.
-// Pretendard 폰트와 라이선스는 assets/fonts/에 있습니다.
+// 원샷원쿡 D-1 · 공통 화면 색상은 assets/prototype_v7/screens.css와 맞춥니다.
 
 import 'package:flutter/material.dart';
 
 /// 색상 토큰. 화면 코드에서는 Color(0x...) 대신 이 이름을 쓰세요.
 abstract final class AppColors {
   // 바탕
-  static const background = Color(0xFFFFF7EC); // 앱 배경(크림)
+  static const background = Color(0xFFFBF9F4); // 앱 배경(크림)
   static const surface = Color(0xFFFFFFFF); // 카드
-  static const surfaceMuted = Color(0xFFF4E7D5); // 세그먼트·입력 보조 면
-  static const outline = Color(0xFFE6D3BB); // 테두리(흰 버튼, 입력칸)
+  static const surfaceMuted = Color(0xFFF3EBDD); // 세그먼트·입력 보조 면
+  static const outline = Color(0xFFE8E3D9); // 테두리(흰 버튼, 입력칸)
 
   // 주 색상
-  static const primary = Color(0xFFF0A030); // 카레 앰버: 주 버튼, 진행 막대
-  static const onPrimary = Color(0xFF2E2219); // 주 버튼 위 글자 (7.2:1) - 흰 글자 금지
-  static const primarySoft = Color(0xFFFCE9CC); // 아이콘 바탕, 안내 카드
+  static const primary = Color(0xFF35634F); // 딥그린: 주 버튼, 진행 막대
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const primarySoft = Color(0xFFE7EFE8); // 아이콘 바탕, 안내 카드
 
   // 글자
-  static const text = Color(0xFF2E2219); // 제목·본문
-  static const textSub = Color(0xFF6E5A4A); // 보조 설명 (흰 바탕 6.5:1)
-  static const textFaint = Color(
-    0xFF857260,
-  ); // 대기 중 단계·힌트 (4.6:1, 이보다 연하게 쓰지 않기)
-  static const textLink = Color(0xFF8A5208); // 텍스트 버튼 (6.0:1)
+  static const text = Color(0xFF292824); // 제목·본문
+  static const textSub = Color(0xFF6B655B); // 보조 설명
+  static const textFaint = Color(0xFF6B655B); // 대기 중 단계·힌트
+  static const textLink = Color(0xFF35634F); // 텍스트 버튼
   static const disabled = Color(0xFF999999); // 비활성 전용
 
   // 상태 칩 (글자 / 바탕)
-  static const okText = Color(0xFF3E6423); // 정상·찾은 재료
-  static const okBg = Color(0xFFE5F0DA);
-  static const infoText = Color(0xFF7A4A06); // 기본·확실하지 않음·재촬영
-  static const infoBg = Color(0xFFFCE9CC);
+  static const okText = Color(0xFF264F3E); // 정상·찾은 재료
+  static const okBg = Color(0xFFE7EFE8);
+  static const infoText = Color(0xFF264F3E); // 기본·확실하지 않음·재촬영
+  static const infoBg = Color(0xFFE7EFE8);
   static const lgText = Color(0xFFA50034); // LG 가전 설정값
   static const lgBg = Color(0xFFFBE5EC);
   static const mockText = Color(0xFF5A3E8A); // 시연용(Mock) 표시
@@ -46,17 +37,17 @@ abstract final class AppColors {
   static const onDanger = Color(0xFFFFFFFF);
 
   // 어두운 면 (카메라 화면, 음성 바, 토스트)
-  static const dark = Color(0xFF2E2219);
-  static const onDark = Color(0xFFFFF7EC);
+  static const dark = Color(0xFF292824);
+  static const onDark = Color(0xFFFBF9F4);
 }
 
 /// 간격·모양 토큰
 abstract final class AppSizes {
-  static const pagePadding = 18.0; // 화면 좌우 여백
+  static const pagePadding = 21.0; // 화면 좌우 여백
   static const gap = 12.0; // 요소 사이 기본 간격
-  static const buttonHeight = 52.0;
+  static const buttonHeight = 55.0;
   static const buttonRadius = 16.0;
-  static const cardRadius = 18.0;
+  static const cardRadius = 17.0;
   static const chipRadius = 99.0;
   static const sheetRadius = 26.0;
 }
@@ -169,7 +160,7 @@ abstract final class AppTheme {
           color: AppColors.text,
         ),
       ),
-      // 주 버튼: 카레 앰버 + 진한 갈색 글자
+      // 주 버튼: 딥그린 + 흰 글자
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
@@ -182,13 +173,13 @@ abstract final class AppTheme {
           elevation: 0,
         ),
       ),
-      // 보조 버튼: 흰 바탕 + 테두리 (예: 취향 수정, 없어요, 홈으로)
+      // 보조 버튼: 연한 녹색 바탕
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.surface,
-          foregroundColor: AppColors.text,
+          backgroundColor: AppColors.primarySoft,
+          foregroundColor: AppColors.primary,
           disabledForegroundColor: AppColors.disabled,
-          side: const BorderSide(color: AppColors.outline, width: 1.5),
+          side: BorderSide.none,
           minimumSize: buttonSize,
           shape: buttonShape,
           textStyle: AppText.button,
