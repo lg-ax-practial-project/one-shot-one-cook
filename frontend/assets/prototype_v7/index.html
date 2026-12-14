@@ -2,7 +2,7 @@
 <html lang="ko" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src data:; img-src 'self' data: https://i.ytimg.com; form-action 'none'; base-uri 'none'">
   <title>원샷원쿡</title>
   <link rel="stylesheet" href="fonts.css">
@@ -207,8 +207,8 @@
      <h1 class="hd">로그인</h1>
     </div>
     <div class="login-providers" role="group" aria-label="로그인 방법">
-     <button class="btn g login-kakao" type="button">카카오로 로그인</button>
-     <button class="btn g" type="button">Google로 로그인</button>
+     <button class="btn g login-kakao" type="button"><span class="login-provider-content"><img src="kakao-signin.png" alt="">카카오로 로그인</span></button>
+     <button class="btn g login-google" type="button"><span class="login-provider-content"><img src="google-signin.png" alt="">Google로 로그인</span></button>
     </div>
    </div>
   </div></div>
@@ -256,7 +256,7 @@
 <div class="scrn" id="s03" data-cap="홈"><div class="ph">
   <div class="scr front">
     <div class="mast"><div class="word"><svg width="36" height="36" viewBox="0 0 60 60" stroke="var(--edge)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 30h50" stroke-width="7"/><path d="M10 25h40v12Q50 52 35 52H25Q10 52 10 37Z" fill="var(--pot)"/><g transform="rotate(-7 29 19)"><path d="M24 10q6-11 12 0" fill="var(--lid)"/><path d="M8 20Q30 0 52 20Z" fill="var(--pot)"/></g><path d="M21 34v2m18-2v2m-13 4q4 5 8 0"/></svg>원샷원쿡</div>
-      <button id="manage-appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
+      <span id="member-name" hidden></span>
     </div>
     <div class="welcome"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
       <h1>오늘은 같이<br>뭘 만들어 볼까요?</h1>
@@ -279,6 +279,7 @@
   </div>
   <nav class="tabs" aria-label="주 메뉴">
     <button data-tab="home" aria-current="page"><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
+    <button data-tab="appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
     <button data-tab="history" ><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
   </nav>
 </div></div>
@@ -453,6 +454,7 @@
    </div>
   <nav class="tabs" aria-label="주 메뉴">
     <button data-tab="home" ><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
+    <button data-tab="appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
     <button data-tab="history" aria-current="page"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
   </nav>
 </div></div>
@@ -465,6 +467,7 @@
    <div class="ft"><button class="btn">첫 요리 시작하기</button></div>
   <nav class="tabs" aria-label="주 메뉴">
     <button data-tab="home" ><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
+    <button data-tab="appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
     <button data-tab="history" aria-current="page"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
   </nav>
 </div></div>

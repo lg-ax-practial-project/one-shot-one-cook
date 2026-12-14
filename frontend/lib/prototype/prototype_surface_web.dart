@@ -185,12 +185,12 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       'action': 'googleLogin',
     }) {
       try {
-        final token = (await _googleLogin().toDart).toDart;
+        final profile = jsonDecode((await _googleLogin().toDart).toDart);
         wire = jsonEncode({
           'channel': 'oneCookRequest',
           'id': id,
           'action': 'googleToken',
-          'data': {'token': token},
+          'data': profile,
         });
       } catch (_) {
         reply(

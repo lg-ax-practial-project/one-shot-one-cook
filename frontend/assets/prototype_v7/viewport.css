@@ -41,7 +41,19 @@
 .login-heading .hd { font-size: 28px; margin: 0; }
 .login-heading .mas { width: 96px; height: 90px; }
 .login-providers { display: grid; gap: 10px; }
+/* Official sign-in assets from Kakao Developers and Google Identity. */
 .login-providers .login-kakao { background: #fee500; color: #231f20; box-shadow: none; }
+.login-providers .login-google { background: #fff; }
+.login-provider-content {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  min-width: 136px;
+  text-align: left;
+}
+.login-provider-content img { width: 20px; height: 20px; object-fit: contain; }
 .login-providers .login-thinq { color: #8f1946; }
 
 .consent-choice { position: relative; cursor: pointer; }
