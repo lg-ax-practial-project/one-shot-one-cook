@@ -31,10 +31,10 @@ x-ec2-runtime: &ec2-runtime
     GUEST_DAILY_LIMIT: "20"
     GUEST_TTL_SECONDS: "3600"
     RECOGNITION_VISION_PROVIDER: openai
-    RECOGNITION_VISION_MODEL: gpt-4.1-mini
+    RECOGNITION_VISION_MODEL: gpt-6.1-terra
     DETAILED_PLANNING_ENABLED: "1"
     AGENT_COOKING_ENABLED: "1"
-    PLANNING_LLM_MODEL: gpt-4.1-mini
+    PLANNING_LLM_MODEL: gpt-6.1-terra
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
     # G8: store sessions/jobs in the same PostgreSQL as the catalog (records migrated with scripts/migrate_runtime_records.py)
