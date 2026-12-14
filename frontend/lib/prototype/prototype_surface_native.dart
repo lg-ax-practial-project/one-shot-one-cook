@@ -43,6 +43,14 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
       stepLabel: step,
       gestures: _videoGestures,
     ),
+    readVideoSelection: () => _isAndroid
+        ? _shareChannel.invokeMethod<String>('readVideoSelection')
+        : null,
+    writeVideoSelection: (value) async {
+      if (_isAndroid) {
+        await _shareChannel.invokeMethod<void>('writeVideoSelection', value);
+      }
+    },
     readGuestToken: () => _guestToken,
     writeGuestToken: (value) {
       _guestToken = value;
@@ -135,6 +143,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.paused) return;
+    unawaited(_flow.stopVoice().catchError((Object _) {}));
     unawaited(_wake.stop());
     unawaited(_gestures.stop());
     _emitMode('oneCookWakeEvent', 'off', '');
