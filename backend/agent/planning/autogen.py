@@ -208,6 +208,10 @@ def tool_identity(name):
     return 'ut-'+key,'tool:'+key,clean
 
 
+def squash(text):
+    return re.sub(r'\s+','',text or '')
+
+
 PHOTO_ACTIONS={'PREP','COOK'}
 
 
@@ -286,7 +290,10 @@ def compose_recipe(original, proposal, request):
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
                                  depends_on=parents,task_type=active_type,duration_sec=duration,tool_ids=tool_ids,
                                  parallel_safe=active_type=='PASSIVE',title=title,ingredients=card))
-        grounded_completion=bool(p.completion_quote and p.completion_quote in source and p.completion_condition in source)
+        # STEP 5 TASK 3: the quote is the evidence and must be exact text of this task's own source step
+        # (spacing aside). The condition is the readable restatement the prompt asks for, so it is not also
+        # required verbatim; requiring both rejected every real model citation and marked them all CONDITIONAL.
+        grounded_completion=bool(p.completion_quote and len(squash(p.completion_quote))>=4 and squash(p.completion_quote) in squash(source))
         if p.completion_quote and not grounded_completion:
             notes.append(notice('COMPLETION_CITATION_REJECTED',rid+':'+p.local_id,'완료 조건 인용이 원문과 일치하지 않아 원문 사실로 쓰지 않고 AI 관찰 제안으로만 표시합니다.','CONDITIONAL'))
         details[rid+':'+p.local_id]={'source_step':p.source_step,'source_instruction':source,
