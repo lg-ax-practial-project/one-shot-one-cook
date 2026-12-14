@@ -16,6 +16,7 @@ from agent.recognition.images import DevelopmentImageStore
 from agent.reference_video.search import VideoError
 from playground import menu_source_view, recommendation_adapter
 from playground.agent_runs import code_version, error_code, record, render_runs, timed, NOT_MEASURED
+from playground.plan_view import render_user_plan
 from playground.planning_result import render_plan_summary
 from playground.recognition_state import add_usage, invalidate, new_input, signature
 
@@ -39,12 +40,6 @@ def recipe_base(recipe_id):
     from agent.planning.repository import LiveRecipeRepository
     original = LiveRecipeRepository().get_original(recipe_id) or {}
     return original.get('base_servings')
-
-
-def catalog_models():
-    from agent.planning.repository import ApplianceRepository
-    return [{'model_code': r['model_code'], 'display_name': r.get('display_name'), 'appliance_type': r.get('appliance_type')}
-            for r in ApplianceRepository().list_models('')]
 
 
 def names(text):
@@ -251,19 +246,14 @@ def render_plan_conditions(st, selected, by_id):
                     bases[rid] = int(value)
             else:
                 st.caption(f"{by_id[rid]['menu_name']} 원문 기준 {known[rid]}인분")
-    catalog = st.session_state.get('recognition_appliance_catalog')
-    if catalog is None:
-        if st.button('보유 가전 고르기 (DB 가전 목록 불러오기)', key='recognition_load_appliances'):
-            try:
-                st.session_state['recognition_appliance_catalog'] = catalog_models()
-                st.rerun()
-            except Exception as exc:  # noqa: BLE001
-                st.error('가전 목록 조회 실패 · ' + error_code(exc))
-        appliances = []
+    user = st.session_state.get('playground_user')
+    if user is not None:
+        # Same as the app: the signed-in user's registered appliances, mapped as detailed_planning.run does.
+        appliances = list(user['planning_appliance_ids'])
+        st.caption('보유 가전 (선택한 테스트 사용자 기준 자동 적용): '
+                   + (', '.join(a['display_name'] for a in user['appliances']) or '등록 가전 없음'))
     else:
-        options = {'catalog:' + r['model_code']: r for r in catalog}
-        appliances = st.multiselect('보유 가전 (개발용 카탈로그 선택 · 실제 계정 등록 가전 아님)', list(options), key='recognition_appliances',
-                                    format_func=lambda x: f"{options[x].get('display_name') or x} ({options[x]['model_code']})")
+        appliances = []
     payload = {'recipe_ids': selected, 'selected_recipes': [{'recipe_id': rid, 'recipe_version': by_id[rid]['recipe_version']} for rid in selected],
                'servings': int(servings), 'preferences': {rid: {'spicy': spicy, 'salt': salt} for rid in selected},
                'appliance_ids': list(appliances)}
@@ -383,5 +373,9 @@ def render_recognition(st):
                                    scope='recognition', selection_token=signature(selected))
     if 'recognition_plan' in st.session_state:
         st.header('5. 조리 계획')
-        render_plan_summary(st, st.session_state['recognition_plan'], elapsed=st.session_state.get('recognition_plan_elapsed'))
+        plan = st.session_state['recognition_plan']
+        if plan.get('plan', {}).get('cooking_tasks') is not None and plan.get('plan', {}).get('ingredients') is not None:
+            render_user_plan(st, plan, st.session_state.get('playground_user'))
+        with st.expander('개발자 요약 · 기존 Planning 요약 표'):
+            render_plan_summary(st, plan, elapsed=st.session_state.get('recognition_plan_elapsed'))
     render_details(st)

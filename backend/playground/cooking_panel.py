@@ -8,6 +8,15 @@ from playground.cooking_photo import render_photo_check,render_provider_settings
 from playground.video_panel import render_task_video
 
 
+FLOW_SOURCE='선택 사용자 조리 계획 (조리 계획 탭)'
+
+
+def live_context(plan):
+    """Same Cooking context the Backend builds for an Agent session (app.services.agent_cooking.context_for)."""
+    from app.services.agent_cooking import context_for
+    return context_for(plan)
+
+
 def existing_plan(st):
     if 'recognition_plan' in st.session_state:return st.session_state['recognition_plan']
     for key in ['planning_result','phase3_text_result']:
@@ -44,14 +53,55 @@ def render_question(st,adapter,view):
             st.caption(f"의도 {result.get('intent')} · 코드 {result.get('code')} · 외부 API {result.get('external_api_calls',0)}회 · 상태 변경 없음")
 
 
+def task_titles(case):
+    return {t['task_id']:(t.get('title') or t['instruction'][:40]) for t in case['plan']['plan']['cooking_tasks']}
+
+
+def summary(adapter,case):
+    """User view data from the Agent state only (no time or step is computed here)."""
+    view=adapter.view();state=adapter.state;titles=task_titles(case)
+    return {
+        'current':[{'단계':titles.get(r['task_id'],r['task_id']),'경과(초, Agent)':r['elapsed_sec'],
+                    '필요한 확인':', '.join(c['check_type'] for c in r['pending_checks']) or '-'} for r in view['current_actions']],
+        'next':[titles.get(r['task_id'],r['task_id']) for r in view['upcoming_steps'] if r['can_start']],
+        'waiting':[{'단계':titles.get(r['task_id'],r['task_id']),'사유':r['blocked_by']} for r in view['upcoming_steps'] if not r['can_start']],
+        'done':[titles.get(k,k) for k in view['completed_steps']],
+        'approvals':len(view['pending_approvals']),'status':state['session_status'],
+        'started_at':state['started_at'],'ended_at':state.get('ended_at'),'total':len(state['tasks']),
+    }
+
+
+def render_user_summary(st,adapter,case,origin):
+    data=summary(adapter,case)
+    with st.container(border=True):
+        st.markdown('**지금 할 일**')
+        if data['current']:
+            if len(data['current'])>1:st.info(f"{len(data['current'])}개 단계를 함께 진행 중입니다.")
+            st.dataframe(data['current'],hide_index=True)
+        else:st.caption('진행 중인 단계 없음')
+        if data['next']:st.caption('지금 시작할 수 있는 단계: '+', '.join(data['next']))
+        if data['waiting']:
+            reasons=sorted({str(w['사유'] or '승인·확인 대기') for w in data['waiting']})
+            st.caption(f"대기 중 {len(data['waiting'])}개 단계 · 사유 {', '.join(reasons)} (단계별 내용은 아래 목록)")
+        st.caption(f"완료 {len(data['done'])}/{data['total']} · 가전 승인 대기 {data['approvals']}건 · 가전 설정 전송은 Mock(실제 기기 제어 없음)")
+        if data['status']=='finished':
+            user=st.session_state.get('playground_user') or {}
+            plan=case['plan']['plan']
+            st.success('조리 완료 (테스트 결과 · 조리 이력은 DB에 저장하지 않았습니다)')
+            st.write({'메뉴':[r.get('title',r.get('recipe_id')) for r in plan['recipes']],'인분':plan.get('target_servings'),
+                      '완료 작업':data['done'],'사용자 가전':[a['display_name'] for a in user.get('appliances',[])] or ['없음'],
+                      '시작(Agent 상태)':data['started_at'],'종료(Agent 상태)':data['ended_at']})
+
+
 def render_cooking(st):
     st.subheader('Cooking P0 · 버튼 이벤트 진행')
     st.caption('개발용 상태 Adapter입니다. Agent 변경안을 로컬 시험 상태에만 반영하며 Backend 운영 세션과 연결하지 않습니다.')
     if st.session_state.get('cooking_error'):st.error(st.session_state['cooking_error'])
-    source=st.selectbox('Cooking 입력',['기존 Planning 결과','TEST_FIXTURE 계획'],key='cooking_source')
+    source=st.selectbox('Cooking 입력',[FLOW_SOURCE,'기존 Planning 결과','TEST_FIXTURE 계획'],key='cooking_source')
     allowed=os.getenv('APP_ENV','local') in TEST_ENVS
     scenario=st.selectbox('테스트 시나리오',[f'F{i}' for i in range(1,9)],key='cooking_scenario') if source=='TEST_FIXTURE 계획' else None
-    plan=existing_plan(st) if source=='기존 Planning 결과' else None
+    if source==FLOW_SOURCE:plan=(st.session_state.get('flow_plan') or {}).get('output')
+    else:plan=existing_plan(st) if source=='기존 Planning 결과' else None
     token=fingerprint([source,scenario,plan['plan'] if plan else None])
     if st.session_state.get('cooking_input_token')!=token:
         for key in ['cooking_case','cooking_adapter','cooking_response','cooking_saved_snapshot','cooking_question_result']:
@@ -64,10 +114,11 @@ def render_cooking(st):
             st.session_state['cooking_case']=build_test_case(scenario)
             for key in ['cooking_adapter','cooking_response','cooking_saved_snapshot','cooking_question_result']:st.session_state.pop(key,None)
     elif plan:
+        # Backend context (capacities from the plan) so the engine sees what an app session would see.
         st.session_state['cooking_case']={'session_id':'playground-local-session','plan_id':'playground-local-planning',
-            'plan_version':0,'plan':plan,'context':{'data_origin':'LIVE','capacities':{}}}
+            'plan_version':0,'plan':plan,'context':live_context(plan)}
     else:
-        st.info('Recognition 또는 Planning에서 계획을 먼저 생성하세요. LIMITED/BLOCKED 계획은 시작할 수 없습니다.')
+        st.info('조리 계획 탭 또는 메뉴 인식 탭에서 계획을 먼저 만드세요. LIMITED/BLOCKED 계획은 시작할 수 없습니다.')
     case=st.session_state.get('cooking_case')
     if case is None:return
     status=case['plan']['plan_status'];origin=case['context']['data_origin']
@@ -95,6 +146,7 @@ def render_cooking(st):
         except Exception as e:st.session_state['cooking_error']=getattr(e,'code','COOKING_EVENT_FAILED')+': 이벤트 입력과 최신 상태를 확인해 주세요.'
     if adapter and adapter.state:
         state=adapter.state
+        render_user_summary(st,adapter,case,origin)
         st.subheader('현재 조리 상태: '+state['session_status'])
         st.write({'plan_version':state['plan_version'],'data_origin':state['data_origin'],'Agent 실행 횟수':adapter.invocations})
         view=adapter.view()
