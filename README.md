@@ -53,7 +53,7 @@ API·워커가 호출하는 Agent는 `AGENT_MODULE` 환경 변수로 정하며, 
 
 | 기능 | 상태 | 근거 |
 | --- | --- | --- |
-| 재료·완성 음식 사진 인식 | **실제 연결** (OpenAI `gpt-4.1-mini`) | `RECOGNITION_VISION_PROVIDER` 설정 시 사용 ([`compose.ec2.yaml`](backend/compose.ec2.yaml)) |
+| 재료·완성 음식 사진 인식 | **실제 연결** (OpenAI `gpt-6.1-terra`) | `RECOGNITION_VISION_PROVIDER` 설정 시 사용 ([`compose.ec2.yaml`](backend/compose.ec2.yaml)) |
 | 기준 레시피 계획·조리 중 사진 확인 | **실제 연결** (DB 레시피 + OpenAI) | `guide_mode=reference` 경로 ([`jobs.py`](backend/app/workers/jobs.py)) |
 | 메뉴 검색·벡터 검색 | **실제 연결** (PostgreSQL + pgvector) | [`catalog.py`](backend/app/repositories/catalog.py) |
 | 참고 영상 | **실제 연결** (YouTube 검색, 제목·URL 최대 3개) | [`reference_video.py`](backend/app/services/reference_video.py) |
@@ -72,7 +72,7 @@ API·워커가 호출하는 Agent는 `AGENT_MODULE` 환경 변수로 정하며, 
 | AI Agent | LangGraph (Planning · Cooking · Recognition 그래프) |
 | Task Queue | Celery |
 | Message Broker | Redis |
-| Vision AI | Vision LLM (dev 서버: OpenAI `gpt-4.1-mini`) |
+| Vision AI | Vision LLM (dev 서버: OpenAI `gpt-6.1-terra`) |
 | LLM · 검색 | OpenAI (사진 판정, Planning Agent, 임베딩 `text-embedding-3-large`), Tavily (Planning 공식 근거 검색) |
 | 음성 · 영상 | Gemini (TTS, 영상 분석 모듈), YouTube Data API, 웹 호출어·손동작 인식 |
 | Appliance | LG ThinQ API / Mock |
