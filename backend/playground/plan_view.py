@@ -1,6 +1,6 @@
 """User-facing view of a Planning output (planning-3.0 / DetailedPlanningOutput as the Agent returned it).
 
-Only reads the Agent output. Nothing is added, corrected or filled in: a missing time stays "원문 시간 없음",
+Only reads the Agent output. Nothing is added, corrected or filled in: a missing time stays "원문에 시간 없음",
 a missing appliance setting stays a manual instruction, and the raw output is kept for comparison in the
 developer section. The total expected cooking time is not shown (SPEC-004 excludes it).
 """
@@ -32,22 +32,53 @@ def time_text(detail, task):
         return f"{span} ({TIME_ORIGIN.get(window.get('origin'), window.get('origin'))}{quote})"
     if task.get('duration_sec'):
         return _seconds(task['duration_sec']) + ' (계획 값)'
-    return '원문 시간 없음'
+    return '원문에 시간 없음 · 상태를 보고 진행'
+
+
+HEAT_STATUS = {'VALIDATED': '원문 단수 확인', 'AI_SUGGESTED': '공식 가이드 참고 범위', 'MANUAL_GUIDANCE': '직접 조절',
+               'BLOCKED': '설정 불가'}
+TASK_STATUS = {'OK': '진행 가능', 'CONDITIONAL': '확인 후 진행', 'RESTRICTED': '진행 제한'}
+
+
+def _phase_text(phase):
+    """One official usage phase. Fields differ by phase: ranged phases have level_min/max, TURBO has a level."""
+    label = phase.get('official_label') or phase.get('category_id') or '가열'
+    if 'level_min' in phase and 'level_max' in phase:
+        low, high = phase['level_min'], phase['level_max']
+        return f"{label} {low}단" if low == high else f"{label} {low}~{high}단"
+    if phase.get('level') == 'TURBO':
+        after = phase.get('fallback_level')
+        return f"{label} 터보" + (f" (사용 후 {after}단)" if after is not None else '')
+    return f"{label} 단수 정보 없음"
+
+
+def _reasons(guide):
+    return ', '.join(r.get('message') or r.get('code', '') for r in guide.get('reasons') or [] if isinstance(r, dict))
 
 
 def appliance_text(guide):
-    """One line for the appliance guidance of a task, exactly as the Agent classified it."""
+    """One line for the appliance guidance of a task, exactly as the Agent classified it. Missing fields stay missing."""
     if not guide:
         return None
+    model = guide.get('model_code')
     if guide.get('kind') == 'STOVETOP' and guide.get('heat'):
-        phases = guide['heat'].get('phases') or []
-        levels = ', '.join(f"{p['official_label']} {p['level_min']}~{p['level_max']}단" for p in phases)
-        return f"{guide.get('model_code')} · 공식 가이드 참고 범위 {levels} · 직접 설정 (원격 시작 없음)"
-    if guide.get('kind') == 'OVEN':
-        parts = [guide.get('mode_label') or guide.get('mode'), guide.get('temperature_c') and f"{guide['temperature_c']}℃",
-                 guide.get('time_sec') and _seconds(guide['time_sec'])]
-        return f"{guide.get('model_code')} · " + ' · '.join(str(p) for p in parts if p) + ' · 직접 설정'
-    reasons = ', '.join(r.get('message', r.get('code', '')) for r in guide.get('reasons') or [])
+        heat = guide['heat']
+        phases = ', '.join(_phase_text(p) for p in heat.get('phases') or []) or '가열 구분 없음'
+        level = heat.get('source_level')
+        level = f" · 원문 {level}단" if isinstance(level, int) else ''
+        timer = guide.get('timer') or {}
+        timer = f" · 타이머 최대 {timer['max_minutes_at_level']}분" if timer.get('max_minutes_at_level') else ''
+        status = HEAT_STATUS.get(heat.get('status'), heat.get('status') or '')
+        return f"{model or '인덕션'} · {status} · {phases}{level}{timer} · 직접 설정 (원격 가열 시작 없음)"
+    if guide.get('kind') == 'OVEN' and model:
+        temperature = (guide.get('temperature') or {}).get('value_c')
+        time = (guide.get('time') or {}).get('duration_sec')
+        parts = [guide.get('mode_label') or guide.get('mode'), temperature is not None and f"{temperature}℃",
+                 time and _seconds(time)]
+        detail = ' · '.join(str(p) for p in parts if p)
+        reasons = _reasons(guide)
+        return f"{model} · {detail or '설정값 없음'}" + (f" ({reasons})" if reasons else '') + ' · 승인 후 Mock 전송 대상' * bool(guide.get('mock_command'))
+    reasons = _reasons(guide)
     return '보유 가전 설정 없음 · 수동 조절' + (f' ({reasons})' if reasons else '')
 
 
@@ -95,9 +126,9 @@ def plan_sections(output, user=None):
                               '적용': w.get('applied'), '미적용 사유': w.get('not_applied_reason')} for w in windows],
         'start': {'agent': start.get('agent'), 'text': START_TEXT.get(start.get('agent'), '시작 가능 여부 정보 없음'),
                   'runnable_until': start.get('runnable_until'), 'plan_status': output.get('plan_status')},
-        'restricted': [{'단계': t['title'], '상태': t['status'], '사유': ', '.join(map(str, t['reasons']))}
+        'restricted': [{'단계': t['title'], '상태': TASK_STATUS.get(t['status'], t['status']), '사유': ', '.join(map(str, t['reasons']))}
                        for t in tasks if t['status'] != 'OK'],
-        'notices': [n.get('message') for n in generated.get('notices', []) if n.get('kind') == 'CONDITIONAL'],
+        'notices': list(dict.fromkeys(n.get('message') for n in generated.get('notices', []) if n.get('kind') == 'CONDITIONAL')),
         'issues': [{'코드': i.get('code'), '사유': i.get('reason')} for i in plan.get('validation_issues', [])],
         'appliance_settings': plan.get('appliance_settings', []),
     }
@@ -156,7 +187,7 @@ def render_user_plan(st, output, user=None, *, start_check=None):
             if task['safety']:
                 st.warning('안전 확인 · ' + task['safety'])
             if task['status'] != 'OK':
-                st.error(f"제한 · {task['status']} · {', '.join(map(str, task['reasons']))}")
+                st.error(f"{TASK_STATUS.get(task['status'], task['status'])} · {', '.join(map(str, task['reasons']))}")
     if data['issues']:
         with st.expander('검증 이슈'):
             st.dataframe(data['issues'], hide_index=True)

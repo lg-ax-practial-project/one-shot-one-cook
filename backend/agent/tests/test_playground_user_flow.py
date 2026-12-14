@@ -77,7 +77,7 @@ def test_plan_view_shows_agent_values_without_filling_gaps():
     assert data['start']['agent'] and data['start']['plan_status'] == result['output']['plan_status']
     for task, raw in zip(data['tasks'], result['output']['plan']['cooking_tasks']):
         assert task['task_id'] == raw['task_id']
-        assert task['time'] != '' and (task['time'] != '원문 시간 없음' or not raw.get('duration_sec'))
+        assert task['time'] != '' and (not task['time'].startswith('원문에 시간 없음') or not raw.get('duration_sec'))
     # The raw-meat doneness confirmation stays visible as a safety step.
     assert any(t['safety'] for t in data['tasks'])
 
@@ -119,3 +119,25 @@ def test_screen_user_plan_then_cooking_and_user_switch_reset():
     app.selectbox(key='playground_user_key').set_value('D').run(timeout=60)
     assert 'flow_plan' not in app.session_state and 'cooking_adapter' not in app.session_state
     assert len(app.session_state['agent_runs']) == count
+
+
+@pytest.mark.parametrize('guide', [
+    {'kind': 'STOVETOP', 'model_code': 'BEF3WBQT', 'heat': {'status': 'AI_SUGGESTED', 'phases': [
+        {'category_id': 'BOIL_BLANCH', 'official_label': '끓이기, 데치기', 'level': 'TURBO', 'fallback_level': 9}]}},
+    {'kind': 'STOVETOP', 'model_code': 'BEF3WBQT', 'heat': {'status': 'MANUAL_GUIDANCE', 'phases': []}},
+    {'kind': 'STOVETOP', 'heat': {'phases': [{'category_id': 'X'}]}},
+    {'kind': 'OVEN', 'model_code': 'MLJ39KR', 'mode': 'OVEN_BAKE', 'mode_label': '오븐', 'status': 'MANUAL_GUIDANCE',
+     'reasons': [{'code': 'SOURCE_TEMPERATURE_MISSING', 'message': '원문 온도 없음'}], 'mock_command': None},
+    {'kind': 'OVEN', 'model_code': 'MLJ39KR', 'mode_label': '오븐', 'temperature': {'value_c': 180}, 'time': {'duration_sec': 900},
+     'mock_command': {'transport': 'MOCK'}},
+    {'kind': 'OVEN', 'status': 'MANUAL_GUIDANCE', 'reasons': [{'code': 'OVEN_NOT_SELECTED'}]},
+    {'kind': 'STOVETOP', 'status': 'MANUAL_GUIDANCE'},
+])
+def test_appliance_text_handles_every_guidance_shape(guide):
+    from playground.plan_view import appliance_text
+    text = appliance_text(guide)
+    assert isinstance(text, str) and text
+    if guide.get('heat', {}).get('phases') and guide['heat']['phases'][0].get('level') == 'TURBO':
+        assert '터보' in text and '~' not in text  # no range invented for TURBO
+    if guide.get('temperature'):
+        assert '180℃' in text and '15분' in text
