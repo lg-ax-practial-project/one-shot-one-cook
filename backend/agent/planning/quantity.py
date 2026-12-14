@@ -11,6 +11,11 @@ PATTERN = re.compile(
     r"|(?:(\d+)\s*[과와]?\s*)?([¼½¾⅓⅔]))\s*([^\d\s/¼½¾⅓⅔]+)?\s*$"
 )
 TEMPLATE = re.compile(r"\{([^{}]+)\}")
+# Native Korean counts written as words ("한 꼬집", "두 개"). Only a fixed number word followed by a
+# known counting unit is read as a number; any other wording stays unparsed and is never guessed.
+NATIVE_NUMBERS = {"한": 1, "두": 2, "세": 3, "석": 3, "네": 4, "넉": 4, "다섯": 5}
+NATIVE_UNITS = {"꼬집", "줌", "개", "컵", "큰술", "작은술", "숟가락", "스푼", "공기", "장", "쪽", "톨", "알", "모", "마리", "대", "봉", "봉지", "캔", "토막"}
+NATIVE = re.compile(r"^\s*(다섯|한|두|세|석|네|넉)\s*([가-힣]+)\s*$")
 
 
 def parse_quantity(text: str) -> dict:
@@ -19,6 +24,9 @@ def parse_quantity(text: str) -> dict:
         return {**result, "kind": "qualitative"}
     if text.strip().startswith("각"):
         return {**result, "kind": "ambiguous"}
+    native = NATIVE.fullmatch(text)
+    if native and native[2] in NATIVE_UNITS:
+        return {**result, "quantity": Decimal(NATIVE_NUMBERS[native[1]]), "unit": UNITS.get(native[2], native[2]), "kind": "numeric"}
     match = PATTERN.fullmatch(text)
     if not match:
         return result
@@ -70,9 +78,10 @@ def display(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
     return format(value.normalize(), "f") + (unit or "")
 
 
-FRACTIONS = {Decimal("0.25"): "¼", Decimal("0.5"): "½", Decimal("0.75"): "¾"}
+FRACTIONS = {Decimal("0.25"): "¼", Decimal("0.5"): "½", Decimal("0.75"): "¾",
+             Decimal("0.125"): "⅛", Decimal("0.375"): "⅜", Decimal("0.625"): "⅝", Decimal("0.875"): "⅞"}
 THIRDS = {Decimal(1) / Decimal(3): "⅓", Decimal(2) / Decimal(3): "⅔"}
-COUNT_UNITS = {"개", "큰술", "작은술", "컵", "공기", "장", "쪽", "줌", "모", "마리", "대", "알", "봉", "봉지", "캔", "숟가락", "T", "t", "Ts", "ts", "tsp", "tbsp", "cup", "Tbsp"}
+COUNT_UNITS = {"꼬집", "톨", "토막", "스푼", "개", "큰술", "작은술", "컵", "공기", "장", "쪽", "줌", "모", "마리", "대", "알", "봉", "봉지", "캔", "숟가락", "T", "t", "Ts", "ts", "tsp", "tbsp", "cup", "Tbsp"}
 
 
 def display_text(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
