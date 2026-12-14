@@ -107,6 +107,8 @@ def simulate(out):
         a = CookingTestAdapter({'session_id': 'e', 'plan_id': 'e', 'plan_version': 0, 'plan': plan, 'context': ctx}); a.start()
     except CookingContractError as e:
         return {'started': False, 'code': e.code}
+    if a.state is None:  # older adapters record a rejected start instead of raising
+        return {'started': False, 'code': 'START_REJECTED:' + str(((a.last_response or {}).get('event_result') or {}).get('code'))}
     max_active = 0; rejected = []
     for _ in range(300):
         if a.state['session_status'] != 'cooking': break
@@ -211,7 +213,7 @@ def main():
                     continue  # servings/taste variations only for user C (both appliances)
                 b = None
                 if base:
-                    b = json.loads((DATA / 'recipes' / f'{recipe}.json').read_text())['recipe'].get('base_servings')
+                    b = json.loads((DATA / 'recipes' / f'{recipe}.json').read_text(encoding='utf-8'))['recipe'].get('base_servings')
                 req, out, matches = run_one(recipe, servings, user, pref, b, a.recordings, a.exact_only, caps)
                 rows.append({'recipe': recipe, 'user': user, 'servings': servings, 'base_servings': b, 'preferences': pref, 'capacities': caps,
                              'replay': dict(matches), 'request': req, 'metrics': metrics(recipe, user, out), 'output': out})
