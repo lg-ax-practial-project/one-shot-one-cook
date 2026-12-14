@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import secrets
 import time
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
@@ -59,11 +60,11 @@ from app.schemas.recommendations import RecommendationInput, RecommendationPage
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
 from pydantic import BaseModel, Field
-from app.services import google_login
+from app.services import google_login, kakao_login
 from redis import Redis
 from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
@@ -687,3 +688,28 @@ def menu_plan(request: Request, user: Owner, key: Key, body: MenuPlanRequest):
 
 
 app.include_router(api)
+
+
+@app.get("/v1/auth/kakao/start")
+def kakao_start(request: Request):
+    google_auth_limit(request)
+    state, url = kakao_login.begin()
+    response = RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
+    response.set_cookie("kakao_login_state", state, max_age=300, httponly=True,
+                        secure=kakao_login.origin().startswith("https://"), samesite="lax", path="/v1/auth/kakao")
+    return response
+
+
+@app.get("/v1/auth/kakao/callback")
+def kakao_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    payload = {"type": "onecook-kakao", "error": "카카오 로그인을 다시 시도해 주세요."}
+    try:
+        if not error:
+            payload = {"type": "onecook-kakao", "token": kakao_login.complete(code, state, request.cookies.get("kakao_login_state", ""))}
+    except Failure:
+        pass
+    nonce = secrets.token_urlsafe(24)
+    script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload) + "," + json.dumps(kakao_login.origin()) + ");window.close();}"
+    response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})
+    response.delete_cookie("kakao_login_state", path="/v1/auth/kakao")
+    return response

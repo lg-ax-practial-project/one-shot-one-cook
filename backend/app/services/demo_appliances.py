@@ -29,6 +29,17 @@ def provision_for_google(db, owner, claims):
     allowed = find(db, "demo_team_email", "_auth", key)
     if not allowed or allowed.get("enabled") is not True:
         return
+    provision_allowed(db, owner)
+
+
+def provision_for_kakao(db, owner, subject):
+    key = hashlib.sha256(str(subject).encode()).hexdigest()
+    allowed = find(db, "demo_team_kakao", "_auth", key)
+    if allowed and allowed.get("enabled") is True:
+        provision_allowed(db, owner)
+
+
+def provision_allowed(db, owner):
     status = {"status": "unavailable", "code": "DEMO_STORAGE_REQUIRED"}
     if config.RECORDS_BACKEND == "postgresql":
         try:
@@ -45,7 +56,7 @@ def provision_for_google(db, owner, claims):
 
 def validate_target(owner):
     demand(isinstance(owner, str) and re.fullmatch(r"user_[a-f0-9]{32}", owner),
-           "INVALID_DEMO_TARGET", "확인된 구글 회원을 지정해 주세요.", 422)
+           "INVALID_DEMO_TARGET", "확인된 소셜 회원을 지정해 주세요.", 422)
 
 
 def prepare_in_connection(db, owner, *, apply=False):
@@ -57,9 +68,9 @@ def prepare_in_connection(db, owner, *, apply=False):
         (owner,),
     ).fetchone()
     account = db.execute(
-        "SELECT 1 FROM oneshot.social_accounts WHERE provider='google' AND user_id=%s", (owner,),
+        "SELECT 1 FROM oneshot.social_accounts WHERE provider IN ('google','kakao') AND user_id=%s", (owner,),
     ).fetchone()
-    demand(user and account, "INVALID_DEMO_TARGET", "확인된 구글 회원을 지정해 주세요.", 422)
+    demand(user and account, "INVALID_DEMO_TARGET", "확인된 소셜 회원을 지정해 주세요.", 422)
     pending = []
     for model, category in MODELS.items():
         spec = db.execute(

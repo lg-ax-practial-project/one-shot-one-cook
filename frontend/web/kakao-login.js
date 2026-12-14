@@ -1,0 +1,17 @@
+window.oneCookKakaoLogin = () => new Promise((resolve, reject) => {
+  const popup = window.open('/v1/auth/kakao/start', 'onecook-kakao', 'width=500,height=720');
+  if (!popup) { reject(new Error('팝업을 허용해 주세요.')); return; }
+  let timer;
+  const cleanup = () => { clearInterval(timer); window.removeEventListener('message', receive); };
+  const receive = event => {
+    if (event.origin !== location.origin || event.source !== popup || event.data?.type !== 'onecook-kakao') return;
+    cleanup(); popup.close();
+    if (typeof event.data.token === 'string' && event.data.token) resolve(event.data.token);
+    else reject(new Error('카카오 인증을 다시 시도해 주세요.'));
+  };
+  window.addEventListener('message', receive);
+  const deadline = Date.now() + 300000;
+  timer = setInterval(() => {
+    if (popup.closed || Date.now() > deadline) { cleanup(); popup.close(); reject(new Error('카카오 로그인을 다시 시도해 주세요.')); }
+  }, 500);
+});
