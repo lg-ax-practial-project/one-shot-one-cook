@@ -27,6 +27,7 @@ let spicy = 'normal';
 let salt = 'low';
 let session;
 const cookingScreen = 's07';
+const voicePlayingMessage = '음성 안내 중이에요. 호출어는 안내가 끝나면 사용할 수 있어요.';
 let voicePlaying = false;
 let voiceRun = 0;
 let wakeEnabled = false;
@@ -113,6 +114,9 @@ let requestOverlay;
 
 function show(id) {
   if (!screens.has(id)) return;
+  if (id !== screenId && isCookingScreen(screenId)) {
+    void stopVoice(true).catch(() => {});
+  }
   hideVoiceOverlay();
   if (wakeEnabled && !isCookingScreen(id)) void stopWakeListening();
   if (gestureEnabled && !isCookingScreen(id)) void stopGestureMode();
@@ -1081,6 +1085,11 @@ function requestPlan(action, payload, summary, from, guide) {
       }
       if (result.sessionId !== session?.sessionId) sessionVideos.clear();
       referenceGuide = guide;
+      const videoRecipe = guide?.videoUrl && result.recipes?.find((recipe) => recipe.id === guide.recipeId);
+      if (videoRecipe) {
+        sessionVideos.set(sessionVideoKey(result, videoRecipe), {title: '공유한 YouTube 영상', url: guide.videoUrl});
+        saveSessionVideos(result);
+      }
       renderSession(result, true);
     }
   }, {
@@ -1584,6 +1593,9 @@ function cookingStepDetail(task) {
 
 function renderSession(data, replace = false) {
   const previousStep = session?.shown;
+  if (data.state === 'cooking' && data.shown !== previousStep && isCookingScreen(screenId)) {
+    void stopVoice(true).catch(() => {});
+  }
   session = data;
   if (!data.local) updateActiveSession(['ready', 'cooking'].includes(data.state) ? data.state : null);
   if (data.recipes.length) selected = data.recipes;
@@ -1665,7 +1677,8 @@ function sessionAction(action, payload = {}) {
         : '이어 할 수 있는 조리가 없어요.');
       return;
     }
-    renderSession(data, action === 'photoDone');
+    if (action === 'resume' && data.sessionId) await restoreSessionVideos(data);
+    if (current()) renderSession(data, action === 'photoDone');
   });
 }
 
@@ -1769,23 +1782,32 @@ function hideVoiceOverlay(source) {
   voiceOverlay = undefined;
 }
 
-async function stopVoice() {
-  if (!voicePlaying) return;
+async function stopVoice(force = false) {
+  if (!force && !voicePlaying) return;
   voiceRun++;
   voicePlaying = false;
+  const status = screens.has(screenId) && $('.voice-status', screens.get(screenId));
+  if (status?.textContent === voicePlayingMessage) status.textContent = '';
   await callFlutter('stopVoice');
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && isCookingScreen(screenId)) {
+    void stopVoice(true).catch(() => {});
+  }
+});
+
 async function speak() {
+  if (!isCookingScreen(screenId) || document.hidden) return;
   const screen = screens.get(cookingScreen);
   const runId = ++voiceRun;
   voicePlaying = true;
-  showVoiceStatus(screen);
+  showVoiceStatus(screen, voicePlayingMessage);
   try {
     if (wakeEnabled) await controlWake('pause');
     if (voiceRun !== runId) return;
     const task = session?.local && session.tasks.find((item) => item.id === session.shown);
-    if (session?.local && !task) return;
+    if (session?.local && !task) { showVoiceStatus(screen); return; }
     const data = task
       ? await callFlutter('speakReference', {recipeId: task.recipeId, stepIndex: task.stepIndex})
       : await callFlutter('speak');
@@ -2025,6 +2047,26 @@ function sessionVideoKey(data, recipe) {
   return JSON.stringify([data.sessionId, recipe.id]);
 }
 
+function saveSessionVideos(data) {
+  if (!data.sessionId || data.local) return;
+  const videos = data.recipes.flatMap((recipe) => {
+    const video = sessionVideos.get(sessionVideoKey(data, recipe));
+    return video ? [{recipeId: recipe.id, title: video.title, url: video.url}] : [];
+  });
+  void callFlutter('saveSessionVideos', {sessionId: data.sessionId, videos}).catch(() => {});
+}
+
+async function restoreSessionVideos(data) {
+  try {
+    const {videos} = await callFlutter('readSessionVideos', {sessionId: data.sessionId});
+    for (const video of videos) {
+      sessionVideos.set(sessionVideoKey(data, {id: video.recipeId}), video);
+    }
+  } catch (_) {
+    // The current page can still use its in-memory selection.
+  }
+}
+
 function videoThumbnail(video) {
   const thumb = el('span', 'video-thumb', '▶');
   thumb.setAttribute('aria-hidden', 'true');
@@ -2103,9 +2145,10 @@ function renderPlanVideos(data, guide) {
       try { await callFlutter('openVideoSearch', {menu}); }
       catch (error) { notice(error.message); }
     });
-    function select(video, buttons) {
+    function select(video, buttons, save = true) {
       if (video) sessionVideos.set(key, video);
       else sessionVideos.delete(key);
+      if (save) saveSessionVideos(data);
       status.textContent = video ? '조리 중에 이 영상을 볼 수 있어요.' : '선택한 참고 영상이 없어요.';
       for (const [item, choice] of buttons) {
         choice.setAttribute('aria-pressed', String(item?.url === video?.url));
@@ -2122,9 +2165,11 @@ function renderPlanVideos(data, guide) {
         const {videos} = await callFlutter('recommendCookingVideo', {menu});
         loading.remove();
         if (!active()) return;
-        const selectedVideo = videos.find((video) => video.url === currentVideo()?.url);
+        const selectedVideo = currentVideo();
+        if (selectedVideo && !videos.some((video) => video.url === selectedVideo.url)) {
+          videos.unshift(selectedVideo);
+        }
         if (!videos.length) {
-          select(null, new Map());
           status.textContent = '맞는 영상을 찾지 못했어요. 영상 없이도 조리할 수 있어요.';
           choices.replaceChildren(button('다른 이름으로 찾기', 'btn g', changeName), directSearch, skip);
           return;
@@ -2145,7 +2190,7 @@ function renderPlanVideos(data, guide) {
         const clear = button('영상 없이 진행', 'btn t', () => select(null, buttons));
         buttons.set(null, clear);
         choices.append(clear);
-        select(selectedVideo ?? null, buttons);
+        select(selectedVideo ?? null, buttons, false);
       } catch (error) {
         loading.remove();
         if (!active()) return;

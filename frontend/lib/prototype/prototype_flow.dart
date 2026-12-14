@@ -90,6 +90,8 @@ class PrototypeFlow {
     this.showCookingVideo,
     this.readGuestToken,
     this.writeGuestToken,
+    this.readVideoSelection,
+    this.writeVideoSelection,
   }) : _client = client ?? http.Client(),
        _ownsClient = client == null,
        _useProxy =
@@ -100,6 +102,8 @@ class PrototypeFlow {
 
   final http.Client _client;
   final Future<Uint8List?> Function()? captureTaskPhoto;
+  final FutureOr<String?> Function()? readVideoSelection;
+  final FutureOr<void> Function(String)? writeVideoSelection;
   final Future<void> Function(Uri watchUrl, String? stepLabel)?
   showCookingVideo;
   final String? Function()? readGuestToken;
@@ -116,6 +120,7 @@ class PrototypeFlow {
   final _picker = ImagePicker();
   SttService? _stt;
   CookingSpeechService? _tts;
+  int _voiceRevision = 0;
 
   CookingSpeechService get _speech =>
       _tts ??= CookingSpeechService(client: _client, token: () => _token);
@@ -177,6 +182,19 @@ class PrototypeFlow {
       'id': id,
       if (error == null) 'data': data else 'error': error,
     };
+    if (_agreed &&
+        (decoded['action'] == 'saveSessionVideos' ||
+            decoded['action'] == 'readSessionVideos')) {
+      try {
+        final data = await _videoSelection(
+          decoded['data'] as _Data,
+          save: decoded['action'] == 'saveSessionVideos',
+        );
+        return _closed ? null : jsonEncode(reply(data: data));
+      } catch (error) {
+        return _closed ? null : jsonEncode(reply(error: _message(error)));
+      }
+    }
     if (_agreed && decoded['action'] == 'recommendCookingVideo') {
       try {
         final data = decoded['data'] as _Data;
@@ -204,7 +222,7 @@ class PrototypeFlow {
             reply(data: await _speakReference(decoded['data'] as _Data)),
           );
         }
-        await _tts?.stop();
+        await stopVoice();
         return jsonEncode(reply(data: {'voice': '음성 안내 멈춤'}));
       } catch (error) {
         return jsonEncode(reply(error: _message(error)));
@@ -1335,14 +1353,55 @@ class PrototypeFlow {
     return {'voice': await _speech.speak(instruction)};
   }
 
+  Future<_Data> _videoSelection(_Data data, {required bool save}) async {
+    final sessionId = _sessionId;
+    if (sessionId == null || data['sessionId'] != sessionId) {
+      return {'videos': []};
+    }
+    if (save) {
+      final videos = (data['videos'] as List? ?? const [])
+          .whereType<_Data>()
+          .take(10);
+      final selections = [
+        for (final video in videos)
+          if (video['recipeId'] case final String recipeId
+              when _session?.recipeIds.contains(recipeId) == true)
+            if (video['url'] case final String url when url.length <= 2048)
+              if (findCookingVideo(url) != null)
+                if (video['title'] case final String title
+                    when title.length <= 300)
+                  {'recipeId': recipeId, 'url': url, 'title': title},
+      ];
+      await writeVideoSelection?.call(
+        jsonEncode({'sessionId': sessionId, 'videos': selections}),
+      );
+      return {'videos': selections};
+    }
+    final stored = await readVideoSelection?.call();
+    if (stored == null) return {'videos': []};
+    if (jsonDecode(stored)
+        case {'sessionId': final String savedId, 'videos': final List videos}
+        when savedId == sessionId) {
+      return {'videos': videos};
+    }
+    return {'videos': []};
+  }
+
+  Future<void> stopVoice() async {
+    _voiceRevision++;
+    await _tts?.stop();
+  }
+
   SttService get speechInput => _stt ??= SttService();
 
   Future<_Data> _listen(
     void Function(String)? update, {
     bool reference = false,
   }) async {
+    final revision = _voiceRevision;
     String? status;
     final words = await speechInput.listen(
+      shouldListen: () => !_closed && revision == _voiceRevision,
       onStatus: (text) {
         final message = politeRecipeInstruction(text);
         status = message;
@@ -1350,7 +1409,8 @@ class PrototypeFlow {
       },
       onWords: (text) => update?.call('인식한 말 · $text'),
     );
-    if (words == null || _closed) return {'voice': status};
+    if (_closed || revision != _voiceRevision) return {};
+    if (words == null) return {'voice': status};
     return _handleCookingVoice(words, update, reference: reference);
   }
 
@@ -1359,6 +1419,7 @@ class PrototypeFlow {
     void Function(String)? update, {
     bool reference = false,
   }) async {
+    final revision = _voiceRevision;
     final sessionId = _sessionId;
     final command = await resolveCookingVoiceCommand(
       words,
@@ -1370,7 +1431,7 @@ class PrototypeFlow {
         return _plan.getVoiceIntent(sessionId: sessionId, text: text);
       },
     );
-    if (_closed) return {};
+    if (_closed || revision != _voiceRevision) return {};
     switch (command) {
       case CookingVoiceCommand.next:
         if (reference) return {'command': 'next'};
@@ -1380,6 +1441,7 @@ class PrototypeFlow {
         return {'progress': _previous()};
       case CookingVoiceCommand.repeat:
         if (reference) return {'command': 'repeat'};
+        update?.call('음성 안내 중이에요. 호출어는 안내가 끝나면 사용할 수 있어요.');
         final result = await _speak();
         return {'voiceStatus': result['voice']};
       case CookingVoiceCommand.photoCheck:
@@ -1397,8 +1459,8 @@ class PrototypeFlow {
             taskId: _current?.id,
           ),
         );
-        if (_closed) return {};
-        update?.call(answer);
+        if (_closed || revision != _voiceRevision) return {};
+        update?.call('답변을 읽고 있어요. 호출어는 안내가 끝나면 사용할 수 있어요.');
         final status = await _speech.speak(answer);
         return {'answer': answer, 'voiceStatus': status};
       case CookingVoiceCommand.unknown:

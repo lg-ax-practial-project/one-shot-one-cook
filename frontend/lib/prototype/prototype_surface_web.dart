@@ -37,6 +37,7 @@ class PrototypeSurface extends StatefulWidget {
 
 class _PrototypeSurfaceState extends State<PrototypeSurface> {
   static const _guestKey = 'oneshotcook.guest';
+  static const _videoSelectionKey = 'oneshotcook.videoSelection';
   static const _cookingTutorialKey = 'oneshotcook.cookingTutorial.v1';
   late final bool _showCookingTutorial = _shouldShowCookingTutorial();
   final _videoGestures = CookingVideoGestures();
@@ -48,6 +49,10 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       stepLabel: step,
       gestures: _videoGestures,
     ),
+    readVideoSelection: () =>
+        web.window.sessionStorage.getItem(_videoSelectionKey),
+    writeVideoSelection: (value) =>
+        web.window.sessionStorage.setItem(_videoSelectionKey, value),
     readGuestToken: () {
       try {
         return web.window.sessionStorage.getItem(_guestKey);

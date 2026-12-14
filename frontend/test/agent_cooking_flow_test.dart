@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,9 @@ import 'package:onecook/share/menu_recognition_api.dart';
 void main() {
   test('Agent 조리의 안전 단계는 명시적 확인과 온도 측정값을 받은 뒤에만 완료를 보낸다', () async {
     final events = <Map<String, dynamic>>[];
+    String? storedVideos;
+    final questionRequested = Completer<void>();
+    final answerReleased = Completer<void>();
     var step = 0;
     const steps = [
       ('wash', 'SAFETY_CONFIRMATION', '칼·도마를 세척·소독하세요.'),
@@ -78,6 +82,14 @@ void main() {
         },
         ('GET', '/v1/recipes') => {'items': [], 'suggestions': []},
         ('GET', '/v1/sessions/agent-session') => session(),
+        ('POST', '/v1/sessions/agent-session/voice-intent') => {
+          'intent': 'cooking_question',
+        },
+        ('POST', '/v1/sessions/agent-session/questions') => await () async {
+          questionRequested.complete();
+          await answerReleased.future;
+          return {'answer': 'Next step', 'state_changed': false};
+        }(),
         ('POST', '/v1/sessions/agent-session/events') => () {
           final event = jsonDecode(request.body) as Map<String, dynamic>;
           events.add(event);
@@ -92,6 +104,10 @@ void main() {
     final flow = PrototypeFlow(
       client: client,
       readGuestToken: () => 'guest_test',
+      readVideoSelection: () => storedVideos,
+      writeVideoSelection: (value) {
+        storedVideos = value;
+      },
     );
     addTearDown(flow.dispose);
     var id = 0;
@@ -128,6 +144,39 @@ void main() {
       expect(task.containsKey('title'), isFalse);
       expect(task.containsKey('ingredients'), isFalse);
     }
+
+    const video = {
+      'recipeId': 'MF-8-v1',
+      'url': 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+      'title': 'Reference video',
+    };
+    await request('saveSessionVideos', {
+      'sessionId': 'agent-session',
+      'videos': [
+        video,
+        {...video, 'recipeId': 'different-recipe'},
+      ],
+    });
+    expect(storedVideos, isNotNull);
+    expect(await request('readSessionVideos', {'sessionId': 'other-session'}), {
+      'videos': [],
+    });
+    expect(await request('readSessionVideos', {'sessionId': 'agent-session'}), {
+      'videos': [video],
+    });
+    await request('saveSessionVideos', {
+      'sessionId': 'agent-session',
+      'videos': [],
+    });
+    expect(await request('readSessionVideos', {'sessionId': 'agent-session'}), {
+      'videos': [],
+    });
+
+    final pendingQuestion = request('wakeCommand', {'text': 'Next step?'});
+    await questionRequested.future;
+    await request('stopVoice');
+    answerReleased.complete();
+    expect(await pendingQuestion, isEmpty);
 
     final ask = await request('next');
     expect(ask['confirmation'], {

@@ -35,6 +35,12 @@ class MainActivity : FlutterActivity() {
                             writeGuestToken(call.arguments as? String)
                             result.success(null)
                         }
+                        "readVideoSelection" ->
+                            result.success(uiPreferences.getString("videoSelection", null))
+                        "writeVideoSelection" -> {
+                            uiPreferences.edit().putString("videoSelection", call.arguments as String).apply()
+                            result.success(null)
+                        }
                         "hasSeenCookingTutorial" ->
                             result.success(uiPreferences.getBoolean("cookingTutorialSeen", false))
                         "dismissCookingTutorial" -> {
