@@ -7,12 +7,15 @@ function callFlutter(action, data = {}, onProgress, channel = 'oneCookRequest') 
   if (!nativeHost && (!hostOrigin || window.parent === window)) {
     return Promise.reject(new Error('Flutter 앱에서 화면을 열어 주세요.'));
   }
+  const timeoutMs = action === 'photoTask' ? 420000
+    : ['googleLogin', 'kakaoLogin'].includes(action) ? 315000
+    : 125000;
   return new Promise((resolve, reject) => {
     const id = ++requestId;
     const timeout = setTimeout(() => {
       pending.delete(id);
       reject(new Error('응답 시간이 길어지고 있어요. 잠시 후 다시 확인해 주세요.'));
-    }, action === 'photoTask' ? 420000 : 125000);
+    }, timeoutMs);
     pending.set(id, { resolve, reject, timeout, onProgress });
     const wire = JSON.stringify({ channel, id, action, data });
     if (nativeHost) nativeHost.postMessage(wire);

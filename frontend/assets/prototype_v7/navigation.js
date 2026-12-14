@@ -287,16 +287,22 @@ function inputDialog(title, label, value, submit, limit) {
 }
 
 on('s00w', '로그인', () => go('login'));
-on('login', 'Google로 로그인', () => run(async (current) => {
-  const result = await callFlutter('googleLogin');
-  if (!current()) return;
-  session = null;
-  ingredients = [];
-  selected = [];
-  if (result.consented) showKitchen(result);
-  go(result.consented ? 's03' : 's01');
-  if (result.consented) void loadKitchen();
-}));
+on('login', 'Google로 로그인', () => {
+  if (nativeHost) {
+    notice('구글 로그인은 웹에서 이용해 주세요.');
+    return;
+  }
+  return run(async (current) => {
+    const result = await callFlutter('googleLogin');
+    if (!current()) return;
+    session = null;
+    ingredients = [];
+    selected = [];
+    if (result.consented) showKitchen(result);
+    go(result.consented ? 's03' : 's01');
+    if (result.consented) void loadKitchen();
+  });
+});
 
 on('login', '카카오로 로그인', () => run(async (current) => {
   const result = await callFlutter('kakaoLogin');
@@ -333,10 +339,23 @@ on('s01', '동의하고 시작', () => {
   });
 });
 
+control($('#member-logout'), () => run(async (current) => {
+  await callFlutter('logout');
+  if (!current()) return;
+  session = null;
+  ingredients = [];
+  selected = [];
+  showKitchen({});
+  visited.clear();
+  visited.add('s00');
+  visited.add('s00w');
+  go('login', true);
+}));
+
 function showKitchen(result) {
   const name = $('#member-name');
-  name.textContent = result.displayName ? result.displayName + '님' : '';
-  name.hidden = !result.displayName;
+  name.textContent = result.displayName ? result.displayName + '님' : (result.memberLabel ?? '');
+  $('#member-profile').hidden = !result.memberLabel;
   appliances = [];
   chosenAppliances.clear();
   kitchenRevision++;

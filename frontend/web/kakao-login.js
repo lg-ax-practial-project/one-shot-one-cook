@@ -6,7 +6,10 @@ window.oneCookKakaoLogin = () => new Promise((resolve, reject) => {
   const receive = event => {
     if (event.origin !== location.origin || event.source !== popup || event.data?.type !== 'onecook-kakao') return;
     cleanup(); popup.close();
-    if (typeof event.data.token === 'string' && event.data.token) resolve(event.data.token);
+    if (typeof event.data.token === 'string' && event.data.token) resolve(JSON.stringify({
+      token: event.data.token,
+      displayName: typeof event.data.display_name === 'string' ? event.data.display_name : undefined,
+    }));
     else reject(new Error('카카오 인증을 다시 시도해 주세요.'));
   };
   window.addEventListener('message', receive);

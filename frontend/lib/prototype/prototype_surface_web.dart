@@ -39,6 +39,7 @@ class PrototypeSurface extends StatefulWidget {
 }
 
 class _PrototypeSurfaceState extends State<PrototypeSurface> {
+  static const _memberKey = 'oneshotcook.memberProfile';
   static const _guestKey = 'oneshotcook.guest';
   static const _videoSelectionKey = 'oneshotcook.videoSelection';
   static const _cookingTutorialKey = 'oneshotcook.cookingTutorial.v1';
@@ -56,6 +57,33 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
         web.window.sessionStorage.getItem(_videoSelectionKey),
     writeVideoSelection: (value) =>
         web.window.sessionStorage.setItem(_videoSelectionKey, value),
+    readMemberProfile: () {
+      try {
+        final raw = web.window.sessionStorage.getItem(_memberKey);
+        if (raw == null) return null;
+        final profile = jsonDecode(raw) as Map<String, dynamic>;
+        return (
+          name: profile['name'] as String?,
+          label: profile['label'] as String,
+        );
+      } catch (_) {
+        return null;
+      }
+    },
+    writeMemberProfile: (profile) {
+      try {
+        if (profile == null) {
+          web.window.sessionStorage.removeItem(_memberKey);
+        } else {
+          web.window.sessionStorage.setItem(
+            _memberKey,
+            jsonEncode({'name': profile.name, 'label': profile.label}),
+          );
+        }
+      } catch (_) {
+        // Profile display still works within the current page.
+      }
+    },
     readGuestToken: () {
       try {
         return web.window.sessionStorage.getItem(_guestKey);
@@ -182,20 +210,25 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       }
       return;
     }
-    if (message case {
-      'channel': 'oneCookRequest',
-      'id': final int id,
-      'action': final String loginAction,
-    } when loginAction == 'googleLogin' || loginAction == 'kakaoLogin') {
+    if (message
+        case {
+          'channel': 'oneCookRequest',
+          'id': final int id,
+          'action': final String loginAction,
+        }
+        when loginAction == 'googleLogin' || loginAction == 'kakaoLogin') {
       try {
         final profile = loginAction == 'kakaoLogin'
-            ? {'token': (await _kakaoLogin().toDart).toDart}
+            ? jsonDecode((await _kakaoLogin().toDart).toDart)
             : jsonDecode((await _googleLogin().toDart).toDart);
         wire = jsonEncode({
           'channel': 'oneCookRequest',
           'id': id,
           'action': 'googleToken',
-          'data': profile,
+          'data': {
+            ...profile as Map<String, dynamic>,
+            'provider': loginAction == 'kakaoLogin' ? 'kakao' : 'google',
+          },
         });
       } catch (_) {
         reply(
