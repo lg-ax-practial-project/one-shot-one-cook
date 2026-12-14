@@ -33,6 +33,15 @@
   <meta name="theme-color" content="#35634f">
   <link rel="manifest" href="manifest.json">
   <style>
+    .google-login-dialog {
+      box-sizing: border-box; width: min(calc(100% - 32px), 360px);
+      border: 1px solid #e6ded1; border-radius: 20px; padding: 20px;
+      color: #26221c; background: #fbf9f4; font-family: system-ui, sans-serif;
+    }
+    .google-login-dialog::backdrop { background: rgba(38, 34, 28, .45); }
+    .google-login-dialog h2 { margin-top: 0; font-size: 18px; }
+    .google-login-dialog p { font-size: 14px; }
+    .google-login-dialog button { margin-top: 12px; padding: 8px 14px; }
     .hand-gesture-preview {
       position: fixed; z-index: 1000; aspect-ratio: 16 / 9; object-fit: cover;
       box-sizing: border-box; border: 2px solid #fbf9f4; border-radius: 9px; background: #1e1712;

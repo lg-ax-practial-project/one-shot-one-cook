@@ -157,14 +157,14 @@ window.addEventListener('hashchange', () => {
   if (visited.has(id) && id !== screenId) show(id);
 });
 
-function showRequestLoading() {
+function showRequestLoading(message = '불러오는 중이에요') {
   const screen = screens.get(screenId);
   const overlay = el('div', 'request-loading');
   const status = el('div', 'request-loading-status');
   status.setAttribute('role', 'status');
   const spinner = el('span', 'request-loading-spinner');
   spinner.setAttribute('aria-hidden', 'true');
-  status.append(spinner, el('span', '', '불러오는 중이에요'));
+  status.append(spinner, el('span', '', message));
   overlay.append(status);
   $('.ph', screen).append(overlay);
   return overlay;
@@ -327,6 +327,9 @@ on('s01', '동의하고 시작', () => {
 });
 
 function showKitchen(result) {
+  const name = $('#member-name');
+  name.textContent = result.displayName ? result.displayName + '님' : '';
+  name.hidden = !result.displayName;
   appliances = [];
   chosenAppliances.clear();
   kitchenRevision++;
@@ -363,9 +366,10 @@ function updateKitchenAction() {
 async function loadKitchen() {
   const revision = ++kitchenRevision;
   applianceStatus.textContent = '등록 가전을 불러오고 있어요.';
+  const overlay = screenId === 's02' ? showRequestLoading('가전을 불러오는 중이에요') : null;
   const [registered, models] = await Promise.allSettled([
     callFlutter('userAppliances'), callFlutter('applianceModels'),
-  ]);
+  ]).finally(() => overlay?.remove());
   if (revision !== kitchenRevision) return;
   if (registered.status === 'fulfilled') {
     const existing = new Set(appliances.map((item) => item.appliance_id));
@@ -407,14 +411,14 @@ applianceCode.addEventListener('keydown', (event) => {
   event.preventDefault();
   registerAppliance();
 });
-control($('#manage-appliances'), () => {
-  kitchenReturn = 's03';
+for (const tab of $$('[data-tab="appliances"]')) control(tab, () => {
+  kitchenReturn = screenId;
   go('s02');
   void loadKitchen();
 });
 
 control($('#s02 .ft .btn'), () => {
-  go('s03');
+  go(kitchenReturn === 's01' ? 's03' : kitchenReturn);
   openSharedVideo();
 });
 on('s02f', '다시 불러오기', () => { go('s02'); void loadKitchen(); });

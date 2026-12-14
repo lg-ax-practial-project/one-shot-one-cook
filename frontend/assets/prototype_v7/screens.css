@@ -29,6 +29,7 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .scrn.on { display: block; }
 .ph {
   width: 100%; background: var(--bg); position: relative; display: flex; flex-direction: column;
+  padding-top: calc(40px + env(safe-area-inset-top, 0px));
   height: min(844px, 100dvh - 40px); border-radius: 39px; overflow: hidden;
   box-shadow: 0 0 0 5px #292825, 0 0 0 6px #88847e, 0 20px 42px #352b161a;
 }
@@ -255,3 +256,6 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 #s09 .ph:has(.cooking-photo-result:not([hidden])) { background: var(--bg) !important; }
 #s09 .ph:has(.cooking-photo-result:not([hidden])) > div:first-child { display: none !important; }
 #s09 .photo-result-message { background: white; border: 1px solid var(--line); padding: 16px; }
+
+#member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 47%; font-size: 14px; font-weight: 700; }
+.tabs { padding-inline: 12px; }

@@ -314,6 +314,7 @@ class PrototypeFlow {
       _referenceSteps.clear();
       _referenceTitles.clear();
       _token = token;
+      _memberName = (data['displayName'] as String?)?.trim();
       writeGuestToken?.call(token);
       _agreed = me.privacyAccepted;
       _appliances = me.applianceIds;
@@ -678,9 +679,12 @@ class PrototypeFlow {
     }
   }
 
+  String? _memberName;
+
   Future<_Data> _kitchen() async {
     final active = await _readActiveSession();
     return {
+      'displayName': _memberName,
       'appliances': _appliances,
       'hasActiveSession': active != null,
       ..._activeChoice(active),
