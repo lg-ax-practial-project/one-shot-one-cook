@@ -613,25 +613,44 @@ def generate(state,runtime):
     order={r.recipe_id:i for i,r in enumerate(recipes)}
     parallel=None;in_recipe=None
     aux_notes=[]
+    settings=[];caps=dict(state.get('capacities',{}))
+    registered=((state['request'].get('context') or {}).get('registered_appliances') or {})
+    if registered and state['request'].get('appliance_ids'):
+        # STEP 5 TASK 5: approval-gated Mock settings only for Backend-verified registered appliances and only
+        # where the source temperature is a model-confirmed value. Bound before scheduling so the device is a resource.
+        from .appliance.guidance import plan_appliance_guidance,registered_oven_settings
+        try:
+            settings=registered_oven_settings(plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids']),
+                                              tasks,registered,state.get('data_mode','live'))
+        except Exception as exc:  # auxiliary: manual guidance stays available
+            settings=[]
+            aux_notes.append(notice('AUXILIARY_FAILED','appliance_settings','가전 설정안을 만들지 못했습니다. 수동 안내로 진행합니다('+type(exc).__name__+').','INFO'))
+        by_id={t.task_id:t for t in tasks}
+        for setting in settings:
+            task=by_id[setting.task_ids[0]]
+            task.appliance_setting_ref=setting.setting_id
+            task.required_resources.update(setting.required_resources)
+            for key,count in setting.resource_capacities.items():caps[key]=min(caps.get(key,count),count)
+            notes.append(notice('APPLIANCE_SETTING_PROPOSED',task.task_id,setting.limitation,'INFO'))
     if len(recipes)>1:
         from .parallel import plan_parallel
         try:
-            tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,state.get('capacities',{}),
+            tasks,stages,schedule_issues,parallel=plan_parallel(tasks,tools,details,order,caps,
                                                                  state['request'].get('appliance_ids',[]))
         except Exception as exc:  # auxiliary: fall back to the conservative serial schedule
             parallel=None
             aux_notes.append(notice('AUXILIARY_FAILED','parallel_cooking','병렬 조리 최적화에 실패해 순차 일정으로 안내합니다('+type(exc).__name__+').','INFO'))
-            tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+            tasks,stages,schedule_issues=schedule(tasks,order,caps)
     else:
         from .inrecipe_parallel import branch_waits,summarize
         in_recipe=None
         try:
-            branched,branch_log,hygiene_merges=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools,state.get('capacities',{}))
+            branched,branch_log,hygiene_merges=branch_waits([t.model_copy(deep=True) for t in tasks],details,tools,caps)
             # Reuse the lane of a container the task already waits for, so a confirmed extra container does not
             # add an artificial edge back to the resting food.
-            tasks,stages,schedule_issues=schedule(branched,order,state.get('capacities',{}),prefer_own_lane=True)
+            tasks,stages,schedule_issues=schedule(branched,order,caps,prefer_own_lane=True)
             if schedule_issues:raise ValueError('branch schedule failed')
-            in_recipe=summarize(tasks,details,branch_log,state.get('capacities',{}))
+            in_recipe=summarize(tasks,details,branch_log,caps)
             in_recipe['hygiene_merges']=hygiene_merges
             for merge in hygiene_merges:
                 details.pop(merge['removed'],None)
@@ -641,7 +660,7 @@ def generate(state,runtime):
                 notes.append(notice('PARALLEL_RESOURCE_QUESTION','in_recipe_parallel',f'{asked}가 있으면 기다리는 동안 다른 준비를 함께 할 수 있어요. 보유 개수를 알려 주시면 반영합니다. 확인 전에는 순서대로 안내합니다.','INFO'))
         except Exception as exc:  # auxiliary: keep the source-order serial schedule
             aux_notes.append(notice('AUXILIARY_FAILED','in_recipe_parallel','레시피 안 병행 순서를 만들지 못해 원문 순서대로 안내합니다('+type(exc).__name__+').','INFO'))
-            tasks,stages,schedule_issues=schedule(tasks,order,state.get('capacities',{}))
+            tasks,stages,schedule_issues=schedule(tasks,order,caps)
     restricted=[rid+':'+lid for rid,log in recovery.items() for lid,m in log.get('marks',{}).items() if m['status']=='RESTRICTED']
     if restricted:
         from .recovery import restricted_closure
@@ -709,7 +728,7 @@ def generate(state,runtime):
             'policy':'G16: 미검수·모델 미분석 계획은 미리보기로만 제공(실행 범위 확대 없음)'}
     return {'normalized_recipes':recipes,'customized_recipes':recipes,'ingredients':rows,'calculation_trace':traces,
         'cooking_tasks':tasks,'required_tools':tools,'stages':stages,'validation_issues':issues,
-        'recipe_analysis':[analysis],'appliance_settings':[],'appliance_specs':[],
+        'recipe_analysis':[analysis],'appliance_settings':settings,'appliance_specs':[],
         **({'capacities':parallel['capacities']} if parallel else {})}
 
 
