@@ -940,3 +940,15 @@ def test_step_photo_compares_observed_cut_with_requested_shape(monkeypatch):
     assert heating.check_kind == "doneness"
     assert "노릇해" in heating.message
     assert "내부 익힘" in heating.message
+
+    # Even if the model returns a cutting cue, it is ignored in a heating step.
+    provider.observe.return_value = '{"visibility":"clear","cue":"sliced"}'
+    for action in ("COOK", None):
+        heating = reference_photo.check_reference_photo(
+            data, "카레", "냄비에 버터를 넣고 썰어 놓은 쇠고기와 채소를 볶으세요.",
+            step_action=action,
+        )
+        assert heating.check_kind == "doneness"
+        assert "얇게" not in heating.message
+        assert "내부 익힘" in heating.message
+        assert heating.judgement == "UNKNOWN"
