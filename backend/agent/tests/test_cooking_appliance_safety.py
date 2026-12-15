@@ -96,13 +96,16 @@ def test_explicit_approval_is_distinct_from_heating_start_and_supports_rejection
     heat_a = b.state['tasks'][0]['task_id']
     rej = b.send('appliance_rejected', heat_a)
     assert rej['event_result']['status'] == 'ACCEPTED'
-    assert rej['event_result']['code'] == 'APPLIANCE_REJECTED_REPLAN_REQUIRED'
+    # Hotfix v4 U5: a rejected Mock setting switches to manual cooking with the plan's VERIFIED setting.
+    assert rej['event_result']['code'] == 'APPLIANCE_REJECTED_MANUAL'
     assert rej['proposed_commands'] == []
-    assert any('재계획' in n for n in rej['notices'])
+    assert any('직접 조리' in n for n in rej['notices'])
     assert b.progress(heat_a)['appliance']['approval'] == 'rejected'
     assert b.progress(heat_a)['state'] == 'pending'
-    assert b.send('task_started', heat_a)['event_result']['code'] == 'SETTINGS_NOT_APPLIED'
     assert b.send('appliance_approved', heat_a)['event_result']['code'] == 'APPROVAL_ALREADY_DECIDED'
+    manual = b.send('task_started', heat_a)
+    assert manual['event_result']['status'] == 'ACCEPTED' and manual['proposed_commands'] == []
+    assert b.outbox == {}
 
     case = build_test_case('F2')
     case['plan']['plan']['recipes'][0]['cooking']['task_policies']['heat-a'].update(
@@ -399,5 +402,8 @@ def test_next_uses_policy_alternative_or_replan(rejected, alternative):
     assert result['task_ids'] == [key] and result['suggested_event'] is None
     if alternative:
         assert alternative in result['answer']
+    elif rejected:
+        # Hotfix v4 U5: manual cooking from the plan's VERIFIED setting, not a replan.
+        assert '직접 조리' in result['answer'] and '재계획' not in result['answer']
     else:
         assert '재계획' in result['answer'] and '중단' in result['answer'] and '수동 대안' not in result['answer']

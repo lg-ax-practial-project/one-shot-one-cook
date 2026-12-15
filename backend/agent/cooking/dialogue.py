@@ -198,6 +198,8 @@ class Dialogue:
         ready = [r for r in upcoming if r['can_start']]
         if ready:
             text = f"다음은 '{ready[0]['instruction']}' 단계예요. 지금 시작할 수 있어요."
+            if ready[0].get('manual_guidance'):
+                text += f" 가전 설정을 거절해서 직접 조리해요. {ready[0]['manual_guidance']}"
         elif upcoming:
             first = upcoming[0]
             app = next((t.appliance for t in self.state.tasks if t.task_id == first['task_id']), None)

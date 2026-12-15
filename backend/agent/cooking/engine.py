@@ -60,6 +60,34 @@ def tasks_by_id(request):return {t.task_id:t for t in request.plan.plan.cooking_
 def setting_for(request,task):return next((s for s in request.plan.plan.appliance_settings if s.setting_id==task.appliance_setting_ref),None)
 
 
+def _number(value):
+    value=float(value);return str(int(value)) if value==int(value) else str(value)
+
+
+def manual_guidance(request,task,policy):
+    """U5 (Hotfix v4): what the user does by hand after rejecting the Mock settings, or None (then replan).
+
+    A reviewed manual alternative wins. Otherwise only the plan's own VERIFIED setting values are restated, so no
+    new temperature, time or level is created; safety confirmations are unchanged."""
+    if policy.manual_alternative:return policy.manual_alternative
+    setting=setting_for(request,task)
+    if not setting or setting.validation_status!='VERIFIED' or not setting.final_setting:return None
+    values=setting.final_setting;parts=[]
+    if values.get('heat_level') is not None:parts.append(f"{values['heat_level']}단")
+    if values.get('temperature_c') is not None:parts.append(_number(values['temperature_c'])+'℃')
+    if values.get('power_w') is not None:parts.append(_number(values['power_w'])+'W')
+    if values.get('duration_sec') is not None:
+        sec=int(float(values['duration_sec']));parts.append(f"{sec//60}분"+(f" {sec%60}초" if sec%60 else ''))
+    if not parts:return None
+    return ('가전 연동 없이 직접 조리합니다. 기기를 '+' · '.join(parts)+'(으)로 직접 맞추고 시작한 뒤, '
+            '익힘과 안전 확인은 평소처럼 진행하세요.')
+
+
+def manual_mode(request,current,policy):
+    task=tasks_by_id(request)[current.task_id]
+    return bool(current.appliance and current.appliance.approval=='rejected' and manual_guidance(request,task,policy))
+
+
 def can_start(request,state,key):
     task=tasks_by_id(request)[key]
     progress={p.task_id:p for p in state.tasks}
@@ -105,10 +133,15 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
         if current.state!='pending':raise CookingRejected('TASK_ALREADY_STARTED')
         blocked=can_start(request,state,current.task_id)
         if blocked:raise CookingRejected(blocked)
-        if current.appliance and (current.appliance.approval!='approved' or current.appliance.settings_status!='applied'):
-            raise CookingRejected('SETTINGS_NOT_APPLIED')
+        manual=manual_mode(request,current,policy)
+        if current.appliance and not manual and (current.appliance.approval!='approved' or current.appliance.settings_status!='applied'):
+            raise CookingRejected('SETTINGS_NOT_APPLIED' if current.appliance.approval!='rejected' else 'APPLIANCE_REJECTED_REPLAN_REQUIRED')
         current.state='active';current.task_revision+=1
-        if current.appliance:
+        if manual:
+            # Hand-operated: the user starts the heat themselves, so the step timer starts now (no device report).
+            notices.append(manual_guidance(request,task,policy))
+            current.started_at=now;current.appliance.confirmed_started_at=now;required_check(state,current,policy)
+        elif current.appliance:
             notices.append('설정 승인은 가열 시작이 아닙니다. 기기를 직접 시작한 뒤 확인해 주세요.')
         else:
             current.started_at=now;required_check(state,current,policy)
@@ -124,8 +157,9 @@ def apply_event(request,policies,now,*,trusted_appliance_event=False):
         if kind=='appliance_rejected':
             current.appliance.approval='rejected'
             current.appliance.rejected_at=now
-            notices.append(policy.manual_alternative or '검증된 수동 대안이 없습니다. 재계획하거나 중단해 주세요.')
-            code='APPLIANCE_REJECTED_REPLAN_REQUIRED'
+            guidance=manual_guidance(request,task,policy)
+            notices.append(guidance or '검증된 수동 대안이 없습니다. 재계획하거나 중단해 주세요.')
+            code='APPLIANCE_REJECTED_MANUAL' if guidance else 'APPLIANCE_REJECTED_REPLAN_REQUIRED'
         else:
             setting=setting_for(request,task)
             if not setting or not setting.final_setting or setting.validation_status!='VERIFIED':raise CookingRejected('SETTING_UNVERIFIED')
@@ -206,7 +240,8 @@ def complete(current,policy,now):
     if (now-current.started_at).total_seconds()<policy.min_elapsed_sec:raise CookingRejected('SAFETY_MINIMUM_UNMET')
     if policy.confirmation!='NONE' and not any(c.check_type==policy.confirmation and c.check_status=='CONFIRMED' for c in current.checks):
         raise CookingRejected('CONFIRMATION_REQUIRED')
-    if current.appliance and policy.appliance_finish_required and current.appliance.device_status not in {'finished','stopped'}:
+    if (current.appliance and current.appliance.approval!='rejected' and policy.appliance_finish_required
+            and current.appliance.device_status not in {'finished','stopped'}):
         raise CookingRejected('APPLIANCE_END_UNCONFIRMED')
     current.state='done';current.completed_at=now;current.user_completed=True;current.task_revision+=1
 
@@ -258,11 +293,19 @@ def compute_actions(request,state,policies,now):
         if state.session_status!='cooking':continue
         if current.state=='active':
             row['awaiting_manual_start']=bool(current.appliance and current.started_at is None)
+            if manual_mode(request,current,policies[current.task_id]):
+                row['manual_guidance']=manual_guidance(request,task,policies[current.task_id])
             actions.append(row)
         else:
             blocked=can_start(request,state,current.task_id)
             if not blocked and current.appliance and current.appliance.settings_status=='failed':blocked='SETTINGS_FAILED'
-            row['blocked_by']=blocked;row['can_start']=not blocked and (current.appliance is None or current.appliance.settings_status=='applied')
+            manual=manual_mode(request,current,policies[current.task_id])
+            row['blocked_by']=blocked;row['can_start']=not blocked and (current.appliance is None or manual or current.appliance.settings_status=='applied')
+            # Hotfix v4: why a step that is not blocked by order/resources still cannot start (shown to the user).
+            row['wait_reason']=blocked or (None if row['can_start'] else
+                'APPROVAL_REQUIRED' if current.appliance.approval=='pending' else
+                'APPLIANCE_REJECTED_REPLAN_REQUIRED' if current.appliance.approval=='rejected' else 'SETTINGS_APPLY_PENDING')
+            if manual:row['manual_guidance']=manual_guidance(request,task,policies[current.task_id])
             upcoming.append(row)
             if current.appliance and current.appliance.approval=='pending' and not blocked:
                 setting=setting_for(request,task)
