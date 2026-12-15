@@ -444,6 +444,7 @@ class CookingSession {
     this.recipeIds = const [],
     this.taskRecipes = const {},
     this.taskCards = const {},
+    this.photoTasks = const {},
     this.hold = 'none',
     this.reference = false,
     this.recipeTitle,
@@ -457,6 +458,7 @@ class CookingSession {
   final List<String> recipeIds;
   final Map<String, String> taskRecipes;
   final Map<String, CookingTaskCard> taskCards;
+  final Set<String> photoTasks;
   final String hold;
   final bool reference;
   final String? recipeTitle;
@@ -503,6 +505,10 @@ class CookingSession {
         for (final task in tasks)
           if (task['recipe_id'] is String)
             task['task_id'] as String: task['recipe_id'] as String,
+      },
+      photoTasks: {
+        for (final task in tasks)
+          if (task['photo_allowed'] == true) task['task_id'] as String,
       },
       taskCards: {
         for (final task in tasks)
