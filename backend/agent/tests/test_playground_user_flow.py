@@ -207,3 +207,18 @@ def test_screen_induction_level_pick_replans_and_reset_on_change():
     # A different request (servings) drops the pick: nothing carries over silently.
     app.select_slider(key='flow_servings').set_value(3).run(timeout=60)
     assert 'flow_plan' not in app.session_state and 'flow_induction_levels' not in app.session_state
+
+
+def test_screen_cooking_input_follows_the_plan_just_made():
+    # STEP 5-C TASK 1: Cooking continues from the plan just made, without choosing it again.
+    from playground.cooking_panel import FLOW_SOURCE, RECOGNITION_SOURCE
+    app = AppTest.from_file(str(APP)).run(timeout=60)
+    app.selectbox(key='cooking_source').set_value(RECOGNITION_SOURCE).run(timeout=60)
+    app.selectbox(key='playground_user_key').set_value('C').run(timeout=60)
+    app.selectbox(key='flow_mode').set_value('exact').run(timeout=60)
+    app.selectbox(key='flow_recipe').set_value(CURRY).run(timeout=60)
+    app.button(key='flow_plan_submit').click().run(timeout=120)
+    assert not app.exception
+    assert app.session_state['cooking_source'] == FLOW_SOURCE
+    app.button(key='cooking_session_start').click().run(timeout=60)
+    assert app.session_state['cooking_adapter'].state['session_status'] == 'cooking'

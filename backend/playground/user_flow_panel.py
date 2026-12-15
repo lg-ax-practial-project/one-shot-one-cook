@@ -170,6 +170,9 @@ def render_plan_tab(st, user):
             st.session_state.pop('flow_plan_error', None)
             result['info'] = run_info(result, st.session_state.setdefault('agent_code_version', code_version()), elapsed)
             st.session_state['flow_plan'] = result
+            # STEP 5-C TASK 1: Cooking continues from the plan just made, without choosing it again there.
+            from playground.cooking_panel import FLOW_SOURCE
+            st.session_state['cooking_source'] = FLOW_SOURCE
     if st.session_state.get('flow_plan_error'):
         st.error('계획 생성 실패 · ' + st.session_state['flow_plan_error'])
     result = st.session_state.get('flow_plan')
@@ -197,10 +200,10 @@ def induction_choices(output):
     return gen.get('induction_level_choices') or {}
 
 
-def render_induction_choice(st, output, levels, mode):
+def render_induction_choice(st, output, levels, mode, prefix='flow'):
     """STEP 5-B B12 (option A): the official range is shown and the user may pick a level inside it. The Agent
     validates the pick and makes an approval-gated Mock setting; a changed pick makes a new plan and needs a
-    new approval. No value is pre-selected or recommended."""
+    new approval. No value is pre-selected or recommended. prefix: the tab whose plan this is (its own state)."""
     choices = induction_choices(output)
     if not choices:
         return
@@ -215,12 +218,12 @@ def render_induction_choice(st, output, levels, mode):
         value = st.selectbox(f"{names.get(task_id, task_id)} · {choice['model_code']} · {choice['official_label']} "
                              f"(참고 범위 {choice['level_min']}~{choice['level_max']}단)", options,
                              index=options.index(current) if current in options else 0,
-                             key='flow_induction_' + task_id, format_func=lambda v: v if v == NO_LEVEL else f'{v}단')
+                             key=f'{prefix}_induction_' + task_id, format_func=lambda v: v if v == NO_LEVEL else f'{v}단')
         if value != NO_LEVEL:
             picked[task_id] = int(value)
     if picked != levels:
         label = '선택한 단계로 계획 다시 만들기' + (' (실제 모델 호출)' if mode == 'user' else '')
-        if st.button(label, key='flow_induction_replan'):
-            st.session_state['flow_induction_levels'] = picked
-            st.session_state['flow_plan_autorun'] = True
+        if st.button(label, key=f'{prefix}_induction_replan'):
+            st.session_state[f'{prefix}_induction_levels'] = picked
+            st.session_state[f'{prefix}_plan_autorun'] = True
             st.rerun()

@@ -57,6 +57,12 @@ def inspect_text(state, repository, runtime):
         return {'route':'finalize','issues':['UNRELATED_INPUT']}
     if hasattr(repository, 'search_titles') and len(text) <= 40 and not re.search(r'[,，]|' + REQUEST_WORDS, text):
         rows = repository.search_titles(text)
+        names = ingredient_words(text, rows, repository)
+        if names:
+            # STEP 5-C TASK 2: bare ingredient words ("마늘", "소금 간장", "닭다리살 간장 생강") are the user's
+            # ingredients, not a menu name. Same path as a comma list, so they are never sent to the web
+            # recipe search and 계란/달걀 compare as one ingredient.
+            return {'ingredients': names, 'query': '요리: . 재료: ' + ', '.join(names), 'route': 'recommendation_prepare'}
         # A menu name without lexical/alias evidence must not be silently
         # replaced by a semantically nearby dish (e.g. beef karaage for chicken).
         return {'rows': rows, 'method': 'title', 'query': text, 'route': 'validate_candidates'}
@@ -119,6 +125,20 @@ def inspect_text(state, repository, runtime):
     if intent.intent=='UNRELATED':
         return {'route':'finalize','issues':['UNRELATED_OR_UNCLEAR_INPUT','UNRELATED_INPUT']}
     return {'route':'finalize','issues':['UNRELATED_OR_UNCLEAR_INPUT']}
+
+
+def ingredient_words(text, rows, repository):
+    """The words of a bare text when each one is an ingredient named in the catalog's recipes and the text is not
+    itself a menu (no identical title or listed alias). Uses the same ingredient key as recommendation
+    (계란=달걀, 닭다리살=닭고기); returns None when the repository cannot tell or any word is not an ingredient."""
+    from .quality import title_order
+    if any(title_order(row, text)[0] <= 1 for row in rows) or not hasattr(repository, 'ingredient_keys'):
+        return None
+    words = [w for w in re.split(r'\s+', text) if w]
+    known = repository.ingredient_keys()
+    if not words or len(words) > 20 or not all(ingredient_key(w) in known for w in words):
+        return None
+    return list({ingredient_key(w): w for w in words}.values())
 
 
 def compact_text(value):

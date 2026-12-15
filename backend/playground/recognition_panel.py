@@ -257,6 +257,12 @@ def render_plan_conditions(st, selected, by_id):
     payload = {'recipe_ids': selected, 'selected_recipes': [{'recipe_id': rid, 'recipe_version': by_id[rid]['recipe_version']} for rid in selected],
                'servings': int(servings), 'preferences': {rid: {'spicy': spicy, 'salt': salt} for rid in selected},
                'appliance_ids': list(appliances)}
+    registered = {'catalog:' + a['model_code']: a['appliance_id'] for a in (user or {}).get('appliances', [])}
+    if registered:
+        # STEP 5-C TASK 1: the same Backend-verified ownership the plan tab sends (STEP 6 item for the Backend), so
+        # a plan made here also carries the approval-gated Mock settings. Induction levels are the user's picks.
+        levels = dict(st.session_state.get('recognition_induction_levels') or {})
+        payload['context'] = {'registered_appliances': registered, **({'induction_levels': levels} if levels else {})}
     if mode == DETAILED:
         payload.update({'guide_mode': 'detailed', 'auto_generate': True, 'base_servings': bases})
     return payload, mode
@@ -287,6 +293,9 @@ def run_plan(st, payload, mode):
         return
     st.session_state['recognition_plan'] = output
     st.session_state['recognition_plan_elapsed'] = elapsed
+    # STEP 5-C TASK 1: Cooking continues from the plan just made, without choosing it again there.
+    from playground.cooking_panel import RECOGNITION_SOURCE
+    st.session_state['cooking_source'] = RECOGNITION_SOURCE
     add_usage(st.session_state, output['plan']['api_usage'])
 
 
@@ -358,11 +367,18 @@ def render_recognition(st):
     condition_token = signature(selected)
     if selected:
         payload, mode = render_plan_conditions(st, selected, by_id)
+        levels = (payload.get('context') or {}).pop('induction_levels', None)
         condition_token = signature(payload, mode)
         if st.session_state.get('recognition_conditions') != condition_token:
+            # Another menu/servings/condition: earlier induction picks no longer apply.
             invalidate(st.session_state, 'selection')
+            st.session_state.pop('recognition_induction_levels', None)
+            levels = None
             st.session_state['recognition_conditions'] = condition_token
-        if st.button('Planning 실행 (실제 Agent 호출)', type='primary', key='recognition_plan_submit'):
+        if levels:
+            payload['context']['induction_levels'] = levels
+        if (st.button('Planning 실행 (실제 Agent 호출)', type='primary', key='recognition_plan_submit')
+                or st.session_state.pop('recognition_plan_autorun', False)):
             run_plan(st, payload, mode)
         if st.button('선택 메뉴 참고 영상 찾기 (YouTube·Gemini 실제 호출)', key='recognition_video_request'):
             st.session_state['recognition_video_requested'] = signature(selected)
@@ -376,6 +392,10 @@ def render_recognition(st):
         plan = st.session_state['recognition_plan']
         if plan.get('plan', {}).get('cooking_tasks') is not None and plan.get('plan', {}).get('ingredients') is not None:
             render_user_plan(st, plan, st.session_state.get('playground_user'))
+            from playground.user_flow_panel import render_induction_choice
+            render_induction_choice(st, plan, dict(st.session_state.get('recognition_induction_levels') or {}), 'user',
+                                    prefix='recognition')
+            st.caption('조리를 진행하려면 Cooking 탭으로 가세요. 이 계획이 Cooking 입력으로 자동 선택돼 있습니다.')
         with st.expander('개발자 요약 · 기존 Planning 요약 표'):
             render_plan_summary(st, plan, elapsed=st.session_state.get('recognition_plan_elapsed'))
     render_details(st)
