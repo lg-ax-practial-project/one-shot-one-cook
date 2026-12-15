@@ -939,7 +939,7 @@ def test_step_photo_compares_observed_cut_with_requested_shape(monkeypatch):
     heating = reference_photo.check_reference_photo(data, "소고기 카레", "소고기를 볶아요.")
     assert heating.check_kind == "doneness"
     assert "노릇해" in heating.message
-    assert "내부 익힘" in heating.message
+    assert "속까지 익었는지 알 수 없어요" in heating.message
 
     # Even if the model returns a cutting cue, it is ignored in a heating step.
     provider.observe.return_value = '{"visibility":"clear","cue":"sliced"}'
@@ -950,7 +950,7 @@ def test_step_photo_compares_observed_cut_with_requested_shape(monkeypatch):
         )
         assert heating.check_kind == "doneness"
         assert "얇게" not in heating.message
-        assert "내부 익힘" in heating.message
+        assert "속까지 익었는지 알 수 없어요" in heating.message
         assert heating.judgement == "UNKNOWN"
 
 
@@ -984,6 +984,11 @@ def test_meat_photo_prefers_visible_pink_and_keeps_doneness_unconfirmed(monkeypa
     assert "어두운 부분" in combined.message
     assert "화력을 한 단계 낮추는 것을 고려" in combined.message
     assert "식품용 온도계" in combined.message
+    assert "분홍빛" in combined.sections.observation
+    assert "어두운 부분" in combined.sections.observation
+    assert "화력을 한 단계" in combined.sections.heat_adjustment
+    assert "식품용 온도계" in combined.sections.doneness
+    assert combined.sections.guidance is None
     assert combined.judgement == "UNKNOWN"
     assert combined.next_action == "MEASURE"
     assert '"small_bubbles"' not in prompt

@@ -261,3 +261,7 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 #member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 14px; font-weight: 700; }
 .mast #member-logout { height: auto; min-height: 26px; font-size: 12px; text-decoration: underline; }
 .tabs { padding-inline: 12px; }
+
+.photo-result-sections { display: grid; gap: 14px; }
+.photo-result-section h3 { font-size: .95rem; margin: 0 0 4px; }
+.photo-result-section p { margin: 0; line-height: 1.55; }

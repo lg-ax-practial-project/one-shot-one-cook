@@ -10,7 +10,7 @@ from agent.recognition.errors import RecognitionPermanentError
 from agent.recognition.images import StoredImageResolver, preprocess_image
 from agent.recognition.vision import OpenAIVisionProvider
 from app.repositories.db import Failure
-from app.schemas.contracts import Model, PhotoOutput
+from app.schemas.contracts import Model, PhotoOutput, PhotoResultSections
 
 
 class StepObservation(Model):
@@ -142,20 +142,23 @@ def check_reference_photo(data, recipe_title, instruction, *, step_action=None):
     else:
         detail = cues.get(observation.cue) if observation.visibility == "clear" else None
     summary = detail or "사진만으로 현재 조리 상태를 확인하기 어려워요."
+    guidance = heat_adjustment = doneness = None
     if cutting:
         if len(requested) == 1:
             shape = CUT_SHAPES[requested[0]][1]
-            notice = f"이 단계에서는 재료를 {shape} 손질해 주세요."
+            guidance = f"이 단계에서는 재료를 {shape} 손질해 주세요."
         else:
-            notice = "각 재료의 모양을 조리 단계의 손질 안내와 비교해 주세요."
-    else:
-        notice = "레시피의 완료 조건을 직접 확인해 주세요."
+            guidance = "각 재료의 모양을 조리 단계의 손질 안내와 비교해 주세요."
+    elif meat_heating:
         if {"pink_meat_surface", "dark_surface"} <= surface_cues:
-            notice += " 겉면이 빠르게 더 어두워지면 레시피를 참고해 가전 화력을 한 단계 낮추는 것을 고려해 주세요."
-        if meat_heating:
-            notice += " 고기의 내부 익힘은 식품용 온도계로 확인해 주세요."
+            heat_adjustment = "겉면이 빠르게 더 어두워지면 레시피를 참고해 가전 화력을 한 단계 낮추는 것을 고려해 주세요."
+        doneness = "사진으로는 속까지 익었는지 알 수 없어요. 식품용 온도계로 확인해 주세요."
+    else:
+        guidance = "레시피의 완료 조건을 직접 확인해 주세요."
     return PhotoOutput(
         status="completed", judgement="UNKNOWN", next_action="MEASURE", check_kind=check_kind,
         unknown_reason="NOT_VISIBLE_IN_PHOTO",
-        message=f"{summary} {notice}",
+        message=" ".join(text for text in (summary, guidance, heat_adjustment, doneness) if text),
+        sections=PhotoResultSections(observation=summary, guidance=guidance,
+                                     heat_adjustment=heat_adjustment, doneness=doneness),
     )
