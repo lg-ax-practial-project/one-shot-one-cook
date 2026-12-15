@@ -224,6 +224,19 @@ class PrototypeFlow {
         return jsonEncode(reply(error: _message(error)));
       }
     }
+    if (_agreed && action == 'preparationHelp') {
+      try {
+        final taskId = (decoded['data'] as _Data)['taskId'];
+        final task = _current;
+        if (task == null || task.id != taskId) {
+          return jsonEncode(reply(data: {'matches': [], 'items': []}));
+        }
+        final result = await _plan.preparationHelp(task.label);
+        return _closed ? null : jsonEncode(reply(data: result));
+      } catch (error) {
+        return _closed ? null : jsonEncode(reply(error: _message(error)));
+      }
+    }
     if (_agreed && decoded['action'] == 'recommendCookingVideo') {
       try {
         final data = decoded['data'] as _Data;
@@ -632,10 +645,13 @@ class PrototypeFlow {
             ? {'cancelled': true}
             : {'photo': await _preview(photo)};
       case 'save':
-        if (!_historyAllowed) {
-          throw const FormatException('조리 이력 저장에 동의한 경우에 저장할 수 있어요.');
-        }
         final session = _requireSession();
+        if (!_historyAllowed) {
+          if (data['acceptHistory'] != true || session.state != 'finished') {
+            throw const FormatException('조리 이력 저장에 동의한 경우에 저장할 수 있어요.');
+          }
+          await _acceptHistoryConsent();
+        }
         if (session.state == 'finished') {
           await _plan.saveSession(
             _sessionId!,
@@ -649,6 +665,27 @@ class PrototypeFlow {
       default:
         throw const FormatException('이 동작은 아직 연결되지 않았어요.');
     }
+  }
+
+  Future<void> _acceptHistoryConsent() async {
+    final auth = GuestAuthApi(client: _client);
+    final me = await auth.getMe(_token);
+    if (!me.privacyAccepted) {
+      throw const FormatException('개인정보 처리 동의를 먼저 확인해 주세요.');
+    }
+    if (!me.historyAccepted) {
+      final scope =
+          'history-consent:${me.consentVersion}:${me.testPhotoAccepted}';
+      await auth.acceptPhotoConsent(
+        token: _token,
+        requestKey: _key(scope),
+        version: me.consentVersion ?? 'v1',
+        historyStorage: true,
+        testPhotoStorage: me.testPhotoAccepted,
+      );
+      _keys.remove(scope);
+    }
+    _historyAllowed = true;
   }
 
   Future<_Data> _consent(_Data data) async {

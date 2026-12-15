@@ -7,6 +7,37 @@ import 'package:http/testing.dart';
 import 'package:onecook/plan/cooking_plan_api.dart';
 
 void main() {
+  test('손질 도움말을 현재 단계 문장과 인증으로 조회한다', () async {
+    const instruction = '감자 & 당근을 깍둑썰어 주세요.';
+    var calls = 0;
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/v1/preparation-help');
+      expect(request.url.queryParameters['q'], instruction);
+      expect(request.headers['Authorization'], 'Bearer test-token');
+      if (++calls == 1) {
+        expect(request.url.queryParameters['include_draft'], 'true');
+        return http.Response(
+          '{"error":{"code":"PREPARATION_PREVIEW_DISABLED"}}',
+          403,
+        );
+      }
+      expect(request.url.queryParameters['include_draft'], isNull);
+      return http.Response(
+        '{"items":[],"common":[{"help_id":"knife_parts"}]}',
+        200,
+      );
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    final response = await api.preparationHelp(instruction);
+    expect(response['items'], isEmpty);
+    expect(response['common'], [
+      {'help_id': 'knife_parts'},
+    ]);
+    expect(calls, 2);
+  });
+
   test('최종 STT 문장으로 서버 조리 의도를 조회한다', () async {
     final client = MockClient((request) async {
       expect(request.method, 'POST');

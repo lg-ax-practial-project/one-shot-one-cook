@@ -1109,4 +1109,89 @@ void main() {
     ]);
     expect(paths, isNot(contains('/v1/catalog/recipes')));
   });
+
+  test('완료 화면에서 기존 사진 보관 동의를 유지해 이력 저장에 동의한다', () async {
+    var consentUpdated = false;
+    var saved = false;
+    final session = {
+      'session_id': 'ses_consent',
+      'state': 'cooking',
+      'guide_mode': 'reference',
+      'plan_version': 2,
+      'tasks': [
+        {'task_id': 'task_end', 'label': '담아요.', 'state': 'done'},
+      ],
+    };
+    http.Response json(Object body, [int status = 200]) =>
+        http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+    final client = MockClient((request) async {
+      switch ((request.method, request.url.path)) {
+        case ('GET', '/v1/me'):
+          return json({
+            'user_id': 'member',
+            'active_session_id': 'ses_consent',
+            'consent': {
+              'version': 'v1',
+              'items': {
+                'privacy': true,
+                'history_storage': consentUpdated,
+                'test_photo_storage': true,
+              },
+            },
+          });
+        case ('GET', '/v1/sessions/ses_consent'):
+          return json(session);
+        case ('POST', '/v1/sessions/ses_consent/finish'):
+          return json({...session, 'state': 'finished', 'plan_version': 3});
+        case ('POST', '/v1/me/consents'):
+          expect(jsonDecode(request.body), {
+            'version': 'v1',
+            'items': {
+              'privacy': true,
+              'history_storage': true,
+              'test_photo_storage': true,
+            },
+          });
+          consentUpdated = true;
+          return json({}, 201);
+        case ('POST', '/v1/sessions/ses_consent/save'):
+          expect(consentUpdated, isTrue);
+          expect(jsonDecode(request.body), {'plan_version': 3});
+          saved = true;
+          return json({}, 201);
+        case ('GET', '/v1/sessions'):
+          return json({'items': []});
+        default:
+          throw StateError('Unexpected request to ${request.url}');
+      }
+    });
+    final flow = PrototypeFlow(
+      client: client,
+      readGuestToken: () => 'member-token',
+    );
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> send(
+      String action, [
+      Map<String, dynamic> data = const {},
+    ]) async => jsonDecode(
+      (await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': action,
+          'data': data,
+        }),
+      ))!,
+    ) as Map<String, dynamic>;
+    expect((await send('restoreGuest'))['error'], isNull);
+    expect((await send('resume'))['error'], isNull);
+    final finish = await send('finish');
+    expect(finish['error'], isNull);
+    expect(finish['data']['canSave'], isFalse);
+    expect((await send('save'))['error'], isNotNull);
+    expect(saved, isFalse);
+    expect((await send('save', {'acceptHistory': true}))['error'], isNull);
+    expect(saved, isTrue);
+  });
 }
