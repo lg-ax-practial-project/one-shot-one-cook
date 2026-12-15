@@ -744,3 +744,10 @@ def google_code_callback(request: Request, code: str = "", state: str = "", erro
     response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})
     response.delete_cookie("google_code_state", path="/v1/auth/google")
     return response
+
+
+@app.post("/v1/user-appliances/demo-sync")
+def local_thinq_demo_sync(request: Request, user: Owner):
+    from app.services import thinq_demo
+    google_auth_limit(request)
+    return thinq_demo.sync(user)
