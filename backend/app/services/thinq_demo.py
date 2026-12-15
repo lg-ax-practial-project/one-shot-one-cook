@@ -1,4 +1,4 @@
-"""Local-only shared-PAT read -> explicit mock fallback -> member registration."""
+"""Shared-PAT demo lookup for opted-in sign-in and local manual verification."""
 import base64
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
@@ -14,12 +14,31 @@ URL = "https://api-kic.lgthinq.com/devices"
 TRANSIENT = {429, 500, 502, 503, 504}
 
 
-def enabled():
+def enabled(*, for_login=False):
+    if for_login:
+        demand(config.ENV in {"local", "development", "dev", "test"} and config.THINQ_LOGIN_SYNC_ENABLED
+               and config.RECORDS_BACKEND == "postgresql",
+               "THINQ_LOGIN_SYNC_DISABLED", "ThinQ 시연 로그인 조회 설정을 확인해 주세요.", 503)
+        if config.ENV == "local":
+            local_database()
+    else:
+        local_enabled()
+    credentials_ready()
+
+
+def local_enabled():
     demand(config.ENV == "local" and config.LOCAL_THINQ_DEMO_ENABLED,
            "THINQ_DEMO_DISABLED", "로컬 시연 조회가 꺼져 있어요.", 404)
+    local_database()
+
+
+def local_database():
     host = urlsplit(config.DATABASE_URL.replace("postgresql+psycopg://", "postgresql://", 1)).hostname
     demand(config.RECORDS_BACKEND == "postgresql" and host in {"localhost", "127.0.0.1", "host.docker.internal"},
            "THINQ_LOCAL_DATABASE_REQUIRED", "로컬 PostgreSQL에서만 시험할 수 있어요.", 503)
+
+
+def credentials_ready():
     demand(config.THINQ_PAT and config.THINQ_API_KEY and config.THINQ_CLIENT_ID,
            "THINQ_CONFIGURATION_REQUIRED", "ThinQ 로컬 설정을 확인해 주세요.", 503)
     try:
@@ -65,18 +84,24 @@ def mock_devices():
     ]}
 
 
-def sync(owner):
-    enabled()
-    real, observed = real_devices()  # Never hold a DB writer lock during external I/O.
+def lookup(*, for_login=False):
+    enabled(for_login=for_login)
+    real, observed = real_devices()
     demand(real is None or not real["response"], "SHARED_PAT_HAS_REAL_DEVICES",
            "공용 시연 PAT에서 실제 기기가 조회돼 등록을 중단했어요.", 409)
     reason = "empty_device_list" if real is not None else observed["reason"]
     mock = mock_devices()
+    demand({item["deviceInfo"]["modelName"] for item in mock["response"]} == set(MODELS),
+           "DEMO_MODELS_INVALID", "시연 모델 구성을 확인해 주세요.", 503)
+    return {"status": "ready", "source": "mock", "fallback_reason": reason,
+            "physical_connection": False, "real_query": observed,
+            "model_codes": list(MODELS), "checked_at": datetime.now(UTC).isoformat()}
+
+
+def sync(owner):
+    status = lookup()  # Never hold a DB writer lock during external I/O.
     with transaction(owner=owner) as db:
         prepared = prepare_in_connection(db, owner, apply=True)
-        status = {"status": "ready", "source": "mock", "fallback_reason": reason,
-                  "physical_connection": False, "real_query": observed,
-                  "model_codes": list(MODELS), "checked_at": datetime.now(UTC).isoformat()}
         put(db, "demo_appliance_setup", owner, "current", status)
-    return {"source": "mock", "fallback_reason": reason, "physical_connection": False,
-            "real_query": observed, "created": prepared["created"], "thinq_response": mock}
+    return {"source": "mock", "fallback_reason": status["fallback_reason"], "physical_connection": False,
+            "real_query": status["real_query"], "created": prepared["created"], "thinq_response": mock_devices()}

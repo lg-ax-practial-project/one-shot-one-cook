@@ -51,3 +51,6 @@ LOCAL_THINQ_DEMO_ENABLED = os.getenv("LOCAL_THINQ_DEMO_ENABLED") == "1"
 THINQ_PAT = os.getenv("THINQ_PAT", "").strip()
 THINQ_CLIENT_ID = os.getenv("THINQ_CLIENT_ID", "").strip()
 THINQ_API_KEY = os.getenv("THINQ_API_KEY", "").strip()
+
+# Explicit opt-in for shared-PAT lookup during eligible demo member sign-in.
+THINQ_LOGIN_SYNC_ENABLED = os.getenv("THINQ_LOGIN_SYNC_ENABLED") == "1"

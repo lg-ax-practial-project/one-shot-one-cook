@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 import psycopg
 
 from app.core import config
-from app.repositories.db import Failure, demand, find, put
+from app.repositories.db import Failure, demand, find, put, transaction
 
 MODELS = {"BEF3WBQT": "induction", "MLJ39KR": "oven"}
 
@@ -19,42 +19,66 @@ def email_key(email):
     return hashlib.sha256(normalized.encode()).hexdigest()
 
 
-def provision_for_google(db, owner, claims):
+def google_eligible(db, claims):
     if claims.get("email_verified") is not True:
-        return
+        return False
     try:
         key = email_key(claims.get("email"))
     except Failure:
-        return
+        return False
     allowed = find(db, "demo_team_email", "_auth", key)
-    if not allowed or allowed.get("enabled") is not True:
-        return
-    provision_allowed(db, owner)
+    return bool(allowed and allowed.get("enabled") is True)
 
 
-def provision_for_kakao(db, owner, subject):
+def kakao_eligible(db, subject):
     mode = find(db, "demo_settings", "_auth", "kakao_all")
     if config.ENV in {"local", "test", "development", "dev"} and mode and mode.get("enabled") is True:
-        provision_allowed(db, owner)
-        return
+        return True
     key = hashlib.sha256(str(subject).encode()).hexdigest()
     allowed = find(db, "demo_team_kakao", "_auth", key)
-    if allowed and allowed.get("enabled") is True:
-        provision_allowed(db, owner)
+    return bool(allowed and allowed.get("enabled") is True)
 
 
-def provision_allowed(db, owner):
+def lookup_for_login(provider, identity):
+    if not config.THINQ_LOGIN_SYNC_ENABLED:
+        return None
+    with transaction(False) as db:
+        allowed = google_eligible(db, identity) if provider == "google" else kakao_eligible(db, identity)
+    if not allowed:
+        return None
+    from app.services import thinq_demo
+    try:
+        # External I/O finishes before the sign-in writer transaction starts.
+        return thinq_demo.lookup(for_login=True)
+    except Failure as error:
+        return {"status": "unavailable", "code": error.code, "physical_connection": False}
+
+
+def provision_for_google(db, owner, claims, lookup=None):
+    if google_eligible(db, claims):
+        provision_allowed(db, owner, lookup)
+
+
+def provision_for_kakao(db, owner, subject, lookup=None):
+    if kakao_eligible(db, subject):
+        provision_allowed(db, owner, lookup)
+
+
+def provision_allowed(db, owner, lookup=None):
+    if config.THINQ_LOGIN_SYNC_ENABLED and (not lookup or lookup.get("status") != "ready"):
+        put(db, "demo_appliance_setup", owner, "current", lookup or {"status": "unavailable", "code": "THINQ_LOOKUP_REQUIRED"})
+        return
     status = {"status": "unavailable", "code": "DEMO_STORAGE_REQUIRED"}
     if config.RECORDS_BACKEND == "postgresql":
         try:
             # Keep sign-in working if catalog preparation fails; no partial appliance writes.
             with db.transaction():
                 prepare_in_connection(db, owner, apply=True)
-            status = {"status": "ready"}
+            status = dict(lookup) if lookup else {"status": "ready"}
         except Failure as error:
-            status = {"status": "unavailable", "code": error.code}
+            status = {**(lookup or {}), "status": "unavailable", "code": error.code}
         except psycopg.Error:
-            status = {"status": "unavailable", "code": "DEMO_STORAGE_UNAVAILABLE"}
+            status = {**(lookup or {}), "status": "unavailable", "code": "DEMO_STORAGE_UNAVAILABLE"}
     put(db, "demo_appliance_setup", owner, "current", status)
 
 
