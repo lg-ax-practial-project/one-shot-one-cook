@@ -54,7 +54,8 @@ from app.services import catalog_embedding, consents, cooking_speech, cooking_vo
 from app.services.maintenance import dispatch, sweep
 from app.services.photos import clean_image
 from app.services import recommendations as recommendation_service
-from app.services import text_recognition
+from app.services import preparation_help, text_recognition
+from app.schemas.preparation_help import HelpResolution, PreparationHelp
 from app.repositories.db import find
 from app.schemas.recommendations import RecommendationInput, RecommendationPage
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
@@ -626,6 +627,24 @@ def synthesize_cooking_speech(user: Owner, body: CookingSpeech):
 @api.get("/v1/recipes", response_model=RecipeSearch)
 def recipes(user: Owner, q: Annotated[str, Query(max_length=100)] = ""):
     return menu.recipes(q)
+
+
+@api.get("/v1/preparation-help", response_model=HelpResolution)
+def preparation_help_resolve(
+    user: Owner,
+    q: Annotated[str, Query(min_length=1, max_length=2000)],
+    include_draft: bool = False,
+):
+    return preparation_help.resolve(q, include_draft)
+
+
+@api.get("/v1/preparation-help/{help_id}", response_model=PreparationHelp)
+def preparation_help_detail(
+    user: Owner,
+    help_id: str,
+    include_draft: bool = False,
+):
+    return preparation_help.detail(help_id, include_draft)
 
 
 @api.get("/v1/reference-video", response_model=ReferenceVideos, responses={502: {"model": ErrorResponse}})

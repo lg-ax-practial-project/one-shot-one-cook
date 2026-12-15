@@ -38,6 +38,22 @@ def post(api, url, body, key=None):
     return api.post(url, json=body, headers={"Idempotency-Key": key or str(uuid4())})
 
 
+def test_preparation_help_read_only_contract(api, monkeypatch):
+    from app.repositories import preparation_help
+    item = {"help_id": "dice", "version": 1, "category": "technique", "title": "깍둑썰기",
+            "aliases": [], "description": "예시", "steps": ["일정하게 썰어요"],
+            "tips": [{"label": "원샷 TIP!", "text": "크기를 맞춰요"}],
+            "image_refs": [], "source": {}, "status": "draft"}
+    lookup = Mock(return_value={"dice": item})
+    monkeypatch.setattr(preparation_help, "find", lookup)
+    response = api.get("/v1/preparation-help", params={"q": "감자를 깍뚝썰어 주세요", "include_draft": True})
+    assert response.status_code == 200
+    assert [row["help_id"] for row in response.json()["items"]] == ["dice"]
+    assert [row["help_id"] for row in response.json()["matches"]] == ["dice"]
+    lookup.assert_called_once_with(
+        ["dice", "hand_safety", "knife_parts", "thin_cut_tips", "knife_cautions"], include_draft=True)
+
+
 def test_appliance_registration_contract_and_idempotency(api, monkeypatch):
     model = {"model_code": "BEF3WWQT", "display_name": "LG 인덕션", "appliance_type": "induction"}
     item = {**model, "appliance_id": "app_test", "connection": "not_connected", "is_demo": False}
