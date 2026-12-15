@@ -541,6 +541,30 @@ def induction_level_choices(bundle, registered):
     return out
 
 
+def level_key(recipe_id, category_id):
+    """Stable key of a level choice: the recipe and the official usage category, not a generated task id.
+    STEP 5-C (PC live): a choice keyed by task id was lost when the user's re-plan got new task ids from the model,
+    so no Mock setting was ever proposed in user mode."""
+    return f'{recipe_id}#{category_id}'
+
+
+def expand_level_keys(selected, choices, by_id):
+    """{task_id: level}. A '<recipe_id>#<category_id>' key applies to every selectable task of that recipe and
+    category in this plan (each still gets its own setting and approval); a task-id key is kept as it is."""
+    out = {}
+    for key, level in (selected or {}).items():
+        if '#' not in key:
+            out.setdefault(key, level)
+            continue
+        matched = [tid for tid, choice in choices.items() if tid in by_id
+                   and level_key(by_id[tid].recipe_id, choice['category_id']) == key]
+        for tid in matched:
+            out.setdefault(tid, level)
+        if not matched:
+            out.setdefault(key, level)  # reported as not selectable below
+    return out
+
+
 def registered_induction_settings(bundle, tasks, registered, selected, data_mode='live'):
     """Approval-gated Mock settings for induction: the user's own level choice, validated by code against the
     official usage range of the task's category and the model's level range. Returns (settings, rejected).
@@ -550,7 +574,7 @@ def registered_induction_settings(bundle, tasks, registered, selected, data_mode
     by_id = {t.task_id: t for t in tasks}
     choices, guides = induction_level_choices(bundle, registered), load_guides()
     settings, rejected = [], []
-    for task_id, level in (selected or {}).items():
+    for task_id, level in expand_level_keys(selected, choices, by_id).items():
         choice, task = choices.get(task_id), by_id.get(task_id)
         if choice is None or task is None:
             rejected.append({'task_id': task_id, 'level': level, 'code': 'INDUCTION_LEVEL_NOT_SELECTABLE'})

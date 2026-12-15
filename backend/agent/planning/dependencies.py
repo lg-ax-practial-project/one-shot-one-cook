@@ -26,8 +26,12 @@ STEP_REF = re.compile(r'(?<![\d.])([1-9])\s*(?=,|에|을|를|의|와|과|번|\s*
 CONTINUE = re.compile(r'여기에|여기|이것|이를|거기|위의|앞의|앞서|이어서|계속|다시|'
                       r'(?:준비한|만든|손질한|볶은|익힌|섞은|삶은|데친|튀긴|구운|썬|자른|재운|담은|불린|끓인|식힌|버무린|절인|양념한|밑간한|'
                       r'재워\s*둔|섞어\s*둔|미리\s*만든)\s+(?!뒤|후|다음|때)[가-힣]|①|②|③|④|⑤|'
+                      # "볶아 놓은 재료", "삶아 둔 면": a prepared result named by its participle (STEP 5-C PC, 카레라이스)
+                      r'(?:볶아|익혀|삶아|구워|튀겨|데쳐|섞어|만들어|썰어|손질해|담아|풀어|재워|불려|식혀|끓여)\s*(?:놓은|둔)\s+[가-힣]|'
                       # seasoning or finishing the dish in progress ("함초가루로 간을 맞춘다") acts on the previous result
                       r'간을\s*(?:맞|하|한다|본|봐)|간한다|간해|맛을\s*(?:보|맞)|마무리')
+CIRCLED_DIGITS = '①②③④⑤⑥⑦⑧⑨'
+CIRCLED = re.compile('[' + CIRCLED_DIGITS + ']')
 DISPLAY_KINDS = ('SOURCE_ORDER', 'SOURCE_REFERENCE', 'INGREDIENT', 'CONTINUATION', 'FINAL_STEP', 'SAFETY')
 
 
@@ -58,6 +62,11 @@ def task_links(text, step, carried, *, source_text=None, raw_terms=(), opens_ste
     if opens_step:
         for match in STEP_REF.finditer(source_text or ''):
             j = int(match[1])
+            if 1 <= j < step:
+                found.setdefault(j, 'SOURCE_REFERENCE')
+        # Circled step numbers ("①의 냄비에", "②를 붓고") name an earlier step as plainly as "3에" does.
+        for mark in CIRCLED.findall(source_text or ''):
+            j = CIRCLED_DIGITS.index(mark) + 1
             if 1 <= j < step:
                 found.setdefault(j, 'SOURCE_REFERENCE')
     for name in sorted({n for j in range(1, step) for n in carried.get(j, ())}):

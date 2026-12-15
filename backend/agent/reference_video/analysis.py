@@ -310,7 +310,17 @@ def identify_shared_video(video, provider):
         "responseJsonSchema": wire_schema(SharedVideoIdentity), "maxOutputTokens": 2048}}
     for attempt in range(2):
         try:
-            identity = SharedVideoIdentity.model_validate_json(provider._generate(body, 90))
+            raw = provider._generate(body, 90)
+            # STEP 5-C PC live: for a non-cooking video the model answers cooking_observed=false with an empty
+            # menu_name, which the strict schema rejected (VIDEO_SCHEMA_INVALID after a paid retry). The flags
+            # decide first; the full schema applies only to an identified dish.
+            try:
+                flags = json.loads(raw)
+            except (TypeError, ValueError):
+                flags = None
+            if isinstance(flags, dict) and any(flags.get(k) is False for k in ("media_observed", "cooking_observed")):
+                raise VideoAnalysisFailed("VIDEO_IDENTITY_UNCONFIRMED", attempt + 1, attempt)
+            identity = SharedVideoIdentity.model_validate_json(raw)
             if not identity.media_observed or not identity.cooking_observed or identity.uncertain:
                 raise VideoAnalysisFailed("VIDEO_IDENTITY_UNCONFIRMED", attempt + 1, attempt)
             return {"identity": identity.model_dump(), "video": video.model_dump(), "model": provider.model,

@@ -207,20 +207,27 @@ def render_induction_choice(st, output, levels, mode, prefix='flow'):
     choices = induction_choices(output)
     if not choices:
         return
-    names = {t['task_id']: t['instruction'] for t in output['plan']['cooking_tasks']}
+    from agent.planning.appliance.guidance import level_key
+    tasks = {t['task_id']: t for t in output['plan']['cooking_tasks']}
+    # STEP 5-C: one choice per recipe and official category, so it survives the re-plan (new task ids in user mode).
+    groups = {}
+    for task_id, choice in choices.items():
+        key = level_key(tasks[task_id]['recipe_id'], choice['category_id']) if task_id in tasks else task_id
+        groups.setdefault(key, (choice, []))[1].append(task_id)
     st.subheader('인덕션 단계 선택 (선택 사항)')
     st.caption('공식 매뉴얼의 요리 종류별 참고 범위 안에서만 고를 수 있습니다. 고른 단계는 사용자 선택값이며 제조사 권장값이 아닙니다. '
                '고르면 계획을 다시 만들고, 조리 중 가전 설정은 승인한 뒤에만 Mock으로 전송됩니다.')
     picked = {}
-    for task_id, choice in choices.items():
+    for key, (choice, task_ids) in groups.items():
         options = [NO_LEVEL] + choice['allowed_levels']
-        current = levels.get(task_id, NO_LEVEL)
-        value = st.selectbox(f"{names.get(task_id, task_id)} · {choice['model_code']} · {choice['official_label']} "
+        current = levels.get(key, NO_LEVEL)
+        names = ', '.join((tasks.get(t) or {}).get('title') or (tasks.get(t) or {}).get('instruction', t) for t in task_ids)
+        value = st.selectbox(f"{names} · {choice['model_code']} · {choice['official_label']} "
                              f"(참고 범위 {choice['level_min']}~{choice['level_max']}단)", options,
                              index=options.index(current) if current in options else 0,
-                             key=f'{prefix}_induction_' + task_id, format_func=lambda v: v if v == NO_LEVEL else f'{v}단')
+                             key=f'{prefix}_induction_' + key, format_func=lambda v: v if v == NO_LEVEL else f'{v}단')
         if value != NO_LEVEL:
-            picked[task_id] = int(value)
+            picked[key] = int(value)
     if picked != levels:
         label = '선택한 단계로 계획 다시 만들기' + (' (실제 모델 호출)' if mode == 'user' else '')
         if st.button(label, key=f'{prefix}_induction_replan'):

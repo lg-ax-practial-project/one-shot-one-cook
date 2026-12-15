@@ -122,3 +122,18 @@ def test_shared_video_identity_requires_later_db_approval():
 def test_numeric_evidence_must_quote_exact_bounded_value():
     raw=observation();raw['numeric_evidence']=[{'value_text':'5개','quote':'계란 15개','at_sec':10,'modality':'AUDIO'}]
     with pytest.raises(VideoError,match='VIDEO_NUMERIC_EVIDENCE_INVALID'):validate_mapping(raw,recipe(),video())
+
+
+@pytest.mark.parametrize('flag', ['cooking_observed', 'media_observed'])
+def test_a_non_cooking_video_with_an_empty_menu_name_is_unconfirmed_not_a_schema_error(flag):
+    # STEP 5-C PC live: a music video came back cooking_observed=false with an empty menu_name; the strict schema
+    # turned that into VIDEO_SCHEMA_INVALID after a second paid call.
+    calls = []
+    class Shared(GeminiVideoProvider):
+        def _generate(self, body, timeout):
+            calls.append(1)
+            return json.dumps({'media_observed': True, 'cooking_observed': True, flag: False, 'menu_name': '',
+                               'visual_evidence': '무대에서 노래하는 사람', 'audio_evidence': None, 'uncertain': True})
+    with pytest.raises(VideoError) as err:
+        identify_shared_video(video(), Shared(model='test-model', client=object()))
+    assert err.value.code == 'VIDEO_IDENTITY_UNCONFIRMED' and err.value.api_counts['gemini_calls'] == 1 and len(calls) == 1
