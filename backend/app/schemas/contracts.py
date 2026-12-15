@@ -453,7 +453,15 @@ class Question(Model):
     message: str
 
 
+class PhotoResultSections(Model):
+    observation: str
+    guidance: str | None = None
+    heat_adjustment: str | None = None
+    doneness: str | None = None
+
+
 class PhotoOutput(Model):
+    sections: PhotoResultSections | None = None
     check_kind: Literal["cutting", "observation", "doneness"] | None = None
     status: Literal["completed", "waiting_input"]
     judgement: Literal["UNKNOWN", "NORMAL"] | None = None

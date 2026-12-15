@@ -2538,7 +2538,23 @@ function renderPhotoResult(data) {
   }
   content.push(header);
   const message = action === 'ANSWER_QUESTION' ? data.question?.message ?? data.message : data.message;
-  if (message) content.push(el('p', 'photo-result-message', message));
+  const sections = action === 'MEASURE' ? [
+    ['사진에서 보이는 상태', data.sections?.observation],
+    ['조리 안내', data.sections?.guidance],
+    ['화력 조절', data.sections?.heat_adjustment],
+    ['익힘 확인', data.sections?.doneness],
+  ].filter(([, body]) => typeof body === 'string' && body.trim()) : [];
+  if (sections.length) {
+    const card = el('div', 'photo-result-message photo-result-sections');
+    for (const [label, body] of sections) {
+      const section = el('section', 'photo-result-section');
+      section.append(el('h3', '', label), el('p', '', body));
+      card.append(section);
+    }
+    content.push(card);
+  } else if (message) {
+    content.push(el('p', 'photo-result-message', message));
+  }
   const actions = el('div', 'photo-result-actions');
   const acknowledge = () => sessionAction('photoDone');
   if (action === 'RETAKE') {
