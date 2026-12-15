@@ -49,26 +49,31 @@ MEAT = r"고기|닭|소고기|쇠고기|돼지|생선|어패류"
 HEAT = r"익히|익[을혀]|가열|볶|끓|굽|구워|튀기|조리 온도"
 
 
-def step_cues(instruction):
+def step_cues(instruction, step_action=None):
+    # A prepared ingredient can be described as "썰어 놓은" in a heating step.
+    if step_action == "COOK" or (step_action is None and re.search(HEAT, instruction)):
+        return VISIBLE_CUES, []
     requested = [key for key, (pattern, _, _) in CUT_SHAPES.items() if re.search(pattern, instruction)]
-    if requested or re.search(r"썰|칼질|자르|잘라", instruction):
+    if step_action in (None, "PREP") and (requested or re.search(r"썰|칼질|자르|잘라", instruction)):
         cues = {key: hint for key, (_, _, hint) in CUT_SHAPES.items()}
         return cues, requested
     return VISIBLE_CUES, []
 
 
-def check_reference_photo(data, recipe_title, instruction):
-    cues, requested = step_cues(instruction)
+def check_reference_photo(data, recipe_title, instruction, *, step_action=None):
+    cues, requested = step_cues(instruction, step_action)
     cutting = cues is not VISIBLE_CUES
     visibility_guide = (
         "손질할 재료가 사진에 보이면 손질 전이거나 요구한 모양과 달라도 대상은 맞다. "
         "채 썬 당근과 깍둑 썬 당근은 모두 당근이다. 재료가 선명하면 clear로 두고 "
         "실제로 보이는 모양을 cue에 넣는다. 휴대폰 화면이나 테두리가 보여도 재료와 모양을 "
         "구별할 수 있으면 그것만으로 가려짐이나 wrong_target으로 판단하지 않는다. "
-        "wrong_target은 사진에 확인할 재료가 전혀 보이지 않을 때만 사용한다."
+        "wrong_target은 사진에 확인할 재료가 전혀 보이지 않을 때만 사용한다. "
+        "얇게 썬 단면을 사진에서 분명하게 볼 수 있을 때만 sliced를 선택한다."
         if cutting else ""
     )
-    meat_heating = not cutting and bool(re.search(MEAT, instruction) and re.search(HEAT, instruction))
+    heating = step_action == "COOK" or (step_action is None and bool(re.search(HEAT, instruction)))
+    meat_heating = heating and bool(re.search(MEAT, instruction))
     check_kind = "cutting" if cutting else "doneness" if meat_heating else "observation"
     context = json.dumps({"menu": recipe_title, "step": instruction}, ensure_ascii=False)
     prompt = (
