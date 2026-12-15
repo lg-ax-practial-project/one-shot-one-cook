@@ -136,3 +136,12 @@ def test_generated_plan_attaches_guidance_without_changing_tasks():
     assert cook['status'] == 'AI_SUGGESTED' and cook['heat']['phases'][0]['category_id'] == 'STIR_GRILL_PAN'
     assert analysis['tasks']['unit-source:cook']['appliance_guidance'] is cook
     assert 'appliance_guidance' not in plain.recipe_analysis[0]
+
+
+def test_heat_noun_in_source_note_is_not_an_unmapped_action():
+    text = '기름에 튀겨요. 원문에서 가열 온도와 시간을 확인할 수 없어 실조리 검수가 필요해요.'
+    fry = stovetop_guidance(text, induction(), text)
+    assert fry['heat']['status'] == 'AI_SUGGESTED' and 'unmapped_heat_verbs' not in fry['heat']
+    assert [(p['category_id'], p['level_min'], p['level_max']) for p in fry['heat']['phases']] == [('STEW_FRY', 8, 9)]
+    heated = stovetop_guidance('냄비를 가열한 뒤 튀긴다.', induction(), '냄비를 가열한 뒤 튀긴다.')
+    assert heated['heat']['unmapped_heat_verbs'] == ['가열']
