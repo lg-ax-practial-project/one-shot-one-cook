@@ -21,9 +21,13 @@ import re
 PANTRY = {'소금', '후추', '후춧가루', '설탕', '물', '식용유', '기름', '올리브오일', '올리브유', '참기름', '들기름', '간장',
           '식초', '깨', '통깨', '참깨', '맛술', '미림', '청주', '버터', '밀가루', '전분', '녹말', '물엿', '올리고당', '꿀'}
 STEP_REF = re.compile(r'(?<![\d.])([1-9])\s*(?=,|에|을|를|의|와|과|번|\s*단계|\s*,)')
-CONTINUE = re.compile(r'넣|여기에|여기|이것|이를|거기|위의|앞의|앞서|이어서|계속|다시|함께|'
+# Explicit reference to the previous result only. Plain verbs ("넣는다") and "함께" are no evidence: every step uses them.
+# A participle counts only before a noun ("준비한 대파", "채 썬 파프리카"), not as a verb ending ("채 썬다", "데친 뒤").
+CONTINUE = re.compile(r'여기에|여기|이것|이를|거기|위의|앞의|앞서|이어서|계속|다시|'
                       r'(?:준비한|만든|손질한|볶은|익힌|섞은|삶은|데친|튀긴|구운|썬|자른|재운|담은|불린|끓인|식힌|버무린|절인|양념한|밑간한|'
-                      r'재워\s*둔|섞어\s*둔|미리\s*만든)\s*[가-힣]|①|②|③|④|⑤')
+                      r'재워\s*둔|섞어\s*둔|미리\s*만든)\s+(?!뒤|후|다음|때)[가-힣]|①|②|③|④|⑤|'
+                      # seasoning or finishing the dish in progress ("함초가루로 간을 맞춘다") acts on the previous result
+                      r'간을\s*(?:맞|하|한다|본|봐)|간한다|간해|맛을\s*(?:보|맞)|마무리')
 DISPLAY_KINDS = ('SOURCE_ORDER', 'SOURCE_REFERENCE', 'INGREDIENT', 'CONTINUATION', 'FINAL_STEP', 'SAFETY')
 
 

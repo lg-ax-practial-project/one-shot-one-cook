@@ -13,8 +13,8 @@ from playground.user_session import clear_user_state, select_user
 MODES = {
     'result-view': '실행 기록 보기 · 이미 실행한 결과만 다시 표시 (호출 없음)',
     'fixture': '합성 Fixture · 개발자 도구와 Cooking TEST_FIXTURE (호출 없음)',
-    'replay': '저장된 응답 재생 · 조리 계획 탭 (유료 호출 없음)',
-    'live-llm / live-all': '실제 호출 · 메뉴 인식 탭과 개발자 도구 live (버튼을 누를 때만, 사용자 PC에서 선택)',
+    'replay': '저장된 응답 재생 · 조리 계획 탭의 정확 매칭/느슨한 재생 (호출 없음)',
+    'live': '실제 호출 · 조리 계획 탭 사용자 모드(기본), 메뉴 인식 탭, 개발자 도구 live (버튼을 누를 때만)',
 }
 TASTE = ['normal', 'low', 'high']
 BASE_UNKNOWN = '원문 기준 인분 모름 (입력 안 함)'
@@ -47,52 +47,133 @@ def render_sidebar(st):
     return user
 
 
-def render_plan_tab(st, user):
-    st.caption('Agent Planning 그래프와 규칙을 그대로 실행하고, LLM 응답만 저장된 녹화(final-20261211)에서 읽습니다. '
-               '유료 API를 호출하지 않고, 녹화가 없으면 실패로 끝나며 실제 호출로 넘어가지 않습니다.')
+PLAN_MODES = {
+    'user': '사용자 모드 · 실제 레시피 DB + 실제 모델 (버튼을 누를 때만 호출)',
+    'exact': '정확 매칭 재생 · 같은 요청의 저장 응답만 사용 (호출 없음)',
+    'loose': '느슨한 재생 · 과거 응답을 레시피 기준으로 맞춤 (개발자 디버깅용)',
+}
+SOURCE_LABEL = {'CATALOG_DB': '레시피 DB (읽기 전용 조회)', 'EVALUATION_SNAPSHOT': '평가용 스냅샷 (12/10 내보내기)'}
+
+
+def run_info(result, code, elapsed):
+    """What the result was made with: mode, code SHA, recipe and source, model, recording and match, calls, time."""
+    usage = result.get('usage') or {}
+    replay = result.get('replay') or {}
+    calls = usage.get('llm_calls', 'NOT_MEASURED') if result['mode'] == 'user' else 0
+    return {'실행 모드': result['mode'], '코드 SHA': (code.get('sha') or '')[:7] + (' (미커밋 변경 있음)' if code.get('uncommitted_changes') else ''),
+            '레시피': ', '.join(result['request']['recipe_ids']), '출처': SOURCE_LABEL.get(result.get('source'), result.get('source')),
+            '모델': result.get('model') or replay.get('model') or usage.get('model') or 'NOT_MEASURED',
+            '재생 기록': replay.get('recordings') or '없음 (실제 호출)',
+            '매칭': (f"정확 {replay.get('exact', 0)} · 느슨 {replay.get('loose', 0)} · 없음 {replay.get('miss', 0)}" if replay else '해당 없음'),
+            '실제 모델 호출': calls, '응답 시간(초)': elapsed}
+
+
+def pick_recipe(st, mode):
+    """(recipe_id, title, recorded base) for the mode, or None. Search and replay lists never call a model."""
+    if mode == 'user':
+        cols = st.columns([3, 1])
+        query = cols[0].text_input('메뉴 검색 (레시피 DB 제목)', key='flow_catalog_query')
+        if cols[1].button('검색', key='flow_catalog_search'):
+            try:
+                st.session_state['flow_catalog_hits'] = planning_replay.search_catalog(query)
+                st.session_state.pop('flow_catalog_error', None)
+            except Exception as exc:  # noqa: BLE001 - CatalogUnavailable; never shown as data
+                st.session_state['flow_catalog_hits'] = []
+                st.session_state['flow_catalog_error'] = error_code(exc)
+        if st.session_state.get('flow_catalog_error'):
+            st.error('레시피 DB에 접속하지 못해 실제 레시피를 조회하지 못했습니다 · ' + st.session_state['flow_catalog_error'])
+            return None
+        hits = st.session_state.get('flow_catalog_hits') or []
+        if not hits:
+            st.info('메뉴 이름으로 레시피 DB를 검색하세요. 메뉴 인식 탭에서 사진·자연어·영상으로 찾을 수도 있어요.')
+            return None
+        by_id = {h['recipe_id']: h for h in hits}
+        rid = st.selectbox('메뉴 (레시피 DB 검색 결과)', list(by_id), key='flow_recipe',
+                           format_func=lambda r: f"{by_id[r]['title']} · {r}")
+        return rid, by_id[rid]['title'], by_id[rid].get('base_servings')
     titles = planning_replay.recipes()
-    recorded = planning_replay.recorded_recipe_ids()
+    names = [p.name for p in planning_replay.recording_files()]
+    default = 'step5-live-after-20261214.jsonl' if mode == 'exact' else planning_replay.RECORDINGS.name
+    record = st.selectbox('저장 응답 기록', names, index=names.index(default) if default in names else 0, key='flow_recording')
+    st.session_state['flow_recording_path'] = str(planning_replay.DATA / 'recordings' / record)
+    recorded = planning_replay.recorded_recipe_ids(planning_replay.DATA / 'recordings' / record)
     ids = [rid for rid in titles if rid in recorded]
     preferred = [rid for rid in ['MF-8-v1', 'maff-chicken-karaage-v1'] if rid in ids]
     ids = preferred + [rid for rid in ids if rid not in preferred]
+    if not ids:
+        st.warning('이 기록에는 재생할 레시피가 없습니다.')
+        return None
+    rid = st.selectbox('메뉴 (평가용 레시피 스냅샷 · 사용자 메뉴 범위 아님)', ids, key='flow_recipe',
+                       format_func=lambda r: f'{titles[r]} · {r}')
+    return rid, titles[rid], None
+
+
+def render_plan_tab(st, user):
+    from playground.agent_runs import code_version
+    mode = st.selectbox('실행 모드', list(PLAN_MODES), key='flow_mode', format_func=PLAN_MODES.get)
+    if mode == 'user':
+        st.caption('실제 Agent Planning 그래프와 실제 모델을 Backend 상세 계획과 같은 예산(모델 호출 최대 2회, 60초)으로 실행합니다. '
+                   '화면을 다시 그리거나 사용자·인분을 바꿔도 호출하지 않고, 아래 버튼을 누를 때만 호출합니다. '
+                   '실패해도 저장 응답으로 바꾸지 않습니다.')
+    elif mode == 'exact':
+        st.caption('같은 모델 요청(프롬프트·레시피)의 저장 응답만 씁니다. 맞는 기록이 없으면 실패로 끝나며 실제 호출로 넘어가지 않습니다.')
+    else:
+        st.warning('개발자 디버깅용: 프롬프트가 바뀐 과거 응답을 레시피 기준으로만 맞춥니다. 검증된 결과가 아닙니다.')
+    picked = pick_recipe(st, mode)
+    if picked is None:
+        return
+    recipe, _, recorded_base = picked
     cols = st.columns(2)
-    recipe = cols[0].selectbox('메뉴 (평가용 레시피 스냅샷)', ids, key='flow_recipe', format_func=lambda r: f'{titles[r]} · {r}')
-    servings = cols[1].select_slider('인분', options=[1, 2, 3, 4], value=2, key='flow_servings')
-    cols = st.columns(3)
+    servings = cols[0].select_slider('인분', options=[1, 2, 3, 4], value=2, key='flow_servings')
+    base = cols[1].selectbox('원문 기준 인분 (확인한 경우만)', [BASE_UNKNOWN, 1, 2, 3, 4, 5, 6, 8], key='flow_base')
+    if recorded_base and base == BASE_UNKNOWN:
+        st.caption(f'레시피 DB에 {recorded_base}인분이 기록돼 있지만 원문 근거가 없으면 확인값으로 쓰지 않습니다. '
+                   '원문에서 확인했다면 기준 인분으로 고르세요. 모르면 원문 분량 그대로 안내합니다.')
+    cols = st.columns(2)
     spicy = cols[0].selectbox('매운맛', TASTE, key='flow_spicy')
     salt = cols[1].selectbox('짠맛', TASTE, key='flow_salt')
-    base = cols[2].selectbox('원문 기준 인분', [BASE_UNKNOWN, 1, 2, 3, 4, 5, 6, 8], key='flow_base')
     st.caption('보유 가전: ' + (', '.join(a['display_name'] for a in user['appliances']) or '없음')
                + ' · 사이드바 사용자 기준으로 자동 적용됩니다.')
     preferences = {'spicy': spicy, 'salt': salt}
     base_servings = None if base == BASE_UNKNOWN else int(base)
-    token = [user['user_id'], recipe, servings, preferences, base_servings]
+    recording = st.session_state.get('flow_recording_path') if mode != 'user' else None
+    token = [user['user_id'], mode, recording, recipe, servings, preferences, base_servings]
     if st.session_state.get('flow_plan_token') != token:
         st.session_state.pop('flow_plan', None)
+        st.session_state.pop('flow_plan_error', None)
         st.session_state['flow_plan_token'] = token
-    if st.button('조리 계획 만들기 (저장된 응답 재생)', type='primary', key='flow_plan_submit'):
-        result, elapsed, exc = timed(lambda: planning_replay.run(recipe, servings, user, preferences=preferences,
-                                                                 base_servings=base_servings))
-        record(st.session_state, 'Planning · replay', planning_replay.request_for(recipe, servings, user, preferences, base_servings),
-               result and result['output'], elapsed, stats=result and result['output']['plan'].get('api_usage'),
-               error=error_code(exc) if exc else None, origin='REPLAY',
-               note=result and f"replay exact {result['replay']['exact']} · loose {result['replay']['loose']} · miss {result['replay']['miss']}")
+    label = {'user': '조리 계획 만들기 (실제 모델 호출)', 'exact': '조리 계획 만들기 (정확 매칭 재생)',
+             'loose': '조리 계획 만들기 (느슨한 재생 · 디버깅)'}[mode]
+    if st.button(label, type='primary', key='flow_plan_submit'):
+        if mode == 'user':
+            call = lambda: planning_replay.run_live(recipe, servings, user, preferences=preferences, base_servings=base_servings)
+        else:
+            call = lambda: planning_replay.run(recipe, servings, user, preferences=preferences, base_servings=base_servings,
+                                               recordings=recording, allow_loose=mode == 'loose')
+        result, elapsed, exc = timed(call)
+        stats = result and (result['output']['plan'].get('api_usage') or result.get('usage'))
+        record(st.session_state, f'Planning · {mode}', planning_replay.request_for(recipe, servings, user, preferences, base_servings),
+               result and result['output'], elapsed, stats=stats, error=error_code(exc) if exc else None,
+               origin='LIVE' if mode == 'user' else 'REPLAY',
+               note=result and result.get('replay') and f"replay exact {result['replay']['exact']} · loose {result['replay']['loose']} · miss {result['replay']['miss']}")
         if exc:
             st.session_state['flow_plan_error'] = error_code(exc)
         else:
             st.session_state.pop('flow_plan_error', None)
+            result['info'] = run_info(result, st.session_state.setdefault('agent_code_version', code_version()), elapsed)
             st.session_state['flow_plan'] = result
     if st.session_state.get('flow_plan_error'):
         st.error('계획 생성 실패 · ' + st.session_state['flow_plan_error'])
     result = st.session_state.get('flow_plan')
     if not result:
         return
-    replay = result['replay']
-    if replay['loose'] or replay['miss']:
+    info = result.get('info') or {}
+    st.caption(' · '.join(f'{k} {v}' for k, v in info.items() if k in {'실행 모드', '코드 SHA', '레시피', '모델', '실제 모델 호출', '응답 시간(초)'}))
+    replay = result.get('replay')
+    if replay and (replay['loose'] or replay['miss']):
         st.warning(f"재생 일치: 정확 {replay['exact']} · 레시피 기준 느슨한 일치 {replay['loose']} · 없음 {replay['miss']}. "
-                   '녹화 이후 프롬프트가 바뀌어 저장 응답을 레시피 기준으로만 맞췄습니다. 디버깅용 결과이며 검증된 기준값이 아닙니다 '
-                   '(기존 녹화 62건 모두 loose, 재녹화 안 함).')
-    else:
-        st.caption(f"재생 일치: 정확 {replay['exact']}")
+                   '저장 응답이 이 요청과 정확히 맞지 않습니다. 디버깅용 결과이며 검증된 기준값이 아닙니다.')
+    with st.expander('실행 정보 (개발자)'):
+        st.write(info)
     render_user_plan(st, result['output'], user, start_check=result['start'])
     st.caption('조리를 진행하려면 Cooking 탭에서 "선택 사용자 조리 계획"을 고르세요.')

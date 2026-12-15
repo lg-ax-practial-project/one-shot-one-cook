@@ -56,8 +56,14 @@ def request_for(recipe_id, servings, user, preferences=None, base_servings=None)
     return agent_input
 
 
-def run(recipe_id, servings, user, *, preferences=None, base_servings=None, recordings=RECORDINGS):
-    """Returns {'output', 'start', 'replay', 'request', 'usage'}; graph errors are raised as they are."""
+def recording_files():
+    """Saved recordings, newest first. STEP 5 live recordings match the current prompt exactly."""
+    return sorted((DATA / 'recordings').glob('*.jsonl'), key=lambda p: p.name, reverse=True)
+
+
+def run(recipe_id, servings, user, *, preferences=None, base_servings=None, recordings=RECORDINGS, allow_loose=True):
+    """Returns {'output', 'start', 'replay', 'request', 'usage'}; graph errors are raised as they are.
+    allow_loose=False is the exact replay mode: a request with no exact recording ends in REPLAY_MISS."""
     from agent.planning.evaluation.recorder import ReplayProvider
     from agent.planning.evaluation.runner import backend_limits, cooking_dry_run
     from agent.planning.evaluation.snapshot import SnapshotRepository
@@ -66,13 +72,41 @@ def run(recipe_id, servings, user, *, preferences=None, base_servings=None, reco
     from agent.planning.schemas import DetailedPlanningOutput
 
     request = request_for(recipe_id, servings, user, preferences, base_servings)
-    provider = ReplayProvider([recordings], os.getenv('PLANNING_LLM_MODEL', 'replay'), allow_loose=True)
+    provider = ReplayProvider([recordings], os.getenv('PLANNING_LLM_MODEL', 'replay'), allow_loose=allow_loose)
     runtime = RequestRuntime(llm=provider, limits=backend_limits())
     plan, trace = run_planning(request, data_mode='live', repository=SnapshotRepository(), runtime=runtime)
     output = DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[],
                                     execution_trace=trace).model_dump(mode='json')
     matches = [e['match'] for e in provider.events]
     return {'output': output, 'start': cooking_dry_run(output), 'request': request,
+            'mode': 'loose' if allow_loose else 'exact', 'source': 'EVALUATION_SNAPSHOT',
             'replay': {'recordings': Path(recordings).name, 'model': provider.model, 'events': provider.events,
                        'exact': matches.count('exact'), 'loose': matches.count('loose'), 'miss': matches.count('miss')},
             'usage': {k: v for k, v in runtime.stats().items() if k != 'events'}}
+
+
+def search_catalog(query):
+    """User mode: read-only title search in the recipe catalog DB (no model call). Raises CatalogUnavailable."""
+    from agent.planning.repository import LiveRecipeRepository
+    return [dict(row) for row in LiveRecipeRepository().list_recipes(query.strip())]
+
+
+def run_live(recipe_id, servings, user, *, preferences=None, base_servings=None):
+    """User mode: the real Planning graph on the catalog DB recipe with the real model, under the Backend
+    detailed-planning budget. Called only from a button. Never falls back to a recording."""
+    from agent.planning.evaluation.runner import backend_limits, cooking_dry_run
+    from agent.planning.graph import run_planning
+    from agent.planning.llm.provider import OpenAIProvider
+    from agent.planning.repository import LiveRecipeRepository
+    from agent.planning.runtime import RequestRuntime
+    from agent.planning.schemas import DetailedPlanningOutput
+
+    request = request_for(recipe_id, servings, user, preferences, base_servings)
+    provider = OpenAIProvider()
+    runtime = RequestRuntime(llm=provider, limits=backend_limits())
+    plan, trace = run_planning(request, data_mode='live', repository=LiveRecipeRepository(), runtime=runtime)
+    output = DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[],
+                                    execution_trace=trace).model_dump(mode='json')
+    stats = {k: v for k, v in runtime.stats().items() if k != 'events'}
+    return {'output': output, 'start': cooking_dry_run(output), 'request': request, 'mode': 'user',
+            'source': 'CATALOG_DB', 'replay': None, 'model': getattr(provider, 'model', None), 'usage': stats}
