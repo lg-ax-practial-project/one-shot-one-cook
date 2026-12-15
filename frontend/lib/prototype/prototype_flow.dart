@@ -290,6 +290,8 @@ class PrototypeFlow {
       '중심온도나 유지 시간이 기준보다 낮아요. 계속 가열한 뒤 다시 측정해 주세요.',
     CookingPlanException(statusCode: 401) =>
       '체험 인증이 만료됐어요. 새로고침한 뒤 다시 시작해 주세요.',
+    CookingPlanException(code: 'PHOTO_CHECK_UNAVAILABLE') =>
+      '이 단계에서는 사진으로 상태를 확인할 수 없어요.',
     CookingPlanException(statusCode: 409) => '조리 상태가 바뀌었어요. 상태를 다시 확인해 주세요.',
     CookingPlanException(statusCode: 403) => '이 작업에 필요한 동의나 권한을 확인해 주세요.',
     CookingPlanException() => '서버에서 요청을 처리하지 못했어요. (${error.statusCode})',
@@ -1230,6 +1232,15 @@ class PrototypeFlow {
   bool _allowsDetailedStart(_Data? result) =>
       result?['plan_status'] == 'READY' && result?['start_allowed'] == true;
 
+  bool _photoAllowed(CookingSession session, String? taskId) {
+    if (session.cooking == null) return true;
+    final actions = session.cooking!['current_actions'] as List? ?? const [];
+    return actions.any(
+      (action) =>
+          action['task_id'] == taskId && action['photo_allowed'] == true,
+    );
+  }
+
   _Data _progress() {
     final session = _requireSession();
     return {
@@ -1242,6 +1253,7 @@ class PrototypeFlow {
       'active': _active?.id,
       'shown': _current?.id,
       'reviewing': _reviewId != null,
+      'photoAllowed': _photoAllowed(session, _active?.id),
       'recipes': [
         for (final id in _meal)
           {
@@ -1527,6 +1539,9 @@ class PrototypeFlow {
     final task = _active;
     if (session.state != 'cooking' || task == null) {
       throw const FormatException('먼저 조리를 시작해 주세요.');
+    }
+    if (!_photoAllowed(session, task.id)) {
+      throw const FormatException('이 단계는 사진으로 확인할 수 없어요.');
     }
     if (_photoTask != task.id) _retakeOf = null;
     if (data['retry'] != true) {

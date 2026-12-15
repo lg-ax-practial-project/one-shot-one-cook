@@ -217,10 +217,17 @@ def process(self, owner, job_id, attempt):
             result = PlanOutput.model_validate(
                 agent.run_plan(AgentPlanInput.model_validate(data).model_dump(exclude={"auto_generate"}))
             )
-        elif s.get("guide_mode") == "reference":
+        elif s.get("guide_mode") == "reference" or s.get("cooking_engine") == "agent":
             task = task_for(s, job["task_id"])
+            title = s.get("recipe_title")
+            if not title:
+                recipes = s.get("planning_result", {}).get("plan", {}).get("recipes", [])
+                title = next(
+                    (recipe.get("title") for recipe in recipes if recipe.get("recipe_id") == task["recipe_id"]),
+                    None,
+                )
             result = check_reference_photo(
-                AgentPhotoInput.model_validate(data), s["recipe_title"], task["label"]
+                AgentPhotoInput.model_validate(data), title or task["recipe_id"], task["label"]
             )
         else:
             data = AgentPhotoInput.model_validate(data).model_dump()

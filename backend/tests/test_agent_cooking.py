@@ -3,14 +3,16 @@
 The plan is the autogen unit fixture (fake LLM). No external API, no shared DB.
 """
 import copy
+from io import BytesIO
 from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+from PIL import Image
 
 from app.core import config
 from app.repositories.db import Failure
-from app.schemas.contracts import DetailedPlanResult
+from app.schemas.contracts import DetailedPlanResult, PhotoOutput
 from app.services import agent_cooking, detailed_planning
 from app.workers.jobs import process
 from tests.test_contract import api, post  # noqa: F401  (fixture reuse)
@@ -98,13 +100,13 @@ def test_limited_plan_is_never_startable(api, monkeypatch, generated):
     assert api.get(path).json()["state"] == "plan_failed"
 
 
-def test_agent_session_rejects_photo_and_unsupported_events(api, monkeypatch, generated):
+def test_agent_session_rejects_unsupported_events(api, monkeypatch, generated):
     path = planned_session(api, monkeypatch, generated)
     session = api.get(path).json()
     session = post(api, path + "/start", {"plan_version": session["plan_version"]}).json()
     stale = complete(api, path, {**session, "plan_version": session["plan_version"] - 1})
     assert stale.status_code == 409
-    other = post(api, path + "/events", {"type": "photo_result_acknowledged", "event_id": str(uuid4()),
+    other = post(api, path + "/events", {"type": "answer_submitted", "event_id": str(uuid4()), "question_id": "q", "answer": "yes",
                                          "task_id": session["tasks"][0]["task_id"], "job_id": "job_x",
                                          "plan_version": session["plan_version"]})
     assert other.json()["error"]["code"] == "EVENT_NOT_SUPPORTED"
@@ -167,3 +169,57 @@ def test_session_step_cards_keep_task_identity_and_legacy_defaults():
     assert (card["task_id"], card["label"], card["title"], card["ingredients"]) == (
         new["task_id"], new["instruction"], new["title"], ingredients,
     )
+
+def test_agent_photo_observation_and_retake_leave_step_active(api, monkeypatch, generated):
+    import app.workers.jobs as worker
+
+    observe = Mock(side_effect=[
+        PhotoOutput(status="completed", judgement="UNKNOWN", next_action="RETAKE",
+                    unknown_reason="BLUR", message="다시 찍어 주세요."),
+        PhotoOutput(status="completed", judgement="UNKNOWN", next_action="MEASURE",
+                    unknown_reason="NOT_VISIBLE_IN_PHOTO", message="직접 확인해 주세요."),
+    ])
+    monkeypatch.setattr(worker, "check_reference_photo", observe)
+    path = planned_session(api, monkeypatch, generated)
+    ready = api.get(path).json()
+    session = post(api, path + "/start", {"plan_version": ready["plan_version"]}).json()
+    image = BytesIO()
+    Image.new("RGB", (64, 64), "gray").save(image, "PNG")
+
+    def upload(task_id, parent=None):
+        data = {"task_id": task_id, "plan_version": session["plan_version"]}
+        if parent:
+            data["retake_of_job_id"] = parent
+        return api.post(path + "/photos", data=data,
+                        files={"photo": ("view.png", image.getvalue(), "image/png")},
+                        headers={"Idempotency-Key": str(uuid4())})
+
+    denied = upload(session["cooking"]["current_actions"][0]["task_id"])
+    assert denied.json()["error"]["code"] == "PHOTO_CHECK_UNAVAILABLE"
+    while session["cooking"]["current_actions"]:
+        action = session["cooking"]["current_actions"][0]
+        if action["photo_allowed"]:
+            break
+        session = complete(api, path, session, safety_confirmed=True).json()
+    else:
+        pytest.fail("No photo checkpoint in test plan")
+
+    task_id = action["task_id"]
+    parent = None
+    for expected in ("RETAKE", "MEASURE"):
+        accepted = upload(task_id, parent)
+        assert accepted.status_code == 202, accepted.json()
+        parent = accepted.json()["job_id"]
+        process.run("user_demo_01", parent, 0)
+        result = api.get(f"/v1/jobs/{parent}").json()
+        assert result["status"] == "completed", result
+        assert result["result"]["next_action"] == expected
+        session = api.get(path).json()
+        assert session["cooking"]["current_actions"][0]["task_id"] == task_id
+
+    ack = post(api, path + "/events", {"type": "photo_result_acknowledged", "event_id": str(uuid4()),
+                                       "task_id": task_id, "job_id": parent,
+                                       "plan_version": session["plan_version"]})
+    assert ack.status_code == 200, ack.json()
+    assert ack.json()["cooking"]["current_actions"][0]["task_id"] == task_id
+    assert parent not in ack.json()["active_jobs"]
