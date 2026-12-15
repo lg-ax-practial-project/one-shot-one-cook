@@ -57,6 +57,17 @@ class CatalogRepository(LiveRecipeRepository):
             row['_title_order'] = title_order(row, text)
         return sorted(unique.values(), key=lambda row: row['_title_order'])
 
+    def ingredient_keys(self):
+        """Ingredient keys of every searchable recipe (same normalization as recommendation), read once per
+        repository. Tells a bare ingredient word from a menu name; nothing is inferred or stored."""
+        if getattr(self, '_ingredient_keys', None) is None:
+            with self.connection_factory() as conn:
+                rows = conn.execute("""SELECT DISTINCT i->>'name' AS name FROM oneshot.recipes r,
+                    jsonb_array_elements(CASE WHEN jsonb_typeof(r.ingredients)='array' THEN r.ingredients ELSE '[]'::jsonb END) i
+                    WHERE r.verification IN ('imported','verified')""").fetchall()
+            self._ingredient_keys = {ingredient_key(row['name']) for row in rows if isinstance(row.get('name'), str) and row['name'].strip()}
+        return self._ingredient_keys
+
     def ingredient_search(self, ingredients):
         # Existing catalog is small (1,675 rows); compare aliases in Python so
         # both sides use exactly one policy without changing the DB schema.
