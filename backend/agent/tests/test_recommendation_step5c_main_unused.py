@@ -44,3 +44,34 @@ def test_main_selected_is_unchanged():
 def test_hard_exclusion_still_wins():
     out = ask([CURRY], ['감자', '양파'], hard_constraints={'excluded_ingredients': ['카레']})
     assert not out['ranked_candidates']
+
+
+def test_curry_is_kept_even_when_main_using_candidates_already_fill_the_target():
+    # PC live DB (12/15): five main-using recipes filled the target in the first stage, so the count-gated last
+    # stage never ran and 카레라이스 disappeared from 감자·양파 again.
+    fillers = [dish(f'F{i}', f'감자요리{i}', ['감자'], ['양파']) for i in range(6)]
+    ranked = ask(fillers + [CURRY], ['감자', '양파'])['ranked_candidates']
+    ids = [r['recipe_id'] for r in ranked]
+    assert ids[-1] == 'C' and set(ids[:-1]) == {f'F{i}' for i in range(6)}
+    assert ranked[-1]['relaxed_conditions'][0] == 'main_unused'
+
+
+def test_relaxed_core_use_still_stops_once_the_target_is_filled():
+    fillers = [dish(f'F{i}', f'감자요리{i}', ['감자'], ['양파']) for i in range(6)]
+    ranked = ask(fillers + [ONE], ['감자', '양파'])['ranked_candidates']
+    assert 'O' not in [r['recipe_id'] for r in ranked]
+
+
+EGGPLANT = dish('E', '가지된장찜', ['가지', '돼지고기', '다진파'], ['양파', '청고추'])
+SCALLION_SOUP = dish('S', '대파국', ['대파'], ['쇠고기'])
+
+
+def test_an_aromatic_filed_as_main_next_to_real_mains_does_not_pull_the_dish_in():
+    # PC live DB (12/15): '다진파' under 주재료 made 가지된장찜 appear for every 대파 input (4 of 15 probes).
+    assert not [r for r in ask([EGGPLANT], ['대파', '양파'])['ranked_candidates'] if r['recipe_id'] == 'E'
+                and 'main_unused' not in r['relaxed_conditions']]
+
+
+def test_an_aromatic_named_in_the_title_or_alone_stays_main():
+    row = ask([SCALLION_SOUP], ['대파', '쇠고기'])['ranked_candidates'][0]
+    assert row['recipe_id'] == 'S' and not row['relaxed_conditions']

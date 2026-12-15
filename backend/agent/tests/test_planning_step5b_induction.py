@@ -168,3 +168,20 @@ def test_three_burners_at_once_void_a_level_above_seven():
     three = {'tasks': {'r:t1': {'heat': {'concurrent_with': ['r:t2', 'r:t3']}}}}
     assert concurrent_level_conflicts(alone, [setting]) == []
     assert concurrent_level_conflicts(three, [setting]) == ['r:t1:induction-level-8']
+
+
+def test_a_choice_keyed_by_recipe_and_category_survives_new_task_ids():
+    # STEP 5-C PC live: the re-plan after a pick got new task ids from the model, so a task-id key was rejected
+    # (INDUCTION_LEVEL_NOT_SELECTABLE) and user mode never reached the approval step. The stable key does not depend
+    # on the generated ids.
+    from agent.planning.appliance.guidance import level_key
+    choice = analysis(plan())['induction_level_choices'][fry()]
+    out = plan(levels={level_key(KARAAGE, choice['category_id']): 9})
+    [setting] = induction_settings(out)
+    assert setting['task_ids'] == [fry()] and setting['final_setting'] == {'heat_level': 9}
+    assert 'INDUCTION_LEVEL_NOT_SELECTABLE' not in codes(out)
+
+
+def test_a_stable_key_of_another_category_is_not_applied():
+    out = plan(levels={KARAAGE + '#STIR_GRILL_PAN': 7})
+    assert not induction_settings(out) and 'INDUCTION_LEVEL_NOT_SELECTABLE' in codes(out)

@@ -63,9 +63,18 @@ def inspect_text(state, repository, runtime):
             # ingredients, not a menu name. Same path as a comma list, so they are never sent to the web
             # recipe search and 계란/달걀 compare as one ingredient.
             return {'ingredients': names, 'query': '요리: . 재료: ' + ', '.join(names), 'route': 'recommendation_prepare'}
-        # A menu name without lexical/alias evidence must not be silently
-        # replaced by a semantically nearby dish (e.g. beef karaage for chicken).
-        return {'rows': rows, 'method': 'title', 'query': text, 'route': 'validate_candidates'}
+        title_only = {'rows': rows, 'method': 'title', 'query': text, 'route': 'validate_candidates'}
+        if rows:
+            # A menu name without lexical/alias evidence must not be silently
+            # replaced by a semantically nearby dish (e.g. beef karaage for chicken).
+            return title_only
+        # No menu title and not catalog ingredients ("바보", a menu the DB lacks): the existing intent step decides
+        # whether it is a menu at all, so a non-food word never reaches the web recipe search. When the intent
+        # step is unavailable the earlier behaviour (title lookup only) is kept.
+        classified = classify_text_intent(text, repository, runtime)
+        if classified is None or 'TEXT_INTENT_UNAVAILABLE' in classified.get('issues', []):
+            return title_only
+        return classified
     rows=repository.by_title(text,exact=True)
     if rows:
         return {'rows':rows,'method':'exact_title','route':'validate_candidates'}
@@ -79,6 +88,10 @@ def inspect_text(state, repository, runtime):
         return {'rows':rows,'query':text,'method':'title' if rows else 'vector',
                 'route':'validate_candidates' if rows else 'retrieve_candidates'}
     # Anything else is classified by the intent step (it returns UNRELATED for non-food requests).
+    return classify_text_intent(text, repository, runtime)
+
+
+def classify_text_intent(text, repository, runtime):
     runtime.llm=runtime.llm or OpenAIProvider()
     try:
         runtime.llm.ready()
@@ -134,7 +147,7 @@ def ingredient_words(text, rows, repository):
     from .quality import title_order
     if any(title_order(row, text)[0] <= 1 for row in rows) or not hasattr(repository, 'ingredient_keys'):
         return None
-    words = [w for w in re.split(r'\s+', text) if w]
+    words = [w for w in re.split(r'[\s·・/、]+', text) if w]  # '감자·양파' lists like '감자 양파'
     known = repository.ingredient_keys()
     if not words or len(words) > 20 or not all(ingredient_key(w) in known for w in words):
         return None

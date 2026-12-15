@@ -175,8 +175,10 @@ def render_cooking(st):
                     if st.button('필수 확인 완료',key='cooking_confirm_'+check['check_id']):action('check_confirmed',key,check_id=check['check_id'],user_confirmed=True,**measured);st.rerun()
                 if st.button('단계 완료',key='cooking_complete_'+key):action('task_completed',key,user_confirmed=True);st.rerun()
                 if st.button('타이머 종료 시뮬레이션',key='cooking_timer_'+key):action('timer_elapsed',key);st.rerun()
-                if progress['appliance'] and origin=='TEST_FIXTURE':
-                    if st.button('가전 종료 상태 시뮬레이션',key='cooking_device_end_'+key):
+                # Every settings command here goes to the Mock transport (no real device), so the Mock device's status
+                # is simulated for LIVE plans too; without it an approved appliance task could never finish (STEP 5-C PC).
+                if progress['appliance'] and progress['appliance']['approval']=='approved':
+                    if st.button('Mock 가전 종료 상태 보내기',key='cooking_device_end_'+key):
                         action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='finished');st.rerun()
                 render_photo_check(st,adapter,row,action)
                 render_task_video(st,adapter,row)
@@ -191,7 +193,8 @@ def render_cooking(st):
                     st.json(pending)
                     if st.button('가전 설정 승인 (Mock 요청)',key='cooking_approve_'+key):action('appliance_approved',key);st.rerun()
                     if st.button('가전 설정 거절',key='cooking_reject_'+key):action('appliance_rejected',key);st.rerun()
-                if progress['appliance'] and progress['appliance']['settings_status']=='requested' and origin=='TEST_FIXTURE':
+                if progress['appliance'] and progress['appliance']['settings_status']=='requested':
+                    st.caption('Mock 전송만 기록됐습니다. 실제 가전은 작동하지 않습니다.')
                     if st.button('Mock 설정 전송 성공 확인',key='cooking_settings_ack_'+key):
                         action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='settings_applied');st.rerun()
                 if st.button('단계 시작',key='cooking_task_start_'+key,disabled=not row['can_start']):action('task_started',key);st.rerun()
