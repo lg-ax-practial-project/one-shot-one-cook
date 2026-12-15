@@ -58,8 +58,11 @@ def test_the_official_range_is_offered_without_a_recommended_value():
     assert (choice['level_min'], choice['level_max'], choice['allowed_levels']) == (8, 9, [8, 9])
     assert '제조사 권장값이 아닙니다' in choice['note']
     assert not any('recommend' in k for k in choice)
-    # Without a pick there is no setting at all: guidance only, as before.
-    assert induction_settings(plan()) == []
+    # Hotfix v4 T5: without a pick the start of the official range is the default proposal, labelled with its basis.
+    [default] = induction_settings(plan())
+    assert default['final_setting'] == {'heat_level': 8} and default['candidate_setting']['origin'] == 'OFFICIAL_RANGE_START'
+    assert default['requires_user_approval'] is True and default['calculation_trace'][0]['manufacturer_recommendation'] is False
+    assert '시작값' in default['limitation'] and '가장 알맞은 단계라는 뜻은 아니' in default['limitation']
 
 
 @pytest.mark.parametrize('user', ['B', 'D'])
@@ -90,7 +93,8 @@ def test_a_level_inside_the_range_becomes_a_verified_user_choice_setting():
                                              (KARAAGE + ':not-a-task', 8, 'INDUCTION_LEVEL_NOT_SELECTABLE')])
 def test_a_level_outside_the_range_or_task_is_rejected_by_code(task, level, code):
     out = plan(levels={task or fry(): level})
-    assert induction_settings(out) == []
+    # An invalid pick for the task is not used; a pick for another key leaves the task on the default proposal.
+    assert [s['candidate_setting']['origin'] for s in induction_settings(out)] == ([] if task is None else ['OFFICIAL_RANGE_START'])
     assert code in codes(out)
     assert out['plan_status'] == 'READY'  # manual guidance stays; the pick is just not used
 
@@ -184,4 +188,5 @@ def test_a_choice_keyed_by_recipe_and_category_survives_new_task_ids():
 
 def test_a_stable_key_of_another_category_is_not_applied():
     out = plan(levels={KARAAGE + '#STIR_GRILL_PAN': 7})
-    assert not induction_settings(out) and 'INDUCTION_LEVEL_NOT_SELECTABLE' in codes(out)
+    assert [s['candidate_setting']['origin'] for s in induction_settings(out)] == ['OFFICIAL_RANGE_START']
+    assert 'INDUCTION_LEVEL_NOT_SELECTABLE' in codes(out)

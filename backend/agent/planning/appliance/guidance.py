@@ -574,7 +574,13 @@ def registered_induction_settings(bundle, tasks, registered, selected, data_mode
     by_id = {t.task_id: t for t in tasks}
     choices, guides = induction_level_choices(bundle, registered), load_guides()
     settings, rejected = [], []
-    for task_id, level in expand_level_keys(selected, choices, by_id).items():
+    picks = expand_level_keys(selected, choices, by_id)
+    # Hotfix v4 T5: a task the user has not picked for gets the start of the official usage range as the default
+    # proposal, labelled with that basis. It is not assumed to be the best level for the dish; the user can change
+    # it (a new setting and a new approval) and nothing is sent before approval.
+    defaults = {task_id: choice['level_min'] for task_id, choice in choices.items() if task_id not in picks and task_id in by_id}
+    for task_id, level in [*picks.items(), *defaults.items()]:
+        default = task_id in defaults
         choice, task = choices.get(task_id), by_id.get(task_id)
         if choice is None or task is None:
             rejected.append({'task_id': task_id, 'level': level, 'code': 'INDUCTION_LEVEL_NOT_SELECTABLE'})
@@ -591,15 +597,19 @@ def registered_induction_settings(bundle, tasks, registered, selected, data_mode
             appliance_id=registered_id, model_code=model, cooking_mode=choice['category_id'],
             source_setting={'official_label': choice['official_label'], 'level_min': choice['level_min'],
                             'level_max': choice['level_max'], 'origin': 'OFFICIAL_USAGE_RANGE'},
-            candidate_setting={'heat_level': level, 'origin': 'USER_SELECTED'},
+            candidate_setting={'heat_level': level, 'origin': 'OFFICIAL_RANGE_START' if default else 'USER_SELECTED'},
             final_setting={'heat_level': level}, compatibility='OFFICIAL_MAPPING',
             calculation_trace=[{'rule': INDUCTION_RULE, 'selected_level': level, 'allowed_levels': choice['allowed_levels'],
+                                'default_from': 'OFFICIAL_RANGE_START' if default else None,
                                 'model_levels': [guide['levels']['minimum'], guide['levels']['maximum']],
                                 'evidence': [(choice.get('basis') or {}).get('excerpt')], 'manufacturer_recommendation': False}],
             source_refs=[f"{guide['guide_id']}@{guide['guide_version']}", (choice.get('basis') or {}).get('url') or ''][:2],
             validation_status='VERIFIED', execution_type='manual', requires_user_approval=True,
-            limitation=(f"사용자가 고른 {level}단(공식 참고 범위 {choice['level_min']}~{choice['level_max']}단, 제조사 권장값 아님)을 "
-                        '승인하면 단계 설정값만 Mock으로 전달합니다. 가열은 사용자가 조작부에서 직접 시작합니다.'),
+            limitation=((f"기본 제안 {level}단: 공식 매뉴얼의 '{choice['official_label']}' 참고 범위({choice['level_min']}~"
+                         f"{choice['level_max']}단)의 시작값입니다. 이 요리에 가장 알맞은 단계라는 뜻은 아니니 상태를 보며 조절하거나 "
+                         '다른 단계를 고르세요. 이 값을 승인하면' if default else
+                         f"사용자가 고른 {level}단(공식 참고 범위 {choice['level_min']}~{choice['level_max']}단, 제조사 권장값 아님)을 "
+                         '승인하면') + ' 단계 설정값만 Mock으로 전달합니다. 가열은 사용자가 조작부에서 직접 시작합니다.'),
             data_mode=data_mode, selection_origin='registered',
             required_resources={resource: 1}, resource_capacities={resource: 1}))
     return settings, rejected

@@ -191,9 +191,11 @@ def test_screen_induction_level_pick_replans_and_reset_on_change():
     app.button(key='flow_plan_submit').click().run(timeout=120)
     assert not app.exception and 'flow_plan_error' not in app.session_state
     choices = [s for s in app.selectbox if str(s.key).startswith('flow_induction_')]
-    assert len(choices) == 1 and choices[0].value == '선택 안 함 (직접 조절)'
-    assert choices[0].options[1:] == ['8단', '9단']
-    assert not app.session_state['flow_plan']['output']['plan'].get('appliance_settings')
+    assert len(choices) == 1 and choices[0].value == '기본 제안 사용'
+    assert choices[0].options == ['기본 제안 8단 (공식 범위 시작값)', '8단 (직접 선택)', '9단 (직접 선택)']
+    # Hotfix v4 T5: the start of the official range is already the (approval-gated) default proposal.
+    [default] = app.session_state['flow_plan']['output']['plan']['appliance_settings']
+    assert default['candidate_setting']['origin'] == 'OFFICIAL_RANGE_START'
     runs = len(app.session_state['agent_runs'])
     choices[0].set_value(8).run(timeout=60)
     assert len(app.session_state['agent_runs']) == runs  # picking alone calls nothing
@@ -203,6 +205,7 @@ def test_screen_induction_level_pick_replans_and_reset_on_change():
     assert plan['request']['context']['induction_levels'] == {choices[0].key.removeprefix('flow_induction_'): 8}
     [setting] = plan['output']['plan']['appliance_settings']
     assert setting['final_setting'] == {'heat_level': 8} and setting['setting_id'].endswith(':induction-level-8')
+    assert setting['candidate_setting']['origin'] == 'USER_SELECTED'
     assert len(app.session_state['agent_runs']) == runs + 1
     # A different request (servings) drops the pick: nothing carries over silently.
     app.select_slider(key='flow_servings').set_value(3).run(timeout=60)
