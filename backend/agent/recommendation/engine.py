@@ -12,6 +12,7 @@ from .normalization import POLICY as NAMES, compact, ingredient_key
 
 POLICY = json.loads(Path(__file__).with_name('policy.json').read_text(encoding='utf-8'))
 PANTRY = None
+AROMATICS = {'대파', '쪽파', '실파', '마늘', '생강'}  # ingredient_key values
 
 
 def pantry_key(name):
@@ -99,6 +100,17 @@ def roles_for(recipe, labels, mode):
         role = 'SEASONING' if seasoning else 'MAIN' if group == '주재료' else 'SUB'
         optional = group == '선택재료' or '선택' in str(item.get('amount_text') or '')
         facts.append({**item,'role':role,'required':not optional,'basis':'HEURISTIC'})
+    # A source that files an aromatic (파·마늘·생강) under 주재료 next to a real main (가지된장찜: 가지, 돼지고기, 다진파)
+    # made the aromatic alone satisfy the main-usage rule, so any 대파 input surfaced the dish. Heuristic roles only:
+    # it stays MAIN when the title names it (대파국, 마늘볶음) or when it is the only main.
+    title_key = compact(str(recipe.get('title') or ''))
+    heuristic_mains = [f for f in facts if f['basis'] == 'HEURISTIC' and f['role'] == 'MAIN']
+    real_mains = [f for f in heuristic_mains if ingredient_key(f['name']) not in AROMATICS]
+    if real_mains:
+        for fact in heuristic_mains:
+            key = ingredient_key(fact['name'])
+            if key in AROMATICS and key not in title_key and compact(fact['name']) not in title_key:
+                fact['role'] = 'SUB'
     if not any(f['role'] == 'MAIN' for f in facts):
         # No group marks a main ingredient: an ingredient named in the dish title is the
         # estimated main (e.g. 연어 in 연어오븐구이). Still HEURISTIC, never verified.
@@ -267,6 +279,15 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     return base
 
 
+def _with_popularity(row, p, fallback):
+    row.update(popularity_score=p['score'] if p else None,
+               popularity_status='MEASURED' if p else 'UNMEASURED',
+               popularity_source=p['source'] if p else None,
+               popularity_period=[str(p['period_start']),str(p['period_end'])] if p else None,
+               popularity_sort_value=p['score'] if p else fallback,
+               popularity_sort_basis='MEASURED' if p else 'COHORT_MEDIAN' if fallback is not None else 'DISABLED_OR_NO_COMPARABLE_DATA')
+
+
 def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
     policy = policy or POLICY
     if request.get('role_mode','HEURISTIC') not in {'HEURISTIC','STRICT'}:
@@ -279,9 +300,28 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
     stages = [(policy['minimum_core_use'],policy['maximum_missing_main'],[])]
     if request.get('selection_mode') == 'ALL_AVAILABLE':
         stages += [(policy['relaxed_minimum_core_use'],policy['maximum_missing_main'],['minimum_core_use']),
-                   (policy['relaxed_minimum_core_use'],policy['relaxed_maximum_missing_main'],['minimum_core_use','maximum_missing_main']),
-                   (policy['relaxed_minimum_core_use'],policy['relaxed_maximum_missing_main'],['minimum_core_use','maximum_missing_main','main_unused'])]
+                   (policy['relaxed_minimum_core_use'],policy['relaxed_maximum_missing_main'],['minimum_core_use','maximum_missing_main'])]
+        # STEP 5-C (PC live DB): a recipe that uses at least the minimum of the user's core ingredients but none of
+        # its main ones (감자·양파 → 카레라이스 under heuristic roles) is offered in its own pass. As a count-gated
+        # last stage it never ran on the real catalog, where the earlier stages already filled the target.
+        # It still ranks after every main-using candidate (see _order) and is never used for MAIN_SELECTED.
+        stages += [(policy['minimum_core_use'],policy['relaxed_maximum_missing_main'],['main_unused'])]
+    filled = False
     for minimum, maximum, relaxed in stages:
+        if filled and 'main_unused' not in relaxed:
+            continue  # count-gated relaxations stop once the target is reached
+        if 'main_unused' in relaxed:
+            for recipe in recipes:
+                rid = recipe.get('recipe_id')
+                if rid in accepted:
+                    continue
+                row = _candidate(recipe,request,labels_by_id[rid],minimum,maximum,policy,allow_main_unused=True)
+                if row.get('main_unused') and row['recommendation_status'] in {'NORMAL','ESTIMATED'}:
+                    row['relaxed_conditions'] = ['main_unused'] + (['maximum_missing_main'] if row.get('missing_main_count',0)>policy['maximum_missing_main'] else [])
+                    _with_popularity(row, measured.get(recipe.get('dish_id')), fallback)
+                    accepted[rid] = row
+                    held.pop(rid,None);rejected.pop(rid,None)
+            continue
         for recipe in recipes:
             rid = recipe.get('recipe_id')
             if rid in accepted:
@@ -296,13 +336,7 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
                 if row.get('main_unused'):
                     effective_relaxation.append('main_unused')
                 row['relaxed_conditions'] = effective_relaxation
-                p = measured.get(recipe.get('dish_id'))
-                row.update(popularity_score=p['score'] if p else None,
-                           popularity_status='MEASURED' if p else 'UNMEASURED',
-                           popularity_source=p['source'] if p else None,
-                           popularity_period=[str(p['period_start']),str(p['period_end'])] if p else None,
-                           popularity_sort_value=p['score'] if p else fallback,
-                           popularity_sort_basis='MEASURED' if p else 'COHORT_MEDIAN' if fallback is not None else 'DISABLED_OR_NO_COMPARABLE_DATA')
+                _with_popularity(row, measured.get(recipe.get('dish_id')), fallback)
                 accepted[rid] = row
                 held.pop(rid,None);rejected.pop(rid,None)
             elif row['recommendation_status']=='REVIEW_REQUIRED':
@@ -310,7 +344,7 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
             else:
                 rejected[rid] = row
         if len(accepted)>=policy['target_candidates']:
-            break
+            filled = True
     def order(row):
         return (1 if row.get('constraint_check') else 0,) + _order(row)
     def _order(row):
