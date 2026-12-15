@@ -3,7 +3,7 @@
 prepare → load_image → observe → decide → apply. Each step raises CookingRejected with a safe code.
 Image access, preprocessing, the model call budget and error classes are Recognition's, reused as-is.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import os
 from hashlib import sha256
 from time import perf_counter
@@ -166,9 +166,12 @@ def decide(request, ctx, image, observation, stats):
                'image_hash': image.content_hash, 'provider': stats}
     try:
         if isinstance(ctx['checkpoint'], GenericPhotoCheckpoint):
-            return decide_generic(ctx['checkpoint'], observation, elapsed_sec=ctx['elapsed_sec'],
-                                  min_elapsed_sec=ctx['min_elapsed_sec'],
-                                  safety_confirmation_pending=ctx['safety_pending'])
+            advice = decide_generic(ctx['checkpoint'], observation, elapsed_sec=ctx['elapsed_sec'],
+                                    min_elapsed_sec=ctx['min_elapsed_sec'],
+                                    safety_confirmation_pending=ctx['safety_pending'],
+                                    prior_consecutive_retakes=ctx['prior_retakes'])
+            return replace(advice, task_id=ctx['task_id'], task_revision=ctx['task_revision'],
+                           check_id=ctx['check_id'], image_ref=ctx['image_ref'])
         return decide_rules(checkpoint=ctx['checkpoint'], observation=observation, context=context,
             elapsed_sec=ctx['elapsed_sec'], min_elapsed_sec=ctx['min_elapsed_sec'],
             planned_duration_sec=ctx['planned_duration_sec'], confirmed_extra_sec=ctx['confirmed_extra_sec'],
@@ -189,6 +192,20 @@ def apply(request, now, result):
     """Record the result. Never changes task progress or appliance settings before user confirmation."""
     state = request.state.model_copy(deep=True)
     if isinstance(result, GenericPhotoGuidance):
+        if result.check_id and result.task_id:
+            # Hotfix v4 T7: only a retake leaves a light record (no structured result), so consecutive retakes count
+            # toward the same limit as reviewed checks. Any other advice closes the run: earlier ones are cancelled.
+            task = next(t for t in state.tasks if t.task_id == result.task_id)
+            if any(c.check_id == result.check_id for c in task.checks):
+                raise CookingRejected('CHECK_ALREADY_RECORDED')
+            if result.code == 'CHECK_RETAKE_REQUIRED':
+                task.checks.append(TaskCheck(check_id=result.check_id, task_id=task.task_id, task_revision=result.task_revision,
+                    check_type='OPTIONAL_VISION', check_status='RETAKE_REQUIRED', code='GENERIC_RETAKE_REQUIRED',
+                    instruction=result.notices[0][:400], image_ref=result.image_ref))
+            else:
+                for check in task.checks:
+                    if check.code == 'GENERIC_RETAKE_REQUIRED' and check.check_status == 'RETAKE_REQUIRED':
+                        check.check_status = 'CANCELLED'
         return state, [], result.code, list(result.notices)
     task = next(t for t in state.tasks if t.task_id == result.task_id)
     if any(c.check_id == result.check_id for c in task.checks):

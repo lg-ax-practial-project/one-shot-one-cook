@@ -327,7 +327,7 @@ def test_started_task_without_checkpoint_requests_generic_photo(monkeypatch,engi
         assert response['event_result']['message']==response['notices'][0]
         assert response['notices'][0].startswith('일반 사진 확인 · 보이는 상태에 대한 참고 안내입니다.')
         assert '완료도 사용자가 직접 확인' in response['notices'][0]
-        assert a.state['tasks']==before['tasks']
+        assert advice_free(a.state['tasks'])==before['tasks']
         assert a.state['policy_hash']==before['policy_hash'] and a.state['plan_hash']==before['plan_hash']
         assert response['expected_task_revisions']=={key:a.progress(key)['task_revision']}
         assert all(change['target']=='session' for change in response['proposed_changes'])
@@ -369,7 +369,7 @@ def test_generic_photo_maps_quality_target_progress_and_safety(vision,code,guida
         before=deepcopy(a.state['tasks'])
     response=check(a,key)
     assert response['event_result']['code']==code and response['external_api_calls']==1
-    assert a.state['tasks']==before and response['check_result'] is None and not response['proposed_commands']
+    assert advice_free(a.state['tasks'])==before and response['check_result'] is None and not response['proposed_commands']
     if guidance:
         assert response['event_result']['status']=='ACCEPTED'
         assert guidance in response['notices'][0]
@@ -495,3 +495,8 @@ def test_generic_photo_stays_off_without_local_flag(monkeypatch):
     assert not a.view()['current_actions'][0]['photo_check_available']
     response=check(a,key)
     assert response['event_result']['code']=='CHECK_NOT_AVAILABLE' and a.vision_provider.calls==0
+
+
+def advice_free(tasks):
+    """Hotfix v4 T7: tasks without the light generic-photo records (code GENERIC_*), which only count retakes."""
+    return [{**t, 'checks': [c for c in t['checks'] if not str(c.get('code', '')).startswith('GENERIC_')]} for t in tasks]

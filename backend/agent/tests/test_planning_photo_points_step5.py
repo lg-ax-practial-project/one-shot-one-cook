@@ -146,8 +146,7 @@ def test_rest_and_serve_offer_no_photo_check():
     assert adapter.vision_provider.calls == 0
 
 
-@pytest.mark.xfail(strict=True, reason='Generated plans use the generic photo path, which keeps no check record and so no '
-                   'retake count (local/test only until the Backend generic-photo contract). Policy gap for STEP 6.')
+# Hotfix v4 T7: the generic photo path now counts retakes (was a strict xfail).
 def test_initial_photo_plus_two_retakes_then_user_question():
     adapter = cooking(plan(CURRY), 'blur')
     key = CURRY + ':task-2'
@@ -158,3 +157,20 @@ def test_initial_photo_plus_two_retakes_then_user_question():
     assert (first, second) == ('CHECK_RETAKE_REQUIRED', 'CHECK_RETAKE_REQUIRED')
     assert third == 'CHECK_UNCERTAIN'  # third unusable photo: no further retake, ask the user
     assert adapter.vision_provider.calls == 3
+
+
+def test_generic_retake_count_resets_after_a_usable_photo():
+    # Hotfix v4 T7: blur, usable, blur, blur -> still a retake (the run restarted), not the limit.
+    adapter = cooking(plan(CURRY), 'blur')
+    key = CURRY + ':task-2'
+    run_until_started(adapter, key)
+    codes = []
+    for scenario in ['blur', 'expected', 'blur', 'blur']:
+        adapter.vision_provider.scenario = scenario
+        codes.append(adapter.send('check_requested', key, image_ref=REF)['event_result']['code'])
+    assert codes[0] == 'CHECK_RETAKE_REQUIRED' and codes[1] != 'CHECK_RETAKE_REQUIRED'
+    assert codes[2:] == ['CHECK_RETAKE_REQUIRED', 'CHECK_RETAKE_REQUIRED']
+    third = adapter.send('check_requested', key, image_ref=REF)
+    assert third['event_result']['code'] == 'CHECK_UNCERTAIN'
+    assert '직접' in third['notices'][0] and '필수 안전 확인' in third['notices'][0]
+    assert adapter.progress(key)['state'] == 'active'  # the limit never completes or passes the step

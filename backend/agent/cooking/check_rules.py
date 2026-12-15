@@ -50,7 +50,8 @@ def retake_reason(observation, issues):
     return None
 
 
-def decide_generic(checkpoint, observation, *, elapsed_sec, min_elapsed_sec, safety_confirmation_pending):
+def decide_generic(checkpoint, observation, *, elapsed_sec, min_elapsed_sec, safety_confirmation_pending,
+                   prior_consecutive_retakes=0, limit=None):
     observation = validate_observation(checkpoint, observation)
     issues = [issue for issue in ISSUE_ORDER if issue in observation.quality_issues]
     reason = retake_reason(observation, issues)
@@ -61,7 +62,14 @@ def decide_generic(checkpoint, observation, *, elapsed_sec, min_elapsed_sec, saf
     if safety_confirmation_pending:
         safety.append('필수 안전 확인이 남아 있습니다. 안내에 따라 직접 확인해 주세요.')
 
-    if reason:
+    limit = limit or retake_limit()
+    if reason and prior_consecutive_retakes + 1 >= limit:
+        # Hotfix v4 T7: same limit as reviewed checks (first photo + 2 retakes by default). The loop stops; nothing
+        # is passed automatically: the user checks the step's state directly and required safety checks remain.
+        assessment = 'UNCERTAIN'
+        guidance = (f'사진 확인이 연속 {prior_consecutive_retakes + 1}회 어려워 더 찍지 않아도 돼요. '
+                    '사진 없이 단계 안내의 상태를 직접 보고 판단해 주세요. 필수 안전 확인은 그대로 해야 해요.')
+    elif reason:
         assessment, guidance = 'RETAKE_REQUIRED', RETAKE_GUIDANCE[reason]
     elif observation.target_matches_step == 'UNSURE':
         assessment, guidance = 'UNCERTAIN', '현재 단계의 음식인지 확실하지 않습니다. 사진 속 대상이 지금 조리 중인 음식인가요?'
