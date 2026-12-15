@@ -36,3 +36,19 @@ def test_simmering_after_an_earlier_stir_fry_is_not_a_stir_fry_step():
 def test_task_reasons_are_words_not_codes():
     text = reason_text(['TOOL_MISSING', 'SOMETHING_NEW'])
     assert 'TOOL_MISSING' not in text and 'SOMETHING' not in text and '도구' in text
+
+
+def test_agent_shared_link_path_also_accepts_shorts():
+    from agent.recognition.video_link import youtube_video
+    short = titled('김치볶음밥 1분 레시피', duration='PT55S')
+    assert youtube_video(Client(short), 'https://www.youtube.com/shorts/abcdefghijk')
+
+
+def test_mock_device_end_button_only_until_the_device_reports_an_end():
+    from playground.cooking_panel import show_device_end
+    applied = {'approval': 'approved', 'settings_status': 'applied', 'device_status': None}
+    assert show_device_end({'appliance': applied})
+    assert not show_device_end({'appliance': {**applied, 'device_status': 'finished'}})
+    assert not show_device_end({'appliance': {**applied, 'settings_status': 'requested'}})
+    assert not show_device_end({'appliance': {**applied, 'approval': 'rejected'}})
+    assert not show_device_end({'appliance': None})

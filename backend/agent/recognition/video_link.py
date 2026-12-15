@@ -57,7 +57,7 @@ def youtube_video(client, url):
         raise VideoLinkError("VIDEO_UNAVAILABLE")
     item = details[0]
     candidate, reason = filter_candidate(item, item.get("snippet", {}).get("title", ""), (),
-                                         SearchConfig(cooking_terms=("",), excluded_terms=()))
+                                         SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=1))
     if candidate is None:
         raise VideoLinkError(reason or "VIDEO_UNAVAILABLE")
     return VideoCandidate.model_validate(candidate.model_dump())
