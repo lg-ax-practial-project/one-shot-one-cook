@@ -2505,13 +2505,16 @@ const cookingRetakeCopy = {
 function renderPhotoResult(data) {
   const action = data.next_action;
   const retake = cookingRetakeCopy[data.unknown_reason];
+  const isCutting = data.check_kind === 'cutting';
   const presentation = {
     GO_NEXT: ['정상', '좋아요! 잘 되고 있어요', 'ok'],
     KEEP_COOKING: ['조금 더', '조금만 더 익혀요', ''],
     RETAKE: ['다시 찍기 ' + Math.min((data.retakeCount ?? 0) + 1, 2) + '/2', retake?.title ?? '사진으로 판단하기 어려워요', ''],
-    MEASURE: session?.reference
-      ? ['사진 확인', '사진에서 보이는 상태예요', '']
-      : ['안전 확인', '속까지 익었는지 재 볼까요?', 'lg'],
+    MEASURE: isCutting
+      ? ['사진 확인', '썰기 모양을 확인해 주세요', '']
+      : data.check_kind === 'observation' || (data.check_kind == null && session?.reference)
+        ? ['사진 확인', '사진에서 보이는 상태예요', '']
+        : ['안전 확인', '속까지 익었는지 재 볼까요?', 'lg'],
     ANSWER_QUESTION: ['추가 확인', '확인할 게 하나 있어요', ''],
   }[action] ?? ['결과 확인', '조리 상태를 확인해 주세요', ''];
   const [label, title, tone] = presentation;
@@ -2540,11 +2543,14 @@ function renderPhotoResult(data) {
   const acknowledge = () => sessionAction('photoDone');
   if (action === 'RETAKE') {
     const tips = el('ol', 'photo-tips');
-    for (const tip of retake?.tips ?? ['음식 전체가 화면 가운데 오게 찍어 주세요.', '밝은 곳에서 다시 찍어 주세요.']) {
+    const tipsForStep = isCutting
+      ? ['손질한 재료를 화면 가운데 두세요.', '밝은 곳에서 조각의 모양이 보이도록 가까이 찍어 주세요.']
+      : retake?.tips ?? ['음식 전체가 화면 가운데 오게 찍어 주세요.', '밝은 곳에서 다시 찍어 주세요.'];
+    for (const tip of tipsForStep) {
       tips.append(el('li', '', tip));
     }
     content.push(tips);
-    if (data.retakeCount === 1 && !session?.reference) {
+    if (data.retakeCount === 1 && !session?.reference && !isCutting) {
       content.push(el('p', 'mu', '다시 찍어도 확인하기 어려우면 질문이 나올 수 있어요.'));
     }
     actions.append(button('다시 찍기', 'btn', openCamera),

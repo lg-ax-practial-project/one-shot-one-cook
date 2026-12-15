@@ -923,11 +923,20 @@ def test_step_photo_compares_observed_cut_with_requested_shape(monkeypatch):
     monkeypatch.setattr(reference_photo, "preprocess_image", lambda *_: None)
     data = SimpleNamespace(image_ref="mock", retakes=0)
     result = reference_photo.check_reference_photo(data, "소고기 카레", "당근을 깍뚝썰기 하세요.")
+    assert result.check_kind == "cutting"
     assert "가늘고 긴 조각" in result.message
     assert "작은 네모 모양" in result.message
     assert "내부 익힘" not in result.message
     assert result.judgement == "UNKNOWN"
+    prompt = provider.observe.call_args.args[1]
+    assert "요구한 모양과 달라도 대상은 맞다" in prompt
+    provider.observe.return_value = '{"visibility":"wrong_target","cue":null}'
+    retake = reference_photo.check_reference_photo(data, "카레", "당근을 깍뚝썰기 하세요.")
+    assert retake.next_action == "RETAKE"
+    assert retake.check_kind == "cutting"
+    assert "재료 조각" in retake.message
     provider.observe.return_value = '{"visibility":"clear","cue":"golden_surface"}'
     heating = reference_photo.check_reference_photo(data, "소고기 카레", "소고기를 볶아요.")
+    assert heating.check_kind == "doneness"
     assert "노릇해" in heating.message
     assert "내부 익힘" in heating.message

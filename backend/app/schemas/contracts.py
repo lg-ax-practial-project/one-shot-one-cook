@@ -454,6 +454,7 @@ class Question(Model):
 
 
 class PhotoOutput(Model):
+    check_kind: Literal["cutting", "observation", "doneness"] | None = None
     status: Literal["completed", "waiting_input"]
     judgement: Literal["UNKNOWN", "NORMAL"] | None = None
     next_action: (
