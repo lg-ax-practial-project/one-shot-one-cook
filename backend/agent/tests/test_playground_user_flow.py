@@ -97,6 +97,11 @@ def test_screen_user_plan_then_cooking_and_user_switch_reset():
     assert not app.exception
     assert app.session_state['playground_user']['key'] == 'A'
     app.selectbox(key='playground_user_key').set_value('C').run(timeout=60)
+    # STEP 5-B B10: the user mode (real model) is the default; loading the page calls nothing.
+    assert app.session_state['flow_mode'] == 'user'
+    runs = app.session_state['agent_runs'] if 'agent_runs' in app.session_state else []
+    assert not runs
+    app.selectbox(key='flow_mode').set_value('loose').run(timeout=60)
     app.selectbox(key='flow_recipe').set_value(CURRY).run(timeout=60)
     app.button(key='flow_plan_submit').click().run(timeout=120)
     assert not app.exception and not app.error
@@ -141,3 +146,37 @@ def test_appliance_text_handles_every_guidance_shape(guide):
         assert '터보' in text and '~' not in text  # no range invented for TURBO
     if guide.get('temperature'):
         assert '180℃' in text and '15분' in text
+
+
+def test_exact_mode_uses_only_exact_recordings_and_shows_run_info():
+    app = AppTest.from_file(str(APP)).run(timeout=60)
+    app.selectbox(key='playground_user_key').set_value('C').run(timeout=60)
+    app.selectbox(key='flow_mode').set_value('exact').run(timeout=60)
+    assert app.selectbox(key='flow_recording').value == 'step5-live-after-20261214.jsonl'
+    app.selectbox(key='flow_recipe').set_value(CURRY).run(timeout=60)
+    app.button(key='flow_plan_submit').click().run(timeout=120)
+    assert not app.exception and not app.error
+    plan = app.session_state['flow_plan']
+    assert plan['mode'] == 'exact' and plan['replay']['exact'] >= 1 and plan['replay']['loose'] == 0
+    info = plan['info']
+    assert info['실행 모드'] == 'exact' and info['실제 모델 호출'] == 0 and info['출처'].startswith('평가용 스냅샷')
+    assert info['코드 SHA'] and info['재생 기록'] == 'step5-live-after-20261214.jsonl'
+
+
+def test_exact_mode_never_falls_back_to_loose():
+    result = planning_replay.run(CURRY, 2, user_context('C'), recordings=planning_replay.RECORDINGS, allow_loose=False)
+    assert result['replay']['exact'] == result['replay']['loose'] == 0 and result['replay']['miss'] >= 1
+    assert result['output']['plan_status'] != 'READY'
+
+
+def test_user_mode_without_catalog_shows_an_error_and_no_plan(monkeypatch):
+    from agent.planning.repository import CatalogUnavailable
+
+    def unavailable(query):
+        raise CatalogUnavailable('Read-only catalog query failed')
+    monkeypatch.setattr(planning_replay, 'search_catalog', unavailable)
+    app = AppTest.from_file(str(APP)).run(timeout=60)
+    app.text_input(key='flow_catalog_query').set_value('카레').run(timeout=60)
+    app.button(key='flow_catalog_search').click().run(timeout=60)
+    assert any('레시피 DB에 접속하지 못해' in e.value for e in app.error)
+    assert 'flow_plan' not in app.session_state

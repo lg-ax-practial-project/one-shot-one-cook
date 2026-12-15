@@ -9,6 +9,7 @@ from playground.video_panel import render_task_video
 
 
 FLOW_SOURCE='선택 사용자 조리 계획 (조리 계획 탭)'
+RECOGNITION_SOURCE='메뉴 인식 탭 계획 (없으면 개발자 도구 결과)'
 
 
 def live_context(plan):
@@ -98,11 +99,11 @@ def render_cooking(st):
     st.subheader('Cooking P0 · 버튼 이벤트 진행')
     st.caption('개발용 상태 Adapter입니다. Agent 변경안을 로컬 시험 상태에만 반영하며 Backend 운영 세션과 연결하지 않습니다.')
     if st.session_state.get('cooking_error'):st.error(st.session_state['cooking_error'])
-    source=st.selectbox('Cooking 입력',[FLOW_SOURCE,'기존 Planning 결과','TEST_FIXTURE 계획'],key='cooking_source')
+    source=st.selectbox('Cooking 입력',[FLOW_SOURCE,RECOGNITION_SOURCE,'TEST_FIXTURE 계획'],key='cooking_source')
     allowed=os.getenv('APP_ENV','local') in TEST_ENVS
     scenario=st.selectbox('테스트 시나리오',[f'F{i}' for i in range(1,9)],key='cooking_scenario') if source=='TEST_FIXTURE 계획' else None
     if source==FLOW_SOURCE:plan=(st.session_state.get('flow_plan') or {}).get('output')
-    else:plan=existing_plan(st) if source=='기존 Planning 결과' else None
+    else:plan=existing_plan(st) if source==RECOGNITION_SOURCE else None
     token=fingerprint([source,scenario,plan['plan'] if plan else None])
     if st.session_state.get('cooking_input_token')!=token:
         for key in ['cooking_case','cooking_adapter','cooking_response','cooking_saved_snapshot','cooking_question_result']:

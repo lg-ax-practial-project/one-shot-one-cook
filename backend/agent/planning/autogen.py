@@ -21,6 +21,9 @@ from .utensils import prepare_tools
 
 SAFETY = json.loads(Path(__file__).with_name('safety_rules.json').read_text(encoding='utf-8'))
 DONENESS_CODE='DONENESS_CONFIRMED'  # D-002 user doneness confirmation (SAFETY_REQUIRED); Cooking must accept it
+# '불' as fire, not the 불리다 (soak) forms or 불고기
+FIRE_WORD = re.compile(r'불(?!리|린|려|고기)|오븐|레인지|밥솥|취사|팬|냄비|솥|화구|인덕션|가스')
+COLD_WAIT = re.compile(r'냉장|냉동|해감|식히|식혀|불리|불린|불려|휴지|절이|절여|절인')
 HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
 # Stricter: a step whose only heat word is a completed participle (볶은 양파, 구운 연어) may describe an earlier
 # result, so source fallback does not add a new heating task for it. Grounding still uses HEAT.
@@ -336,6 +339,13 @@ def compose_recipe(original, proposal, request):
         # Phase 2 TASK-4: a source "N분간 둬요/재워요" wait away from any heat source is a safe hands-free wait too.
         if p.action=='WAIT' and active_type!='PASSIVE' and not HEAT.search(source) and not FIRE.search(source) and HOLD.search(source):
             active_type='PASSIVE'
+        # STEP 5-B B06: a source step may chain a cold wait and a later heating ("30분 정도 불린 뒤 ... 밥을 짓는다").
+        # Only the clause that holds the wait is judged: it and the task text must name a cold, hands-free wait
+        # (soak, chill, rest, pickle) and no heat or fire. Boiling, oven and other heated waits never qualify.
+        if p.action=='WAIT' and active_type!='PASSIVE' and not HEAT.search(p.instruction) and not FIRE_WORD.search(p.instruction):
+            clauses=[c for c in re.split(r'(?:뒤|후|다음|고)\s+|[,.]\s*',source) if COLD_WAIT.search(c)]
+            if COLD_WAIT.search(p.instruction) and clauses and not any(HEAT.search(c) or FIRE_WORD.search(c) for c in clauses):
+                active_type='PASSIVE'
         # STEP 5-B B02: inside one source step the proposal's order stays; an earlier source step is a
         # prerequisite only when the source shows a reason (dependencies.step_links). The final step joins all.
         own_names={by_ingredient[k]['name'] for k in p.ingredient_keys if k in by_ingredient}

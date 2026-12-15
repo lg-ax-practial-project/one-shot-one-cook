@@ -94,7 +94,11 @@ def test_caesar_crouton_work_runs_while_the_lettuce_chills(caesar):
 
 def test_links_need_source_evidence_and_skip_pantry_items():
     carried = {1: {'상추/로메인'}, 2: {'식빵'}, 3: {'마늘다진것', '소금 적당량'}}
-    assert task_links('소금, 후추로 간을 한다.', 4, carried, source_text='', opens_step=True) == {}
+    assert task_links('소금, 후추를 준비한다.', 4, carried, source_text='', opens_step=True) == {}
+    # Seasoning the dish in progress acts on the previous result; a bare verb ("넣는다") or "함께" is no evidence.
+    assert task_links('소금, 후추로 간을 한다.', 4, carried, source_text='', opens_step=True) == {3: 'CONTINUATION'}
+    assert task_links('물에 식초를 넣는다.', 4, carried, source_text='', opens_step=True) == {}
+    assert task_links('파프리카를 채 썬다.', 4, carried, source_text='', opens_step=True) == {}
     assert task_links('3에 상추를 넣어 섞는다.', 4, carried, source_text='3에 상추를 넣어 섞는다.', opens_step=True) == {
         1: 'INGREDIENT', 3: 'SOURCE_REFERENCE'}
     assert task_links('그대로 둔다.', 2, carried, source_text='', opens_step=True, waits=True) == {1: 'CONTINUATION'}

@@ -110,13 +110,15 @@ def branch_waits(tasks, details, tools, capacities=None):
             if detail.get('action') == 'COOK':
                 break  # never move preparation past the first heating step after the wait
             used_before |= set(detail.get('ingredient_keys', []))
-        dag_free = bool(stop and stop['reason'] == 'NOT_NEXT_IN_SOURCE_ORDER')
+        # STEP 5-B B06: when the source-order walk finds nothing, the source-evidence DAG may still leave preparation
+        # free during the wait (it needs neither the wait nor anything after it). Use the DAG, as the scheduler does.
+        dag_free = bool(stop and stop['reason'] == 'NOT_NEXT_IN_SOURCE_ORDER') or not candidates
         if dag_free:
             # STEP 5-B B06: the plan's source-evidence dependencies already leave this work free during the wait. Only
             # hands-on preparation is a candidate; containers are still counted, and what does not fit waits for the
             # rest (as before). Heating and checks are left to the scheduler's supervision rules.
             candidates = [tid for tid in order if tid != wait.task_id and not _is_code_task(tid)
-                          and details.get(tid, {}).get('action') in {'PREP', 'OTHER'} and by_id[tid].task_type == 'ACTIVE'
+                          and details.get(tid, {}).get('action') == 'PREP' and by_id[tid].task_type == 'ACTIVE'
                           and not is_ancestor(wait.task_id, tid, by_id) and not is_ancestor(tid, wait.task_id, by_id)]
             join = next((tid for tid in order if not _is_code_task(tid) and is_ancestor(wait.task_id, tid, by_id)), None)
             stop = {'task_id': join, 'reason': 'FIRST_TASK_NEEDING_THE_WAIT'} if join else None

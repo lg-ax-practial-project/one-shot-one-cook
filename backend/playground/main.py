@@ -31,7 +31,7 @@ st.set_page_config(page_title="Agent Playground", layout="wide")
 st.title("원샷원쿡 Agent 테스트")
 # The sidebar runs first: a user switch must clear user-scoped state before any widget of the tabs is created.
 user = render_sidebar(st)
-menu, flow_plan, planning, cooking = st.tabs(["메뉴 인식 → 추천 → 계획 (실제 호출)", "조리 계획 (저장된 응답 재생)",
+menu, flow_plan, planning, cooking = st.tabs(["메뉴 인식 → 추천 → 계획 (실제 호출)", "조리 계획 (사용자 모드 · 재생)",
                                                "개발자 도구 (Fixture·가전·직접 Planning)", "Cooking"])
 with menu:
     render_recognition(st)
