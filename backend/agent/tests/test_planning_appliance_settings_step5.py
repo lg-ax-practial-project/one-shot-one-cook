@@ -157,13 +157,14 @@ def test_cooking_sends_one_mock_command_only_after_approval_and_finishes():
     assert adapter.state['session_status'] == 'finished' and len(adapter.outbox) == 1
 
 
-def test_rejecting_the_setting_sends_nothing_and_asks_for_a_replan():
+def test_rejecting_the_setting_sends_nothing_and_switches_to_manual():
     out = plan(BREAD, 'C')
     key = BREAD + ':t11'
     adapter = cooking(out)
     finish_until(adapter, key)
     result = adapter.send('appliance_rejected', key)
-    assert result['event_result']['code'] == 'APPLIANCE_REJECTED_REPLAN_REQUIRED'
+    # Hotfix v4 U5: rejection -> manual cooking with the plan's VERIFIED setting (no Mock command).
+    assert result['event_result']['code'] == 'APPLIANCE_REJECTED_MANUAL'
     assert adapter.outbox == {}
     assert adapter.send('appliance_approved', key)['event_result']['code'] == 'APPROVAL_ALREADY_DECIDED'
     assert adapter.outbox == {}

@@ -4,6 +4,7 @@ from copy import deepcopy
 from agent.cooking.schemas import StartInput
 from agent.cooking.validator import fingerprint,CookingContractError,TEST_ENVS
 from playground.cooking_adapter import CookingTestAdapter,TestClock
+from playground.cooking_feedback import explain,feedback
 from playground.cooking_photo import render_photo_check,render_provider_settings
 from playground.video_panel import render_task_video
 
@@ -66,7 +67,7 @@ def summary(adapter,case):
         'current':[{'단계':titles.get(r['task_id'],r['task_id']),'경과(초, Agent)':r['elapsed_sec'],
                     '필요한 확인':', '.join(c['check_type'] for c in r['pending_checks']) or '-'} for r in view['current_actions']],
         'next':[titles.get(r['task_id'],r['task_id']) for r in view['upcoming_steps'] if r['can_start']],
-        'waiting':[{'단계':titles.get(r['task_id'],r['task_id']),'사유':r['blocked_by']} for r in view['upcoming_steps'] if not r['can_start']],
+        'waiting':[{'단계':titles.get(r['task_id'],r['task_id']),'사유':explain(r.get('wait_reason') or r['blocked_by'] or 'WAITING')[0]} for r in view['upcoming_steps'] if not r['can_start']],
         'done':[titles.get(k,k) for k in view['completed_steps']],
         'approvals':len(view['pending_approvals']),'status':state['session_status'],
         'started_at':state['started_at'],'ended_at':state.get('ended_at'),'total':len(state['tasks']),
@@ -140,12 +141,20 @@ def render_cooking(st):
             st.error(getattr(e,'code','COOKING_START_FAILED')+': 서버 계약·계획·검수 정책을 확인해 주세요.')
     adapter=st.session_state.get('cooking_adapter')
     def action(kind,key=None,*,trusted=False,**payload):
-        st.session_state.pop('cooking_error',None)
+        st.session_state.pop('cooking_error',None);st.session_state.pop('cooking_feedback',None)
         try:
             response=adapter.send(kind,key,trusted=trusted,**payload)
             adapter.dispatch_mock_outbox()
             st.session_state['cooking_response']=response
-        except Exception as e:st.session_state['cooking_error']=getattr(e,'code','COOKING_EVENT_FAILED')+': 이벤트 입력과 최신 상태를 확인해 주세요.'
+            st.session_state['cooking_feedback']=feedback(response,key)
+        except Exception as e:
+            code=getattr(e,'code','COOKING_EVENT_FAILED')
+            st.session_state['cooking_error']=code+': 이벤트 입력과 최신 상태를 확인해 주세요.'
+            st.session_state['cooking_feedback']=feedback(None,key,error=code)
+    def show_feedback(key):
+        # Shown next to the step whose button was pressed, so a refused click never looks like no reaction.
+        note=st.session_state.get('cooking_feedback')
+        if note and note['task_id']==key:(st.error if note['level']=='error' else st.info)(note['text'])
     if adapter and adapter.state:
         state=adapter.state
         render_user_summary(st,adapter,case,origin)
@@ -160,6 +169,8 @@ def render_cooking(st):
             with st.container(border=True):
                 st.write(key+' · '+row['instruction'])
                 st.write({'task_revision':row['task_revision'],'경과 초':row['elapsed_sec'],'유형':row['task_type']})
+                show_feedback(key)
+                if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
                 if row.get('awaiting_manual_start'):
                     st.info('기기를 직접 시작한 뒤 확인하세요. 설정 승인만으로 가열 시간이 시작되지 않습니다.')
                     if st.button('기기 실제 시작 확인',key='cooking_device_start_'+key):action('appliance_started',key,user_confirmed=True);st.rerun()
@@ -187,7 +198,11 @@ def render_cooking(st):
             key=row['task_id'];progress=adapter.progress(key)
             with st.container(border=True):
                 st.write(key+' · '+row['instruction'])
-                if row['blocked_by']:st.caption('실행 제한: '+row['blocked_by'])
+                show_feedback(key)
+                if row.get('wait_reason') or row['blocked_by']:
+                    problem,todo=explain(row.get('wait_reason') or row['blocked_by'])
+                    st.caption('지금 시작할 수 없는 이유: '+problem+' '+todo)
+                if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
                 pending=next((p for p in view['pending_approvals'] if p['task_id']==key),None)
                 if pending:
                     st.json(pending)

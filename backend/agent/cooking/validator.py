@@ -220,9 +220,13 @@ def validate_state(request,policies,now):
                 raise CookingRejected('STATE_APPROVAL_INVALID')
             if device.settings_status=='applied' and not device.settings_applied_at:raise CookingRejected('STATE_APPROVAL_INVALID')
             if current.state in {'active','done'} and (device.approval!='approved' or device.settings_status!='applied'):
-                raise CookingRejected('STATE_APPROVAL_INVALID')
+                # Hotfix v4 U5: a rejected setting runs by hand only when a verified manual guidance exists.
+                from .engine import manual_guidance
+                if device.approval!='rejected' or not manual_guidance(request,task,policies[key]):
+                    raise CookingRejected('STATE_APPROVAL_INVALID')
             if current.started_at and device.confirmed_started_at!=current.started_at:raise CookingRejected('STATE_TIME_INVALID')
-            if current.state=='done' and policies[key].appliance_finish_required and device.device_status not in {'finished','stopped'}:
+            if (current.state=='done' and device.approval!='rejected' and policies[key].appliance_finish_required
+                    and device.device_status not in {'finished','stopped'}):
                 raise CookingRejected('STATE_APPLIANCE_END_INVALID')
             times=[device.approved_at,device.rejected_at,device.settings_applied_at,device.confirmed_started_at,device.last_status_at]
             if any(t is not None and not state.started_at<=t<=now for t in times):raise CookingRejected('STATE_TIME_INVALID')
