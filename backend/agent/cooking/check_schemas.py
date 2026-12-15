@@ -98,6 +98,11 @@ class GenericPhotoGuidance:
 
     code: str
     notices: tuple[str, ...]
+    # Hotfix v4 T7: where the advice was given, so a retake counts toward the same retake limit as reviewed checks.
+    task_id: str | None = None
+    task_revision: int | None = None
+    check_id: str | None = None
+    image_ref: str | None = None
 
 
 # ---- Model observation (structured output; the model never decides completion) ----

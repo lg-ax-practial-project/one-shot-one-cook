@@ -111,7 +111,7 @@ def test_generic_step_can_upload_and_displays_advice_without_completion_button(p
     adapter=app.session_state['cooking_adapter'];count=adapter.invocations
     click(app,'cooking_check_'+prep)
     assert adapter.invocations==count
-    assert adapter.progress(prep)['state']=='active' and not adapter.progress(prep)['checks']
+    assert adapter.progress(prep)['state']=='active' and all(c['code'].startswith('GENERIC_') for c in adapter.progress(prep)['checks'])
     app.selectbox(key='cooking_scenario').set_value('F3').run(timeout=30)
     assert 'cooking_adapter' not in app.session_state and 'cooking_case' not in app.session_state
     assert not app.exception

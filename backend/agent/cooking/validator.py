@@ -238,7 +238,9 @@ def validate_state(request,policies,now):
             if result is not None and (check.check_type!='OPTIONAL_VISION' or result.check_id!=check.check_id or result.task_id!=key
                 or result.task_revision!=check.task_revision or result.image_ref!=check.image_ref or result.session_id!=state.session_id):
                 raise CookingRejected('STATE_CHECK_REFERENCE')
-            if check.check_status in {'ANALYZED','RETAKE_REQUIRED'} and result is None:raise CookingRejected('STATE_CHECK_REFERENCE')
+            # Hotfix v4 T7: a generic (unreviewed) photo advice is recorded without a structured result.
+            if check.check_status in {'ANALYZED','RETAKE_REQUIRED'} and result is None and not check.code.startswith('GENERIC_'):
+                raise CookingRejected('STATE_CHECK_REFERENCE')
             if check.user_decision is not None and (result is None or check.check_status!='CONFIRMED'):raise CookingRejected('STATE_CHECK_REFERENCE')
         check_ids={c.check_id for c in current.checks}
         for extension in current.extensions:
