@@ -52,7 +52,12 @@ def controls(st,confirmed,*,runner,conditions=None,on_result=None):
             st.caption('고른 재료는 모두 레시피에 들어가고, 그중 하나 이상은 요리의 주재료여야 합니다. 제안은 선택 편의용입니다.')
     body={'confirmed_ingredients':names,'selection_mode':mode,'main_ingredients':mains,**(conditions or {})}
     token=signature(body,os.getenv('RECOMMEND_ROLE_MODE','HEURISTIC'),os.getenv('RECOGNITION_LLM_REVIEW_MODE','OFF'))
+    rerun=False
     if st.session_state.get('recognition_recommendation_token')!=token:
+        # STEP 5-C TASK 3: changing "꼭 사용하고 싶은 재료" or the mode after a recommendation searches again at once,
+        # but only when the run makes no model call (LLM review off); otherwise the button stays the only trigger.
+        rerun=(st.session_state.get('recognition_recommendation_page') is not None
+               and os.getenv('RECOGNITION_LLM_REVIEW_MODE','OFF')=='OFF')
         invalidate(st.session_state,'ingredients')
         st.session_state['recognition_recommendation_token']=token
         st.session_state.pop('recognition_selected_ids',None)
@@ -60,7 +65,10 @@ def controls(st,confirmed,*,runner,conditions=None,on_result=None):
     if snapshot and snapshot['expires_at']<=time.time():
         invalidate(st.session_state,'ingredients')
         st.info('추천이 만료됐습니다. 다시 추천해 주세요.')
-    if st.button('확정 재료로 메뉴 추천',key='recognition_recommend',disabled=not names or not mode or (mode=='MAIN_SELECTED' and not mains)):
+    ready=bool(names and mode and (mode!='MAIN_SELECTED' or mains))
+    if rerun and ready:
+        st.caption('재료 조건이 바뀌어 다시 추천했어요.')
+    if st.button('확정 재료로 메뉴 추천',key='recognition_recommend',disabled=not ready) or (rerun and ready):
         request={'kind':'RECOMMEND','recommendation':body}
         started=time.perf_counter()
         try:
