@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from app.core import config
 from app.repositories.db import Failure, demand
+from app.services.reference_photo import step_action_for, supports_photo
 
 ENGINE = "agent"
 TERMINAL = {"finished", "cancelled"}
@@ -110,6 +111,9 @@ def _call(session, cooking, event=None):
 
 
 def photo_allowed(session, task_id):
+    task = next((task for task in session["tasks"] if task["task_id"] == task_id), None)
+    if not task or not supports_photo(task["label"], step_action_for(session, task_id)):
+        return False
     return any(
         analysis.get("cooking_handoff", {}).get("task_policies", {})
         .get(task_id, {}).get("optional_vision") is True

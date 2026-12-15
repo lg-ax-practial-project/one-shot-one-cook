@@ -76,6 +76,7 @@ class StepIngredient(Model):
 
 
 class Task(Model):
+    photo_allowed: bool | None = None
     task_id: str
     recipe_id: str
     label: str

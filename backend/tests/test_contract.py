@@ -997,3 +997,12 @@ def test_meat_photo_prefers_visible_pink_and_keeps_doneness_unconfirmed(monkeypa
     result = reference_photo.check_reference_photo(data, "카레", instruction, step_action="COOK")
     assert "작은 기포" not in result.message
     assert result.judgement == "UNKNOWN"
+
+
+def test_photo_supported_only_for_implemented_observations():
+    assert reference_photo.supports_photo("당근을 깍둑썰기 해요.", "PREP")
+    assert reference_photo.supports_photo("썰어 놓은 쇠고기를 볶아요.", "COOK")
+    assert reference_photo.supports_photo("소스를 끓여요.")
+    assert not reference_photo.supports_photo("카레 가루를 찬물에 풀어요.", "PREP")
+    assert not reference_photo.supports_photo("카레 가루를 찬물에 풀어요.")
+    assert not reference_photo.supports_photo("밥 위에 카레를 얹어요.")
