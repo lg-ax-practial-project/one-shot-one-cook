@@ -54,6 +54,7 @@ def complete(code, state, cookie, *, include_profile=False):
                "KAKAO_AUTH_FAILED", "카카오 인증을 다시 진행해 주세요.", 401)
     except (requests.RequestException, ValueError, KeyError, TypeError):
         raise Failure(503, "KAKAO_UNAVAILABLE", "카카오 인증을 다시 시도해 주세요.") from None
+    lookup = demo_appliances.lookup_for_login("kakao", subject)
     with transaction() as db:
         account = query(db, "SELECT user_id FROM social_accounts WHERE provider=? AND provider_subject=?",
                         ("kakao", str(subject))).fetchone()
@@ -67,7 +68,7 @@ def complete(code, state, cookie, *, include_profile=False):
                 query(db, "INSERT INTO users(user_id) VALUES (?)", (owner,))
             query(db, "INSERT INTO social_accounts(provider,provider_subject,user_id) VALUES (?,?,?)",
                   ("kakao", str(subject), owner))
-        demo_appliances.provision_for_kakao(db, owner, subject)
+        demo_appliances.provision_for_kakao(db, owner, subject, lookup)
         token_id = secrets.token_urlsafe(32)
         put(db, "member_session", owner, digest(token_id), {"expires": now + LIFETIME})
     token = jwt.encode({"sub": owner, "iss": ISSUER, "aud": AUDIENCE, "iat": now,

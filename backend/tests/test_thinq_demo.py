@@ -68,7 +68,7 @@ def test_local_only_guard_before_network(enabled, monkeypatch, env, host):
 
 def test_empty_fallback_registers_only_own_models_and_provenance(members, monkeypatch):
     owner, other = members
-    monkeypatch.setattr(thinq_demo, "enabled", lambda: None)
+    monkeypatch.setattr(thinq_demo, "enabled", lambda **kwargs: None)
     monkeypatch.setattr(thinq_demo, "real_devices", lambda: ({"response": []}, {"outcome": "success", "http_status": 200, "device_count": 0}))
     first = thinq_demo.sync(owner)
     assert first["created"] == 2 and first["source"] == "mock"
@@ -83,7 +83,7 @@ def test_empty_fallback_registers_only_own_models_and_provenance(members, monkey
 
 def test_transient_fallback_and_conflict_are_distinct(members, monkeypatch):
     owner, _ = members
-    monkeypatch.setattr(thinq_demo, "enabled", lambda: None)
+    monkeypatch.setattr(thinq_demo, "enabled", lambda **kwargs: None)
     monkeypatch.setattr(thinq_demo, "real_devices", lambda: (None, {"outcome": "unavailable", "reason": "network_unavailable"}))
     with transaction() as db:
         query(db, "INSERT INTO user_appliances(appliance_id,user_id,model_code,registered_via) VALUES (?,?,?,'manual')", ("test-manual-" + owner, owner, "BEF3WBQT"))

@@ -56,6 +56,7 @@ def login(credential, nonce):
     subject = claims.get("sub")
     demand(claims.get("nonce") == nonce and isinstance(subject, str) and 0 < len(subject) <= 255,
            "GOOGLE_AUTH_FAILED", "구글 인증을 다시 진행해 주세요.", 401)
+    lookup = demo_appliances.lookup_for_login("google", claims)
     now = int(time.time())
     with transaction() as db:
         # The global runtime writer lock also serializes concurrent first sign-ins.
@@ -77,7 +78,7 @@ def login(credential, nonce):
             query(db, "INSERT INTO social_accounts(provider,provider_subject,user_id) VALUES (?,?,?)",
                   ("google", subject, owner))
         # Verified email is used transiently for the private demo roster, never persisted.
-        demo_appliances.provision_for_google(db, owner, claims)
+        demo_appliances.provision_for_google(db, owner, claims, lookup)
         # Persist only the provider subject, never ID tokens, email, or profile photos.
         token_id = secrets.token_urlsafe(32)
         put(db, "member_session", owner, digest(token_id), {"expires": now + LIFETIME})
