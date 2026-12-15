@@ -1845,7 +1845,7 @@ function renderSession(data, replace = false) {
   $('.cooking-camera', viewport).disabled = !data.active || data.reviewing;
   const gestureToggle = $('.gesture-toggle', viewport);
   if (gestureToggle) gestureToggle.disabled = !data.active;
-  $('.cooking-camera', viewport).hidden = Boolean(data.local || data.reviewing || readyToFinish);
+  $('.cooking-camera', viewport).hidden = Boolean(data.local || data.reviewing || readyToFinish || data.photoAllowed === false);
   const guidance = data.detailedPlan && task ? detailedPlanSummary(data.detailedPlan).rowsByTask.get(task.id) : null;
   const setting = $('.appliance-quick', viewport);
   setting.hidden = !guidance?.size;

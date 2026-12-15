@@ -155,7 +155,7 @@ def replan(db, owner, s, body):
 
 def photo(db, owner, s, version_value, task_id, parent, data, scenario):
     version(s, version_value)
-    demand(s.get("cooking_engine") != agent_cooking.ENGINE, "PHOTO_CHECK_UNAVAILABLE",
+    demand(s.get("cooking_engine") != agent_cooking.ENGINE or agent_cooking.photo_allowed(s, task_id), "PHOTO_CHECK_UNAVAILABLE",
            "이 조리 계획에는 아직 사진 확인을 연결하지 않았어요. 직접 확인한 뒤 진행해 주세요.")
     task = task_for(s, task_id)
     demand(
@@ -211,9 +211,13 @@ def photo(db, owner, s, version_value, task_id, parent, data, scenario):
 def event(db, owner, s, body):
     version(s, body.plan_version)
     demand(s["state"] == "cooking")
-    if s.get("cooking_engine") == agent_cooking.ENGINE:
+    if s.get("cooking_engine") == agent_cooking.ENGINE and body.type != "photo_result_acknowledged":
         demand(body.type == "task_completed", "EVENT_NOT_SUPPORTED", "이 조리 방식에서 지원하지 않는 요청이에요.")
         agent_cooking.complete(s, body)
+        for key in list(s["active_jobs"]):
+            job = read(db, "job", owner, key)
+            if job["task_id"] == body.task_id:
+                abandon(db, owner, s, job)
         write_session(db, owner, s)
         return s
     task = task_for(s, body.task_id)
