@@ -60,6 +60,13 @@ def task_titles(case):
     return {t['task_id']:(t.get('title') or sentence_title(t['instruction'])) for t in case['plan']['plan']['cooking_tasks']}
 
 
+def show_device_end(progress):
+    """The Mock device end button: after the settings applied and until the device reports an end."""
+    device=progress.get('appliance')
+    return bool(device and device['approval']=='approved' and device.get('settings_status')=='applied'
+                and device.get('device_status') not in {'finished','stopped'})
+
+
 def summary(adapter,case):
     """User view data from the Agent state only (no time or step is computed here)."""
     view=adapter.view();state=adapter.state;titles=task_titles(case)
@@ -189,9 +196,7 @@ def render_cooking(st):
                 # Every settings command here goes to the Mock transport (no real device), so the Mock device's status
                 # is simulated for LIVE plans too; without it an approved appliance task could never finish (STEP 5-C PC).
                 # Hotfix v4: only until the Mock device reports an end; afterwards the button repeated an accepted event.
-                if (progress['appliance'] and progress['appliance']['approval']=='approved'
-                        and progress['appliance'].get('settings_status')=='applied'
-                        and progress['appliance'].get('device_status') not in {'finished','stopped'}):
+                if show_device_end(progress):
                     if st.button('Mock 가전 종료 상태 보내기',key='cooking_device_end_'+key):
                         action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='finished');st.rerun()
                 render_photo_check(st,adapter,row,action)

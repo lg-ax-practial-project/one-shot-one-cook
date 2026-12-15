@@ -43,7 +43,7 @@ def main():
                 if not details:
                     raise VideoError("VIDEO_UNAVAILABLE")
                 video, reason = filter_candidate(details[0], details[0].get("snippet", {}).get("title", ""), (),
-                                                SearchConfig(cooking_terms=("",), excluded_terms=()))
+                                                SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=1))
                 if video is None:
                     raise VideoError(reason)
                 result = identify_shared_video(video, provider)
