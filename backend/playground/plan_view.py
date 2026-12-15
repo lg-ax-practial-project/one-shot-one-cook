@@ -1,9 +1,11 @@
 """User-facing view of a Planning output (planning-3.0 / DetailedPlanningOutput as the Agent returned it).
 
-Only reads the Agent output. Nothing is added, corrected or filled in: a missing time stays "원문에 시간 없음",
+Only reads the Agent output. Nothing is added, corrected or filled in: a missing time stays "상태를 보고 진행",
 a missing appliance setting stays a manual instruction, and the raw output is kept for comparison in the
 developer section. The total expected cooking time is not shown (SPEC-004 excludes it).
 """
+import re
+
 
 START_TEXT = {
     'ALLOWED': '조리를 시작할 수 있어요.',
@@ -32,7 +34,7 @@ def time_text(detail, task):
         return f"{span} ({TIME_ORIGIN.get(window.get('origin'), window.get('origin'))}{quote})"
     if task.get('duration_sec'):
         return _seconds(task['duration_sec']) + ' (계획 값)'
-    return '원문에 시간 없음 · 상태를 보고 진행'
+    return '상태를 보고 진행'  # Hotfix v4 T3: no time is invented; the internal "no source time" note stays in the developer data
 
 
 HEAT_STATUS = {'VALIDATED': '원문 단수 확인', 'AI_SUGGESTED': '공식 가이드 참고 범위', 'MANUAL_GUIDANCE': '직접 조절',
@@ -82,6 +84,26 @@ def appliance_text(guide):
     return '보유 가전 설정 없음 · 수동 조절' + (f' ({reasons})' if reasons else '')
 
 
+MISSING_MARK = re.compile(r'없음|미기재|미상|명시')
+USE_IN_NAME = re.compile(r'튀김용|넉넉히|기호에|취향')  # the name itself says how much ("튀김용 기름"): keep it as is
+
+
+def ingredient_row(item):
+    """Hotfix v4 T3: user wording for one ingredient. The amount is the Agent's text (quantity, scaled value or the
+    source's own words such as 약간); nothing is filled in. A listed ingredient without any amount asks the user to
+    check it; an ingredient found only in a step (extra-N: 버터, 물) shows just its name, as the source does."""
+    amount = (item.get('display_text') or item.get('amount_text') or '').strip()
+    if MISSING_MARK.search(amount):  # a source/catalog note such as "원문에 분량 명시 없음" is not an amount
+        amount = ''
+    if amount:
+        scaling = '원문 표현' if item.get('scale') == 'qualitative' else '환산' if item.get('calculable') else '원문 분량'
+    elif str(item.get('key', '')).startswith('extra-') or USE_IN_NAME.search(item.get('name') or ''):
+        scaling = '-'
+    else:
+        amount, scaling = '필요한 분량 확인', '-'
+    return {'재료': item['name'], '분량': amount, '인분 환산': scaling}
+
+
 def plan_sections(output, user=None):
     """Plain data for the user view (testable without Streamlit)."""
     plan = output['plan']
@@ -119,8 +141,7 @@ def plan_sections(output, user=None):
     return {
         'menu': [r.get('title') for r in plan.get('recipes', [])],
         'servings': plan.get('target_servings'),
-        'ingredients': [{'재료': i['name'], '분량': i.get('display_text') or i.get('amount_text') or '원문 미기재',
-                         '인분 환산': '환산' if i.get('calculable') else '원문 분량'} for i in plan.get('ingredients', [])],
+        'ingredients': [ingredient_row(i) for i in plan.get('ingredients', [])],
         'tools': [t['name'] for t in plan.get('required_tools', [])],
         'appliances': [{'가전': a['display_name'], '모델': a['model_code'],
                         'Agent 가이드': (supported.get(a['model_code']) or {}).get('status', '전달 안 됨')} for a in registered],

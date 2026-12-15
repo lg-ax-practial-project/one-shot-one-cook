@@ -197,6 +197,12 @@ def fallback(proposal, original):
         local_id = f'src-{i}-{need[0].lower()}'
         before = [t for t in p.tasks if t.source_step < i] + ([g for g in group] if need[0] == 'COOK' else [])
         task = _fallback_task(original, i, need[0], local_id, [before[-1].local_id] if before else [])
+        if need[0] == 'PREP' and HEAT_ACTION.search(step['instruction']):
+            # Hotfix v4 T2: the cut half of a cut-and-heat step. The same verbatim text as the heating task read as a
+            # duplicate step ("튀기기" twice); say which part this is without rewriting the source.
+            task.instruction = ('가열은 다음 작업에서 해요. 이 작업에서는 아래 원문 중 가열 전 손질·밑준비까지만 하세요. '
+                                + task.instruction)[:500]
+            task.title = '가열 전 손질하기'
         index = max((p.tasks.index(t) for t in before), default=-1) + 1
         p.tasks.insert(index, task)
         if need[0] == 'PREP':

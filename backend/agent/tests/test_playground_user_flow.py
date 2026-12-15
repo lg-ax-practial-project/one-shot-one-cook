@@ -77,7 +77,7 @@ def test_plan_view_shows_agent_values_without_filling_gaps():
     assert data['start']['agent'] and data['start']['plan_status'] == result['output']['plan_status']
     for task, raw in zip(data['tasks'], result['output']['plan']['cooking_tasks']):
         assert task['task_id'] == raw['task_id']
-        assert task['time'] != '' and (not task['time'].startswith('원문에 시간 없음') or not raw.get('duration_sec'))
+        assert task['time'] != '' and (not task['time'].startswith('상태를 보고') or not raw.get('duration_sec'))
     # The raw-meat doneness confirmation stays visible as a safety step.
     assert any(t['safety'] for t in data['tasks'])
 
