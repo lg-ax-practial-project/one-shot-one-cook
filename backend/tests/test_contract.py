@@ -952,3 +952,43 @@ def test_step_photo_compares_observed_cut_with_requested_shape(monkeypatch):
         assert "얇게" not in heating.message
         assert "내부 익힘" in heating.message
         assert heating.judgement == "UNKNOWN"
+
+
+def test_meat_photo_prefers_visible_pink_and_keeps_doneness_unconfirmed(monkeypatch):
+    from types import SimpleNamespace
+
+    provider = Mock()
+    monkeypatch.setattr(reference_photo, "OpenAIVisionProvider", lambda: provider)
+    monkeypatch.setattr(reference_photo, "StoredImageResolver",
+                        lambda: SimpleNamespace(resolve=lambda _: b"", limits=None))
+    monkeypatch.setattr(reference_photo, "preprocess_image", lambda *_: None)
+    data = SimpleNamespace(image_ref="mock", retakes=0)
+    instruction = "썰어 놓은 쇠고기와 채소를 볶으세요."
+
+    provider.observe.return_value = '{"visibility":"clear","cue":"pink_meat_surface"}'
+    result = reference_photo.check_reference_photo(data, "카레", instruction, step_action="COOK")
+    assert result.check_kind == "doneness"
+    assert "고기 조각의 표면에 분홍빛" in result.message
+    assert "식품용 온도계" in result.message
+    assert result.judgement == "UNKNOWN"
+    assert result.next_action == "MEASURE"
+    prompt = provider.observe.call_args.args[1]
+    assert "pink_meat_surface와 dark_surface를 모두" in prompt
+    assert "화력을 한 단계" not in result.message
+
+    provider.observe.return_value = (
+        '{"visibility":"clear","cue":null,"meat_surface_cues":["dark_surface","pink_meat_surface"]}'
+    )
+    combined = reference_photo.check_reference_photo(data, "카레", instruction, step_action="COOK")
+    assert "분홍빛" in combined.message
+    assert "어두운 부분" in combined.message
+    assert "화력을 한 단계 낮추는 것을 고려" in combined.message
+    assert "식품용 온도계" in combined.message
+    assert combined.judgement == "UNKNOWN"
+    assert combined.next_action == "MEASURE"
+    assert '"small_bubbles"' not in prompt
+
+    provider.observe.return_value = '{"visibility":"clear","cue":"small_bubbles"}'
+    result = reference_photo.check_reference_photo(data, "카레", instruction, step_action="COOK")
+    assert "작은 기포" not in result.message
+    assert result.judgement == "UNKNOWN"
