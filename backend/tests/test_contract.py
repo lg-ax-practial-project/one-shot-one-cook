@@ -910,3 +910,24 @@ def test_menu_plan_preview_is_read_only_and_off_by_default(api, monkeypatch):
     job_id = post(api, "/v1/menu-plans", body).json()["job_id"]
     process.run("user_demo_01", job_id, 0)
     assert api.get(f"/v1/jobs/{job_id}").json()["error"]["code"] == "AGENT_CONTRACT_ERROR"
+
+
+def test_step_photo_compares_observed_cut_with_requested_shape(monkeypatch):
+    from types import SimpleNamespace
+
+    provider = Mock()
+    provider.observe.return_value = '{"visibility":"clear","cue":"julienned"}'
+    monkeypatch.setattr(reference_photo, "OpenAIVisionProvider", lambda: provider)
+    monkeypatch.setattr(reference_photo, "StoredImageResolver",
+                        lambda: SimpleNamespace(resolve=lambda _: b"", limits=None))
+    monkeypatch.setattr(reference_photo, "preprocess_image", lambda *_: None)
+    data = SimpleNamespace(image_ref="mock", retakes=0)
+    result = reference_photo.check_reference_photo(data, "소고기 카레", "당근을 깍뚝썰기 하세요.")
+    assert "가늘고 긴 조각" in result.message
+    assert "작은 네모 모양" in result.message
+    assert "내부 익힘" not in result.message
+    assert result.judgement == "UNKNOWN"
+    provider.observe.return_value = '{"visibility":"clear","cue":"golden_surface"}'
+    heating = reference_photo.check_reference_photo(data, "소고기 카레", "소고기를 볶아요.")
+    assert "노릇해" in heating.message
+    assert "내부 익힘" in heating.message
