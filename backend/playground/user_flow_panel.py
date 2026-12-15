@@ -191,7 +191,7 @@ def render_plan_tab(st, user):
     st.caption('조리를 진행하려면 Cooking 탭에서 "선택 사용자 조리 계획"을 고르세요.')
 
 
-NO_LEVEL = '선택 안 함 (직접 조절)'
+NO_LEVEL = '기본 제안 사용'
 
 
 def induction_choices(output):
@@ -214,9 +214,9 @@ def render_induction_choice(st, output, levels, mode, prefix='flow'):
     for task_id, choice in choices.items():
         key = level_key(tasks[task_id]['recipe_id'], choice['category_id']) if task_id in tasks else task_id
         groups.setdefault(key, (choice, []))[1].append(task_id)
-    st.subheader('인덕션 단계 선택 (선택 사항)')
-    st.caption('공식 매뉴얼의 요리 종류별 참고 범위 안에서만 고를 수 있습니다. 고른 단계는 사용자 선택값이며 제조사 권장값이 아닙니다. '
-               '고르면 계획을 다시 만들고, 조리 중 가전 설정은 승인한 뒤에만 Mock으로 전송됩니다.')
+    st.subheader('인덕션 단계 (기본 제안 · 바꿀 수 있음)')
+    st.caption('고르지 않으면 공식 매뉴얼 요리 종류별 참고 범위의 시작값을 기본 제안으로 씁니다. 이 요리에 가장 알맞은 단계라는 뜻은 '
+               '아니에요. 범위 안에서 다른 단계를 고르면 계획을 다시 만들고, 조리 중 가전 설정은 승인한 뒤에만 Mock으로 전송됩니다.')
     picked = {}
     for key, (choice, task_ids) in groups.items():
         options = [NO_LEVEL] + choice['allowed_levels']
@@ -224,8 +224,9 @@ def render_induction_choice(st, output, levels, mode, prefix='flow'):
         names = ', '.join((tasks.get(t) or {}).get('title') or (tasks.get(t) or {}).get('instruction', t) for t in task_ids)
         value = st.selectbox(f"{names} · {choice['model_code']} · {choice['official_label']} "
                              f"(참고 범위 {choice['level_min']}~{choice['level_max']}단)", options,
-                             index=options.index(current) if current in options else 0,
-                             key=f'{prefix}_induction_' + key, format_func=lambda v: v if v == NO_LEVEL else f'{v}단')
+                             index=options.index(current) if current in options else 0, key=f'{prefix}_induction_' + key,
+                             format_func=lambda v, low=choice['level_min']: (f'기본 제안 {low}단 (공식 범위 시작값)'
+                                                                            if v == NO_LEVEL else f'{v}단 (직접 선택)'))
         if value != NO_LEVEL:
             picked[key] = int(value)
     if picked != levels:

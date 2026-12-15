@@ -47,7 +47,7 @@ def plan(rid, user, registered=True):
 def test_registered_oven_owner_gets_one_verified_setting_linked_to_the_oven_task(rid, task, value, user):
     out = plan(rid, user)
     assert out.plan_status == 'READY' and not out.plan.validation_issues
-    [setting] = out.plan.appliance_settings
+    [setting] = ovens(out)
     key = rid + ':' + task
     assert setting.task_ids == [key] and setting.appliance_id == 'reg-mlj39kr' and setting.model_code == 'MLJ39KR'
     assert setting.selection_origin == 'registered' and setting.validation_status == 'VERIFIED'
@@ -63,15 +63,24 @@ def test_registered_oven_owner_gets_one_verified_setting_linked_to_the_oven_task
 @pytest.mark.parametrize('user', ['A', 'D'])
 def test_users_without_an_oven_never_get_an_oven_setting(rid, user):
     out = plan(rid, user)
-    assert out.plan.appliance_settings == []
+    assert ovens(out) == []
     guidance = (out.plan.recipe_analysis[0].get('appliance_guidance') or {}).get('tasks', {})
     assert all(g.get('model_code') in (None, *USERS[user]) for g in guidance.values())
+
+
+def ovens(out):
+    return [s for s in out.plan.appliance_settings if 'induction-level-' not in s.setting_id]
 
 
 @pytest.mark.parametrize('rid', [CURRY, KARAAGE])
 def test_stovetop_ranges_stay_guidance_and_never_become_a_setting(rid):
     out = plan(rid, 'C')
-    assert out.plan.appliance_settings == []
+    # Hotfix v4 T5: a stovetop range becomes at most the approval-gated default proposal (start of the official
+    # usage range, labelled as such), never a free value.
+    assert ovens(out) == []
+    for setting in out.plan.appliance_settings:
+        assert setting.candidate_setting['origin'] == 'OFFICIAL_RANGE_START' and setting.requires_user_approval
+        assert setting.final_setting['heat_level'] == setting.source_setting['level_min']
     guidance = out.plan.recipe_analysis[0]['appliance_guidance']['tasks']
     assert guidance and all(g['kind'] == 'STOVETOP' and g['execution']['device_command'] is None for g in guidance.values())
 
