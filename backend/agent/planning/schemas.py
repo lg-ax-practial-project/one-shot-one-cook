@@ -66,6 +66,10 @@ class PlanningContext(ContextModel):
     # this mapping may Planning bind an approval-gated (Mock) setting to a task. Absent = guidance only.
     registered_appliances: dict[Annotated[str, Field(pattern=r"^catalog:[A-Z0-9][A-Z0-9-]{0,39}$")],
                                 Annotated[str, Field(min_length=1, max_length=80)]] = Field(default_factory=dict, max_length=8)
+    # STEP 5-B B12 (approved option A): the user's own induction level per task ("<recipe_id>:<task id>"), chosen
+    # inside the official usage range Planning showed. Code validates it; it is never a manufacturer recommendation.
+    induction_levels: dict[Annotated[str, Field(min_length=3, max_length=160)],
+                           Annotated[int, Field(ge=1, le=9, strict=True)]] = Field(default_factory=dict, max_length=8)
 
     @model_validator(mode="after")
     def consistent(self):

@@ -510,3 +510,85 @@ def registered_oven_settings(bundle, tasks, registered, data_mode='live'):
             data_mode=data_mode, selection_origin='registered',
             required_resources={resource: 1}, resource_capacities={resource: 1}))
     return settings
+
+
+INDUCTION_RULE = 'USER_SELECTED_LEVEL_WITHIN_OFFICIAL_USAGE_RANGE'
+
+
+def induction_level_choices(bundle, registered):
+    """STEP 5-B B12 (approved 12/15, option A): stovetop tasks where the user may pick a level inside the model's
+    official usage range. Only one ranged usage category per task, never TURBO (not a level), only for a
+    Backend-registered model, and never when the guide already downgraded the task to manual guidance
+    (source heat change, conflicting heat word, concurrent turbo). The range is reference data of the manual:
+    no value inside it is proposed as a recommendation."""
+    guides, out = load_guides(), {}
+    for task_id, guidance in (bundle or {}).get('tasks', {}).items():
+        heat = guidance.get('heat') or {}
+        model = guidance.get('model_code')
+        guide = guides.get(model)
+        ranged = [p for p in heat.get('phases', []) if 'level_min' in p]
+        if (guidance.get('kind') != 'STOVETOP' or heat.get('status') != 'AI_SUGGESTED' or len(heat.get('phases', [])) != 1
+                or len(ranged) != 1 or guide is None or not registered.get('catalog:' + str(model))):
+            continue
+        phase = ranged[0]
+        low, high = max(phase['level_min'], guide['levels']['minimum']), min(phase['level_max'], guide['levels']['maximum'])
+        if low > high:
+            continue
+        out[task_id] = {'model_code': model, 'category_id': phase['category_id'], 'official_label': phase['official_label'],
+                        'level_min': low, 'level_max': high, 'allowed_levels': list(range(low, high + 1)),
+                        'basis': heat.get('basis'), 'origin': 'OFFICIAL_USAGE_RANGE',
+                        'note': '공식 매뉴얼의 요리 종류별 참고 범위입니다. 범위 안에서 직접 고른 단계는 사용자 선택값이며 제조사 권장값이 아닙니다.'}
+    return out
+
+
+def registered_induction_settings(bundle, tasks, registered, selected, data_mode='live'):
+    """Approval-gated Mock settings for induction: the user's own level choice, validated by code against the
+    official usage range of the task's category and the model's level range. Returns (settings, rejected).
+    The setting id carries the level, so a changed choice is a new setting that needs a new approval.
+    Only the level is transferred; heating is never started remotely."""
+    from ..schemas import ApplianceSetting
+    by_id = {t.task_id: t for t in tasks}
+    choices, guides = induction_level_choices(bundle, registered), load_guides()
+    settings, rejected = [], []
+    for task_id, level in (selected or {}).items():
+        choice, task = choices.get(task_id), by_id.get(task_id)
+        if choice is None or task is None:
+            rejected.append({'task_id': task_id, 'level': level, 'code': 'INDUCTION_LEVEL_NOT_SELECTABLE'})
+            continue
+        if not isinstance(level, int) or level not in choice['allowed_levels']:
+            rejected.append({'task_id': task_id, 'level': level, 'code': 'INDUCTION_LEVEL_OUT_OF_RANGE'})
+            continue
+        model = choice['model_code']
+        guide = guides[model]
+        registered_id = registered['catalog:' + model]
+        resource = f'appliance:{registered_id}:device'
+        settings.append(ApplianceSetting(
+            setting_id=f'{task_id}:induction-level-{level}', task_ids=[task_id], recipe_id=task.recipe_id,
+            appliance_id=registered_id, model_code=model, cooking_mode=choice['category_id'],
+            source_setting={'official_label': choice['official_label'], 'level_min': choice['level_min'],
+                            'level_max': choice['level_max'], 'origin': 'OFFICIAL_USAGE_RANGE'},
+            candidate_setting={'heat_level': level, 'origin': 'USER_SELECTED'},
+            final_setting={'heat_level': level}, compatibility='OFFICIAL_MAPPING',
+            calculation_trace=[{'rule': INDUCTION_RULE, 'selected_level': level, 'allowed_levels': choice['allowed_levels'],
+                                'model_levels': [guide['levels']['minimum'], guide['levels']['maximum']],
+                                'evidence': [(choice.get('basis') or {}).get('excerpt')], 'manufacturer_recommendation': False}],
+            source_refs=[f"{guide['guide_id']}@{guide['guide_version']}", (choice.get('basis') or {}).get('url') or ''][:2],
+            validation_status='VERIFIED', execution_type='manual', requires_user_approval=True,
+            limitation=(f"사용자가 고른 {level}단(공식 참고 범위 {choice['level_min']}~{choice['level_max']}단, 제조사 권장값 아님)을 "
+                        '승인하면 단계 설정값만 Mock으로 전달합니다. 가열은 사용자가 조작부에서 직접 시작합니다.'),
+            data_mode=data_mode, selection_origin='registered',
+            required_resources={resource: 1}, resource_capacities={resource: 1}))
+    return settings, rejected
+
+
+def concurrent_level_conflicts(bundle, settings):
+    """Selected induction levels that the final schedule makes invalid: three burners at once lower the maximum
+    level (16 A power control, e.g. 8·7·7), so a level above 7 is not guaranteed there."""
+    out = []
+    for setting in settings:
+        if not setting.setting_id.split(':')[-1].startswith('induction-level-'):
+            continue
+        heat = ((bundle or {}).get('tasks', {}).get(setting.task_ids[0]) or {}).get('heat') or {}
+        if len(heat.get('concurrent_with', [])) >= 2 and setting.final_setting['heat_level'] > 7:
+            out.append(setting.setting_id)
+    return out

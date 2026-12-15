@@ -109,10 +109,25 @@ def simulate(out):
         return {'started': False, 'code': e.code}
     if a.state is None:  # older adapters record a rejected start instead of raising
         return {'started': False, 'code': 'START_REJECTED:' + str(((a.last_response or {}).get('event_result') or {}).get('code'))}
-    max_active = 0; rejected = []
+    max_active = 0; rejected = []; approved = set(); mock_commands = 0
     for _ in range(300):
         if a.state['session_status'] != 'cooking': break
         view = a.view(); max_active = max(max_active, len(view['current_actions']))
+        # Registered appliance settings: the user approves (Mock only), the Mock transport reports settings_applied.
+        pending = [p for p in view['pending_approvals'] if p['task_id'] not in approved]
+        if pending:
+            key = pending[0]['task_id']; approved.add(key)
+            r = a.send('appliance_approved', key)
+            if r['event_result']['status'] != 'ACCEPTED': rejected.append(r['event_result']['code']); break
+            mock_commands += len(r.get('proposed_commands') or [])
+            a.dispatch_mock_outbox(); command = (a.progress(key).get('appliance') or {}).get('command_id')
+            a.send('appliance_status', key, trusted=True, command_id=command, appliance_status='settings_applied')
+            continue
+        manual = [x for x in view['current_actions'] if x.get('awaiting_manual_start')]
+        if manual:
+            r = a.send('appliance_started', manual[0]['task_id'], user_confirmed=True)
+            if r['event_result']['status'] != 'ACCEPTED': rejected.append(r['event_result']['code']); break
+            continue
         startable = [x['task_id'] for x in view['upcoming_steps'] if x['can_start']]
         if startable:
             r = a.send('task_started', startable[0])
@@ -125,10 +140,13 @@ def simulate(out):
             if c['check_type'] == 'OPTIONAL_VISION': continue
             extra = {'measurement': {'temperature_c': 75.0, 'held_sec': 60, 'method': 'FOOD_THERMOMETER'}} if c['code'] == 'CORE_MEASUREMENT_REQUIRED' else {}
             a.send('check_confirmed', row['task_id'], check_id=c['check_id'], user_confirmed=True, **extra)
+        appliance = a.progress(row['task_id']).get('appliance') or {}
+        if appliance.get('command_id'):  # the Mock appliance reports the end of its program
+            a.send('appliance_status', row['task_id'], trusted=True, command_id=appliance['command_id'], appliance_status='finished')
         r = a.send('task_completed', row['task_id'], user_confirmed=True)
         if r['event_result']['status'] != 'ACCEPTED': rejected.append(r['event_result']['code']); break
     return {'started': True, 'finished': a.state['session_status'] == 'finished', 'max_active': max_active,
-            'capacities': ctx['capacities'], 'rejected': rejected, 'mock_commands': len(a.outbox)}
+            'capacities': ctx['capacities'], 'rejected': rejected, 'mock_commands': mock_commands, 'approvals': len(approved)}
 
 
 def metrics(recipe, user, out):

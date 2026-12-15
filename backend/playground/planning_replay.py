@@ -39,7 +39,7 @@ def recorded_recipe_ids(path=RECORDINGS):
     return found
 
 
-def request_for(recipe_id, servings, user, preferences=None, base_servings=None):
+def request_for(recipe_id, servings, user, preferences=None, base_servings=None, induction_levels=None):
     """The Backend auto_generate request, validated with the Backend contract model."""
     from app.schemas.contracts import SessionCreateRequest
     body = SessionCreateRequest.model_validate({
@@ -53,6 +53,12 @@ def request_for(recipe_id, servings, user, preferences=None, base_servings=None)
         agent_input.pop('base_servings', None)
     # detailed_planning.run: registered appliance -> catalog:<model_code> for generated guidance.
     agent_input['appliance_ids'] = list(user['planning_appliance_ids'])
+    # STEP 6 item (not sent by Backend yet): Backend-verified ownership and the user's induction level choices.
+    # The Playground adds them the way STEP 6 will, so approval-gated Mock settings can be tested here.
+    registered = {'catalog:' + a['model_code']: a['appliance_id'] for a in user['appliances']}
+    if registered:
+        agent_input['context'] = {'registered_appliances': registered,
+                                  **({'induction_levels': dict(induction_levels)} if induction_levels else {})}
     return agent_input
 
 
@@ -61,7 +67,7 @@ def recording_files():
     return sorted((DATA / 'recordings').glob('*.jsonl'), key=lambda p: p.name, reverse=True)
 
 
-def run(recipe_id, servings, user, *, preferences=None, base_servings=None, recordings=RECORDINGS, allow_loose=True):
+def run(recipe_id, servings, user, *, preferences=None, base_servings=None, induction_levels=None, recordings=RECORDINGS, allow_loose=True):
     """Returns {'output', 'start', 'replay', 'request', 'usage'}; graph errors are raised as they are.
     allow_loose=False is the exact replay mode: a request with no exact recording ends in REPLAY_MISS."""
     from agent.planning.evaluation.recorder import ReplayProvider
@@ -71,7 +77,7 @@ def run(recipe_id, servings, user, *, preferences=None, base_servings=None, reco
     from agent.planning.runtime import RequestRuntime
     from agent.planning.schemas import DetailedPlanningOutput
 
-    request = request_for(recipe_id, servings, user, preferences, base_servings)
+    request = request_for(recipe_id, servings, user, preferences, base_servings, induction_levels)
     provider = ReplayProvider([recordings], os.getenv('PLANNING_LLM_MODEL', 'replay'), allow_loose=allow_loose)
     runtime = RequestRuntime(llm=provider, limits=backend_limits())
     plan, trace = run_planning(request, data_mode='live', repository=SnapshotRepository(), runtime=runtime)
@@ -91,7 +97,7 @@ def search_catalog(query):
     return [dict(row) for row in LiveRecipeRepository().list_recipes(query.strip())]
 
 
-def run_live(recipe_id, servings, user, *, preferences=None, base_servings=None):
+def run_live(recipe_id, servings, user, *, preferences=None, base_servings=None, induction_levels=None):
     """User mode: the real Planning graph on the catalog DB recipe with the real model, under the Backend
     detailed-planning budget. Called only from a button. Never falls back to a recording."""
     from agent.planning.evaluation.runner import backend_limits, cooking_dry_run
@@ -101,7 +107,7 @@ def run_live(recipe_id, servings, user, *, preferences=None, base_servings=None)
     from agent.planning.runtime import RequestRuntime
     from agent.planning.schemas import DetailedPlanningOutput
 
-    request = request_for(recipe_id, servings, user, preferences, base_servings)
+    request = request_for(recipe_id, servings, user, preferences, base_servings, induction_levels)
     provider = OpenAIProvider()
     runtime = RequestRuntime(llm=provider, limits=backend_limits())
     plan, trace = run_planning(request, data_mode='live', repository=LiveRecipeRepository(), runtime=runtime)

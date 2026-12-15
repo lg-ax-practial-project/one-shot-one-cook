@@ -180,3 +180,30 @@ def test_user_mode_without_catalog_shows_an_error_and_no_plan(monkeypatch):
     app.button(key='flow_catalog_search').click().run(timeout=60)
     assert any('레시피 DB에 접속하지 못해' in e.value for e in app.error)
     assert 'flow_plan' not in app.session_state
+
+
+def test_screen_induction_level_pick_replans_and_reset_on_change():
+    # STEP 5-B B12: the range is offered with nothing pre-selected; picking a level re-plans (a button press)
+    # and the new plan carries the user's choice as an approval-gated setting.
+    app = AppTest.from_file(str(APP)).run(timeout=60)
+    app.selectbox(key='flow_mode').set_value('exact').run(timeout=60)
+    app.selectbox(key='flow_recipe').set_value(KARAAGE).run(timeout=60)
+    app.button(key='flow_plan_submit').click().run(timeout=120)
+    assert not app.exception and 'flow_plan_error' not in app.session_state
+    choices = [s for s in app.selectbox if str(s.key).startswith('flow_induction_')]
+    assert len(choices) == 1 and choices[0].value == '선택 안 함 (직접 조절)'
+    assert choices[0].options[1:] == ['8단', '9단']
+    assert not app.session_state['flow_plan']['output']['plan'].get('appliance_settings')
+    runs = len(app.session_state['agent_runs'])
+    choices[0].set_value(8).run(timeout=60)
+    assert len(app.session_state['agent_runs']) == runs  # picking alone calls nothing
+    app.button(key='flow_induction_replan').click().run(timeout=120)
+    assert not app.exception and 'flow_plan_error' not in app.session_state
+    plan = app.session_state['flow_plan']
+    assert plan['request']['context']['induction_levels'] == {choices[0].key.removeprefix('flow_induction_'): 8}
+    [setting] = plan['output']['plan']['appliance_settings']
+    assert setting['final_setting'] == {'heat_level': 8} and setting['setting_id'].endswith(':induction-level-8')
+    assert len(app.session_state['agent_runs']) == runs + 1
+    # A different request (servings) drops the pick: nothing carries over silently.
+    app.select_slider(key='flow_servings').set_value(3).run(timeout=60)
+    assert 'flow_plan' not in app.session_state and 'flow_induction_levels' not in app.session_state

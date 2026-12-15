@@ -794,15 +794,23 @@ def generate(state,runtime):
     order={r.recipe_id:i for i,r in enumerate(recipes)}
     parallel=None;in_recipe=None
     aux_notes=[]
-    settings=[];caps=dict(state.get('capacities',{}))
+    settings=[];caps=dict(state.get('capacities',{}));induction_choices={}
     registered=((state['request'].get('context') or {}).get('registered_appliances') or {})
     if registered and state['request'].get('appliance_ids'):
         # STEP 5 TASK 5: approval-gated Mock settings only for Backend-verified registered appliances and only
         # where the source temperature is a model-confirmed value. Bound before scheduling so the device is a resource.
-        from .appliance.guidance import plan_appliance_guidance,registered_oven_settings
+        from .appliance.guidance import (induction_level_choices,plan_appliance_guidance,registered_induction_settings,
+                                         registered_oven_settings)
         try:
-            settings=registered_oven_settings(plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids']),
-                                              tasks,registered,state.get('data_mode','live'))
+            bundle=plan_appliance_guidance(tasks,details,originals,state['request']['appliance_ids'])
+            settings=registered_oven_settings(bundle,tasks,registered,state.get('data_mode','live'))
+            # STEP 5-B B12: induction ranges the user may choose in, and settings only for the levels they chose.
+            induction_choices=induction_level_choices(bundle,registered)
+            chosen=((state['request'].get('context') or {}).get('induction_levels') or {})
+            induction,induction_rejected=registered_induction_settings(bundle,tasks,registered,chosen,state.get('data_mode','live'))
+            settings+=induction
+            for row in induction_rejected:
+                aux_notes.append(notice(row['code'],row['task_id'],'고른 인덕션 단계를 이 작업에 쓸 수 없어(공식 범위 밖이거나 선택 대상이 아님) 수동 안내로 진행합니다.','CONDITIONAL'))
         except Exception as exc:  # auxiliary: manual guidance stays available
             settings=[]
             aux_notes.append(notice('AUXILIARY_FAILED','appliance_settings','가전 설정안을 만들지 못했습니다. 수동 안내로 진행합니다('+type(exc).__name__+').','INFO'))
@@ -907,7 +915,16 @@ def generate(state,runtime):
             try:guidance=bind_guidance(guidance,tasks,details)
             except Exception as exc:aux_notes.append(notice('AUXILIARY_FAILED','appliance_binding','가전 설정 연결 정보를 만들지 못했습니다('+type(exc).__name__+').','INFO'))
             analysis['appliance_guidance']=guidance
+            from .appliance.guidance import concurrent_level_conflicts
+            for setting_id in concurrent_level_conflicts(guidance,settings):
+                # Three burners at once lower the maximum level: the chosen level is not guaranteed, so no setting.
+                settings=[x for x in settings if x.setting_id!=setting_id]
+                for task in tasks:
+                    if task.appliance_setting_ref==setting_id:task.appliance_setting_ref=None
+                aux_notes.append(notice('INDUCTION_LEVEL_CONCURRENT_LIMIT',setting_id,'세 화구를 함께 쓰는 동안에는 최대 단계가 낮아져 고른 단계를 보장할 수 없습니다. 수동으로 조절하세요.','CONDITIONAL'))
             for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
+    # STEP 5-B B12: where the user may pick an induction level (official range only; no recommended value).
+    analysis['induction_level_choices']=induction_choices
     analysis['dependency_view']={'schema_version':'planning-dependency-view/v1',
         'direct':{t.task_id:[d for d in direct_view.get(t.task_id,t.depends_on)] for t in tasks},
         'execution_redundant_removed':redundant,
