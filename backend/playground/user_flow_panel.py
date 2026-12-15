@@ -44,6 +44,14 @@ def render_sidebar(st):
     side.markdown('**실행 모드**')
     for name, text in MODES.items():
         side.caption(f'{name}: {text}')
+    # Hotfix v4 T1: what is missing for which feature (no secret values); nothing here blocks other paths.
+    import os
+    from playground.env_check import report
+    problems = [r for r in report(os.environ) if r['status'] in {'MISSING', 'INVALID_FORMAT'}]
+    box = side.expander(f'환경 점검 · 확인 필요 {len(problems)}건' if problems else '환경 점검 · 문제 없음')
+    for r in report(os.environ):
+        shown = f" = {r['value']}" if r['value'] else ''
+        box.caption(f"{r['name']}: {r['status']}{shown} · {r['feature']}" + (f" · {r['fix']}" if r['fix'] else ''))
     return user
 
 

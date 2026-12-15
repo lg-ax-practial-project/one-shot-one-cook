@@ -68,6 +68,9 @@ def main(argv=None):
         for key, value in dotenv.dotenv_values(args.env_file).items():
             if value is not None and not env.get(key):
                 env[key] = value
+    from playground.env_check import lines, report
+    # Hotfix v4 T1: checked on the values as written (before the display-name fix-up below); never blocks a run.
+    print('\n'.join(lines(report(env))))
     normalize_model_names(env)
     env.setdefault('PLAYGROUND_RUN_DIR', str(args.run_dir / 'runs'))
     env.setdefault('PLAYGROUND_IMAGE_DIR', str(args.run_dir / 'images'))
