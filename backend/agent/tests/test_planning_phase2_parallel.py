@@ -119,7 +119,8 @@ def test_cooking_engine_runs_the_wait_and_the_egg_prep_at_the_same_time():
     plan, _ = plan_for(KARAAGE, karaage_proposal(), capacities={'tool:bowl': 2})
     send, finish = cooking(plan, {'tool:bowl': 2})
     # handwash-t4: hands touched the raw chicken while mixing it with the marinade (no knife wash covers it).
-    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 'wash-t2', 't3', 't4', 'handwash-t4']:
+    # STEP 5-B B03: no wash after the garlic/ginger (clean knife, no raw food since wash-t1).
+    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 't3', 't4', 'handwash-t4']:
         finish(KARAAGE + ':' + local)
     assert send('task_started', KARAAGE + ':t5')['status'] == 'ACCEPTED'
     assert send('task_started', KARAAGE + ':t6')['status'] == 'ACCEPTED'  # both active
@@ -203,7 +204,9 @@ def test_cutting_vegetables_while_raw_meat_marinates_keeps_the_wash_first():
     assert window['source_time_sec'] == 1200
     by_id = {t.task_id: t for t in plan.cooking_tasks}
     # Knife and board are washed after the raw pork before the onion is cut: no cross-contamination edge lost.
-    assert is_ancestor(rid + ':wash-cut', rid + ':onion', by_id)
+    # STEP 5-B B03: cutting and mixing the raw pork is one handling stretch, closed by one wash (wash-mix).
+    assert rid + ':wash-cut' not in by_id
+    assert is_ancestor(rid + ':wash-mix', rid + ':onion', by_id)
     assert is_ancestor(rid + ':rest', rid + ':fry', by_id)
     assert summary['conflicts'] == [] and plan.plan_status == 'READY'
 
@@ -257,13 +260,17 @@ def test_hand_wash_between_two_raw_chicken_steps_is_merged_not_dropped():
     ids = {t.task_id for t in plan.cooking_tasks}
     # Egg mixing (t7) and coating (t9) handle the same raw chicken back to back: one wash after the coating.
     assert KARAAGE + ':handwash-t7' not in ids and KARAAGE + ':handwash-t9' in ids
-    assert analysis['in_recipe_parallel']['hygiene_merges'][0]['covered_by'] == [KARAAGE + ':handwash-t9']
+    # STEP 5-B B03: the two steps are one raw-handling stretch from the start, so no wash is created and merged later.
+    assert analysis['tasks'][KARAAGE + ':handwash-t9']['hygiene']['covers'] == [KARAAGE + ':t7', KARAAGE + ':t9']
     assert ancestors_ok(plan, KARAAGE + ':handwash-t9', KARAAGE + ':t10')
     # The knife/board washes and the first hand wash stay.
     assert {KARAAGE + ':wash-t1', KARAAGE + ':handwash-t4', KARAAGE + ':hygiene-initial'} <= ids
-    # Without the extra bowls the flour mix sits between the two raw steps, so its hand wash stays.
-    serial, _ = plan_for(KARAAGE, karaage_proposal())
-    assert KARAAGE + ':handwash-t7' in {t.task_id for t in serial.cooking_tasks}
+    # STEP 5-B B03: without the extra bowls the flour mix still needs nothing from the chicken, so it is done before
+    # the egg mixing (after the rest), and the two raw-chicken steps stay back to back with one hand wash.
+    serial, serial_analysis = plan_for(KARAAGE, karaage_proposal())
+    serial_ids = {t.task_id for t in serial.cooking_tasks}
+    assert KARAAGE + ':handwash-t7' not in serial_ids and KARAAGE + ':handwash-t9' in serial_ids
+    assert ancestors_ok(serial, KARAAGE + ':t5', KARAAGE + ':t8') and ancestors_ok(serial, KARAAGE + ':t8', KARAAGE + ':t7')
 
 
 def test_user_answer_in_request_context_is_the_same_as_confirmed_capacities():
@@ -280,7 +287,8 @@ def test_user_answer_in_request_context_is_the_same_as_confirmed_capacities():
 def test_cooking_runs_two_preparations_during_one_wait_with_the_confirmed_bowls():
     plan, analysis = plan_for(KARAAGE, karaage_proposal(), capacities={'tool:bowl': 3})
     send, finish = cooking(plan, analysis['in_recipe_parallel']['confirmed_capacities'])
-    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 'wash-t2', 't3', 't4', 'handwash-t4']:
+    # STEP 5-B B03: no wash after the garlic/ginger (clean knife, no raw food since wash-t1).
+    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 't3', 't4', 'handwash-t4']:
         finish(KARAAGE + ':' + local)
     assert send('task_started', KARAAGE + ':t5')['status'] == 'ACCEPTED'
     finish(KARAAGE + ':t6')  # beaten egg while the chicken rests

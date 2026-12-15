@@ -96,8 +96,10 @@ def test_mixing_raw_chicken_by_hand_needs_a_hand_wash_even_without_an_ingredient
     plan = planned([KARAAGE])
     tasks = by_id(plan)
     # t4 "손질한 닭을 준비한 양념에 버무려요" names the chicken but carries no ingredient key.
-    for local in ['t4', 't7', 't9']:
+    for local in ['t4', 't9']:
         assert KARAAGE + ':handwash-' + local in tasks
+    # STEP 5-B B03: the flour mix (t8) is done before the egg mixing, so t7 and t9 handle the chicken back to back.
+    assert KARAAGE + ':handwash-t7' not in tasks
     assert is_ancestor(KARAAGE + ':handwash-t4', KARAAGE + ':t6', tasks)  # egg cracked with clean hands
     assert not any(':handwash-' in t for t in tasks if t.endswith(('t1', 't2')))  # knife/board wash covers these
 

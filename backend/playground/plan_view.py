@@ -90,7 +90,12 @@ def plan_sections(output, user=None):
     guidance = generated.get('appliance_guidance') or {}
     policies = (generated.get('cooking_handoff') or {}).get('task_policies', {})
     assessment = generated.get('execution_assessment') or {}
-    titles = {t['task_id']: (t.get('title') or t['instruction'][:30]) for t in plan['cooking_tasks']}
+    from agent.planning.cards import sentence_title
+    # STEP 5-B B01: the Agent's title; an old plan without one shows its first complete sentence, never a cut.
+    titles = {t['task_id']: (t.get('title') or sentence_title(t['instruction'])) for t in plan['cooking_tasks']}
+    # STEP 5-B B02: only the direct prerequisites the Agent lists for the user (dependency_view); the execution DAG
+    # with one-person/tool order stays in the developer section. Older plans fall back to depends_on.
+    direct = (generated.get('dependency_view') or {}).get('direct') or {}
     tools = {t['tool_id']: t['name'] for t in plan.get('required_tools', [])}
     tasks = []
     for task in plan['cooking_tasks']:
@@ -101,7 +106,7 @@ def plan_sections(output, user=None):
             'ingredients': [f"{i['name']} {i.get('amount_text') or ''}".strip() for i in task.get('ingredients') or []],
             'tools': [tools.get(x, x) for x in task.get('tool_ids') or []],
             'time': time_text(details.get(task['task_id']), task),
-            'after': [titles.get(x, x) for x in task.get('depends_on') or []],
+            'after': [titles.get(x, x) for x in (direct.get(task['task_id']) if task['task_id'] in direct else task.get('depends_on')) or []],
             'appliance': appliance_text((guidance.get('tasks') or {}).get(task['task_id'])),
             'safety': policy.get('confirmation_instruction') if policy.get('confirmation') == 'SAFETY_REQUIRED' else None,
             'status': state.get('status', 'OK'), 'reasons': state.get('reasons', []),
