@@ -9,6 +9,8 @@ from playground.test_users import USERS, user_context
 
 USER_SCOPED_PREFIXES = ('recognition_', 'planning_', 'cooking_', 'phase3_', 'appliance_', 'flow_')
 KEEP = {'agent_code_version', 'playground_user', 'agent_runs'}
+EMPTY_TEXT_WIDGETS = ('recognition_text', 'recognition_excluded', 'recognition_required', 'recognition_allergens',
+                      'recognition_style', 'flow_catalog_query', 'cooking_question_text')
 
 
 def clear_user_state(state):
@@ -17,6 +19,11 @@ def clear_user_state(state):
                if key not in KEEP and str(key).startswith(USER_SCOPED_PREFIXES)]
     for key in removed:
         del state[key]
+    # Hotfix v4 (PC E2E): a deleted text-input key left the old text visible in the browser while the Agent side read
+    # '' (so '분석 실행' stayed disabled). Setting the empty value explicitly makes the browser show the reset too.
+    for key in EMPTY_TEXT_WIDGETS:
+        if key in removed:
+            state[key] = ''
     return removed
 
 

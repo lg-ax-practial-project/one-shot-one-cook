@@ -150,7 +150,9 @@ def shared_candidate(client, url):
         raise VideoError("VIDEO_UNAVAILABLE")
     item = details[0]
     candidate, reason = filter_candidate(item, item.get("snippet", {}).get("title", ""), (),
-                                         SearchConfig(cooking_terms=("",), excluded_terms=()))
+                                         # Hotfix v4 T1: a link the user shared is analysed even when it is a
+                                         # Shorts video; the 60 s minimum is a rule for the Agent's own search.
+                                         SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=1))
     if candidate is None:
         raise VideoError(reason)
     return [candidate.model_dump()]

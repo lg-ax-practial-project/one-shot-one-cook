@@ -21,3 +21,10 @@ def test_team_values_pass():
     rows = {r['name']: r for r in report(env)}
     assert rows['PLANNING_LLM_MODEL']['status'] == 'SET' and not rows['PLANNING_LLM_MODEL']['fix']
     assert rows['REFERENCE_VIDEO_MODEL']['status'] == 'SET'
+
+
+def test_database_parts_count_as_a_database_setting():
+    env = {'DB_HOST': 'h', 'DB_NAME': 'n', 'DB_USER': 'u', 'DB_PASSWORD': 'secret-pw'}
+    row = next(r for r in report(env) if r['name'] == 'DATABASE_URL')
+    assert row['status'] == 'SET' and row['value'] is None
+    assert 'secret-pw' not in '\n'.join(lines(report(env)))
