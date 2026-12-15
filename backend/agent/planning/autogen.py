@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
+from .dependencies import clean_name
 from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
@@ -263,9 +264,22 @@ def compose_recipe(original, proposal, request):
     if source_meta.get('kind')=='external_web':
         notes.append(notice('EXTERNAL_SOURCE_UNREVIEWED',rid,'DB 미등록 외부 웹 레시피입니다. 원문 출처('+str(source_meta.get('url'))+')를 보존하며 사람이 검수하지 않았습니다.','CONDITIONAL'))
     raw_ingredients=deepcopy(original.get('ingredients',[]))
+    # STEP 5-B B07: an "extra" that only appears as the start of a listed ingredient ("달걀" in "달걀 노른자" when
+    # 달걀노른자 is listed) is not a separate ingredient: drop it and its task links.
+    listed=[squash(clean_name(x.get('name','')) or x.get('name','')) for x in raw_ingredients]
+    def part_of_listed(item):
+        steps=original.get('steps',[])
+        text=steps[item.step-1]['instruction'] if 1<=item.step<=len(steps) else ''
+        spots=[m.start() for m in re.finditer(re.escape(item.name),text)]
+        return bool(spots) and all(any(squash(text[i:i+len(item.name)+12]).startswith(n) and n!=squash(item.name)
+                                       for n in listed if n) for i in spots)
+    dropped={f'extra-{i}' for i,item in enumerate(proposal.extra_ingredients,1) if part_of_listed(item)}
+    for task in proposal.tasks:task.ingredient_keys=[k for k in task.ingredient_keys if k not in dropped]
     for i,item in enumerate(proposal.extra_ingredients,1):
+        if f'extra-{i}' in dropped:continue
         raw_ingredients.append({'key':f'extra-{i}','name':item.name,'amount_text':item.amount_text or '',
                                 'group':'원문 단계에서 확인','source_step':item.step,'quote':item.quote})
+    grouped={'QUANTITY_NOT_NUMERIC':[],'SEASON_TO_TASTE':[],'LIQUID_SCALING_REFERENCE':[]}
     for raw in raw_ingredients:
         parsed=resolve_catalog_quantity(raw)
         scale='linear' if parsed['kind']=='numeric' else 'qualitative'
@@ -273,12 +287,18 @@ def compose_recipe(original, proposal, request):
                         quantity=parsed['quantity'],unit=parsed['unit'],scale=scale)
         ingredients.append(item);row,trace=scale_ingredient(item,base,request['servings'])
         rows.append({**row,'recipe_id':rid});traces.append({**trace,'recipe_id':rid})
-        if parsed['kind'] in {'unknown','ambiguous'}:
-            notes.append(notice('QUANTITY_NOT_NUMERIC',rid+':'+item.key,f'{item.name}: 원문 수량 미확인. 임의 수치화하지 않습니다.','CONDITIONAL'))
-        if '양념' in raw.get('group','') or item.name in {'소금','간장','후추','후춧가루'}:
-            notes.append(notice('SEASON_TO_TASTE',rid+':'+item.key,'환산량은 참고값입니다. 소량씩 넣고 충분히 가열한 뒤 안전하게 간을 확인하세요.'))
-        if item.name in {'물','육수','국물','다시마육수'}:
-            notes.append(notice('LIQUID_SCALING_REFERENCE',rid+':'+item.key,'물·육수 비례량은 참고값입니다. 원문 농도·증발 상태에 따라 조절하세요.'))
+        if parsed['kind'] in {'unknown','ambiguous'}:grouped['QUANTITY_NOT_NUMERIC'].append(item.name)
+        if '양념' in (raw.get('group') or '') or item.name in {'소금','간장','후추','후춧가루'}:grouped['SEASON_TO_TASTE'].append(item.name)
+        if item.name in {'물','육수','국물','다시마육수'}:grouped['LIQUID_SCALING_REFERENCE'].append(item.name)
+    # STEP 5-B B08: one notice per kind and recipe, listing the ingredients (no repeated per-ingredient warnings).
+    # A normal qualitative amount ("적당량", "한 꼬집") is not a missing quantity.
+    def listed(names):return ', '.join(dict.fromkeys(names))
+    if grouped['QUANTITY_NOT_NUMERIC']:
+        notes.append(notice('QUANTITY_NOT_NUMERIC',rid,f"원문에 수량이 없는 재료: {listed(grouped['QUANTITY_NOT_NUMERIC'])}. 임의 수치화하지 않습니다. 상태를 보며 조절하세요.",'CONDITIONAL'))
+    if grouped['SEASON_TO_TASTE']:
+        notes.append(notice('SEASON_TO_TASTE',rid,f"{listed(grouped['SEASON_TO_TASTE'])}: 환산량은 참고값입니다. 소량씩 넣고 충분히 가열한 뒤 안전하게 간을 확인하세요."))
+    if grouped['LIQUID_SCALING_REFERENCE']:
+        notes.append(notice('LIQUID_SCALING_REFERENCE',rid,f"{listed(grouped['LIQUID_SCALING_REFERENCE'])}: 비례량은 참고값입니다. 원문 농도·증발 상태에 따라 조절하세요."))
     by_ingredient={x['key']:x for x in rows};tasks=[];details={};tool_records={}
     ordered=sorted(proposal.tasks,key=lambda t:t.source_step)
     already_measured=set()
@@ -289,6 +309,21 @@ def compose_recipe(original, proposal, request):
     carried={}
     raw_terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
     step_of={p.local_id:p.source_step for p in ordered};step_last={};has_child=set();edge_reasons={}
+    from .ingredients import relink_split_keys
+    # STEP 5-B B07: an ingredient a task does not name, but exactly one other task of the same source step names,
+    # belongs to that task ("빵가루를 묻힌다"): move the link. Names are matched on the cleaned ingredient name.
+    names_of={x['key']:(clean_name(x['name']) or x['name']) for x in raw_ingredients}
+    for p in ordered:
+        p.ingredient_keys=relink_split_keys(p.ingredient_keys,p.instruction,raw_ingredients,
+                                            fallback_text=original['steps'][p.source_step-1]['instruction'])
+    for p in ordered:
+        for key in list(p.ingredient_keys):
+            name=names_of.get(key)
+            if not name or name in p.instruction:continue
+            others=[q for q in ordered if q is not p and q.source_step==p.source_step and name in q.instruction]
+            if len(others)==1:
+                p.ingredient_keys.remove(key)
+                if key not in others[0].ingredient_keys:others[0].ingredient_keys.append(key)
     for index,p in enumerate(ordered):
         source=original['steps'][p.source_step-1]['instruction']
         tool_ids=[]
@@ -342,8 +377,9 @@ def compose_recipe(original, proposal, request):
         # G2 card (planning-step-card/v1): source step amount for split use, list amount on first use,
         # None for reuse or no source amount. The instruction's amount suffix lists the same amounts.
         card,card_basis=generated_card(p.ingredient_keys,by_ingredient,source,already_measured,base,request['servings'],split_keys)
-        quantity_text=', '.join(item.name+' '+(item.amount_text or '원문량 미기재')
-                                for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'})
+        # STEP 5-B B08: ingredients without a source amount are listed once in the recipe notice, not on every step.
+        quantity_text=', '.join(item.name+' '+item.amount_text
+                                for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'} and item.amount_text)
         already_measured.update(p.ingredient_keys)
         label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
         instruction=p.instruction+(label+quantity_text if quantity_text else '')
@@ -684,6 +720,11 @@ def generate(state,runtime):
     if ref_issues:
         # Never spend a model call on a recipe version the user did not select.
         return {'cooking_tasks':[],'stages':[],'ingredients':[],'calculation_trace':[],'validation_issues':issues+ref_issues}
+    # STEP 5-B B07: catalog ingredient rows are normalized at load (group headers, glued amounts); the DB is unchanged.
+    from .ingredients import normalize_recipe
+    normalized=[normalize_recipe(x) for x in originals]
+    originals=[x for x,_ in normalized]
+    ingredient_changes={x['recipe_id']:changes for x,changes in normalized if changes}
     errors={};by_id={};recovery={}
     from .servings import ANALYSIS_CACHE
     try:
@@ -835,7 +876,7 @@ def generate(state,runtime):
             'safety_requirements':safety,'vision_observation':details.get(task.task_id,{}).get('vision_observation'),
             'doneness_guidance':details.get(task.task_id,{}).get('doneness_guidance')}
     analysis={'kind':'autogenerated-plan/v1','statically_validated':not any(i.severity in {'error','system'} for i in issues),
-        'human_reviewed':False,'base_servings':bases,'tasks':details,'notices':notes,
+        'human_reviewed':False,'base_servings':bases,'ingredient_normalization':ingredient_changes,'tasks':details,'notices':notes,
         'cooking_handoff':{'contract_version':'generated-cooking-policy/v1','status':'ADAPTER_REQUIRED',
             'task_policies':policies,'safety_rules_version':SAFETY['version'],'photo_safety_limitation':SAFETY['photo_limitation'],
             'backward_compatible_with_reviewed_policy':False}}
@@ -909,7 +950,16 @@ def validate_generated(state):
         covered={d.get('source_step') for tid,d in details.items() if tid.startswith(prefix) and tid in tasks and 'source_step' in d}
         if covered!=set(range(1,len(raw.get('steps',[]))+1)):fail('GENERATED_STEP_COVERAGE',rid)
         generated={x.key:x for r in state.get('normalized_recipes',[]) if r.recipe_id==rid for x in r.planning.ingredients}
+        # STEP 5-B B07: compare with the load-time normalization of the original rows, and check that every original
+        # row is still present (same key) and keeps its original text when normalization changed it.
+        from .ingredients import normalize_recipe
+        loaded,_=normalize_recipe(raw)
+        by_key={x['key']:x for x in loaded.get('ingredients',[])}
         for item in raw.get('ingredients',[]):
+            kept=by_key.get(item.get('key'))
+            if kept is None or (kept.get('source_name',kept['name'])!=item.get('name') and kept['name']!=item.get('name')):
+                fail('ORIGINAL_INGREDIENT_MISMATCH',rid)
+        for item in loaded.get('ingredients',[]):
             found=generated.get(item.get('key'))
             if not found or found.name!=item.get('name') or found.amount_text!=item.get('amount_text',''):
                 fail('ORIGINAL_INGREDIENT_MISMATCH',rid)

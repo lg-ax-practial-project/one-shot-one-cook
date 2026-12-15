@@ -18,9 +18,13 @@ NATIVE_UNITS = {"꼬집", "줌", "개", "컵", "큰술", "작은술", "숟가락
 NATIVE = re.compile(r"^\s*(다섯|한|두|세|석|네|넉)\s*([가-힣]+)\s*$")
 
 
+# STEP 5-B B08: normal qualitative amounts of the source ("한 꼬집", "기호에 따라") are not missing quantities.
+QUALITATIVE_TEXT = re.compile(r"소량|적당히|약간씩|조금씩|(?:기호|취향)에\s*따라(?:\s*적당량)?")
+
+
 def parse_quantity(text: str) -> dict:
     result = {"amount_text": text, "quantity": None, "unit": None, "kind": "unknown"}
-    if text.strip() in {"적당량", "약간", "조금", "취향껏"}:
+    if text.strip() in {"적당량", "약간", "조금", "취향껏"} or QUALITATIVE_TEXT.fullmatch(text.strip()):
         return {**result, "kind": "qualitative"}
     if text.strip().startswith("각"):
         return {**result, "kind": "ambiguous"}
