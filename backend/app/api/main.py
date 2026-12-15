@@ -693,7 +693,11 @@ app.include_router(api)
 @app.get("/v1/auth/kakao/start")
 def kakao_start(request: Request):
     google_auth_limit(request)
-    state, url = kakao_login.begin()
+    return kakao_redirect()
+
+
+def kakao_redirect(*, request_nickname=True):
+    state, url = kakao_login.begin(request_nickname=request_nickname)
     response = RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
     response.set_cookie("kakao_login_state", state, max_age=300, httponly=True,
                         secure=kakao_login.origin().startswith("https://"), samesite="lax", path="/v1/auth/kakao")
@@ -702,6 +706,8 @@ def kakao_start(request: Request):
 
 @app.get("/v1/auth/kakao/callback")
 def kakao_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    if error == "access_denied" and kakao_login.decline_nickname(state, request.cookies.get("kakao_login_state", "")):
+        return kakao_redirect(request_nickname=False)
     payload = {"type": "onecook-kakao", "error": "카카오 로그인을 다시 시도해 주세요."}
     try:
         if not error:
