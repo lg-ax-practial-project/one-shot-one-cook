@@ -52,3 +52,21 @@ def test_mock_device_end_button_only_until_the_device_reports_an_end():
     assert not show_device_end({'appliance': {**applied, 'settings_status': 'requested'}})
     assert not show_device_end({'appliance': {**applied, 'approval': 'rejected'}})
     assert not show_device_end({'appliance': None})
+
+
+def test_parallel_reason_and_unfinished_steps_are_plain_words():
+    from playground.plan_view import parallel_reason_text
+    from playground.cooking_panel import unfinished_before
+    window = {'not_applied_reason': 'SHARED_CONTAINER_CAPACITY_UNCONFIRMED',
+              'resource_question': [{'resource_id': 'tool:bowl', 'name': '볼', 'needed': 3, 'confirmed': None}]}
+    text = parallel_reason_text(window)
+    assert 'SHARED_CONTAINER' not in text and '볼 3개' in text
+    assert 'ZZZ' not in parallel_reason_text({'not_applied_reason': 'ZZZ'})
+    case = {'plan': {'plan': {'cooking_tasks': [
+        {'task_id': 'a', 'title': '버무리기', 'instruction': 'x'}, {'task_id': 'h', 'title': '손 씻기', 'instruction': 'x'},
+        {'task_id': 'b', 'title': '달걀 풀기', 'instruction': 'x', 'depends_on': ['h', 'a']}]}}}
+
+    class Adapter:
+        def progress(self, key):
+            return {'task_id': key, 'state': {'a': 'active', 'h': 'done'}.get(key, 'pending')}
+    assert unfinished_before(case, Adapter(), 'b') == ['버무리기']

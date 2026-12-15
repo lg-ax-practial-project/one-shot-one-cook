@@ -29,6 +29,8 @@ CATEGORY_PATTERNS = [
 # Heating verbs that the official usage table does not classify (simmer, reduce, cook through).
 # '가열 온도/시간' etc. is a noun phrase in a note about the source, not a heating action.
 GENERIC_HEAT = re.compile(r'끓|졸|익히|익혀|익을|가열(?!\s*(?:온도|시간|조건|정도|여부|방법))|데우|데워')
+# Heating the oil is the warm-up of the same frying/pan phase, not a separate unmapped heating action.
+OIL_WARMUP = re.compile(r'기름(?:을|이|은)?\s*(?:충분히\s*|미리\s*)?(?:데우|데워|가열)')
 HEAT_WORD = re.compile(r'(?:아주\s*)?(?:센|강한|약한|중간|중간\s*정도의)\s*불|중강불|중약불|강불|중불|약불|불(?:을|의)?\s*세기를?\s*(?:줄|낮|올|높)\S*|불을\s*(?:줄|낮|올|높)\S*')
 HEAT_CHANGE = re.compile(r'(?:줄|낮|올|높)(?:여|이|춰|추|려|게|고)|(?:으로|로)\s*(?:줄|낮|올|높)')
 EXPLICIT_LEVEL = re.compile(r'(?:화력|출력|불\s*세기|인덕션)\D{0,4}?(\d{1,2})\s*단')
@@ -131,6 +133,8 @@ def phases(text):
         for match in pattern.finditer(text):
             found.append((match.start(), category, match[0]))
             covered.append(match.span())
+    if any(c in {'STEW_FRY', 'STIR_GRILL_PAN'} for _, c, _ in found):
+        covered += [m.span() for m in OIL_WARMUP.finditer(text)]
     unmapped = [m for m in GENERIC_HEAT.finditer(text) if not any(a <= m.start() < b for a, b in covered)]
     ordered, seen = [], set()
     for _, category, word in sorted(found):

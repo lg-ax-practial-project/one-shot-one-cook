@@ -53,6 +53,27 @@ REASON_TEXT = {
 }
 
 
+PARALLEL_REASON_TEXT = {
+    'SHARED_CONTAINER_CAPACITY_UNCONFIRMED': '그릇·볼 수량을 확인하지 않아 함께 진행하지 않아요. 필요한 수량이 있으면 함께 할 수 있어요.',
+    'NO_INDEPENDENT_PREPARATION': '대기하는 동안 따로 할 수 있는 준비 단계가 없어요.',
+    'NO_TASK_NEEDS_THE_WAIT_RESULT': '대기 결과를 쓰는 다음 단계를 찾지 못해 함께 진행하지 않아요.',
+    'SCHEDULER_SERIALIZED': '같은 손이나 도구를 써서 차례대로 진행해요.',
+    'NOT_NEXT_IN_SOURCE_ORDER': '원문 순서상 대기 다음에 할 단계라 차례대로 진행해요.',
+    'SOURCE_LINKED_TO_WAIT_RESULT': '대기 중인 재료를 이어서 쓰는 단계라 차례대로 진행해요.',
+    'SAME_RAW_FOOD_HANDLING_CONTINUES': '같은 날재료 손질이 이어져 차례대로 진행해요.',
+    'HEATING_NEEDS_SUPERVISION_NO_APPROVED_RULE': '가열은 지켜봐야 해서 대기 중에 함께 하지 않아요.',
+    'END_OF_PLAN': '대기 뒤에 이어 할 단계가 없어요.',
+}
+
+
+def parallel_reason_text(window):
+    """User wording for why a wait window has no parallel step, with the container count it asks about."""
+    code = window.get('not_applied_reason')
+    text = PARALLEL_REASON_TEXT.get(str(code), '차례대로 진행해요.')
+    asks = [f"{q.get('name')} {q.get('needed')}개" for q in window.get('resource_question') or [] if q.get('needed')]
+    return text + (' (필요: ' + ', '.join(asks) + ')' if asks and code == 'SHARED_CONTAINER_CAPACITY_UNCONFIRMED' else '')
+
+
 def reason_text(reasons):
     return ' '.join(dict.fromkeys(REASON_TEXT.get(str(r), '원문을 확인하며 진행하세요.') for r in reasons or []))
 
@@ -164,7 +185,7 @@ def plan_sections(output, user=None):
         'parallel_groups': [[titles.get(x, x) for x in g] for g in groups],
         'parallel_windows': [{'대기 단계': titles.get(w['wait_task_id'], w['wait_task_id']),
                               '함께 할 단계': [titles.get(x, x) for x in w.get('concurrent_task_ids') or []],
-                              '적용': w.get('applied'), '미적용 사유': w.get('not_applied_reason')} for w in windows],
+                              '적용': w.get('applied'), '미적용 사유': parallel_reason_text(w)} for w in windows],
         'start': {'agent': start.get('agent'), 'text': START_TEXT.get(start.get('agent'), '시작 가능 여부 정보 없음'),
                   'runnable_until': start.get('runnable_until'), 'plan_status': output.get('plan_status')},
         'restricted': [{'단계': t['title'], '상태': TASK_STATUS.get(t['status'], t['status']), '사유': reason_text(t['reasons'])}
