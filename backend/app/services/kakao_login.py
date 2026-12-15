@@ -12,16 +12,17 @@ from app.repositories.db import Failure, demand, ensure_owner, find, put, query,
 from app.services.google_login import AUDIENCE, ISSUER, LIFETIME, digest
 
 
-def begin():
+def begin(*, request_nickname=True):
     demand(config.KAKAO_REST_API_KEY and config.KAKAO_CLIENT_SECRET
            and len(config.APP_JWT_SECRET.encode()) >= 32 and config.KAKAO_REDIRECT_URI,
            "LOGIN_DISABLED", "카카오 로그인 준비 중이에요.", 503)
     state = secrets.token_urlsafe(32)
     with transaction() as db:
-        put(db, "kakao_state", "_auth", digest(state), {"expires": int(time.time()) + 300})
+        put(db, "kakao_state", "_auth", digest(state), {"expires": int(time.time()) + 300, "nickname_requested": request_nickname})
     return state, "https://kauth.kakao.com/oauth/authorize?" + urlencode({
         "client_id": config.KAKAO_REST_API_KEY, "redirect_uri": config.KAKAO_REDIRECT_URI,
         "response_type": "code", "state": state,
+        **({"scope": "profile_nickname"} if request_nickname else {}),
     })
 
 
@@ -86,3 +87,14 @@ def complete(code, state, cookie, *, include_profile=False):
 def origin():
     parsed = urlsplit(config.KAKAO_REDIRECT_URI)
     return parsed.scheme + "://" + parsed.netloc
+
+
+def decline_nickname(state, cookie):
+    if not state or not cookie or not secrets.compare_digest(state, cookie):
+        return False
+    with transaction() as db:
+        saved = find(db, "kakao_state", "_auth", digest(state))
+        if not saved or saved["expires"] <= int(time.time()) or not saved.get("nickname_requested"):
+            return False
+        query(db, "DELETE FROM records WHERE kind=? AND owner=? AND id=?", ("kakao_state", "_auth", digest(state)))
+    return True

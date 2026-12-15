@@ -25,3 +25,10 @@
 ## 선택적 표시 이름
 
 카카오 로그인 callback의 기존 postMessage(type=onecook-kakao, token)에 동의한 kakao_account.profile.nickname이 비어 있지 않을 때만 display_name을 추가한다. nickname 동의 필요 상태이거나 값 누락/빈 문자열이면 필드를 생략한다. 닉네임을 DB/JWT/서버 로그에 저장하지 않는다. HTML script 문맥의 < 문자를 유니코드 escape하여 닉네임에 의한 script 종료 삽입을 막는다. 프론트는 display_name을 텍스트로 표시하고 없으면 카카오 사용자로 표시한다. 기존 main의 JS 브리지는 token만 반환하므로 아현 담당 브리지에서 display_name 전달을 연결해야 한다. 콘솔의 카카오 로그인 동의항목에서 닉네임(profile_nickname)을 선택 동의로 설정해야 실제 제공될 수 있다. 추가 동의를 강제로 요청하지 않는다.
+
+
+## 기존 가입자의 닉네임 추가 동의 (2026-12-15)
+
+콘솔에서 profile_nickname을 선택 동의로 활성화해도 기존 연결 계정에 동의가 자동 추가되지 않는다. 시작 요청에 scope=profile_nickname을 포함해 기존 가입자도 동의할 수 있게 한다. 콘솔에서 해당 선택 동의 설정이 먼저 필요하다. 추가 동의를 거절(access_denied)하면 기존 state/HttpOnly 쿠키 및 미만료 여부를 확인하고 state를 일회 소비한 뒤 scope 없는 로그인으로 한 번만 이어간다. 그 로그인도 취소하면 종료하며 재시도 루프를 만들지 않는다. 이름 없이도 로그인 가능 정책을 유지한다.
+
+김민이 실제 로컬 카카오 추가 동의 후 홈 이름 표시를 확인했다. 로컬 전용 관측에서 kakao_callback_display_name_present=true만 확인했고 실제 이름/토큰은 기록하지 않았다. PostgreSQL 카카오 관련 10개 검사, 별도 SQLite 인증 검사 13개(전용 PG 2개 skip), release 웹 빌드 통과. 로컬 관측 스크립트는 .local에만 있고 배포 코드에 포함하지 않는다. UI/DB/환경변수/SSM 변경은 없다. DEV 다른 사용자 표시는 배포 후 확인한다.

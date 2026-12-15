@@ -1,4 +1,5 @@
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -28,6 +29,34 @@ def test_kakao_state_is_bound_and_single_use(auth_api, monkeypatch):
     with pytest.raises(Failure):
         kakao_login.complete("code", state, state)
     assert post.call_count == 2
+
+
+def test_nickname_scope_decline_can_retry_login_without_scope(auth_api, monkeypatch):
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REST_API_KEY", "test-key")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_CLIENT_SECRET", "test-secret")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REDIRECT_URI", "http://localhost:8183/v1/auth/kakao/callback")
+    state, url = kakao_login.begin()
+    assert parse_qs(urlsplit(url).query)["scope"] == ["profile_nickname"]
+    assert not kakao_login.decline_nickname(state, "wrong-cookie")
+    assert kakao_login.decline_nickname(state, state)
+    assert not kakao_login.decline_nickname(state, state)
+    state, url = kakao_login.begin(request_nickname=False)
+    assert "scope" not in parse_qs(urlsplit(url).query)
+    assert not kakao_login.decline_nickname(state, state)
+
+
+def test_decline_callback_has_no_retry_loop(auth_api, monkeypatch):
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REST_API_KEY", "test-key")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_CLIENT_SECRET", "test-secret")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REDIRECT_URI", "http://localhost:8183/v1/auth/kakao/callback")
+    response = auth_api.get("/v1/auth/kakao/start", follow_redirects=False)
+    state = parse_qs(urlsplit(response.headers["location"]).query)["state"][0]
+    response = auth_api.get("/v1/auth/kakao/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False)
+    assert response.status_code == 302
+    params = parse_qs(urlsplit(response.headers["location"]).query)
+    assert "scope" not in params
+    response = auth_api.get("/v1/auth/kakao/callback", params={"state": params["state"][0], "error": "access_denied"}, follow_redirects=False)
+    assert response.status_code == 200
 
 
 def test_only_allowlisted_kakao_member_gets_demo(members, monkeypatch):
