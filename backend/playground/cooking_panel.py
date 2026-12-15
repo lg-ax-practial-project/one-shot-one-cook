@@ -188,7 +188,10 @@ def render_cooking(st):
                 if st.button('타이머 종료 시뮬레이션',key='cooking_timer_'+key):action('timer_elapsed',key);st.rerun()
                 # Every settings command here goes to the Mock transport (no real device), so the Mock device's status
                 # is simulated for LIVE plans too; without it an approved appliance task could never finish (STEP 5-C PC).
-                if progress['appliance'] and progress['appliance']['approval']=='approved':
+                # Hotfix v4: only until the Mock device reports an end; afterwards the button repeated an accepted event.
+                if (progress['appliance'] and progress['appliance']['approval']=='approved'
+                        and progress['appliance'].get('settings_status')=='applied'
+                        and progress['appliance'].get('device_status') not in {'finished','stopped'}):
                     if st.button('Mock 가전 종료 상태 보내기',key='cooking_device_end_'+key):
                         action('appliance_status',key,trusted=True,command_id=progress['appliance']['command_id'],appliance_status='finished');st.rerun()
                 render_photo_check(st,adapter,row,action)

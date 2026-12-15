@@ -19,6 +19,7 @@ SETTINGS = [
     ('TAVILY_API_KEY', 'secret', 'DB에 없는 메뉴의 웹 레시피 검색', None),
     ('DATABASE_URL', 'secret', '레시피 카탈로그(DB) 조회', None),
 ]
+DB_PARTS = ('DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD')
 DEFAULTS = {'RECOGNITION_VISION_MODEL': VISION_DEFAULT, 'COOKING_VISION_MODEL': 'RECOGNITION_VISION_MODEL 값 또는 ' + VISION_DEFAULT}
 
 
@@ -29,7 +30,10 @@ def report(env):
     for name, kind, feature, team in SETTINGS:
         value = (env.get(name) or '').strip()
         row = {'name': name, 'feature': feature, 'value': None, 'status': 'SET', 'fix': ''}
-        if not value:
+        if not value and name == 'DATABASE_URL' and all((env.get(k) or '').strip() for k in DB_PARTS):
+            # Hotfix v4 (PC): the catalog also connects with DB_HOST/DB_NAME/DB_USER/DB_PASSWORD (repository.py).
+            row.update(status='SET', fix='DATABASE_URL 대신 DB_HOST·DB_NAME·DB_USER·DB_PASSWORD로 연결합니다.')
+        elif not value:
             if name in DEFAULTS:
                 row.update(status='DEFAULT', value=DEFAULTS[name], fix='비워 두면 코드 기본값을 씁니다.')
             else:

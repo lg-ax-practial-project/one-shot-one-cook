@@ -40,6 +40,21 @@ def time_text(detail, task):
 HEAT_STATUS = {'VALIDATED': '원문 단수 확인', 'AI_SUGGESTED': '공식 가이드 참고 범위', 'MANUAL_GUIDANCE': '직접 조절',
                'BLOCKED': '설정 불가'}
 TASK_STATUS = {'OK': '진행 가능', 'CONDITIONAL': '확인 후 진행', 'RESTRICTED': '진행 제한'}
+# Hotfix v4 (PC E2E): users saw raw codes such as TOOL_MISSING. Codes stay in the developer section.
+SOURCE_TEXT = '원문 문장을 그대로 안내하는 단계예요. 원문을 보며 진행하세요.'
+REASON_TEXT = {
+    'TOOL_MISSING': '원문에 도구가 적혀 있지 않아요. 알맞은 도구를 준비하세요.',
+    'INSTRUCTION_QUANTITY_MUST_BE_CODE_OWNED': '분량은 재료표의 값을 따르세요.',
+    'COMPLETION_CITATION_REJECTED': '완료 상태는 AI 제안이에요. 직접 보고 확인하세요.',
+    'INGREDIENT_USE_UNPLACED': '언제 넣는지 원문에서 찾지 못한 재료가 있어요. 원문을 확인하세요.',
+    'UNSAFE_INSTRUCTION': '안전하지 않은 문구가 있어 이 단계는 제한돼요.',
+    **{code: SOURCE_TEXT for code in ('COOKING_INSTRUCTION_MISSING', 'HEAT_OPERATION_UNGROUNDED', 'COOKING_OPERATION_MISSING',
+                                      'PREPARATION_OPERATION_MISSING', 'SOURCE_STEP_COVERAGE')},
+}
+
+
+def reason_text(reasons):
+    return ' '.join(dict.fromkeys(REASON_TEXT.get(str(r), '원문을 확인하며 진행하세요.') for r in reasons or []))
 
 
 def _phase_text(phase):
@@ -152,9 +167,12 @@ def plan_sections(output, user=None):
                               '적용': w.get('applied'), '미적용 사유': w.get('not_applied_reason')} for w in windows],
         'start': {'agent': start.get('agent'), 'text': START_TEXT.get(start.get('agent'), '시작 가능 여부 정보 없음'),
                   'runnable_until': start.get('runnable_until'), 'plan_status': output.get('plan_status')},
-        'restricted': [{'단계': t['title'], '상태': TASK_STATUS.get(t['status'], t['status']), '사유': ', '.join(map(str, t['reasons']))}
+        'restricted': [{'단계': t['title'], '상태': TASK_STATUS.get(t['status'], t['status']), '사유': reason_text(t['reasons'])}
                        for t in tasks if t['status'] != 'OK'],
-        'notices': list(dict.fromkeys(n.get('message') for n in generated.get('notices', []) if n.get('kind') == 'CONDITIONAL')),
+        # Per-task notices (TASK_*) are shown on their own step in words; codes are never shown to the user.
+        'notices': list(dict.fromkeys(re.sub(r'\s*[:(]?\s*[A-Z][A-Z_]{3,}(?:\s*,\s*[A-Z][A-Z_]{3,})*\)?\s*$', '', n.get('message') or '')
+                                      for n in generated.get('notices', [])
+                                      if n.get('kind') == 'CONDITIONAL' and not str(n.get('code', '')).startswith('TASK_'))),
         'issues': [{'코드': i.get('code'), '사유': i.get('reason')} for i in plan.get('validation_issues', [])],
         'appliance_settings': plan.get('appliance_settings', []),
     }
@@ -213,7 +231,7 @@ def render_user_plan(st, output, user=None, *, start_check=None):
             if task['safety']:
                 st.warning('안전 확인 · ' + task['safety'])
             if task['status'] != 'OK':
-                st.error(f"{TASK_STATUS.get(task['status'], task['status'])} · {', '.join(map(str, task['reasons']))}")
+                st.warning(f"{TASK_STATUS.get(task['status'], task['status'])} · {reason_text(task['reasons'])}")
     if data['issues']:
         with st.expander('검증 이슈'):
             st.dataframe(data['issues'], hide_index=True)
