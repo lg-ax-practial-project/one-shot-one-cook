@@ -45,3 +45,9 @@ KAKAO_REDIRECT_URI = os.getenv("KAKAO_REDIRECT_URI", "").strip()
 
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
 GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+
+# Explicit local-only shared-PAT demo lookup, off by default.
+LOCAL_THINQ_DEMO_ENABLED = os.getenv("LOCAL_THINQ_DEMO_ENABLED") == "1"
+THINQ_PAT = os.getenv("THINQ_PAT", "").strip()
+THINQ_CLIENT_ID = os.getenv("THINQ_CLIENT_ID", "").strip()
+THINQ_API_KEY = os.getenv("THINQ_API_KEY", "").strip()
