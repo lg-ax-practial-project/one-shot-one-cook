@@ -247,7 +247,7 @@ def render_plan_conditions(st, selected, by_id):
                 except Exception:  # noqa: BLE001 - DB lookup failure only hides the hint
                     known[rid] = 'UNKNOWN'
             if known[rid] in (None, 'UNKNOWN'):
-                value = st.number_input(f"{by_id[rid]['menu_name']} 원문 기준 인분 (원문에 없음 · 확인한 경우만, 0=모름)",
+                value = st.number_input(f"{by_id[rid]['menu_name']} 레시피 기준 인분 (레시피에 적혀 있지 않아요 · 알고 있으면 입력, 0=모름)",
                                         min_value=0, max_value=20, value=0, key='recognition_base_' + rid)
                 if value:
                     bases[rid] = int(value)

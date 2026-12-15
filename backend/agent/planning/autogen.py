@@ -81,11 +81,25 @@ def bind_source_supplements(proposal,original):
     existing={x.get('name','').replace(' ','') for x in original.get('ingredients',[])}
     for name in ['버터','물','식용유','밀가루','전분','간장','설탕','소금','달걀','식초','레몬','우유']:
         if name in existing:continue
+        steps=original.get('steps',[])
+        # Hotfix v4 T3: the model's own entry is kept when its quote is in the cited step. Re-deriving it from the
+        # first match moved 물 onto '찬물 2컵' (a separate extra), so the plan showed 물 2컵 next to 찬물 2컵 and
+        # 물 1컵 after halving: a quantity the source never gave to 물.
+        mine=next((x for x in proposal.extra_ingredients if x.name==name),None)
+        if mine and mine.quote and 1<=mine.step<=len(steps) and squash(mine.quote) in squash(steps[mine.step-1]['instruction']):
+            index=proposal.extra_ingredients.index(mine)
+            if not any(f'extra-{index+1}' in t.ingredient_keys for t in proposal.tasks):
+                group=[t for t in proposal.tasks if t.source_step==mine.step]
+                selected=next((t for t in group if t.action=='COOK'),group[0] if group else None)
+                if selected:selected.ingredient_keys.append(f'extra-{index+1}')
+            continue
         token='(?:찬물|물)' if name=='물' else re.escape(name)
         # '가' is a particle, but '가루' continues a listed compound (전분 -> 전분가루).
         pattern=r'(?<![가-힣])'+token+r'(?!가루)(?=\s|\d|에|을|를|은|는|이|가|과|와|로|$)'
-        found=next(((i,step['instruction'],m) for i,step in enumerate(original.get('steps',[]),1)
-                    if (m:=re.search(pattern,step['instruction']))),None)
+        # A compound the model already lists as its own extra (찬물) is not this ingredient.
+        taken={x.name for x in proposal.extra_ingredients if x.name!=name}
+        found=next(((i,step['instruction'],m) for i,step in enumerate(steps,1)
+                    for m in re.finditer(pattern,step['instruction']) if m.group(0)==name or m.group(0) not in taken),None)
         if not found:continue
         step,text,match=found
         amount=re.match(r'\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?)\s*(큰술|작은술|mL|ml|kg|g|컵|개|L)',text[match.end():])
@@ -146,7 +160,13 @@ def bind_source_supplements(proposal,original):
             vegetable.instruction=f'{listed}부터 원문대로 손질해 생고기·생선과 닿지 않게 다른 용기에 담아 두세요.'
             vegetable.tools=list(dict.fromkeys(vegetable.tools+['다른 식재료 전용 용기']))
             vegetable.estimated_min_sec=vegetable.estimated_max_sec=None
-            vegetable.title=None
+            # Hotfix v4 T2: the two halves are named by what each actually cuts. Keeping the model's title on both
+            # ("쇠고기와 채소 썰기" after the vegetables moved out) read as the same step twice.
+            def short(keys):
+                items=[clean_name(names[k]) or names[k] for k in keys]
+                return '·'.join(items[:3])+(' 등' if len(items)>3 else '')
+            vegetable.title=f'{short(cut_other)} 손질하기'
+            task.title=f'{short(raw)} 손질하기'
             task.ingredient_keys=[k for k in task.ingredient_keys if k not in cut_other]
             task.depends_on=list(dict.fromkeys(task.depends_on+[vegetable.local_id]))
             task.instruction=task.instruction.rstrip()+f' {listed}{josa(listed)} 앞 작업에서 손질했으니 {raw_listed}만 손질하세요.'
@@ -159,7 +179,9 @@ def bind_source_supplements(proposal,original):
 
 
 ORDINAL=re.compile(r'(?<!\d)[1-5]\s*(?:차|번째)(?!\d)')
-SPAN=re.compile(r'(?:약\s*)?\d+(?:\.\d+)?(?:\s*[-~∼]\s*\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티)')
+# Hotfix v4 T3: a temperature quoted verbatim from the cited step (170℃) is a source fact like a time span; masking
+# it left "(원문 수치 참고)℃" in the user's instruction.
+SPAN=re.compile(r'(?:약\s*)?\d+(?:\.\d+)?(?:\s*[-~∼]\s*\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티|℃|°C)')
 
 
 def grounded_free_text(instruction,steps,source_step):
