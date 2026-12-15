@@ -60,7 +60,8 @@ def test_normal_titles_split_reuse_qualitative_and_missing_amounts():
     assert got['serve'] == ('간하고 담기', [('소금', '¼큰술'), ('후추', '약간')])        # split again / source wording
     assert got['prepare-tools'] == ('조리 도구 준비', [])                           # code task: no ingredient
     cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
-    assert cook.instruction.endswith('사용량: 식용유 원문량 미기재, 소금 ¼큰술')        # instruction lists the same amounts
+    # STEP 5-B B08: an ingredient without a source amount is listed once in the recipe notice, not on each step
+    assert cook.instruction.endswith('사용량: 소금 ¼큰술')                          # instruction lists the same amounts
     assert cook.label == 'COOK'                                                      # label unchanged, never a title
 
 
@@ -167,4 +168,5 @@ def test_list_total_is_not_shown_where_the_source_later_splits_the_ingredient():
     assert got['cook'][1] == [('식용유', None), ('감자', None), ('소금', None)]   # split elsewhere: no list total
     assert got['serve'][1] == [('소금', '¼큰술'), ('후추', '약간')]                # the source split amount, scaled
     cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
-    assert '소금' not in cook.instruction.split('사용량')[-1]                     # the suffix does not repeat it
+    # STEP 5-B B08: nothing on this step has its own amount, so there is no amount suffix to repeat the total
+    assert '사용량' not in cook.instruction

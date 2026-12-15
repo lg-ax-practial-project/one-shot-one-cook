@@ -161,7 +161,8 @@ def test_card_instruction_and_task_amounts_share_one_calculation(rid, servings):
                 assert item.amount_text is None
             else:
                 shown[why['key']] = item.amount_text or '원문량 미기재'
-                assert f"{item.name} {shown[why['key']]}" in task.instruction
+                if item.amount_text:  # STEP 5-B B08: missing amounts are in the recipe notice, not the step suffix
+                    assert f"{item.name} {shown[why['key']]}" in task.instruction
         assert {a['key']: a['text'] for a in detail['ingredient_amounts']} == shown
         for amount in detail['ingredient_amounts']:
             assert amount['reference_total'] == (rows[amount['key']].get('display_text') or rows[amount['key']].get('display') or None)
