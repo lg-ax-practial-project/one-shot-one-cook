@@ -87,7 +87,7 @@ def login(credential, nonce):
     return {"access_token": token, "token_type": "Bearer", "expires_in": LIFETIME}
 
 
-def resolve(token):
+def _member_claims(token):
     if not token.startswith("eyJ") or len(config.APP_JWT_SECRET.encode()) < 32:
         return None
     try:
@@ -97,6 +97,25 @@ def resolve(token):
     except jwt.InvalidTokenError:
         return None
     if not isinstance(claims["jti"], str):
+        return None
+    return claims
+
+
+def revoke(token):
+    claims = _member_claims(token)
+    if claims is None:
+        return False
+    with transaction() as db:
+        query(
+            db, "DELETE FROM records WHERE kind=? AND owner=? AND id=?",
+            ("member_session", claims["sub"], digest(claims["jti"])),
+        )
+    return True
+
+
+def resolve(token):
+    claims = _member_claims(token)
+    if claims is None:
         return None
     with transaction(False) as db:
         saved = find(db, "member_session", claims["sub"], digest(claims["jti"]))

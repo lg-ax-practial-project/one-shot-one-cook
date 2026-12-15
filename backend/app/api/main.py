@@ -449,6 +449,15 @@ class GoogleLoginInput(BaseModel):
     nonce: str = Field(min_length=32, max_length=128)
 
 
+@app.post("/v1/auth/logout", status_code=204)
+def logout(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(auth)]):
+    demand(
+        credentials is not None and google_login.revoke(credentials.credentials),
+        "AUTH_REQUIRED", "회원 인증 토큰을 확인해 주세요.", 401,
+    )
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/v1/auth/google/challenge")
 def google_challenge(request: Request):
     google_auth_limit(request)

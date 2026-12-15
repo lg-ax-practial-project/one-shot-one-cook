@@ -68,15 +68,21 @@ void main() {
   }
 
   test('카카오 이름을 복구하고 로그아웃 시 이름과 토큰을 지운다', () async {
+    var logoutStatus = 503;
     String? token;
     ({String? name, String label})? profile;
     final flow = PrototypeFlow(
-      client: MockClient(
-        (request) async => http.Response(
+      client: MockClient((request) async {
+        if (request.url.path == '/v1/auth/logout') {
+          expect(request.method, 'POST');
+          expect(request.headers['Authorization'], 'Bearer test-token');
+          return http.Response('', logoutStatus);
+        }
+        return http.Response(
           '{"user_id":"member","appliance_ids":[],"consent":{"items":{"privacy":true}}}',
           200,
-        ),
-      ),
+        );
+      }),
       useProxy: false,
       readGuestToken: () => token,
       writeGuestToken: (value) => token = value,
@@ -108,6 +114,10 @@ void main() {
     });
     expect(login['data']['displayName'], '아현');
     expect((await send('restoreGuest'))['data']['displayName'], '아현');
+    expect((await send('logout'))['error'], isNotNull);
+    expect(token, 'test-token');
+    expect(profile?.name, '아현');
+    logoutStatus = 204;
     expect((await send('logout'))['error'], isNull);
     expect(token, isNull);
     expect(profile, isNull);
