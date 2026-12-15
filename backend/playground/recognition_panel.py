@@ -19,6 +19,7 @@ from playground.agent_runs import code_version, error_code, record, render_runs,
 from playground.plan_view import render_user_plan
 from playground.planning_result import render_plan_summary
 from playground.recognition_state import add_usage, invalidate, new_input, signature
+from playground.video_messages import video_message, youtube_link
 
 BACKEND = Path(__file__).resolve().parents[1]
 SAMPLES = BACKEND / 'playground/samples/recognition'
@@ -52,6 +53,9 @@ def save_run(stage, request, output, elapsed, *, stats=None, error=None, note=No
 
 
 def show_error(st, exc):
+    if isinstance(exc, VideoError):
+        st.error(video_message(error_code(exc)))
+        return
     st.error('Agent 오류 · ' + error_code(exc) + ' · 입력과 실행 설정을 확인하세요. 상세 정보에 기록했습니다.')
 
 
@@ -99,6 +103,9 @@ def submit(st, kind, raw, text, token):
         st.session_state['recognition_pending_ingredients'] = names(text)
         st.session_state['recognition_edit'] = ', '.join(names(text))
         return
+    if kind == TEXT and youtube_link(text):
+        st.info('YouTube 링크라서 영상 링크 경로로 처리해요. 메뉴명 검색이나 웹 레시피 검색은 하지 않아요.')
+        kind = VIDEO
     if kind == VIDEO:
         from playground.video_panel import submit_shared_video
         started_at = timed(lambda: submit_shared_video(text, token))
@@ -347,7 +354,7 @@ def render_recognition(st):
             submit(st, kind, raw, text.strip(), token)
         except (RecognitionPermanentError, VideoError, Exception) as exc:  # noqa: BLE001 - shown as they are
             show_error(st, exc)
-    if kind == VIDEO:
+    if kind == VIDEO or (kind == TEXT and youtube_link(text)):
         from playground.video_panel import render_shared_video
         render_shared_video()
     render_recognition_result(st)

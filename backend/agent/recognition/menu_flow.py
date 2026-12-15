@@ -14,6 +14,7 @@ Decisions (``decision``):
 - NO_FALLBACK: ingredients/recommendation, retake, unclear, unrelated, condition-filtered or limited
   Recognition results keep their existing handling, web 0.
 """
+import re
 from time import perf_counter
 
 from agent.planning.repository import CatalogUnavailable
@@ -23,6 +24,7 @@ from .quality import title_order
 
 SCHEMA_VERSION = 'menu-request/v1'
 DISH_PHOTO = 'DISH_PHOTO'
+LINK = re.compile(r'\s*(https?://|www\.)', re.I)
 
 
 def _timed(trace, step, fn):
@@ -54,6 +56,8 @@ def _specific_menu(state, output):
         return None
     if state.get('method') not in {'title', 'exact_title'} or not state.get('query'):
         return None
+    if LINK.match(state['query']):
+        return None  # a pasted link is not a menu name: never sent to the web recipe search (STEP 5-C TASK 6)
     return state['query']
 
 
