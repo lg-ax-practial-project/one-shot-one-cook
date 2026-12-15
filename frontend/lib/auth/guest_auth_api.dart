@@ -57,6 +57,8 @@ class GuestAuthApi {
       String userId,
       bool privacyAccepted,
       bool historyAccepted,
+      bool testPhotoAccepted,
+      String? consentVersion,
       List<String> applianceIds,
       String? activeSessionId,
     })
@@ -88,6 +90,8 @@ class GuestAuthApi {
       userId: data['user_id'] as String,
       privacyAccepted: items?['privacy'] == true,
       historyAccepted: items?['history_storage'] == true,
+      testPhotoAccepted: items?['test_photo_storage'] == true,
+      consentVersion: consent?['version'] as String?,
       applianceIds: List<String>.from(
         data['appliance_ids'] as List? ?? const [],
       ),
@@ -98,6 +102,7 @@ class GuestAuthApi {
   Future<void> acceptPhotoConsent({
     required String? token,
     required String requestKey,
+    String version = 'v1',
     bool historyStorage = false,
     bool testPhotoStorage = false,
   }) async {
@@ -111,7 +116,7 @@ class GuestAuthApi {
             'Idempotency-Key': requestKey,
           },
           body: jsonEncode({
-            'version': 'v1',
+            'version': version,
             'items': {
               'privacy': true,
               'history_storage': historyStorage,

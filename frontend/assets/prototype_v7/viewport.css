@@ -219,7 +219,6 @@ button:disabled { opacity: .48; cursor: default; }
 .cooking-topbar { display: flex; align-items: center; gap: 8px; }
 .cooking-topbar .screen-back { flex: none; margin-right: auto; align-self: center; }
 .gesture-preview-slot { flex: 0 1 96px; aspect-ratio: 16/9; margin-right: auto; }
-.cooking-topbar .wake-toggle { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; flex: none; }
 .btn.cooking-mode svg { width: 24px; height: 24px; }
 .resume-cooking { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .resume-cooking .resume-arrow { margin-left: auto; font-size: 24px; line-height: 1; }

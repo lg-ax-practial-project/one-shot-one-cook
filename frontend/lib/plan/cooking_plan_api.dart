@@ -382,8 +382,25 @@ class CookingPlanApi {
     return CookingSession.fromJson(data);
   }
 
-  Future<Map<String, dynamic>> _get(List<String> segments) async {
-    final endpoint = ApiConfig.endpoint(segments);
+  Future<Map<String, dynamic>> preparationHelp(String instruction) async {
+    const endpoint = ['preparation-help'];
+    final query = {'q': instruction};
+    try {
+      return await _get(endpoint, query: {...query, 'include_draft': 'true'});
+    } on CookingPlanException catch (error) {
+      if (error.code != 'PREPARATION_PREVIEW_DISABLED') rethrow;
+      return _get(endpoint, query: query);
+    }
+  }
+
+  Future<Map<String, dynamic>> _get(
+    List<String> segments, {
+    Map<String, String>? query,
+  }) async {
+    final base = ApiConfig.endpoint(segments);
+    final endpoint = query == null
+        ? base
+        : base.replace(queryParameters: query);
     final uri = kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
 
     final response = await client
@@ -397,7 +414,7 @@ class CookingPlanApi {
         .timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
-      throw CookingPlanException(response.statusCode);
+      throw CookingPlanException.fromResponse(response);
     }
 
     return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
