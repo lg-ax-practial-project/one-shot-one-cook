@@ -145,3 +145,13 @@ def test_heat_noun_in_source_note_is_not_an_unmapped_action():
     assert [(p['category_id'], p['level_min'], p['level_max']) for p in fry['heat']['phases']] == [('STEW_FRY', 8, 9)]
     heated = stovetop_guidance('냄비를 가열한 뒤 튀긴다.', induction(), '냄비를 가열한 뒤 튀긴다.')
     assert heated['heat']['unmapped_heat_verbs'] == ['가열']
+
+
+def test_warming_the_frying_oil_is_part_of_the_fry_phase():
+    text = '튀김용 기름을 데우고 옷을 입힌 닭을 넣어 겉이 노릇해질 때까지 지켜보며 튀겨요.'
+    fry = stovetop_guidance(text, induction(), text)
+    assert fry['heat']['status'] == 'AI_SUGGESTED' and 'unmapped_heat_verbs' not in fry['heat']
+    soup = stovetop_guidance('냄비에 물을 데워 두고 두부를 튀긴다.', induction(), '냄비에 물을 데워 두고 두부를 튀긴다.')
+    assert soup['heat']['status'] == 'MANUAL_GUIDANCE'
+    oil_only = stovetop_guidance('기름을 데워 둔다.', induction(), '기름을 데워 둔다.')
+    assert oil_only['heat']['unmapped_heat_verbs'] == ['데워']

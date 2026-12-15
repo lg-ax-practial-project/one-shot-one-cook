@@ -60,6 +60,13 @@ def task_titles(case):
     return {t['task_id']:(t.get('title') or sentence_title(t['instruction'])) for t in case['plan']['plan']['cooking_tasks']}
 
 
+def unfinished_before(case,adapter,key):
+    """Titles of the steps this one still waits for (its own plan dependencies that are not done)."""
+    titles=task_titles(case)
+    task=next((t for t in case['plan']['plan']['cooking_tasks'] if t['task_id']==key),{})
+    return [titles.get(d,d) for d in task.get('depends_on') or [] if (adapter.progress(d) or {}).get('state')!='done']
+
+
 def show_device_end(progress):
     """The Mock device end button: after the settings applied and until the device reports an end."""
     device=progress.get('appliance')
@@ -209,6 +216,8 @@ def render_cooking(st):
                 show_feedback(key)
                 if row.get('wait_reason') or row['blocked_by']:
                     problem,todo=explain(row.get('wait_reason') or row['blocked_by'])
+                    unfinished=unfinished_before(case,adapter,key) if (row.get('wait_reason') or row['blocked_by'])=='DEPENDENCY_UNMET' else []
+                    if unfinished:todo='먼저 끝낼 단계: '+', '.join(unfinished)+'.'
                     st.caption('지금 시작할 수 없는 이유: '+problem+' '+todo)
                 if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
                 pending=next((p for p in view['pending_approvals'] if p['task_id']==key),None)
