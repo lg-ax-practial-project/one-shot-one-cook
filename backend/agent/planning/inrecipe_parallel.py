@@ -87,16 +87,20 @@ def branch_waits(tasks, details, tools, capacities=None):
             task, detail = by_id[tid], details.get(tid, {})
             if _is_code_task(tid):
                 continue
+            linked = any(p == wait.task_id or (p in by_id and is_ancestor(wait.task_id, p, by_id))
+                         for p in detail.get('dependency_reasons', {}))
             if stop is None:
                 if wait.task_id not in task.depends_on and not any(w in task.depends_on for w in candidates):
                     reason = 'NOT_NEXT_IN_SOURCE_ORDER'
+                elif linked:
+                    reason = 'SOURCE_LINKED_TO_WAIT_RESULT'
                 else:
                     reason = _independent(task, detail, used_before)
                 if reason:
                     stop = {'task_id': tid, 'reason': reason}
                 else:
                     candidates.append(tid)
-            elif _independent(task, detail, used_before) is None and not (
+            elif not linked and _independent(task, detail, used_before) is None and not (
                     {r for r in task.required_resources if not CONTAINER.search(names.get(r, r))} & jumped_tools):
                 # Later independent preparation, still before any heating. It never jumps over a task that uses the
                 # same knife, board or utensil, so the existing wash order stays as it is.
@@ -106,6 +110,16 @@ def branch_waits(tasks, details, tools, capacities=None):
             if detail.get('action') == 'COOK':
                 break  # never move preparation past the first heating step after the wait
             used_before |= set(detail.get('ingredient_keys', []))
+        dag_free = bool(stop and stop['reason'] == 'NOT_NEXT_IN_SOURCE_ORDER')
+        if dag_free:
+            # STEP 5-B B06: the plan's source-evidence dependencies already leave this work free during the wait. Only
+            # hands-on preparation is a candidate; containers are still counted, and what does not fit waits for the
+            # rest (as before). Heating and checks are left to the scheduler's supervision rules.
+            candidates = [tid for tid in order if tid != wait.task_id and not _is_code_task(tid)
+                          and details.get(tid, {}).get('action') in {'PREP', 'OTHER'} and by_id[tid].task_type == 'ACTIVE'
+                          and not is_ancestor(wait.task_id, tid, by_id) and not is_ancestor(tid, wait.task_id, by_id)]
+            join = next((tid for tid in order if not _is_code_task(tid) and is_ancestor(wait.task_id, tid, by_id)), None)
+            stop = {'task_id': join, 'reason': 'FIRST_TASK_NEEDING_THE_WAIT'} if join else None
         # Containers holding food at the same time: the resting food plus each early preparation's own container.
         window, need, question = [], {r: 1 for r in held}, {}
         for tid in candidates:
@@ -129,11 +143,22 @@ def branch_waits(tasks, details, tools, capacities=None):
                         total[r] = total.get(r, 0) + 1
             question = {r: total[r] for r in total if total[r] > capacities.get(r, 1)}
         join_id = stop['task_id'] if stop else None
+        if dag_free:
+            for tid in candidates:
+                if tid not in window:
+                    by_id[tid].depends_on = sorted(set(by_id[tid].depends_on) | {wait.task_id})
         entry = {'wait_task_id': wait.task_id, 'wait_label': _wait_label(wait, details), 'held_resources': sorted(held),
                  'window': list(window), 'join_task_id': join_id, 'stopped_by': stop['reason'] if stop else 'END_OF_PLAN',
                  'candidates': candidates,
                  'resource_question': [{'resource_id': r, 'name': names.get(r, r), 'needed': n, 'confirmed': capacities.get(r)}
                                        for r, n in sorted(question.items())]}
+        if dag_free:
+            entry['basis'] = 'SOURCE_DEPENDENCIES'
+            entry['applied'] = bool(window)
+            if not window:
+                entry['reason'] = 'SHARED_CONTAINER_CAPACITY_UNCONFIRMED' if candidates and question else 'NO_INDEPENDENT_PREPARATION'
+            log.append(entry)
+            continue
         if not window or stop is None:
             entry['applied'] = False
             entry['reason'] = ('SHARED_CONTAINER_CAPACITY_UNCONFIRMED' if candidates and question else
@@ -149,7 +174,9 @@ def branch_waits(tasks, details, tools, capacities=None):
             for later in tasks:
                 if tid in later.depends_on and later.task_id not in window and later.task_id != join_id:
                     later.depends_on = sorted(set(later.depends_on) | set(old) - {later.task_id})
-            task.depends_on = sorted(set(wait.depends_on) | ({previous} if previous else set()))
+            # Prerequisites that do not come from the wait stay (STEP 5-B: dependencies carry source evidence).
+            kept = {d for d in old if d in by_id and not is_ancestor(wait.task_id, d, by_id)}
+            task.depends_on = sorted(kept | set(wait.depends_on) | ({previous} if previous else set()))
             previous = tid
         join.depends_on = sorted(set(join.depends_on) - set(window) | {wait.task_id, window[-1]})
         entry['applied'] = True
@@ -163,6 +190,8 @@ def merge_handwash(tasks):
     The hand wash after X is dropped only when every task that waits for it handles the same raw food again and
     has its own wash afterwards (the contamination stretch continues). Washes before any other food stay.
     """
+    from .dependencies import reduce_edges
+    reduce_edges(tasks)  # direct dependents only (an edge another path implies says nothing about the wash)
     by_id = {t.task_id: t for t in tasks}
     raw = set()
     for task in tasks:

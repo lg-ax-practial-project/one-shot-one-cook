@@ -64,11 +64,14 @@ def test_normal_titles_split_reuse_qualitative_and_missing_amounts():
     assert cook.label == 'COOK'                                                      # label unchanged, never a title
 
 
-def test_titles_failing_the_check_become_null_without_changing_readiness():
+def test_titles_failing_the_check_are_replaced_by_code_titles_without_changing_readiness():
     good, _ = plan_for()
     bad, _ = plan_for(titles=('감자 데치기', '감자 2개 볶기', None))   # added action, a number, none proposed
     got = cards(bad)
-    assert got['prep'][0] is None and got['cook'][0] is None and got['serve'][0] is None
+    # STEP 5-B B01: a rejected or missing title becomes a code-built action title (never a cut instruction).
+    for key in ('prep', 'cook', 'serve'):
+        assert got[key][0] and not any(ch.isdigit() for ch in got[key][0]) and '사용량' not in got[key][0]
+    assert got['prep'][0] != '감자 데치기' and got['cook'][0] != '감자 2개 볶기'
     assert bad.plan_status == good.plan_status == 'READY'
     assert [t.instruction for t in bad.cooking_tasks] == [t.instruction for t in good.cooking_tasks]
     assert [t.task_id for t in bad.cooking_tasks] == [t.task_id for t in good.cooking_tasks]

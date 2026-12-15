@@ -9,7 +9,7 @@ import re
 import unicodedata
 
 from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
-from .cards import fixed_title, generated_card, source_amount, valid_title
+from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
@@ -66,6 +66,11 @@ def notice(code, location, message, kind='INFO'):
     return {'code':code,'location':location,'message':message,'kind':kind}
 
 
+def josa(word,pair=('은','는')):
+    last=(word or ' ')[-1]
+    return pair[0] if '가'<=last<='힣' and (ord(last)-0xAC00)%28 else pair[1]
+
+
 def bind_source_supplements(proposal,original):
     """Recover explicit commonly omitted ingredients from steps, never infer a dose."""
     proposal=proposal.model_copy(deep=True)
@@ -95,6 +100,26 @@ def bind_source_supplements(proposal,original):
         # instead of asking the model to invent a heating operation.
         if task.action=='COOK' and not HEAT.search(source) and not HEAT.search(task.instruction):task.action='OTHER'
     raw_keys={x['key'] for x in original.get('ingredients',[]) if risk_rule({'ingredients':[x]})}
+    # STEP 5-B B02: a repair answer may echo an earlier code split ("-veg" task with the old template). Only food that
+    # is itself cut stays split; seasonings go back to the raw-food task, and the old template text is replaced.
+    from .dependencies import PANTRY,clean_name
+    names={x.get('key'):x.get('name','') for x in original.get('ingredients',[])}
+    def cuttable(key):return clean_name(names.get(key,'')) not in PANTRY and not QUALITATIVE_ONLY.search(names.get(key,''))
+    by_local={t.local_id:t for t in proposal.tasks}
+    for veg in [t for t in proposal.tasks if t.local_id.endswith('-veg')]:
+        partner=by_local.get(veg.local_id[:-4])
+        if partner is None or any(cuttable(k) for k in veg.ingredient_keys):continue
+        partner.ingredient_keys=list(dict.fromkeys(partner.ingredient_keys+veg.ingredient_keys))
+        partner.depends_on=[d for d in partner.depends_on if d!=veg.local_id]
+        for other in proposal.tasks:
+            other.depends_on=[partner.local_id if d==veg.local_id else d for d in other.depends_on if d!=partner.local_id or other is not partner]
+        proposal.tasks=[t for t in proposal.tasks if t is not veg]
+    for task in proposal.tasks:
+        if '원문에 지정된 형태' in task.instruction:
+            listed=', '.join(clean_name(names[k]) or names[k] for k in task.ingredient_keys if k in names and cuttable(k)) or '재료'
+            task.instruction=(f'{listed}{josa(listed,("을","를"))} 원문대로 손질해 생고기·생선과 닿지 않게 다른 용기에 담아 두세요.'
+                              if task.local_id.endswith('-veg') else
+                              f'{listed}{josa(listed,("을","를"))} 원문대로 손질하고 다른 식재료와 닿지 않게 전용 용기에 담으세요.')
     expanded=[]
     for task in proposal.tasks:
         # Numeric ingredient doses proposed in free text are discarded rather
@@ -106,14 +131,21 @@ def bind_source_supplements(proposal,original):
         raw=[key for key in task.ingredient_keys if key in raw_keys]
         other=[key for key in task.ingredient_keys if key not in raw_keys]
         source=original['steps'][task.source_step-1]['instruction'] if 1<=task.source_step<=len(original.get('steps',[])) else ''
-        if task.action=='PREP' and raw and other and CUT.search(source):
+        # STEP 5-B B02: only food that is itself cut moves to the separate earlier task. Seasonings and pantry items
+        # used on the raw food (salt, pepper) stay with it, so no template step "prepares" salt and pepper.
+        cut_other=[key for key in other if cuttable(key)]
+        if task.action=='PREP' and raw and cut_other and CUT.search(source):
             vegetable=task.model_copy(deep=True)
-            vegetable.local_id=task.local_id[:35]+'-veg';vegetable.ingredient_keys=other
-            vegetable.instruction='다른 식재료를 먼저 원문에 지정된 형태로 손질하고 생고기·생선과 구분된 용기에 보관하세요.'
+            vegetable.local_id=task.local_id[:35]+'-veg';vegetable.ingredient_keys=cut_other
+            listed=', '.join(clean_name(names[k]) or names[k] for k in cut_other)
+            raw_listed=', '.join(clean_name(names[k]) or names[k] for k in raw)
+            vegetable.instruction=f'{listed}부터 원문대로 손질해 생고기·생선과 닿지 않게 다른 용기에 담아 두세요.'
             vegetable.tools=list(dict.fromkeys(vegetable.tools+['다른 식재료 전용 용기']))
             vegetable.estimated_min_sec=vegetable.estimated_max_sec=None
-            task.ingredient_keys=raw;task.depends_on=list(dict.fromkeys(task.depends_on+[vegetable.local_id]))
-            task.instruction='생고기·생선만 다른 식재료와 분리하여 원문에 지정된 형태로 손질하고 전용 용기에 보관하세요.'
+            vegetable.title=None
+            task.ingredient_keys=[k for k in task.ingredient_keys if k not in cut_other]
+            task.depends_on=list(dict.fromkeys(task.depends_on+[vegetable.local_id]))
+            task.instruction=task.instruction.rstrip()+f' {listed}{josa(listed)} 앞 작업에서 손질했으니 {raw_listed}만 손질하세요.'
             task.tools=list(dict.fromkeys(task.tools+['생고기·생선 전용 용기']))
             task.estimated_min_sec=task.estimated_max_sec=None
             expanded.append(vegetable)
@@ -213,6 +245,9 @@ def squash(text):
 
 
 PHOTO_ACTIONS={'PREP','COOK'}
+QUALITATIVE_ONLY=re.compile(r'적당량|약간|조금|기호에|취향')
+COOKED_BEFORE=re.compile(r'(?:익힌|구운|튀긴|삶은|볶은|찐|조린|익은)\s*$')
+LATER_USE=re.compile(r'때\s*(?:쓸|사용)|쓸\s*수\s*있|사용할\s*수|위해\s*남|용으로\s*남')
 
 
 def compose_recipe(original, proposal, request):
@@ -250,6 +285,10 @@ def compose_recipe(original, proposal, request):
     # G2: an ingredient the source divides with step amounts never shows its list total on an unquoted step.
     split_keys={k for k,x in by_ingredient.items() if any(source_amount(x['name'],st.get('instruction',''))
                                                           for st in original.get('steps',[]))}
+    from .dependencies import task_links
+    carried={}
+    raw_terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
+    step_of={p.local_id:p.source_step for p in ordered};step_last={};has_child=set();edge_reasons={}
     for index,p in enumerate(ordered):
         source=original['steps'][p.source_step-1]['instruction']
         tool_ids=[]
@@ -262,9 +301,31 @@ def compose_recipe(original, proposal, request):
         # Phase 2 TASK-4: a source "N분간 둬요/재워요" wait away from any heat source is a safe hands-free wait too.
         if p.action=='WAIT' and active_type!='PASSIVE' and not HEAT.search(source) and not FIRE.search(source) and HOLD.search(source):
             active_type='PASSIVE'
-        parents=list(p.depends_on)
-        # PR-1 preserves source order; PR-4 may establish independent branches.
-        if tasks:parents=list(dict.fromkeys(parents+[tasks[-1].task_id]))
+        # STEP 5-B B02: inside one source step the proposal's order stays; an earlier source step is a
+        # prerequisite only when the source shows a reason (dependencies.step_links). The final step joins all.
+        own_names={by_ingredient[k]['name'] for k in p.ingredient_keys if k in by_ingredient}
+        same_step=[d for d in p.depends_on if d in step_of and step_of[d]==p.source_step]
+        if tasks and tasks[-1].task_id in step_of and step_of[tasks[-1].task_id]==p.source_step:
+            parents=list(dict.fromkeys(same_step+[tasks[-1].task_id]))
+            # A later task of the same step may still use food prepared in an earlier step ("밑간한 닭에 ...").
+            for earlier,why in sorted(task_links(p.instruction,p.source_step,carried,raw_terms=raw_terms,own_names=own_names).items()):
+                if earlier in step_last and step_last[earlier] not in parents:
+                    parents.append(step_last[earlier]);edge_reasons[(p.local_id,step_last[earlier])]=why
+        else:
+            parents=list(same_step)
+            reasons=task_links(p.instruction,p.source_step,carried,source_text=source,raw_terms=raw_terms,opens_step=True,
+                               no_ingredients=not p.ingredient_keys,waits=p.action=='WAIT',own_names=own_names)
+            if p.source_step==len(original.get('steps',[])) and p.source_step>1:
+                reasons={**{s:'FINAL_STEP' for s in step_last if s<p.source_step and step_last[s] not in has_child},**reasons}
+            for earlier,why in sorted(reasons.items()):
+                if earlier in step_last:
+                    parents.append(step_last[earlier]);edge_reasons[(p.local_id,step_last[earlier])]=why
+            parents=list(dict.fromkeys(parents))
+        has_child.update(parents)
+        held=carried.setdefault(p.source_step,set())
+        held.update(by_ingredient[k]['name'] for k in p.ingredient_keys if k in by_ingredient)
+        for parent in parents:
+            if parent in step_of and step_of[parent]!=p.source_step:held.update(carried.get(step_of[parent],()))
         time=source_time(source) if p.action=='COOK' else None
         if p.action=='WAIT' and active_type=='PASSIVE':
             # The source's own wait time ("10분간 둬요") replaces an AI estimate; never scaled.
@@ -286,10 +347,14 @@ def compose_recipe(original, proposal, request):
         already_measured.update(p.ingredient_keys)
         label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
         instruction=p.instruction+(label+quantity_text if quantity_text else '')
-        title=valid_title(p.title,p.instruction,source)
+        # STEP 5-B B01: the proposed title if grounded, else a code-built action title; never a cut instruction.
+        accepted_title=valid_title(p.title,p.instruction,source)
+        title=accepted_title or rule_title(p.action,p.instruction,[by_ingredient[k]['name'] for k in p.ingredient_keys if k in by_ingredient],
+                                           source=source,dish=original.get('title'),known=[x['name'] for x in rows])
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
                                  depends_on=parents,task_type=active_type,duration_sec=duration,tool_ids=tool_ids,
                                  parallel_safe=active_type=='PASSIVE',title=title,ingredients=card))
+        step_last[p.source_step]=p.local_id
         # STEP 5 TASK 3: the quote is the evidence and must be exact text of this task's own source step
         # (spacing aside). The condition is the readable restatement the prompt asks for, so it is not also
         # required verbatim; requiring both rejected every real model citation and marked them all CONDITIONAL.
@@ -298,7 +363,8 @@ def compose_recipe(original, proposal, request):
             notes.append(notice('COMPLETION_CITATION_REJECTED',rid+':'+p.local_id,'완료 조건 인용이 원문과 일치하지 않아 원문 사실로 쓰지 않고 AI 관찰 제안으로만 표시합니다.','CONDITIONAL'))
         details[rid+':'+p.local_id]={'source_step':p.source_step,'source_instruction':source,
             'ingredient_keys':p.ingredient_keys,
-            'card':{'contract':'planning-step-card/v1','title_proposed':p.title,'title_accepted':title is not None,
+            'card':{'contract':'planning-step-card/v1','title_proposed':p.title,'title_accepted':accepted_title is not None,
+                    'title_origin':'PROPOSED' if accepted_title else 'RULE',
                     'ingredient_basis':card_basis},
             # Phase 2 TASK-1: the same amounts the instruction suffix and the G2 card show (one calculation). A step
             # amount quoted by the source is the step's use, never the list total; the total stays a reference.
@@ -325,10 +391,13 @@ def compose_recipe(original, proposal, request):
             tasks.append(CookingTask(task_id=rest_id,recipe_id=rid,seq=index+1,label='WAIT',task_type='PASSIVE',
                 depends_on=[p.local_id],duration_sec=int(rest['max_sec']),parallel_safe=True,
                 instruction=f'원문대로 {rest["quote"]} 상태로 둡니다. 계속 손을 쓸 필요는 없습니다. 날고기·생선은 덮어서 다른 식재료와 닿지 않게 두세요.'))
+            step_of[rest_id]=p.source_step;step_last[p.source_step]=rest_id
             details[rid+':'+rest_id]={'source_step':p.source_step,'source_instruction':source,'ingredient_keys':list(p.ingredient_keys),
                 'time':rest,'completion_condition':'원문에 적힌 시간이 지남','completion_origin':'SOURCE','completion_quote':rest['quote'],
                 'action':'WAIT','derived_from':rid+':'+p.local_id,'safety_requirements':[],'vision_observation':None}
             notes.append(notice('PASSIVE_REST_SPLIT',rid+':'+p.local_id,f'원문 "{rest["quote"]}"을 손이 필요 없는 대기 작업으로 분리했습니다.'))
+    for (child,parent),why in edge_reasons.items():
+        details.setdefault(rid+':'+child,{}).setdefault('dependency_reasons',{})[rid+':'+parent]=why
     risk=risk_rule(original,[x.name for x in proposal.extra_ingredients])
     if risk:
         _,rule=risk;cut_ids=[key for key in tool_records if key in {'ut-knife','ut-board'}]
@@ -341,33 +410,83 @@ def compose_recipe(original, proposal, request):
                 tool_records[tid].cleaning_required=True;tool_records[tid].cleaning_tasks=[initial]
                 tool_records[tid].cleaning_instruction=SAFETY['cross_contamination']
         raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name','')}]})}
-        for prep in list(tasks):
-            if prep.task_type=='CHECK' or details.get(rid+':'+prep.task_id,{}).get('action')!='PREP':continue
-            dirty=[t for t in prep.tool_ids if t in cut_ids]
-            if not dirty:continue
-            clean_id='wash-'+prep.task_id
-            clean=CookingTask(task_id=clean_id,recipe_id=rid,seq=prep.seq,label='SAFETY',task_type='CHECK',tool_ids=dirty,
-                depends_on=[prep.task_id],instruction='재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.')
-            for later in tasks:
-                if prep.task_id in later.depends_on:later.depends_on=[clean_id if x==prep.task_id else x for x in later.depends_on]
-            tasks.append(clean)
-        # Hand contact with raw meat/fish without a knife or board (soaking, marinating, coating by hand):
-        # the knife/board wash above never covers it, so a hand wash comes before the next task.
+        # STEP 5-B B03: washing follows contamination, not every use of a knife. A task contaminates hands (and its
+        # knife/board) when it handles raw meat/fish: a listed raw ingredient, or (before any heating) a task that
+        # names it ("손질한 닭을 양념에 버무려요"). Consecutive raw handling with nothing else in between is one
+        # contamination stretch; one wash closes it (knife/board + hands if a knife/board was used, else hands).
+        # Preparing other food with a clean knife needs no wash: the knife only becomes dirty from raw food.
         terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
         raw_word=re.compile(r'(?<![가-힣])(?:'+'|'.join(map(re.escape,sorted(terms,key=len,reverse=True)))+r')(?!소스|가루|액젓|젓|분말|스톡|육수|려|러|리)')
-        first_cook=next((i for i,t in enumerate(tasks) if details.get(rid+':'+t.task_id,{}).get('action')=='COOK'),len(tasks))
-        for position,prep in enumerate(list(tasks)):
-            detail=details.get(rid+':'+prep.task_id,{})
-            if prep.task_type=='CHECK' or detail.get('action') not in {'PREP','OTHER'}:continue
-            if any(t in cut_ids for t in prep.tool_ids):continue  # its knife/board wash includes washing hands
-            # The raw food is a listed key, or (before any heating) the task names it ("손질한 닭을 양념에 버무려요").
-            if not (raw_keys&set(detail.get('ingredient_keys',[])) or (position<first_cook and raw_word.search(prep.instruction))):continue
-            hand_id='handwash-'+prep.task_id
-            hand=CookingTask(task_id=hand_id,recipe_id=rid,seq=prep.seq,label='SAFETY',task_type='CHECK',tool_ids=[],
-                depends_on=[prep.task_id],instruction='생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재료와 도구에 옮기지 않게 합니다.')
+        def action(t):return details.get(rid+':'+t.task_id,{}).get('action')
+        work=sorted((t for t in tasks if t.task_type!='CHECK'),key=lambda t:t.seq)
+        def contaminates(t):
+            kind=action(t);keys=set(details.get(rid+':'+t.task_id,{}).get('ingredient_keys',[]))
+            parts=re.split(r'(?<=[.!?])\s+|,\s*',t.instruction)
+            # Raw food named in a sentence, unless that sentence only mentions it for later ("도미를 묻힐 때 쓸 수 있도록
+            # 남긴다") or names it already fully cooked ("튀긴 닭"). Blanched or seared food ("살짝 데친 닭") stays raw:
+            # the doneness check comes only after the last heating step.
+            named=any(m and not LATER_USE.search(part) and not COOKED_BEFORE.search(part[:m.start()])
+                      for part in parts for m in [raw_word.search(part)])
+            # Heating steps are not split into a hand wash (a wash can only follow a finished task, and waiting for the
+            # whole heating would block other work); the same as before STEP 5-B.
+            return kind in {'PREP','OTHER'} and (bool(raw_keys&keys) or named)
+        human=[t for t in work if t.task_type!='PASSIVE']
+        by_task={t.task_id:t for t in tasks}
+        from .utensils import is_ancestor
+        passive=[t for t in work if t.task_type=='PASSIVE']
+        def split(sequence):
+            found=[];current=[]
+            for t in sequence:
+                if contaminates(t):current.append(t);continue
+                if current:found.append(current);current=[]
+            if current:found.append(current)
+            return found
+        def gap_has_rest(stretches,j):
+            low=stretches[j-1][-1].seq if j>0 else -1;high=stretches[j][0].seq if j<len(stretches) else 10**6
+            return any(low<=t.seq<high for t in passive)
+        def placement(stretches,task):
+            # Clean hands-on preparation that needs nothing from the raw food may move to an earlier gap where the raw
+            # food rests hands-free (it overlaps the rest); everything else keeps its source position.
+            natural=sum(1 for st in stretches if st[-1].seq<task.seq)
+            if action(task) in {'PREP','OTHER'} and task.task_type=='ACTIVE' and not gap_has_rest(stretches,natural):
+                j=natural
+                while j>0 and not any(is_ancestor(t.task_id,task.task_id,by_task) for t in stretches[j-1]):
+                    j-=1
+                    if gap_has_rest(stretches,j):return natural,j
+            return natural,natural
+        stretches=split(human)
+        moved=set()
+        for task in human:
+            if not contaminates(task) and placement(stretches,task)[1]<placement(stretches,task)[0]:moved.add(task.task_id)
+        if moved:
+            # Moved preparation no longer sits between raw-handling steps: those become one stretch with one wash.
+            stretches=split([t for t in human if t.task_id not in moved])
+        def link(child,parent):
+            if child.task_id!=parent and not is_ancestor(parent,child.task_id,by_task) and not is_ancestor(child.task_id,parent,by_task):
+                child.depends_on=list(dict.fromkeys(child.depends_on+[parent]))
+        washes=[]
+        for stretch in stretches:
+            end=stretch[-1]
+            dirty=sorted({x for t in stretch for x in t.tool_ids if x in cut_ids})
+            clean_id=('wash-' if dirty else 'handwash-')+end.task_id
+            text=('재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.' if dirty
+                  else '생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재료와 도구에 옮기지 않게 합니다.')
+            clean=CookingTask(task_id=clean_id,recipe_id=rid,seq=end.seq,label='SAFETY',task_type='CHECK',tool_ids=dirty,
+                depends_on=[end.task_id],instruction=text)
             for later in tasks:
-                if prep.task_id in later.depends_on:later.depends_on=[hand_id if x==prep.task_id else x for x in later.depends_on]
-            tasks.append(hand)
+                if end.task_id in later.depends_on:later.depends_on=[clean_id if x==end.task_id else x for x in later.depends_on]
+            tasks.append(clean);by_task[clean_id]=clean;washes.append(clean)
+            details[rid+':'+clean_id]={'action':'SAFETY','safety_requirements':[],'vision_observation':None,
+                'hygiene':{'covers':[rid+':'+t.task_id for t in stretch],'tools':dirty,'reason':'RAW_HANDLING_STRETCH_END'}}
+        # Other hand work never happens inside a raw-handling stretch: each such task is placed in a gap between
+        # stretches (after the earlier wash, before the next raw handling).
+        members={t.task_id for st in stretches for t in st}
+        for task in human:
+            if task.task_id in members:continue
+            natural,gap=placement(stretches,task)
+            for k,st in enumerate(stretches):
+                if k<gap:link(task,washes[k].task_id)
+                else:link(st[0],task.task_id)
         heating=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='COOK']
         if not heating:issues.append(Issue(code='RAW_FOOD_WITHOUT_HEAT',location=rid,reason='육류·어패류 가열 작업을 확인하지 못했습니다.',severity='error'))
         else:
@@ -378,7 +497,8 @@ def compose_recipe(original, proposal, request):
             gate_text,gate_extra,gate_issues,gate_notes=confirmation_plan(request,original,risk[0],rule,[x.name for x in proposal.extra_ingredients])
             # A plating step that an oven/pan step still depends on is intermediate assembly, not the final serve.
             # Gating it would create a cycle (gate -> heating -> plating -> gate), so it becomes OTHER, with a notice.
-            by_task={t.task_id:t for t in tasks};before=set();stack=list(heating)
+            serves=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='SERVE']
+            by_task={t.task_id:t for t in tasks};before=set();stack=list(heating)+serves
             while stack:
                 current=by_task.get(stack.pop())
                 for dep in (current.depends_on if current else []):
@@ -642,6 +762,11 @@ def generate(state,runtime):
             task.required_resources.update(setting.required_resources)
             for key,count in setting.resource_capacities.items():caps[key]=min(caps.get(key,count),count)
             notes.append(notice('APPLIANCE_SETTING_PROPOSED',task.task_id,setting.limitation,'INFO'))
+    # STEP 5-B B02: what each task really waits for (source, ingredient and safety edges), before the scheduler adds
+    # one-person/one-tool order. Redundant edges implied by another path are dropped for the user's view.
+    from .dependencies import reduce_edges
+    logical=[t.model_copy(deep=True) for t in tasks];reduce_edges(logical)
+    direct_view={t.task_id:list(t.depends_on) for t in logical}
     if len(recipes)>1:
         from .parallel import plan_parallel
         try:
@@ -680,9 +805,17 @@ def generate(state,runtime):
         issues.append(Issue(code='TASK_RESTRICTED',location=','.join(sorted(closed)),
             reason='안전하게 안내할 수 없는 작업과 그 뒤 작업을 제한했습니다. 앞선 작업은 그대로 유지합니다.'))
     issues+=schedule_issues
+    if not schedule_issues:
+        # Execution keeps every ordering relation (resource order included); only edges another path implies go.
+        from .dependencies import plan_order
+        redundant=reduce_edges(tasks)
+        tasks=plan_order(tasks,order)
+    else:
+        redundant={}
     for task in tasks:
         # Code-added tasks (tools, hygiene, wash, rest, safety gate) carry code-owned titles and no new ingredient.
-        if 'title' not in task.model_fields_set:task.title=fixed_title(task.task_id.split(':',1)[-1])
+        if 'title' not in task.model_fields_set or not task.title:
+            task.title=fixed_title(task.task_id.split(':',1)[-1]) or sentence_title(task.instruction)
         if 'ingredients' not in task.model_fields_set:task.ingredients=[]
     policies={};photo_points=[]
     for task in tasks:
@@ -724,6 +857,12 @@ def generate(state,runtime):
             except Exception as exc:aux_notes.append(notice('AUXILIARY_FAILED','appliance_binding','가전 설정 연결 정보를 만들지 못했습니다('+type(exc).__name__+').','INFO'))
             analysis['appliance_guidance']=guidance
             for tid,item in guidance['tasks'].items():details.setdefault(tid,{})['appliance_guidance']=item
+    analysis['dependency_view']={'schema_version':'planning-dependency-view/v1',
+        'direct':{t.task_id:[d for d in direct_view.get(t.task_id,t.depends_on)] for t in tasks},
+        'execution_redundant_removed':redundant,
+        'order':[t.task_id for t in tasks],
+        'rule':'direct = prerequisites from source references, shared ingredients, continuation and safety; '
+               'one-person/tool order is in execution depends_on only'}
     if parallel:analysis['parallel_cooking']=parallel
     if len(recipes)==1 and in_recipe:analysis['in_recipe_parallel']=in_recipe
     if preference_blocks:analysis['preference_adjustment']=preference_blocks
@@ -793,12 +932,19 @@ def validate_generated(state):
                 if not tid.startswith(prefix) or tid not in tasks:continue
                 if d.get('action')=='COOK' and not is_ancestor(tid,gate,tasks):fail('SAFETY_AFTER_HEATING',rid)
                 if d.get('action')=='SERVE' and not is_ancestor(gate,tid,tasks):fail('SERVE_BEFORE_SAFETY',rid)
+        # STEP 5-B B03: a knife/board that cut raw meat/fish is washed before any other food uses it. Consecutive raw
+        # handling may share one wash; preparing other food with a clean knife needs none.
+        raw_keys={k for k,x in generated.items() if risk_rule({'ingredients':[{'name':x.name}]})}
+        def is_raw_prep(tid):
+            d=details.get(tid,{})
+            return d.get('action') in {'PREP','OTHER'} and bool(raw_keys&set(d.get('ingredient_keys',[])))
         for tid,d in details.items():
-            if not tid.startswith(prefix) or tid not in tasks or d.get('action')!='PREP':continue
-            if any(key.endswith(('ut-knife','ut-board')) for key in tasks[tid].tool_ids):
-                wash=prefix+'wash-'+tid.removeprefix(prefix)
-                if wash not in tasks or not is_ancestor(tid,wash,tasks):fail('CROSS_CONTAMINATION_WASH_MISSING',rid)
-                for later in tasks.values():
-                    if later.recipe_id==rid and later.task_id not in {tid,wash} and later.seq>tasks[tid].seq and set(later.tool_ids)&set(tasks[tid].tool_ids):
-                        if not is_ancestor(wash,later.task_id,tasks):fail('CROSS_CONTAMINATION_ORDER',rid)
+            if not tid.startswith(prefix) or tid not in tasks or not is_raw_prep(tid):continue
+            cut={key for key in tasks[tid].tool_ids if key.endswith(('ut-knife','ut-board'))}
+            if not cut:continue
+            washes=[w for w in tasks if w.startswith(prefix+'wash-') and is_ancestor(tid,w,tasks)]
+            if not washes:fail('CROSS_CONTAMINATION_WASH_MISSING',rid);continue
+            later=[t.task_id for t in tasks.values() if t.recipe_id==rid and t.task_id!=tid and t.label!='SAFETY'
+                   and t.seq>tasks[tid].seq and set(t.tool_ids)&cut and not is_raw_prep(t.task_id)]
+            if not any(all(is_ancestor(w,x,tasks) for x in later) for w in washes):fail('CROSS_CONTAMINATION_ORDER',rid)
     return errors

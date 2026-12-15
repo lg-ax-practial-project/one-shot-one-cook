@@ -54,7 +54,8 @@ def render_question(st,adapter,view):
 
 
 def task_titles(case):
-    return {t['task_id']:(t.get('title') or t['instruction'][:40]) for t in case['plan']['plan']['cooking_tasks']}
+    from agent.planning.cards import sentence_title
+    return {t['task_id']:(t.get('title') or sentence_title(t['instruction'])) for t in case['plan']['plan']['cooking_tasks']}
 
 
 def summary(adapter,case):

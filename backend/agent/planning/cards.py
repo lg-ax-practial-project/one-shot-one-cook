@@ -56,11 +56,150 @@ def valid_title(title, *texts):
     return clean
 
 
+VERBS = [  # (pattern in the step text, title verb). Conjugated forms are listed because Korean stems change.
+    (r'튀기|튀겨|튀긴', '튀기기'), (r'볶', '볶기'), (r'끓', '끓이기'), (r'굽|구워|구운', '굽기'), (r'삶', '삶기'),
+    (r'데치|데쳐|데친', '데치기'), (r'졸이|졸여|졸인|조려|조린다', '졸이기'), (r'찐다|쪄|찌고|찌는', '찌기'),
+    (r'녹이|녹여|녹인', '녹이기'), (r'익히|익혀|익힌', '익히기'), (r'식히|식혀|식힌', '식히기'), (r'밥을\s*짓|지은다|짓는다', '밥 짓기'),
+    (r'묻히|묻혀|묻힌|입히|입혀|입힌', '옷 입히기'), (r'버무', '버무리기'), (r'재우|재워|재운|밑간', '밑간하기'),
+    (r'절이|절여|절인', '절이기'), (r'불리|불려|불린', '불리기'), (r'으깨|으깬|페이스트를\s*만', '으깨기'),
+    (r'풀어|푼다|풀고|푼\s', '풀기'), (r'섞|젓', '섞기'), (r'다지|다져|다진다', '다지기'), (r'썰|썬다|썬\s|썰어', '썰기'),
+    (r'자르|잘라|자른|토막', '자르기'), (r'찢', '찢기'), (r'깎|벗기|벗겨|떼어|떼고|손질', '손질하기'), (r'헹구|헹궈|씻', '씻기'),
+    (r'물기를?\s*(?:제거|빼|뺀|짜|짠|털)', '물기 빼기'), (r'간다|갈아|갈고', '갈기'), (r'거르|걸러|거른', '거르기'), (r'간을\s*(?:맞|하|한다)', '간 맞추기'),
+    (r'담그|담가|담근', '담그기'), (r'말아|만다|말고', '말기'), (r'묶', '묶기'), (r'건지|건져|건진', '건지기'),
+    (r'깔고|깐다|깔아', '깔기'), (r'얹|올린다|올려', '얹기'), (r'붓|부어', '붓기'), (r'뿌리|뿌려|뿌린', '뿌리기'),
+    (r'냉장|냉동|보관', '보관하기'), (r'기다리|기다린|그대로\s*두', '그대로 두기'), (r'넣는다|넣어요|넣어\s*준다', '넣기'),
+    (r'담아|담는|담고|담는다', '담기'), (r'준비', '준비하기'),
+]
+WEAK_VERBS = {'건지기', '준비하기', '넣기', '담기'}  # "데친 뒤 건진다": the step is the 데치기
+CUT_VERBS = {'썰기', '자르기', '다지기', '손질하기', '씻기', '물기 빼기'}
+FALLBACK = {'COOK': '익히기', 'PREP': '준비하기', 'WAIT': '그대로 두기', 'SERVE': '담아 내기', 'OTHER': '진행하기'}
+# "쇠고기와 감자, 양파, 당근을": the object phrase, items joined by 와/과/comma, ending in 을/를
+OBJECT = re.compile(r'((?:(?:[가-힣]+\s)?[가-힣]+(?:와|과|,)\s*)*[가-힣]+)(?:을|를)(?=\s|$)')
+TARGET_VERBS = {'버무리기', '옷 입히기', '풀기'}  # "찢은 쇠고기에 양념을 넣고 버무린다": the food the step works on
+BARE_VERBS = {'간 맞추기', '밥 짓기'}
+NOT_FOOD = {'물기', '불', '간', '옷', '농도', '거품', '기름', '물', '접시', '그릇', '냄비', '팬', '칼', '도마', '손', '뚜껑', '김'}
+PARTICIPLE = re.compile(r'[ㄱ-ㅎ가-힣]*(?:은|는|ㄴ|던|둔|놓은|한)$')
+
+
+def _short(name):
+    name = re.sub(r'\[[^\]]*\]', ' ', name or '').split('/')[0]
+    name = re.sub(r'\s*(?:\d.*|적당량|약간|조금|다진\s*것|간\s*것|채썬\s*것)$', '', name.strip()).strip()
+    return name if 1 <= len(name) <= 8 else None
+
+
+PANTRY_NAMES = {'소금', '후추', '후춧가루', '설탕', '물', '식용유', '기름', '튀김용 기름', '올리브오일', '참기름', '간장', '식초', '깨'}
+
+
+def _verbs(text):
+    """Every (start, end, title verb) in the text, by the table above."""
+    found = []
+    for pattern, verb in VERBS:
+        found += [(m.start(), m.end(), verb) for m in re.finditer(pattern, text)]
+    return sorted(found)
+
+
+def _final_n(ch):
+    return '가' <= ch <= '힣' and (ord(ch) - 0xAC00) % 28 == 4  # syllable ending in ㄴ (불린, 썬, 끓는)
+
+
+def _modifier(sentence, verb):
+    """True when the verb only describes a noun ("불린 쌀", "끓는 국물에", "썰어 둔 곤약"), not the step's action."""
+    rest = sentence[verb[1]:]
+    if re.match(r'\S*\s+(?:뒤|후|다음|때)', rest):
+        return False
+    if re.match(r'[어아여]?\s*(?:둔|놓은|두었던|놓았던|둔다)\s|\s*(?:낸|된|한)\s+[가-힣]', rest):
+        return True
+    word = re.match(r'\S*', rest).group(0)
+    ending = (sentence[verb[1] - 1] + word)[-1]
+    return _final_n(ending) and bool(re.match(r'\S*\s+[가-힣]', rest))
+
+
+def _main_verb(sentence, verbs):
+    """The step's main verb: one in the sentence's last word, else the latest one that is not a noun modifier."""
+    last_word = sentence.rstrip(' .!?').rfind(' ') + 1
+    final = [v for v in verbs if v[0] >= last_word and v[2] not in WEAK_VERBS]
+    if final:
+        return final[-1]
+    strong = [v for v in verbs if v[2] not in WEAK_VERBS]
+    acting = [v for v in strong if not _modifier(sentence, v)]
+    return (acting or [v for v in verbs if v[0] >= last_word] or strong or verbs)[-1]
+
+
+def _food_items(phrase, shorts):
+    items = []
+    for raw in re.split(r'\s*(?:와|과|,)\s*', phrase.strip()):
+        raw = raw.strip().split(' ')[-1]
+        if not raw or raw in NOT_FOOD or raw in PANTRY_NAMES or (len(raw) < 2 and raw not in shorts) or (_verbs(raw) and _verbs(raw)[0][0] == 0 and raw not in shorts):
+            continue
+        match = next((n for n in sorted(shorts, key=len, reverse=True) if raw.endswith(n) or n.endswith(raw)), None)
+        word = match or raw
+        if len(word) <= 6 and word not in items:
+            items.append(word)
+    return items
+
+
+def rule_title(action, instruction, names=(), *, source='', dish=None, known=()):
+    """STEP 5-B B01: a short action title from code when the proposed title is missing or rejected: the main
+    ingredient(s) plus the step's main verb ("상추 손질하기", "도미살 튀기기"). Never cut from the instruction.
+    known: the recipe's ingredient names, used to recognise ingredients named in the sentence."""
+    kind = action if action in FALLBACK else 'OTHER'
+    sentence = sentence_title(instruction)
+    verbs = _verbs(sentence)
+    if verbs:
+        at, _, verb = _main_verb(sentence, verbs)
+        # Several cutting/cleaning verbs in one step ("떼어 물기를 제거하고 자른다") read as one 손질 step.
+        if verb in CUT_VERBS and len({v[2] for v in verbs if v[2] in CUT_VERBS and not _modifier(sentence, v)}) >= 2:
+            verb = '손질하기'
+    else:
+        source_verbs = _verbs(sentence_title(source or ''))
+        verb = _main_verb(sentence_title(source), source_verbs)[2] if source_verbs else FALLBACK[kind]
+        at = len(sentence)
+    if kind == 'SERVE':
+        title = (dish + ' ' if dish else '') + FALLBACK['SERVE']
+        return title if len(title) <= TITLE_MAX and not TITLE_BANNED.search(title) else FALLBACK['SERVE']
+    shorts = {n for n in (_short(x) for x in list(names) + list(known)) if n and n not in PANTRY_NAMES}
+    picked = []
+    if verb in BARE_VERBS:
+        return verb
+    if verb in TARGET_VERBS:
+        targets = [m[1] for m in re.finditer(r'([가-힣]+)에\s', sentence[:at])]
+        foods = [x for x in (_food_items(t, shorts) for t in targets) if x and x[0] in shorts]
+        picked = foods[-1][:1] if foods else []
+    # 1) the verb's own object phrase ("무를 납작하게 썬다", "쇠고기와 감자, 양파를 썬다"), no other verb in between
+    before = [m for m in OBJECT.finditer(sentence) if m.end() <= at + 1]
+    if before and not picked:
+        last = before[-1]
+        if not [v for v in verbs if last.end() <= v[0] < at and v[2] not in WEAK_VERBS]:
+            picked = _food_items(last[1], shorts)[:2]
+    # 2) the task's own ingredients, 3) recipe ingredients named before the verb, in sentence order
+    if not picked:
+        picked = [n for n in (_short(x) for x in names if x not in PANTRY_NAMES) if n][:2]
+    if not picked:
+        named = sorted((sentence.find(n), n) for n in shorts if n in sentence[:max(at, 1)])
+        picked = list(dict.fromkeys(n for _, n in named))[:2]
+    if not picked and before:  # only pantry items are named ("올리브오일을 넣어 섞는다")
+        picked = [x for x in re.split(r'\s*(?:와|과|,)\s*', before[-1][1]) if x.split(' ')[-1] in PANTRY_NAMES][:1]
+        picked = [p.split(' ')[-1] for p in picked]
+    if verb == '물기 빼기':
+        picked = picked[:1]
+    title = ('·'.join(picked) + ' ' + verb) if picked else verb
+    return title if len(title) <= TITLE_MAX and not TITLE_BANNED.search(title) else verb
+
+
+def sentence_title(instruction):
+    """Last resort: the first complete sentence (never a fixed-length cut), without the amount suffix."""
+    text = re.split(r'\s*사용량(?:\(|:)', instruction or '')[0].strip()
+    first = re.split(r'(?<=[.!?])\s', text)[0].strip()
+    return first or text
+
+
 def fixed_title(local_id):
     if local_id in FIXED_TITLES:
         return FIXED_TITLES[local_id]
     if local_id.startswith('wash-'):
         return '칼·도마 세척'
+    if local_id.startswith('handwash-'):
+        return '손 씻기'
     if local_id.endswith('-rest'):
         return '그대로 두기'
     return None
