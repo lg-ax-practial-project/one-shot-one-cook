@@ -4,6 +4,7 @@ import os
 import streamlit as st
 
 from agent.reference_video.search import VideoError, video_id_from_url
+from playground.video_messages import video_message
 from playground.video_adapter import (DevelopmentVideoJobs, selected_job_key, recipe_operation,
     shared_operation, job_key, applicable_result, playback)
 
@@ -65,7 +66,7 @@ def render_selected_videos(ui, recipes, *, scope, selection_token):
             video_jobs().submit(key, recipe_operation(rid, version, model, shared_url=shared_url, search_cache=search_cache()))
             poll_recipe(key, rid, version, scope, selection_token)
         except VideoError as exc:
-            ui.info(exc.code + " · 영상 없이 계속할 수 있습니다.")
+            ui.info(video_message(exc.code) + " 영상 없이 계속할 수 있습니다.")
 
 
 def submit_shared_video(url, input_token):
@@ -87,7 +88,7 @@ def render_shared_video():
     snapshot = video_jobs().snapshot(pending["key"])
     st.info("공유 영상 메뉴 식별: " + snapshot["status"] + " · DB 레시피는 직접 승인해야 합니다.")
     if snapshot.get("error"):
-        st.warning(snapshot["error"])
+        st.warning(video_message(snapshot["error"]))
     result = snapshot.get("result")
     if result:
         st.write(result["identity"])

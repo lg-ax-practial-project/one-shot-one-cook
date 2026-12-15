@@ -70,8 +70,13 @@ def video_id_from_url(value):
     if parsed.scheme != "https" or parsed.username or parsed.password or port:
         raise VideoError("INVALID_VIDEO_URL")
     host = (parsed.hostname or "").lower()
+    youtube = host in {"youtube.com", "www.youtube.com", "m.youtube.com"}
+    # STEP 5-C TASK 6: app share sheets also give /shorts/<id>, /live/<id> and /embed/<id> links. They name the
+    # same video id; the duration and topic filters still decide whether the video is usable.
+    path = re.fullmatch(r"/(shorts|live|embed)/([^/]+)/?", parsed.path) if youtube else None
     candidate = (parsed.path.strip("/") if host == "youtu.be" else
-                 parse_qs(parsed.query).get("v", [""])[0] if host in {"youtube.com", "www.youtube.com", "m.youtube.com"} and parsed.path == "/watch" else "")
+                 parse_qs(parsed.query).get("v", [""])[0] if youtube and parsed.path == "/watch" else
+                 path.group(2) if path else "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate):
         raise VideoError("INVALID_VIDEO_URL")
     return candidate
