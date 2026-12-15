@@ -303,6 +303,10 @@ class PrototypeFlow {
     void Function(String) updateProgress,
   ) async {
     if (action == 'logout') {
+      final token = _token;
+      if (token != null) {
+        await GuestAuthApi(client: _client).logoutMember(token);
+      }
       _token = null;
       _memberName = null;
       _memberLabel = null;

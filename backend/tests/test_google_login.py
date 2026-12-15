@@ -111,3 +111,17 @@ def test_login_disabled_and_throttled(auth_api, monkeypatch):
     assert auth_api.post("/v1/auth/google/challenge").status_code == 503
     main.redis.pipeline.return_value.__enter__.return_value.execute.return_value = [61, True]
     assert auth_api.post("/v1/auth/google/challenge").status_code == 429
+
+
+def test_logout_revokes_only_the_presented_member_session(auth_api, monkeypatch):
+    first, _ = sign_in(auth_api, monkeypatch)
+    second, _ = sign_in(auth_api, monkeypatch)
+    headers = {"Authorization": "Bearer " + first}
+    assert auth_api.post("/v1/auth/logout", headers=headers).status_code == 204
+    assert auth_api.get("/v1/me", headers=headers).status_code == 401
+    assert auth_api.post("/v1/auth/logout", headers=headers).status_code == 204
+    assert auth_api.get("/v1/me", headers={"Authorization": "Bearer " + second}).status_code == 200
+    assert auth_api.post("/v1/auth/logout").status_code == 401
+    assert auth_api.post(
+        "/v1/auth/logout", headers={"Authorization": "Bearer not-a-member-token"},
+    ).status_code == 401

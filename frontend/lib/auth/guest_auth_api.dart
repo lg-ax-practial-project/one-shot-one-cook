@@ -15,6 +15,18 @@ class GuestAuthApi {
     return kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
   }
 
+  Future<void> logoutMember(String token) async {
+    final response = await client
+        .post(
+          _uri(['auth', 'logout']),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 204 && response.statusCode != 401) {
+      throw const GuestAuthException('로그아웃하지 못했어요. 다시 시도해 주세요.');
+    }
+  }
+
   Future<String> issueToken() async {
     final response = await client
         .post(_uri(['guest-tokens']), headers: {'Accept': 'application/json'})
