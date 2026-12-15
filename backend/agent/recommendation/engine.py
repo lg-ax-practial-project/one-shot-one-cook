@@ -158,7 +158,7 @@ def _hard_checks(recipe, names, request):
     return None, None, found
 
 
-def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy):
+def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy, allow_main_unused=False):
     rid = recipe.get('recipe_id')
     base = {'recipe_id':rid, 'dish_id':recipe.get('dish_id'), 'recipe_version':recipe.get('version'),
             'menu_name':recipe.get('title'), 'llm_review_status':'NOT_REVIEWED', 'relaxed_conditions':[],
@@ -238,10 +238,17 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     else:
         if not main:
             return {**base,'recommendation_status':'REVIEW_REQUIRED','reasons':['MAIN_ROLE_UNCONFIRMED']}
-        if not main & have or len(main-have)>maximum_missing:
+        # STEP 5-C TASK 3: the last relaxation keeps a recipe that uses enough of the user's core ingredients
+        # even when none of them is its main one (e.g. 감자·양파 for a curry whose mains are the roux and rice).
+        # The missing mains stay listed as missing; this never applies to MAIN_SELECTED or hard constraints.
+        main_unused = allow_main_unused and not main & have and len(matched) >= policy['minimum_core_use']
+        if (not main & have and not main_unused) or len(main-have)>maximum_missing:
             return {**base,'recommendation_status':'REJECTED','reasons':['MAIN_USAGE_CONSTRAINT']}
         if len(matched)<min(minimum_use,len(available_core)):
             return {**base,'recommendation_status':'REJECTED','reasons':['MINIMUM_CORE_USAGE']}
+        if main_unused:
+            base['main_unused'] = True
+            base['missing_main_ingredients'] = [i['name'] for i in facts if i['role'] == 'MAIN' and ingredient_key(i['name']) not in have]
     if not core or not required:
         return {**base,'fit_score':None,'fit_tier':None,'recommendation_status':'REVIEW_REQUIRED',
                 'reasons':['FIT_DENOMINATOR_UNKNOWN_OR_ZERO']}
@@ -255,7 +262,8 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
                                 'utilization_denominator':min(len(available_core),len(core))},
                 recommendation_status=('ESTIMATED' if basis=='HEURISTIC' else 'NORMAL') if tier else 'REJECTED',
                 reasons=[f'핵심 재료 {len(matched)}종 활용 · 필수 핵심 {len(required&have)}/{len(required)}종 · 핵심 부족 {len(missing)}종'
-                         + (' · 역할/필수 여부 추정' if basis=='HEURISTIC' else '') + taste])
+                         + (' · 역할/필수 여부 추정' if basis=='HEURISTIC' else '')
+                         + (' · 주재료(' + ', '.join(base['missing_main_ingredients']) + ') 추가 필요' if base.get('main_unused') else '') + taste])
     return base
 
 
@@ -271,19 +279,22 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
     stages = [(policy['minimum_core_use'],policy['maximum_missing_main'],[])]
     if request.get('selection_mode') == 'ALL_AVAILABLE':
         stages += [(policy['relaxed_minimum_core_use'],policy['maximum_missing_main'],['minimum_core_use']),
-                   (policy['relaxed_minimum_core_use'],policy['relaxed_maximum_missing_main'],['minimum_core_use','maximum_missing_main'])]
+                   (policy['relaxed_minimum_core_use'],policy['relaxed_maximum_missing_main'],['minimum_core_use','maximum_missing_main']),
+                   (policy['relaxed_minimum_core_use'],policy['relaxed_maximum_missing_main'],['minimum_core_use','maximum_missing_main','main_unused'])]
     for minimum, maximum, relaxed in stages:
         for recipe in recipes:
             rid = recipe.get('recipe_id')
             if rid in accepted:
                 continue
-            row = _candidate(recipe,request,labels_by_id[rid],minimum,maximum,policy)
+            row = _candidate(recipe,request,labels_by_id[rid],minimum,maximum,policy,allow_main_unused='main_unused' in relaxed)
             if row['recommendation_status'] in {'NORMAL','ESTIMATED'}:
                 effective_relaxation = []
                 if 'minimum_core_use' in relaxed and row['matched_core_count'] < min(policy['minimum_core_use'],len({ingredient_key(n) for n in request.get('confirmed_ingredients',[])} - {ingredient_key(n) for n in NAMES['basic_seasonings']})):
                     effective_relaxation.append('minimum_core_use')
                 if 'maximum_missing_main' in relaxed and row.get('missing_main_count',0)>policy['maximum_missing_main']:
                     effective_relaxation.append('maximum_missing_main')
+                if row.get('main_unused'):
+                    effective_relaxation.append('main_unused')
                 row['relaxed_conditions'] = effective_relaxation
                 p = measured.get(recipe.get('dish_id'))
                 row.update(popularity_score=p['score'] if p else None,
@@ -314,7 +325,9 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
             return (tier,taste,semantic,trust,pop,rid) if request.get('confirmed_ingredients') else (taste,semantic,pop,rid)
         if not request.get('confirmed_ingredients'):
             return pop,rid
-        return (tier,trust,-row['matched_core_count'],pop,fit,rid) if request.get('selection_mode')=='ALL_AVAILABLE' else (tier,trust,pop,fit,rid)
+        # A candidate that uses none of its main ingredients goes after every one that does (same tier rules after).
+        unused = 1 if row.get('main_unused') else 0
+        return (unused,tier,trust,-row['matched_core_count'],pop,fit,rid) if request.get('selection_mode')=='ALL_AVAILABLE' else (tier,trust,pop,fit,rid)
     ranked = sorted(accepted.values(),key=order)
     # D4: allergy-unconfirmed candidates are never auto-selectable; they travel separately with a notice.
     allergy = [r for r in ranked if (r.get('constraint_check') or {}).get('allergy_unknown')]
