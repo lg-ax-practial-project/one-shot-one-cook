@@ -27,7 +27,8 @@ CATEGORY_PATTERNS = [
     ('KEEP_WARM', re.compile(r'보온|온도\s*유지')),
 ]
 # Heating verbs that the official usage table does not classify (simmer, reduce, cook through).
-GENERIC_HEAT = re.compile(r'끓|졸|익히|익혀|익을|가열|데우|데워')
+# '가열 온도/시간' etc. is a noun phrase in a note about the source, not a heating action.
+GENERIC_HEAT = re.compile(r'끓|졸|익히|익혀|익을|가열(?!\s*(?:온도|시간|조건|정도|여부|방법))|데우|데워')
 HEAT_WORD = re.compile(r'(?:아주\s*)?(?:센|강한|약한|중간|중간\s*정도의)\s*불|중강불|중약불|강불|중불|약불|불(?:을|의)?\s*세기를?\s*(?:줄|낮|올|높)\S*|불을\s*(?:줄|낮|올|높)\S*')
 HEAT_CHANGE = re.compile(r'(?:줄|낮|올|높)(?:여|이|춰|추|려|게|고)|(?:으로|로)\s*(?:줄|낮|올|높)')
 EXPLICIT_LEVEL = re.compile(r'(?:화력|출력|불\s*세기|인덕션)\D{0,4}?(\d{1,2})\s*단')
@@ -43,7 +44,7 @@ UNSUPPORTED_OVEN_WORDS = {'슬로우쿡': '슬로우쿡', '스팀': '스팀요�
 
 REASONS = {
     'OFFICIAL_USAGE_RANGE': '모델 공식 사용 가이드의 요리 종류별 출력 범위입니다. 매뉴얼에 참고용이라고 명시되어 있어 사용자가 직접 설정합니다.',
-    'USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE': '이 가열 동작(졸이기·푹 끓이기 등)은 모델 공식 가이드에 대응 항목이 없어 숫자를 제안하지 않습니다.',
+    'USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE': '이 단계의 가열 표현 중 모델 공식 가이드에 대응 항목이 없는 것(끓이기·졸이기·익히기 등)이 있어 숫자를 제안하지 않습니다.',
     'SOURCE_HEAT_CHANGE_NOT_MAPPED': '원문이 불 세기를 바꾸라고 하지만, 원문 표현(강불·중불·약불)과 모델 단계의 공식 대응표가 없어 단계를 정하지 않습니다.',
     'SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE': '원문 불 세기 표현과 공식 요리 종류별 범위가 어긋날 수 있어 원문을 우선 확인하고 직접 조절합니다.',
     'AI_HEAT_WORD_NOT_IN_SOURCE': '작업 문장의 불 세기 표현이 원문에 없는 AI 추가 표현이라 설정 근거로 쓰지 않습니다.',
