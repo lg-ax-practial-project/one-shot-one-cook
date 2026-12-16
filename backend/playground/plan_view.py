@@ -160,6 +160,21 @@ def ingredient_row(item):
     return {'재료': item['name'], '분량': amount, '인분 환산': scaling}
 
 
+AVAILABILITY_TEXT = {'RECOGNIZED': '보유 확인', 'NOT_RECOGNIZED': '준비 필요 (확정 재료에 없음)'}
+
+
+def with_availability(rows, items, availability):
+    """U-04: a '보유' column only when the user's confirmed ingredients reached Planning (status CHECKED)."""
+    if not availability or availability.get('status') != 'CHECKED':
+        return rows
+    by_key = {(x.get('recipe_id'), x.get('key')): x['status'] for x in availability.get('items') or []}
+    by_name = {x.get('name'): x['status'] for x in availability.get('items') or []}
+    for row, item in zip(rows, items):
+        status = by_key.get((item.get('recipe_id'), item.get('key'))) or by_name.get(item.get('name'))
+        row['보유'] = AVAILABILITY_TEXT.get(status, '-')
+    return rows
+
+
 def plan_sections(output, user=None):
     """Plain data for the user view (testable without Streamlit)."""
     plan = output['plan']
@@ -197,7 +212,8 @@ def plan_sections(output, user=None):
     return {
         'menu': [r.get('title') for r in plan.get('recipes', [])],
         'servings': plan.get('target_servings'),
-        'ingredients': [ingredient_row(i) for i in plan.get('ingredients', [])],
+        'ingredients': with_availability([ingredient_row(i) for i in plan.get('ingredients', [])],
+                                         plan.get('ingredients', []), generated.get('ingredient_availability')),
         'tools': [t['name'] for t in plan.get('required_tools', [])],
         'appliances': [{'가전': a['display_name'], '모델': a['model_code'],
                         'Agent 가이드': (supported.get(a['model_code']) or {}).get('status', '전달 안 됨')} for a in registered],
