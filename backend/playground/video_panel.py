@@ -114,7 +114,12 @@ def render_shared_video():
             from playground.recognition_panel import run_menu_request_step
             with st.spinner("DB에 없는 메뉴라 같은 메뉴의 웹 레시피를 찾는 중이에요."):
                 try:
-                    run_menu_request_step(st, {"kind": "TEXT", "text": result["identity"]["menu_name"]}, "공유 영상 메뉴")
+                    # Handover v2 E04: the next Korean spelling of the same dish is tried only when the previous
+                    # name found neither a DB menu nor a verified web recipe (카차푸리 -> 하차푸리).
+                    for name in menu_names(result["identity"]):
+                        run_menu_request_step(st, {"kind": "TEXT", "text": name}, "공유 영상 메뉴")
+                        if menu_request_found(st.session_state.get("recognition_menu_request")):
+                            break
                 except Exception as exc:  # noqa: BLE001 - shown in user words; the video result stays
                     st.session_state["video_shared_web_error"] = (applied, getattr(exc, "code", type(exc).__name__))
             st.rerun()
@@ -131,6 +136,18 @@ WEB_SEARCH_SKIPPED = {
     "NOT_ALLOWED": "DB에 같은 메뉴가 없어요. 웹 레시피 검색을 허용하지 않아 찾지 않았어요. 입력 아래 \"웹 레시피 검색 허용\"을 켜고 다시 분석하거나 다른 메뉴를 입력해 주세요.",
     "UNCERTAIN": "영상의 메뉴를 확실히 알아보지 못해 웹 검색은 하지 않았어요. 메뉴 이름을 텍스트로 입력해 주세요.",
 }
+
+
+def menu_names(identity):
+    """The identified name, then the model's other Korean spellings of the same dish (at most 3, no duplicates)."""
+    names = [identity.get("menu_name") or "", *(identity.get("other_names") or [])]
+    return [n for n in dict.fromkeys(x.strip() for x in names) if n][:4]
+
+
+def menu_request_found(out):
+    """A DB menu or a verified web recipe was found, so no other spelling is searched."""
+    out = out or {}
+    return bool(((out.get("recognition") or {}).get("candidates")) or ((out.get("menu_source") or {}).get("status") == "FOUND"))
 
 
 def web_search_need(result, allowed):
