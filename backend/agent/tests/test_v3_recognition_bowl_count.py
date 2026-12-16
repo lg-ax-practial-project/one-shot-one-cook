@@ -28,11 +28,12 @@ def test_bowl_count_replans_from_the_recognition_tab(monkeypatch, tmp_path):
     app.button(key='recognition_plan_submit').click().run(timeout=25)
     assert not app.exception and calls['plan'] == 1
     assert not ((calls['contexts'][-1] or {}).get('tool_capacities'))
+    assert any('보유 그릇: 미확인 (차례대로 진행)' in x.value for x in app.caption)
     app.selectbox(key='recognition_capacity_tool:bowl').set_value(3).run(timeout=25)
     app.button(key='recognition_capacity_replan').click().run(timeout=25)
     assert not app.exception and calls['plan'] == 2
     assert calls['contexts'][-1]['tool_capacities'] == {'tool:bowl': 3}
-    assert any('반영된 그릇 수' in x.value and '3개' in x.value for x in app.caption)
+    assert any('이 계획에 반영한 보유 그릇: 3개' in x.value for x in app.caption)
     # A new menu condition drops the earlier answer.
     app.number_input(key='recognition_servings').set_value(3).run(timeout=25)
     assert 'recognition_tool_capacities' not in app.session_state
@@ -49,4 +50,7 @@ def test_fewer_bowls_than_needed_explains_partial_parallel(monkeypatch, tmp_path
     app.selectbox(key='recognition_capacity_tool:bowl').set_value(2).run(timeout=25)
     app.button(key='recognition_capacity_replan').click().run(timeout=25)
     assert not app.exception and calls['contexts'][-1]['tool_capacities'] == {'tool:bowl': 2}
-    assert any('그릇 2개로는' in x.value and '3개가 있으면' in x.value for x in app.caption)
+    captions = [x.value for x in app.caption]
+    assert any('전체 병행에 필요한 그릇: 3개' in c and '이 계획에 반영한 보유 그릇: 2개' in c for c in captions)
+    assert any('겹치는 단계만 차례대로' in c and '조리는 그대로 진행할 수 있고' in c for c in captions)
+    assert not any('불가' in c for c in captions)

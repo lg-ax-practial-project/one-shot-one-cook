@@ -321,8 +321,9 @@ def render_tool_capacity(st, output, capacities, mode, prefix='flow'):
     if not questions and not confirmed:
         return
     st.subheader('그릇 수 확인 (함께 진행)')
-    st.caption('대기하는 동안 다른 준비를 함께 하려면 그릇이 더 필요해요. 가진 수를 알려 주시면 계획을 다시 만들고, '
-               '모자라거나 확인하지 않으면 차례대로 진행해요.')
+    st.caption('대기하는 동안 다른 준비를 함께 하려면 그릇이 더 필요해요. 그릇 수와 상관없이 조리는 할 수 있어요. '
+               '가진 수를 알려 주시면 그릇이 겹치지 않는 단계는 함께, 겹치는 단계는 차례대로 하도록 계획을 다시 만들어요. '
+               '확인하지 않으면 차례대로 진행해요.')
     names = {q['resource_id']: q for q in questions}
     known = tool_names(output)
     for rid, count in confirmed.items():
@@ -331,20 +332,20 @@ def render_tool_capacity(st, output, capacities, mode, prefix='flow'):
     for rid, item in sorted(names.items()):
         options = [NOT_CONFIRMED] + list(range(1, 11))
         current = capacities.get(rid, NOT_CONFIRMED)
-        need = f" · 필요 {item['needed']}개" if item.get('needed') else ''
-        value = st.selectbox(f"보유한 {item.get('name') or rid}{need}", options,
+        name = item.get('name') or rid
+        value = st.selectbox(f'보유한 {name} 수', options,
                              index=options.index(current) if current in options else 0, key=f'{prefix}_capacity_' + rid,
                              format_func=lambda v: v if v == NOT_CONFIRMED else f'{v}개')
         if value != NOT_CONFIRMED:
             picked[rid] = int(value)
-    if confirmed:
-        st.caption('이 계획에 반영된 그릇 수: ' + ', '.join(f"{names[r].get('name') or r} {n}개" for r, n in sorted(confirmed.items())))
-        short = [(names[r].get('name') or r, n, names[r]['needed']) for r, n in sorted(confirmed.items())
-                 if names.get(r, {}).get('needed') and n < names[r]['needed']]
-        for name, have, need in short:
-            # v3 TASK C: fewer than the plan's full need is not an error: only the steps that fit run together.
-            st.caption(f'{name} {have}개로는 그릇이 남는 단계만 함께 진행하고 나머지는 차례대로 해요. '
-                       f'{need}개가 있으면 모두 함께 진행할 수 있어요.')
+        # v3 TASK C (user decision A, 12/16): the full-parallel need and the confirmed count are shown apart.
+        need, have = item.get('needed'), confirmed.get(rid)
+        parts = [f'전체 병행에 필요한 {name}: {need}개' if need else f'전체 병행에 필요한 {name}: 충족']
+        parts.append(f'이 계획에 반영한 보유 {name}: {have}개' if have is not None else f'보유 {name}: 미확인 (차례대로 진행)')
+        st.caption(' · '.join(parts))
+        if have is not None and need and have < need:
+            st.caption(f'{name} {have}개로 그릇이 겹치지 않는 단계는 함께 하고, 겹치는 단계만 차례대로 해요. '
+                       f'조리는 그대로 진행할 수 있고, {need}개가 있으면 모두 함께 할 수 있어요.')
     if picked != capacities:
         label = '그릇 수로 계획 다시 만들기' + (' (실제 모델 호출)' if mode == 'user' else '')
         if st.button(label, key=f'{prefix}_capacity_replan'):
