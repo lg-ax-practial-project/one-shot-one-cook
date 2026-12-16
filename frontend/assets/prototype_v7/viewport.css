@@ -248,3 +248,16 @@ button:disabled { opacity: .48; cursor: default; }
   padding: 2px 6px; background: var(--soft); color: var(--deep); font-size: 12px;
 }
 #ingredient-star-help { margin: 0 0 8px; font-size: 14px; }
+
+.safety-voice-status {
+  padding: 14px 16px; border: 2px solid var(--accent); border-radius: 14px;
+  background: var(--soft); color: var(--deep); font-size: 17px; font-weight: 750;
+}
+.safety-voice-status[data-listening=true] { background: var(--deep); color: white; }
+
+.preparation-help-item .illustration {
+  width: 100%; max-height: 180px; object-fit: contain; border-radius: 12px;
+}
+.appliance-guide-line { display: block; }
+.appliance-guide-basis { text-align: left; font-size: 13px; }
+.appliance-guide-basis summary { cursor: pointer; }

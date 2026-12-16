@@ -200,6 +200,14 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
                 'window.oneCookEnableAndroidCookingModes($showTutorial);',
               );
             }
+            if (_isAndroid) {
+              final settings = await _shareChannel.invokeMethod<String>(
+                'readCookingSettings',
+              );
+              await controller.runJavaScript(
+                'window.oneCookApplySettings(${jsonEncode(settings)});',
+              );
+            }
             _pageReady = true;
             await _deliverShare();
           },
@@ -226,6 +234,35 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
     if (!mounted || payload is! Map<String, dynamic>) return;
     final channel = payload['channel'];
     switch (channel) {
+      case 'oneCookCookingSettings':
+        final data = payload['data'];
+        final settings = data is Map ? data['settings'] : null;
+        if (_isAndroid &&
+            settings is String &&
+            RegExp(r'^[01]{3}$').hasMatch(settings)) {
+          try {
+            await _shareChannel.invokeMethod<void>(
+              'writeCookingSettings',
+              settings,
+            );
+            await _send(
+              jsonEncode({
+                'channel': 'oneCookReply',
+                'id': payload['id'],
+                'data': {},
+              }),
+            );
+          } on PlatformException {
+            await _send(
+              jsonEncode({
+                'channel': 'oneCookReply',
+                'id': payload['id'],
+                'error': '저장 실패',
+              }),
+            );
+          }
+        }
+        return;
       case 'oneCookCookingTutorial':
         if (_isAndroid && payload['action'] == 'dismiss') {
           await _dismissCookingTutorial(payload['id']);

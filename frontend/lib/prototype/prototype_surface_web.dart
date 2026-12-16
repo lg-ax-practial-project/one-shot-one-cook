@@ -159,6 +159,23 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       );
       return;
     }
+    if (message
+        case {
+          'channel': 'oneCookCookingSettings',
+          'id': final int id,
+          'data': {'settings': final String settings},
+        }
+        when RegExp(r'^[01]{3}$').hasMatch(settings)) {
+      try {
+        web.window.localStorage.setItem('onecook.cookingSettings', settings);
+        reply(jsonEncode({'channel': 'oneCookReply', 'id': id, 'data': {}}));
+      } catch (_) {
+        reply(
+          jsonEncode({'channel': 'oneCookReply', 'id': id, 'error': '저장 실패'}),
+        );
+      }
+      return;
+    }
     if (message case {
       'channel': 'oneCookCookingTutorial',
       'id': final int id,
@@ -289,9 +306,14 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
             ].whereType<String>().join(' '),
           )
         : null;
+    String? settings;
+    try {
+      settings = web.window.localStorage.getItem('onecook.cookingSettings');
+    } catch (_) {}
     final source = asset.replace(
       queryParameters: {
         'origin': web.window.location.origin,
+        'cookingSettings': ?settings,
         if (_showCookingTutorial) 'cookingTutorial': '1',
         if (shared != null) 'shared': '$shared',
       },

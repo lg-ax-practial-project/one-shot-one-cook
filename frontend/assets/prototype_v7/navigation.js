@@ -215,6 +215,7 @@ function handleSafetyVoice(words) {
   if (busy || !wakeEnabled || !dialog.open) return;
   const status = $('.safety-voice-status', dialog);
   if (!status) return;
+  delete status.dataset.listening;
   const command = words.normalize('NFKC').replace(/\s+/g, '').replace(/[.!。！]+$/g, '');
   if (/^(?:(?:네|응),?)?(?:직접)?확인(?:했어|했어요|했습니다|완료)?$/.test(command)) {
     dialog.close();
@@ -228,9 +229,9 @@ function handleSafetyVoice(words) {
 function askSafetyConfirmation({kind, instruction}) {
   const text = el('p', 'mu', instruction || '');
   if (kind !== 'MEASUREMENT') {
-    const voiceStatus = el('p', 'mu safety-voice-status');
+    const voiceStatus = el('p', 'safety-voice-status');
     voiceStatus.setAttribute('role', 'status');
-    voiceStatus.textContent = '직접 확인했다면 “원쿡, 확인했어”라고 말해 주세요.';
+    voiceStatus.textContent = '직접 확인한 뒤 말해 주세요. “원쿡! 확인했어”';
     openDialog('안전 확인', [text, ...(wakeEnabled ? [voiceStatus] : []), button('직접 확인했어요', 'btn', () => {
       dialog.close();
       sessionAction('next', {safetyConfirmed: true});
@@ -613,22 +614,30 @@ control($('#profile-history'), () => openHistory());
 const cookingModeSettings = [
   ['profile-wake', 'onecook-cooking-wake'],
   ['profile-gesture', 'onecook-cooking-gesture'],
+  ['profile-narration', 'onecook-cooking-narration'],
 ];
+const narrationSetting = $('#profile-narration');
+window.oneCookApplySettings = (settings) => {
+  if (!/^[01]{3}$/.test(settings ?? '')) return;
+  cookingModeSettings.forEach(([id], index) => {
+    $('#' + id).checked = settings[index] === '1';
+  });
+};
 for (const [id, key] of cookingModeSettings) {
   const input = $('#' + id);
-  input.disabled = !cookingModesSupported;
-  try { input.checked = localStorage.getItem(key) === 'on'; } catch (_) {}
+  if (input !== narrationSetting) input.disabled = !cookingModesSupported;
+  try {
+    const value = localStorage.getItem(key);
+    if (value !== null) input.checked = value === 'on';
+  } catch (_) {}
   input.addEventListener('change', () => {
     try { localStorage.setItem(key, input.checked ? 'on' : 'off'); } catch (_) {}
+    const settings = cookingModeSettings.map(([id]) => $('#' + id).checked ? '1' : '0').join('');
+    void callFlutter('save', {settings}, undefined, 'oneCookCookingSettings')
+      .catch(() => notice('조리 설정을 저장하지 못했어요.'));
   });
 }
-
-const narrationSetting = $('#profile-narration');
-const narrationKey = 'onecook-cooking-narration';
-try { narrationSetting.checked = localStorage.getItem(narrationKey) !== 'off'; } catch (_) {}
-narrationSetting.addEventListener('change', () => {
-  try { localStorage.setItem(narrationKey, narrationSetting.checked ? 'on' : 'off'); } catch (_) {}
-});
+window.oneCookApplySettings(new URLSearchParams(location.search).get('cookingSettings'));
 
 function activateCookingModes() {
   if (!cookingModesSupported || !isCookingScreen(screenId) ||
@@ -1366,6 +1375,7 @@ function detailedPlanSummary({plan}) {
     ...steps.filter((task) => !orderedIds.has(task.task_id)),
   ];
   const rowsByTask = new Map();
+  const heatBasisByTask = new Map();
   const applianceRows = new Set();
   function addApplianceRow(row, taskIds) {
     const knownIds = taskIds.filter((id) => stepsById.has(id));
@@ -1391,10 +1401,25 @@ function detailedPlanSummary({plan}) {
       const temperature = item.temperature?.status === 'VALIDATED' ? item.temperature.value_c : null;
       const heat = item.heat?.status === 'VALIDATED' ? item.heat.source_level : null;
       const duration = item.time?.status === 'VALIDATED' ? item.time.duration_sec : null;
-      const suggested = item.heat?.status === 'AI_SUGGESTED'
-        ? (item.heat.phases ?? []).filter((phase) => phase.level_min != null && phase.level_max != null)
-          .map((phase) => '내 인덕션 ' + phase.level_min + '~' + phase.level_max + '단 (참고)')
-        : [];
+      const id = item.task_id ?? taskId;
+      const heatGuide = item.heat;
+      if (heatGuide?.status === 'AI_SUGGESTED') {
+        for (const phase of heatGuide.phases ?? []) {
+          if (phase.level === 'TURBO') {
+            const conditions = (phase.conditions ?? []).filter((condition) => typeof condition === 'string');
+            addApplianceRow(['센 불(터보)', ...conditions].join(' · '), [id]);
+          } else if (phase.level_min != null && phase.level_max != null) {
+            addApplianceRow('내 인덕션 ' + phase.level_min + '~' + phase.level_max + '단 (참고)', [id]);
+          }
+        }
+      } else if (heatGuide?.status === 'MANUAL_GUIDANCE') {
+        const words = (heatGuide.source_heat_words ?? []).filter((word) => typeof word === 'string' && word.trim());
+        const original = words.length ? '레시피 불 세기 · ' + words.join(' / ') + ' · ' : '레시피의 불 세기를 참고해 ';
+        addApplianceRow(original + '직접 조절해 주세요.', [id]);
+      }
+      if (typeof heatGuide?.basis?.excerpt === 'string' && heatGuide.basis.excerpt.trim()) {
+        heatBasisByTask.set(id, heatGuide.basis.excerpt);
+      }
       const values = [heat == null ? null : '화력 ' + heat + '단',
         temperature == null ? null : temperature + '℃',
         duration == null ? null : duration + '초',
@@ -1402,11 +1427,10 @@ function detailedPlanSummary({plan}) {
       if (values.length) {
         addApplianceRow([item.model_code, ...values].filter(Boolean).join(' · '), [item.task_id ?? taskId]);
       }
-      for (const row of suggested) addApplianceRow(row, [item.task_id ?? taskId]);
 
     }
   }
-  return {messages, servingsLabel, ingredients, orderedSteps, rowsByTask, applianceRows};
+  return {messages, servingsLabel, ingredients, orderedSteps, rowsByTask, heatBasisByTask, applianceRows};
 }
 
 const editPlanButton = textButton('s06', '취향 수정');
@@ -1763,7 +1787,8 @@ function applyCombinedAction(data, action) {
   if (action !== 'start' && action !== 'next') return data;
   if (action === 'start' && data.state !== 'ready') return data;
   if (action === 'next' && data.reviewing) {
-    return {...data, shown: data.active, reviewing: false};
+    const next = tasks[shown + 1]?.id;
+    return {...data, shown: next ?? data.active, reviewing: Boolean(next && next !== data.active)};
   }
   if (action === 'next' && active < 0) return data;
   const next = active + 1;
@@ -1921,6 +1946,16 @@ function preparationHelpToggle(task) {
       const helpItem = (item, collapsible) => {
         const section = el(collapsible ? 'details' : 'section', 'preparation-help-item');
         section.append(el(collapsible ? 'summary' : 'h3', '', item.title));
+        const localArtwork = {
+          dice: 'dice', julienne: 'julienne', mince: 'mince',
+        };
+        const candidates = [
+          ...(Array.isArray(item.image_refs) ? item.image_refs.map((ref) => ref?.asset_key ?? ref?.id) : []),
+          item.help_id,
+        ];
+        const key = candidates.find((candidate) => Object.hasOwn(localArtwork, candidate));
+        const artwork = key ?? stepArtwork({title: item.title})?.[1];
+        if (artwork) section.append(illustration(artwork, item.title + ' 예시'));
         if (item.description) section.append(el('p', '', item.description));
         const steps = (item.steps ?? []).filter(Boolean);
         if (steps.length) {
@@ -1984,17 +2019,21 @@ function renderSession(data, replace = false) {
   const task = data.tasks.find((item) => item.id === data.shown);
   if (!data.active && gestureEnabled) void stopGestureMode();
   const readyToFinish = !data.active && data.tasks.length && data.tasks.every((item) => item.state === 'done');
-  const done = data.tasks.filter((item) => item.state === 'done').length;
+  const shownIndex = data.tasks.findIndex((item) => item.id === data.shown);
   const viewport = screens.get(cookingScreen);
   const progress = $('.prg', viewport);
-  $('.cooking-count', viewport).textContent = '전체 ' + done + ' / ' + data.tasks.length;
+  const page = shownIndex < 0 ? '' : `${shownIndex + 1} / ${data.tasks.length}단계`;
+  $('.cooking-count', viewport).textContent = page || '조리 진행';
+  const pageBadge = $('.review-step-number', viewport);
+  pageBadge.hidden = !data.reviewing || !page;
+  pageBadge.textContent = shownIndex < 0 ? '' : `${shownIndex + 1}단계`;
   progress.replaceChildren(...groupTasks(data).map((recipe) => {
     const count = recipe.tasks.filter((item) => item.state === 'done').length;
     const row = el('div', 'mini');
     row.append(el('b', '', recipe.label), el('span', '', count + '/' + recipe.tasks.length), meter(count, recipe.tasks.length));
     return row;
   }));
-  $('.step', viewport).textContent = readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.title ?? task?.label ?? '현재 단계를 확인해 주세요.';
+  $('.step', viewport).textContent = !data.reviewing && readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.title ?? task?.label ?? '현재 단계를 확인해 주세요.';
   const stepDetails = $('.cooking-step-details', viewport);
   const detail = cookingStepDetail(task);
   const prepHelp = !data.local && preparationHelpToggle(task);
@@ -2020,13 +2059,20 @@ function renderSession(data, replace = false) {
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
   const previous = $('.ctl button:first-child', viewport);
   previous.disabled = data.tasks.findIndex((item) => item.id === data.shown) <= 0;
-  $('.ctl button:last-child', viewport).textContent = readyToFinish ? '조리 완료' : data.reviewing ? '지금 단계로' : '다음';
+  $('.ctl button:last-child', viewport).textContent = !data.reviewing && readyToFinish ? '조리 완료' : '다음';
   $('.dock-camera', viewport).setAttribute('aria-disabled', String(!canCheckCookingPhoto()));
   const planSummary = data.detailedPlan && task ? detailedPlanSummary(data.detailedPlan) : null;
   const guidance = planSummary?.rowsByTask.get(task.id) ?? new Set();
   const setting = $('.appliance-quick', viewport);
   setting.hidden = !guidance.size;
-  $('span', setting).textContent = [...guidance].join(' · ');
+  const copy = $('span', setting);
+  copy.replaceChildren(...[...guidance].map((row) => el('span', 'appliance-guide-line', row)));
+  const basis = planSummary?.heatBasisByTask.get(task.id);
+  if (basis) {
+    const evidence = el('details', 'appliance-guide-basis');
+    evidence.append(el('summary', '', '제안 근거'), el('p', '', '제조사 사용 설명서 · ' + basis));
+    copy.append(evidence);
+  }
   renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
   go(cookingScreen, replace);
   if (previousStep !== data.shown) $('.scr', viewport).scrollTop = 0;
@@ -2062,7 +2108,7 @@ function sessionAction(action, payload = {}) {
   const id = cookingScreen;
   on(id, '영상 보기', () => openVideo(cookingScreen));
   on(id, '이전', () => sessionAction('previous'));
-  on(id, '다음', () => sessionAction(session?.active ? 'next' : 'finish'));
+  on(id, '다음', () => sessionAction(session?.active || session?.reviewing ? 'next' : 'finish'));
 }
 
 function arrangeCookingControls(screen) {
@@ -2087,7 +2133,7 @@ function arrangeCookingControls(screen) {
   const danger = button('', 'screen-back danger-guide', openDangerGuide);
   danger.innerHTML = '<svg aria-hidden="true"><use href="#d1-warn"/></svg>';
   danger.setAttribute('aria-label', '위험 안내');
-  heading.append(el('b', 'cooking-count'), previewSlot, danger);
+  heading.append(el('b', 'cooking-count'), previewSlot, el('span', 'chip review-step-number'), danger);
   $('.scr', screen).prepend(heading);
 }
 
@@ -2334,7 +2380,10 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
   } else if (detail.type === 'transcript') {
     if (busy || !detail.text) return;
     const safetyStatus = dialog.open ? $('.safety-voice-status', dialog) : null;
-    if (safetyStatus) safetyStatus.textContent = '듣고 있어요 · ' + detail.text;
+    if (safetyStatus) {
+      safetyStatus.dataset.listening = 'true';
+      safetyStatus.textContent = '듣고 있어요 · ' + detail.text;
+    }
     else if (!dialog.open) showVoiceOverlay('wake', '듣고 있어요', detail.text);
   } else if (detail.type === 'command') {
     hideVoiceOverlay('wake');
@@ -2344,13 +2393,15 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     renderWakeStatus(detail.text);
     const safetyStatus = dialog.open ? $('.safety-voice-status', dialog) : null;
     if (detail.type === 'listening' && !busy && safetyStatus) {
+      safetyStatus.dataset.listening = 'true';
       safetyStatus.textContent = '듣고 있어요. 직접 확인했다면 “확인했어”라고 말해 주세요.';
     } else if (detail.type === 'listening' && !busy && !dialog.open) {
       showVoiceOverlay('wake', '듣고 있어요', '원하는 조리 명령을 말해 주세요');
     } else if (detail.type === 'waiting') {
       hideVoiceOverlay('wake');
-      if (safetyStatus?.textContent.startsWith('듣고 있어요')) {
-        safetyStatus.textContent = '직접 확인했다면 “원쿡, 확인했어”라고 말해 주세요.';
+      if (safetyStatus?.dataset.listening) {
+        delete safetyStatus.dataset.listening;
+        safetyStatus.textContent = '직접 확인한 뒤 말해 주세요. “원쿡! 확인했어”';
       }
     }
   }

@@ -8,9 +8,9 @@
   let interimTimeout;
   let audio;
   let emit;
-  const wakePrefix = /^원\s*쿡(?:아)?(?:[\s.,!?…。，！？]+|(?=다음)|$)/u;
-  const alternateWakePrefix = /^원\s*[국쿠][\s.,!?…。，！？]+(?=다음)/u;
-  const wakeOnly = /^(?:원\s*쿡(?:아)?|원\s*[국쿠])[\s.!?,…]*$/u;
+  const wakePrefix = /^(?:원샷\s*)?원\s*쿡(?:아)?(?:[\s.,!?…。，！？]+|(?=다음|확인|이전|다시)|$)/u;
+  const alternateWakePrefix = /^원\s*[국쿠][\s.,!?…。，！？]+(?=다음|확인|이전|다시)/u;
+  const wakeOnly = /^(?:(?:원샷\s*)?원\s*쿡(?:아)?|원\s*[국쿠])[\s.!?,…]*$/u;
 
   function clearTimers() {
     clearTimeout(restart);
