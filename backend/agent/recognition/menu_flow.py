@@ -62,7 +62,7 @@ def _specific_menu(state, output):
 
 
 def run_menu_request(data, *, allow_external=False, repository=None, resolver=None, provider=None,
-                     recognition_runtime=None, external_runtime=None, dish_observer=None, now=None):
+                     recognition_runtime=None, external_runtime=None, dish_observer=None, now=None, check_spelling=True):
     """data: {'kind': 'TEXT', 'text': ...} | {'kind': 'DISH_PHOTO', 'image_ref': ...} | other
     menu-recognition/v1 inputs (passed through, no menu source step).
 
@@ -104,6 +104,17 @@ def run_menu_request(data, *, allow_external=False, repository=None, resolver=No
                                 'db_candidates': [{'recipe_id': c['recipe_id'], 'title': c.get('menu_name'),
                                                    'recipe_version': c.get('recipe_version')} for c in same]})
         return out
+    if check_spelling and data.get('kind') == 'TEXT' and not result.get('candidates') and hasattr(repository, 'menu_titles'):
+        # DEV-R02 (U-06): a misspelt menu ("김치찌게") is asked about first; the request keeps the user's own menu and
+        # no web search runs until the user picks a suggestion or keeps the name (check_spelling=False).
+        from .spelling import suggestions
+        try:
+            near = _timed(trace, 'spelling_check', lambda: suggestions(menu, repository.menu_titles()))
+        except CatalogUnavailable:
+            near = []
+        if near:
+            out.update(decision='NO_FALLBACK', decision_reason='SPELLING_CHECK_REQUIRED', spelling_suggestions=near)
+            return out
     conditions = result.get('statistics', {}).get('text_conditions') or {}
     if conditions.get('excluded') or conditions.get('allergy_check'):
         # The user's conditions removed DB recipes of this menu; a web recipe of the same menu is not

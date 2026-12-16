@@ -117,10 +117,10 @@ def submit(st, kind, raw, text, token):
     run_menu_request_step(st, {'kind': 'TEXT', 'text': text}, '텍스트')
 
 
-def run_menu_request_step(st, request, label, resolver=None):
+def run_menu_request_step(st, request, label, resolver=None, **options):
     """One Agent common-path call (Recognition, then DB menu or the existing menu-source step)."""
     allow = bool(st.session_state.get('recognition_allow_web', False))
-    out, elapsed, exc = timed(lambda: run_menu_request(request, resolver=resolver, allow_external=allow))
+    out, elapsed, exc = timed(lambda: run_menu_request(request, resolver=resolver, allow_external=allow, **options))
     save_run('Agent · 메뉴 요청 (' + label + ')', {**request, 'allow_external': allow}, out, elapsed,
              stats=menu_source_view.usage(out) if out else getattr(exc, 'statistics', None), error=exc,
              note='음식 사진의 Vision 호출 수·토큰은 recognize_dish 내부 runtime이라 NOT_MEASURED입니다. '
@@ -213,7 +213,28 @@ def render_recognition_result(st):
             st.warning(result['safety_notice'])
         if result.get('lookup_basis') == 'COMPONENT_DISHES':
             st.info(f"'{result['identified_menu']}'은(는) DB에 없어 구성 요리 후보를 보여줍니다. 같은 메뉴로 확정하지 않으니 직접 고르세요.")
+    render_spelling_check(st, st.session_state.get('recognition_menu_request'))
     menu_source_view.render(st, st.session_state.get('recognition_menu_request'))
+
+
+def render_spelling_check(st, menu_request):
+    """U-06 / DEV-R02: a misspelt menu name is asked about; nothing is switched or searched without the user."""
+    near = (menu_request or {}).get('spelling_suggestions') or []
+    if not near:
+        return
+    typed = menu_request.get('menu')
+    with st.container(border=True):
+        st.markdown(f"**혹시 {near[0]['title']}{'을' if user_messages.has_final(near[0]['title']) else '를'} 말씀하신 건가요?**")
+        st.caption(f"'{typed}'와(과) 같은 이름의 메뉴가 DB에 없어요. 비슷한 이름의 메뉴를 찾았어요. 고르기 전에는 다른 메뉴로 바꾸거나 웹에서 찾지 않아요.")
+        cols = st.columns(len(near) + 1)
+        for i, item in enumerate(near):
+            if cols[i].button(f"네, {item['title']}", key=f'recognition_spelling_{i}'):
+                run_menu_request_step(st, {'kind': 'TEXT', 'text': item['title']}, '텍스트 · 철자 확인 후보 선택')
+                st.rerun()
+        if cols[-1].button(f"아니요, '{typed}' 그대로 찾기", key='recognition_spelling_keep'):
+            run_menu_request_step(st, {'kind': 'TEXT', 'text': menu_request.get('menu') or typed}, '텍스트 · 입력 이름 유지',
+                                  check_spelling=False)
+            st.rerun()
 
 
 def render_add_main(st, carried):
