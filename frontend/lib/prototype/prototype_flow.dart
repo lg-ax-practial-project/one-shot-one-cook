@@ -303,6 +303,10 @@ class PrototypeFlow {
       '중심온도나 유지 시간이 기준보다 낮아요. 계속 가열한 뒤 다시 측정해 주세요.',
     CookingPlanException(statusCode: 401) =>
       '체험 인증이 만료됐어요. 새로고침한 뒤 다시 시작해 주세요.',
+    CookingPlanException(code: 'APPLIANCE_REJECTED_REPLAN_REQUIRED') =>
+      '이 가전 설정으로는 조리를 이어갈 수 없어요. 홈에서 새 조리 계획을 만들어 주세요.',
+    CookingPlanException(code: 'CHECK_ALREADY_RECORDED') =>
+      '이 단계의 사진 확인은 이미 기록됐어요. 조리 화면으로 돌아가 진행 상태를 확인해 주세요.',
     CookingPlanException(code: 'PHOTO_CHECK_UNAVAILABLE') =>
       '이 단계에서는 사진으로 상태를 확인할 수 없어요.',
     CookingPlanException(statusCode: 409) => '조리 상태가 바뀌었어요. 상태를 다시 확인해 주세요.',
@@ -1366,7 +1370,11 @@ class PrototypeFlow {
   Future<_Data> _next([_Data data = const {}]) async {
     final session = _requireSession();
     if (_reviewId != null) {
-      _reviewId = null;
+      final index = session.tasks.indexWhere((task) => task.id == _reviewId);
+      final next = index >= 0 && index + 1 < session.tasks.length
+          ? session.tasks[index + 1]
+          : null;
+      _reviewId = next?.id == _active?.id ? null : next?.id;
       return _progress();
     }
     final task = _active;

@@ -41,6 +41,12 @@ class MainActivity : FlutterActivity() {
                             uiPreferences.edit().putString("videoSelection", call.arguments as String).apply()
                             result.success(null)
                         }
+                        "readCookingSettings" ->
+                            result.success(uiPreferences.getString("cookingSettings", null))
+                        "writeCookingSettings" -> {
+                            uiPreferences.edit().putString("cookingSettings", call.arguments as String).apply()
+                            result.success(null)
+                        }
                         "hasSeenCookingTutorial" ->
                             result.success(uiPreferences.getBoolean("cookingTutorialSeen", false))
                         "dismissCookingTutorial" -> {
