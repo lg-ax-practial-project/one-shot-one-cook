@@ -56,7 +56,7 @@ def show_error(st, exc):
     if isinstance(exc, VideoError):
         st.error(video_message(error_code(exc)))
         return
-    st.error('Agent 오류 · ' + error_code(exc) + ' · 입력과 실행 설정을 확인하세요. 상세 정보에 기록했습니다.')
+    user_messages.show_failure(st, exc)
 
 
 def read_photo(st, kind):

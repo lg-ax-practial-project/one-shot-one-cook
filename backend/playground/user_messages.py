@@ -30,6 +30,21 @@ STATUS_TEXT = {
     'NO_MATCH': '조건에 맞는 메뉴를 찾지 못했어요.',
 }
 GENERIC = ('요청을 처리하지 못했어요.', '입력을 바꿔 다시 시도해 주세요. 자세한 사유는 개발자 진단에 있습니다.')
+ERROR_TEXT = {
+    'INVALID_INPUT': ('입력 형식을 확인하지 못했어요.', '입력을 확인한 뒤 다시 시도해 주세요.'),
+    'LLM_TIMEOUT_OR_CONNECTION': ('분석 서버에 연결하지 못했어요.', '잠시 뒤 다시 시도해 주세요.'),
+    'LLM_PROVIDER_TIMEOUT': ('분석 서버 응답이 너무 늦어요.', '잠시 뒤 다시 시도해 주세요.'),
+}
+
+
+def show_failure(st, exc):
+    """An Agent error in user words; the code and message stay in the developer expander (v3 TASK E)."""
+    code = getattr(exc, 'code', None)
+    reason, action = ISSUE_TEXT.get(code) or ERROR_TEXT.get(code) or GENERIC
+    st.error(f'{reason} {action}')
+    with st.expander('실패 코드 (개발자)'):
+        message = getattr(exc, 'message', '')
+        st.code((code if isinstance(code, str) else type(exc).__name__) + (f' · {message}' if isinstance(message, str) and message else ''))
 
 
 def explain(status, issues):
