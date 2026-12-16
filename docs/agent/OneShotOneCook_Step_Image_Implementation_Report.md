@@ -260,4 +260,4 @@
 
 ## 8. PR·main
 
-- PR: (병합 후 기입)
+- PR: [#256](https://github.com/lg-ax-practial-project/one-shot-one-cook/pull/256) · 기준 main 8b9a878 · 병합 main SHA는 병합 후 스레드와 인계 메모에 기록
