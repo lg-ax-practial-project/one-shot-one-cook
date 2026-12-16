@@ -1,5 +1,5 @@
 {
-  "version": "recommendation/v4.4",
+  "version": "recommendation/v4.5",
   "main_selected_rule": "ANY_MAIN",
   "coverage_weight": 0.6,
   "utilization_weight": 0.4,
@@ -414,5 +414,10 @@
         "포케"
       ]
     }
+  },
+  "substitute_weight": 0.5,
+  "missing_main_rank": {
+    "MAIN_SELECTED": "BEFORE_TIER",
+    "ALL_AVAILABLE": "AFTER_MATCHED"
   }
 }
