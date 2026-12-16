@@ -39,7 +39,8 @@ MID_WORD = re.compile(r'중')
 HIGH_WORD = re.compile(r'센|강')
 TURBO = re.compile(r'터보|부스터')
 OVEN = re.compile(r'오븐|에어\s*프라이|광파')
-TEMPERATURE = re.compile(r'(\d{2,3})\s*(?:℃|°C|도(?![록가착]))')
+# v3 TASK 7: a signed value (-18℃ freezer) is never read as an oven temperature of 18℃.
+TEMPERATURE = re.compile(r'(?<![-−－–\d.])(\d{2,3})\s*(?:℃|°C|도(?![록가착]))')
 DURATION = re.compile(r'(약\s*)?(\d+(?:\.\d+)?)\s*(분|시간)(\s*(?:정도|내외|가량|쯤))?')
 PREHEAT = re.compile(r'예열')
 UNSUPPORTED_OVEN_WORDS = {'슬로우쿡': '슬로우쿡', '스팀': '스팀요리', '토스트': '토스트', '수비드': '에어수비드'}

@@ -58,6 +58,8 @@ def pointer(data, path):
 
 def scalar_in_quote(value, quote, unit=None):
     # Numeric tokens are bounded: 20 is not evidence for 200 or a model number.
+    # v3 TASK 7: a Unicode/full-width minus is the same sign as '-' (−18℃ is -18, never 18).
+    quote = str(quote).translate(str.maketrans({'−': '-', '－': '-', '–': '-'}))
     try:
         expected = Decimal(str(value))
         if not expected.is_finite():
