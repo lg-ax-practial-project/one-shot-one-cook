@@ -1,7 +1,7 @@
 # One Shot One Cook — STEP 6 통합 인수인계서 (Agent → Backend·Flutter·배포)
 
 - 작성: 2026-12-16 (Agent 인수인계 v2, Agent 담당 Claude)
-- 기준 main: `9795747`. 근거 줄 번호는 이 SHA 기준(`backend/app`·`frontend`·compose·CI는 v2 작업에서 바꾸지 않음).
+- 기준 main: `6eb8e59` (최종 갱신 2026-12-16 23시). 근거 줄 번호는 `9795747` 기준이며, 그 뒤 v2 작업은 `backend/app`·`frontend`·compose·CI를 바꾸지 않아 줄 번호가 그대로입니다.
 - 이 문서는 Agent 담당이 직접 고치지 않는 영역(`frontend/`, `backend/app/`, compose, CI)의 작업표입니다. Agent·Playground 쪽 변경은 이미 PR로 반영했거나 반영 중입니다.
 - ID: REVIEW-Rxx = 독립 코드 리뷰, U-xx = CP-1 통합 목록.
 
@@ -51,7 +51,7 @@
     <requirements 3종을 설치한 python:3.12 이미지> python -m pytest -q -p no:cacheprovider agent/tests tests
   ```
   `DEMO_TOKEN_01/02`(서로 다른 값)가 없으면 수집 단계에서 17개 ERROR가 납니다.
-- 기준값(main e9a5fb2, 2026-12-16): 1516 passed, 17 skipped, 3 xfailed. skip 17건은 모두 로컬 PostgreSQL(`RECORDS_TEST_DATABASE_URL` 등) 필요 테스트로 그대로 skip 유지.
+- 기준값(main 6eb8e59, 2026-12-16): 1563 passed, 17 skipped, 3 xfailed (시작 기준 e9a5fb2는 1516). skip 17건은 모두 로컬 PostgreSQL(`RECORDS_TEST_DATABASE_URL` 등) 필요 테스트로 그대로 skip 유지.
 - 할 일: 위 명령을 별도 잡으로 추가하고 Required 검사에 포함. 기존 contract·smoke 잡은 유지. 소요 약 2분 40초.
 
 ### 1.4 RDS 배포
@@ -122,3 +122,15 @@
 4. 김민 2.2 + 김아현 출처 표시
 5. 김아현 3.1 폴링 (독립)
 6. 한부용 1.3 CI (독립)
+
+## 5. 실사진·영상 검증 후 추가 사항 (12/16 밤, PR #249–#254)
+
+Agent 쪽 변경은 모두 병합됐고 API 계약·DB는 바꾸지 않았습니다. 연동할 때 알아야 할 점만 적습니다.
+
+| 항목 | 담당 | 내용 |
+|---|---|---|
+| 영상 메뉴 다른 표기 (#252) | 김민 (2.2와 함께) | `SharedVideoIdentity.other_names`(선택, 한글 최대 3개)가 추가됐습니다. DB에 없고 웹 검색이 NOT_FOUND이면 `other_names`로 다시 검색하세요(Playground `video_panel.menu_names`·`menu_request_found`). 예: 카차푸리 NOT_FOUND → 하차푸리 FOUND |
+| 사진 확인 기준 (2.3 관련) | 김민 + 김아현 | LIVE 계획 단계에는 사진 기준(`optional_vision`)이 대부분 없어 "사진 확인 기준이 없습니다"가 정상입니다. 앱에서 사진 버튼은 기준이 있는 단계에서만 보이게 하세요. 일반 사진 확인(`COOKING_GENERIC_PHOTO`)은 local·test 전용이라 운영에서 켜지 않습니다 |
+| 1차·2차 튀김 | 김아현 | 1차 튀김 사진은 "중간 상태"로 구분되지 않고 EXPECTED/UNCERTAIN으로 나옵니다. 앱 문구는 "참고, 완료는 직접 확인"을 유지 |
+| 메뉴명 부분 일치 | 김아현 | "가라아게"처럼 DB 제목("치킨 가라아게")과 완전히 같지 않으면 NOT_FOUND 안내와 후보가 함께 옵니다. 후보가 있으면 "이 메뉴를 찾으셨나요?"처럼 후보를 먼저 보여 주는 문구 권장 |
+| 범위 표기 `~` | 김아현 | "12~15분" 같은 문자열을 마크다운으로 그리면 `~` 두 개가 취소선이 됩니다(Playground에서 #253으로 수정). 앱도 마크다운 렌더링이면 같은 처리 필요 |
