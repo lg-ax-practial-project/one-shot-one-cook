@@ -16,7 +16,12 @@ RECOGNITION_SOURCE='메뉴 인식 탭 계획 (없으면 개발자 도구 결과)
 def live_context(plan):
     """Same Cooking context the Backend builds for an Agent session (app.services.agent_cooking.context_for)."""
     from app.services.agent_cooking import context_for
-    return context_for(plan)
+    context=context_for(plan)
+    # Hotfix v4 (Backend change is STEP 6): the container counts the user confirmed for in-recipe parallel steps.
+    for analysis in plan['plan'].get('recipe_analysis') or []:
+        confirmed=((analysis or {}).get('in_recipe_parallel') or {}).get('confirmed_capacities') or {}
+        context['capacities']={**context['capacities'],**{k:v for k,v in confirmed.items() if type(v) is int and v>=0}}
+    return context
 
 
 def existing_plan(st):
