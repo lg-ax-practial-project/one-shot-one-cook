@@ -398,10 +398,15 @@ def render_recognition(st):
             # Another menu/servings/condition: earlier induction picks no longer apply.
             invalidate(st.session_state, 'selection')
             st.session_state.pop('recognition_induction_levels', None)
+            st.session_state.pop('recognition_tool_capacities', None)
             levels = None
             st.session_state['recognition_conditions'] = condition_token
         if levels:
             payload['context']['induction_levels'] = levels
+        capacities = dict(st.session_state.get('recognition_tool_capacities') or {})
+        if capacities:
+            # v3 TASK 9: the bowl counts the user confirmed under this tab's plan (same context as the plan tab).
+            payload.setdefault('context', {})['tool_capacities'] = capacities
         if (st.button('Planning 실행 (실제 Agent 호출)', type='primary', key='recognition_plan_submit')
                 or st.session_state.pop('recognition_plan_autorun', False)):
             run_plan(st, payload, mode)
@@ -420,6 +425,9 @@ def render_recognition(st):
             from playground.user_flow_panel import render_induction_choice
             render_induction_choice(st, plan, dict(st.session_state.get('recognition_induction_levels') or {}), 'user',
                                     prefix='recognition')
+            from playground.user_flow_panel import render_tool_capacity
+            render_tool_capacity(st, plan, dict(st.session_state.get('recognition_tool_capacities') or {}), 'user',
+                                 prefix='recognition')
             st.caption('조리를 진행하려면 Cooking 탭으로 가세요. 이 계획이 Cooking 입력으로 자동 선택돼 있습니다.')
         with st.expander('개발자 요약 · 기존 Planning 요약 표'):
             render_plan_summary(st, plan, elapsed=st.session_state.get('recognition_plan_elapsed'))
