@@ -198,44 +198,26 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
   }
 }
 
-// Agent Cooking safety steps: an explicit confirmation, or a food thermometer reading (never a photo or a tap).
-async function handleSafetyVoice(words) {
-  if (busy || !wakeEnabled) return;
+function handleSafetyVoice(words) {
+  if (busy || !wakeEnabled || !dialog.open) return;
   const status = $('.safety-voice-status', dialog);
-  if (!dialog.open || !status) return;
-  let confirmed = false;
-  await run(async (current) => {
-    const {intent} = await callFlutter('safetyVoiceIntent', {text: words});
-    if (!current() || !dialog.open || !status.isConnected || !wakeEnabled) return;
-    if (intent === 'next_step') {
-      status.dataset.expires = String(Date.now() + 15000);
-      status.textContent = '직접 확인했다면 “원쿡, 확인”이라고 말해 주세요.';
-    } else if (intent === 'confirm_safety' && Date.now() < Number(status.dataset.expires)) {
-      confirmed = true;
-    } else {
-      delete status.dataset.expires;
-      status.textContent = '먼저 “원쿡, 다음”이라고 말하거나 확인 버튼을 눌러 주세요.';
-    }
-  }, {showSpinner: false, onError: () => {
-    status.textContent = '음성 명령을 확인하지 못했어요. 다시 말하거나 버튼을 눌러 주세요.';
-  }});
-  if (confirmed && dialog.open && status.isConnected && wakeEnabled) {
+  if (!status) return;
+  const command = words.normalize('NFKC').replace(/\s+/g, '').replace(/[.!。！]+$/g, '');
+  if (/^(?:(?:네|응),?)?(?:직접)?확인(?:했어|했어요|했습니다|완료)?$/.test(command)) {
     dialog.close();
     void sessionAction('next', {safetyConfirmed: true});
+    return;
   }
+  status.textContent = '직접 확인했다면 “원쿡, 확인했어”라고 말하거나 확인 버튼을 눌러 주세요.';
+  resumeWakeListening();
 }
 
-function askSafetyConfirmation({kind, instruction}, startedByWake = false) {
+function askSafetyConfirmation({kind, instruction}) {
   const text = el('p', 'mu', instruction || '');
   if (kind !== 'MEASUREMENT') {
     const voiceStatus = el('p', 'mu safety-voice-status');
     voiceStatus.setAttribute('role', 'status');
-    if (startedByWake && wakeEnabled) {
-      voiceStatus.dataset.expires = String(Date.now() + 15000);
-      voiceStatus.textContent = '직접 확인했다면 “원쿡, 확인”이라고 말해 주세요.';
-    } else {
-      voiceStatus.textContent = '음성 모드에서는 “원쿡, 다음”으로 확인을 시작할 수 있어요.';
-    }
+    voiceStatus.textContent = '직접 확인했다면 “원쿡, 확인했어”라고 말해 주세요.';
     openDialog('안전 확인', [text, ...(wakeEnabled ? [voiceStatus] : []), button('직접 확인했어요', 'btn', () => {
       dialog.close();
       sessionAction('next', {safetyConfirmed: true});
@@ -2313,10 +2295,16 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     else void handleCookingSpeech(detail.text);
   } else {
     renderWakeStatus(detail.text);
-    if (detail.type === 'listening' && !busy && !dialog.open) {
+    const safetyStatus = dialog.open ? $('.safety-voice-status', dialog) : null;
+    if (detail.type === 'listening' && !busy && safetyStatus) {
+      safetyStatus.textContent = '듣고 있어요. 직접 확인했다면 “확인했어”라고 말해 주세요.';
+    } else if (detail.type === 'listening' && !busy && !dialog.open) {
       showVoiceOverlay('wake', '듣고 있어요', '원하는 조리 명령을 말해 주세요');
     } else if (detail.type === 'waiting') {
       hideVoiceOverlay('wake');
+      if (safetyStatus?.textContent.startsWith('듣고 있어요')) {
+        safetyStatus.textContent = '직접 확인했다면 “원쿡, 확인했어”라고 말해 주세요.';
+      }
     }
   }
 });
@@ -2349,7 +2337,7 @@ async function handleCookingSpeech(words) {
       const feedback = [data.answer, data.voiceStatus ?? data.voice].filter(Boolean).join('\n');
       showVoiceStatus(screen, feedback);
       if (data.progress?.confirmation) {
-        askSafetyConfirmation(data.progress.confirmation, Boolean(words));
+        askSafetyConfirmation(data.progress.confirmation);
       } else if (data.progress) {
         renderSession(data.progress);
       }
