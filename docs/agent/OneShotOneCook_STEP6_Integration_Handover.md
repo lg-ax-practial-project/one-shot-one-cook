@@ -134,3 +134,16 @@ Agent 쪽 변경은 모두 병합됐고 API 계약·DB는 바꾸지 않았습니
 | 1차·2차 튀김 | 김아현 | 1차 튀김 사진은 "중간 상태"로 구분되지 않고 EXPECTED/UNCERTAIN으로 나옵니다. 앱 문구는 "참고, 완료는 직접 확인"을 유지 |
 | 메뉴명 부분 일치 | 김아현 | "가라아게"처럼 DB 제목("치킨 가라아게")과 완전히 같지 않으면 NOT_FOUND 안내와 후보가 함께 옵니다. 후보가 있으면 "이 메뉴를 찾으셨나요?"처럼 후보를 먼저 보여 주는 문구 권장 |
 | 범위 표기 `~` | 김아현 | "12~15분" 같은 문자열을 마크다운으로 그리면 `~` 두 개가 취소선이 됩니다(Playground에서 #253으로 수정). 앱도 마크다운 렌더링이면 같은 처리 필요 |
+
+## 6. 원카드 단계별 예시 그림 (12/17, claude/step-card-images)
+
+Agent 쪽에 계획을 바꾸지 않는 별도 조회가 생겼습니다. API 계약(planning-3.0)·CookingTask 스키마·DB는 그대로입니다. 자세한 내용은 `OneShotOneCook_Step_Image_Implementation_Report.md`.
+
+| 항목 | 담당 | 내용 |
+|---|---|---|
+| 조회 함수 | 김민 | `agent.step_images.step_images(plan)` → `{task_id: {image_url, image_source, image_alt, asset_id, action}}`. 그림이 없는 작업은 키가 없습니다. 어떤 오류든 `{}`라 조리 흐름을 막지 않습니다. 응답에 넣으려면 계획 응답과 별도 필드(예: `step_images`)로 붙이고 CookingTask 안에는 넣지 않는 것을 권장(계약·plan_hash 불변) |
+| 정적 파일 | 한부용 + 김민 | `image_url`은 `step-images/common/*.jpg`, `step-images/menu/*.jpg` 상대 경로입니다. 실제 파일은 `backend/agent/step_images/assets/`(23장, 1.3MB). Backend에서 `/static/step-images/`로 서빙하거나 앱 번들에 넣어야 합니다. 새 AWS 리소스 없이 기존 Backend 정적 경로로 충분 |
+| 표시 규칙 | 김아현 | 진행 중 작업 카드마다 그 작업의 그림(병행이면 카드별로 다름). 재계획·메뉴 변경 뒤에는 새 계획 기준으로 다시 받아 이전 그림을 지움. 캡션에 "참고용 예시 그림, 실제 내 요리 상태나 익은 정도가 아님"을 넣고, 그림이 없거나 로드 실패면 텍스트만 |
+| Flutter #237과의 관계 | 김아현 | 지금 앱은 `cuttingArtwork` 정규식으로 d1-dice·julienne·mince만 붙입니다. 같은 3장은 공통 그림 `common-dice/julienne/mince`로 재사용했으므로, `asset_id`/`image_url`을 받으면 정규식 대신 그걸 쓰면 됩니다. `preparation_help.image_refs[].asset_key`와는 별개(겹치면 preparation_help 우선 권장) |
+| 모바일 | 김아현 | **아직 구현 안 됨.** Streamlit Playground에서만 표시 |
+| 사람 검수 | 팀 | 23장 모두 자동 검토 PASS, 사람 검수는 안 함(`catalog.json` `human_review: NOT_REVIEWED`). 앱 노출 전 확인 필요 |
