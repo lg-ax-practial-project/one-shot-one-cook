@@ -36,26 +36,26 @@
 
 [hidden] { display: none !important; }
 
-.login-screen { gap: 24px; }
-.login-heading { display: grid; justify-items: center; gap: 12px; margin: 24px 0 4px; }
-.login-heading .hd { font-size: 28px; margin: 0; }
-.login-heading .mas { width: 96px; height: 90px; }
-.login-providers { display: grid; gap: 10px; }
-/* Official sign-in assets from Kakao Developers and Google Identity. */
-.login-providers .login-kakao { background: #fee500; color: #231f20; box-shadow: none; }
-.login-providers .login-google { background: #fff; }
+.login-screen {
+  gap: 0;
+  padding-top: clamp(24px, 5dvh, 44px);
+  padding-inline: calc(var(--pad) + 4px);
+}
+.login-heading { display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; min-height: clamp(150px, 32dvh, 250px); }
+.login-heading .hd { color: var(--accent); font-size: 34px; font-weight: 850; margin: 0; }
+.login-heading .mu { font-size: 15px; line-height: 1.55; }
+.login-divider { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.login-divider::before, .login-divider::after { content: ''; height: 1px; background: var(--line); flex: 1; }
+.login-providers { display: grid; gap: 12px; }
+.login-providers .btn { min-height: 56px; border-radius: 15px; }
+.login-providers .login-kakao { background: #fee500; color: #231f20; }
+.login-providers .login-google { border: 1px solid var(--line); background: white; color: var(--ink); }
 .login-provider-content {
-  display: grid;
-  grid-template-columns: 20px 1fr;
-  align-items: center;
-  gap: 6px;
-  width: max-content;
-  min-width: 136px;
-  text-align: left;
+  display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 8px;
+  width: max-content; min-width: 136px; text-align: left;
 }
 .login-provider-content img { width: 20px; height: 20px; object-fit: contain; }
-.login-providers .login-thinq { color: #8f1946; }
-
+.guest-entry { align-self: center; margin-top: 14px; }
 .consent-choice { position: relative; cursor: pointer; }
 input:focus-visible, select:focus-visible,
 [role='button']:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -130,14 +130,11 @@ button:disabled { opacity: .48; cursor: default; }
 .history-choice { border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .history-choice[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
 .actual-photo { width: 100%; height: 100%; object-fit: cover; }
-.pic:has(.actual-photo), .vf:has(.actual-photo) { position: relative; overflow: hidden; }
-.pic .actual-photo, .vf .actual-photo { position: absolute; inset: 0; }
-.vf:has(.actual-photo) .ring svg { visibility: hidden; }
+.pic:has(.actual-photo) { position: relative; overflow: hidden; }
+.pic .actual-photo { position: absolute; inset: 0; }
 .photo-control { position: relative; }
-.shut.photo-control { display: block; }
 .photo-control input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .photo-control:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
-.btn.camera-back { color: var(--bg); min-width: 36px; min-height: 30px; font-size: 22px; }
 #app-dialog .card { text-align: left; }
 .timeline-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .reference-back.btn { min-height: 22px; font-size: 18px; padding: 0 8px; }
@@ -217,8 +214,10 @@ button:disabled { opacity: .48; cursor: default; }
 .cooking-step-instruction { margin: 0; white-space: pre-line; }
 
 .cooking-topbar { display: flex; align-items: center; gap: 8px; }
-.cooking-topbar .screen-back { flex: none; margin-right: auto; align-self: center; }
-.gesture-preview-slot { flex: 0 1 96px; aspect-ratio: 16/9; margin-right: auto; }
+.cooking-topbar .screen-back { flex: none; align-self: center; }
+.cooking-count { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.gesture-preview-slot { flex: 0 1 88px; aspect-ratio: 16/9; }
+.cooking-topbar:has(.gesture-preview-slot:not([hidden])) .cooking-count { text-align: start; }
 .btn.cooking-mode svg { width: 24px; height: 24px; }
 .resume-cooking { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .resume-cooking .resume-arrow { margin-left: auto; font-size: 24px; line-height: 1; }
