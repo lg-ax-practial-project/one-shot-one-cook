@@ -1,5 +1,5 @@
 {
-  "version": "recommendation/v4.5",
+  "version": "recommendation/v4.6",
   "main_selected_rule": "ANY_MAIN",
   "coverage_weight": 0.6,
   "utilization_weight": 0.4,
@@ -406,7 +406,8 @@
       "triggers": [
         "샐러드",
         "다이어트",
-        "가벼운"
+        "가벼운",
+        "가볍게"
       ],
       "title_any": [
         "샐러드",

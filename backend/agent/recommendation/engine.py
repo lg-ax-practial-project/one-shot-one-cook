@@ -77,6 +77,24 @@ def pantry_key(name):
     return ingredient_key(name)
 
 
+def whole_aromatic(name):
+    """An unprocessed aromatic (마늘, 생강, not 다진마늘): its key matches a pantry entry only through the
+    prep prefix, so it may be a dish ingredient rather than a seasoning."""
+    key = compact(re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(name)))
+    return ingredient_key(name) in AROMATICS and not any(key.startswith(p) and len(key) > len(p)
+                                                          for p in NAMES.get('prep_prefixes', []))
+
+
+def aromatic_main(item, title_key):
+    """v3 TASK 2.2 (마늘장아찌, 마늘빵): a whole aromatic that the dish title names, or that the source files
+    under 주재료 with a bulk amount, is a main ingredient even though its key is a pantry seasoning."""
+    if not whole_aromatic(item.get('name', '')):
+        return False
+    key = ingredient_key(item['name'])
+    named = key in title_key or compact(str(item['name'])) in title_key
+    return named or (compact(str(item.get('group') or '')) == '주재료' and bulk_amount(item))
+
+
 def is_pantry(name):
     global PANTRY
     if PANTRY is None:
@@ -151,9 +169,12 @@ def roles_for(recipe, labels, mode):
             facts.append({**item, 'role':row['role'],'required':row.get('is_required'),'basis':basis})
             continue
         group = compact(str(item.get('group') or ''))
+        optional = group == '선택재료' or '선택' in str(item.get('amount_text') or '')
+        if aromatic_main(item, compact(str(recipe.get('title') or ''))):
+            facts.append({**item,'role':'MAIN','required':not optional,'basis':'HEURISTIC','dish_ingredient':True})
+            continue
         seasoning = is_pantry(item['name']) or group in {compact(g) for g in POLICY['seasoning_groups']}
         role = 'SEASONING' if seasoning else 'MAIN' if group == '주재료' else 'SUB'
-        optional = group == '선택재료' or '선택' in str(item.get('amount_text') or '')
         facts.append({**item,'role':role,'required':not optional,'basis':'HEURISTIC'})
     # A source that files an aromatic (파·마늘·생강) under 주재료 next to a real main (가지된장찜: 가지, 돼지고기, 다진파)
     # made the aromatic alone satisfy the main-usage rule, so any 대파 input surfaced the dish. Heuristic roles only:
@@ -306,14 +327,16 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     base['role_basis'] = basis
     if facts is None or any(i['role']=='UNKNOWN' or (i['role'] in {'MAIN','SUB'} and i['required'] is None) for i in facts):
         return {**base,'recommendation_status':'REVIEW_REQUIRED','reasons':['ROLE_OR_REQUIRED_UNKNOWN']}
+    staple = lambda i: is_pantry(i['name']) and not i.get('dish_ingredient')  # noqa: E731
     base.update(missing_ingredients=[i['name'] for i in facts if i['role'] in {'MAIN','SUB'}
-                                     and ingredient_key(i['name']) not in usable and not is_pantry(i['name'])],
-                missing_seasonings=[i['name'] for i in facts if (i['role'] == 'SEASONING' or is_pantry(i['name']))
+                                     and ingredient_key(i['name']) not in usable and not staple(i)],
+                missing_seasonings=[i['name'] for i in facts if (i['role'] == 'SEASONING' or staple(i))
                                     and ingredient_key(i['name']) not in usable])
     core = {ingredient_key(i['name']) for i in facts if i['role'] in {'MAIN','SUB'}}
     main = {ingredient_key(i['name']) for i in facts if i['role']=='MAIN'}
     required = {ingredient_key(i['name']) for i in facts if i['role'] in {'MAIN','SUB'} and i['required'] is True}
-    staples = {ingredient_key(n) for n in NAMES['basic_seasonings']} | {ingredient_key(i['name']) for i in facts if is_pantry(i['name'])}
+    staples = {ingredient_key(n) for n in NAMES['basic_seasonings']} | ({ingredient_key(i['name']) for i in facts if staple(i)}
+                                                                 - {ingredient_key(i['name']) for i in facts if i.get('dish_ingredient')})
     core -= staples; main -= staples; required -= staples
     seasonings = {ingredient_key(i['name']) for i in facts if i['role']=='SEASONING'} - core
     available_core = have-staples-seasonings

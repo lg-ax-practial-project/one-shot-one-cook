@@ -72,3 +72,20 @@ def seasoning_only(result):
 def carried_ingredients(result):
     """Ingredients the Agent read from the last input (kept for the next 'add a main ingredient' input)."""
     return list(((result or {}).get('statistics') or {}).get('confirmed_ingredients') or [])
+
+
+CONDITION_LABELS = (('required_ingredients', '꼭 넣을 재료'), ('excluded_ingredients', '뺄 재료'), ('allergens', '알레르기'))
+
+
+def condition_text(conditions):
+    """The conditions read from a sentence in user words, or '' when there is none to show (v3 E2E 6e88684:
+    the raw dict was shown in the user area). Recipe-level check results stay in the developer diagnostics."""
+    conditions = conditions or {}
+    parts = [f"{label} {', '.join(map(str, conditions[key]))}" for key, label in CONDITION_LABELS
+             if isinstance(conditions.get(key), list) and conditions[key]]
+    if conditions.get('spicy') == 'none':
+        parts.append('맵지 않게')
+    for key, label in (('excluded', '조건 때문에 뺀 메뉴'), ('allergy_check', '알레르기 확인이 필요한 메뉴')):
+        if conditions.get(key):
+            parts.append(f'{label} {len(conditions[key])}개')
+    return ' · '.join(parts)

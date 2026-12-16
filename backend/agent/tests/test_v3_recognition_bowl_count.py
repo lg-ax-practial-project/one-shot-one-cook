@@ -33,7 +33,8 @@ def test_bowl_count_replans_from_the_recognition_tab(monkeypatch, tmp_path):
     app.button(key='recognition_capacity_replan').click().run(timeout=25)
     assert not app.exception and calls['plan'] == 2
     assert calls['contexts'][-1]['tool_capacities'] == {'tool:bowl': 3}
-    assert any('이 계획에 반영한 보유 그릇: 3개' in x.value for x in app.caption)
+    assert any('이 계획에 반영한 보유 그릇: 3개' in x.value and '전체 병행에 충분해요' in x.value for x in app.caption)
+    assert not any('충족' in x.value for x in app.caption)
     # A new menu condition drops the earlier answer.
     app.number_input(key='recognition_servings').set_value(3).run(timeout=25)
     assert 'recognition_tool_capacities' not in app.session_state

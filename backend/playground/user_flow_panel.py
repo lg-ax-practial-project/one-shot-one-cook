@@ -340,8 +340,11 @@ def render_tool_capacity(st, output, capacities, mode, prefix='flow'):
             picked[rid] = int(value)
         # v3 TASK C (user decision A, 12/16): the full-parallel need and the confirmed count are shown apart.
         need, have = item.get('needed'), confirmed.get(rid)
-        parts = [f'전체 병행에 필요한 {name}: {need}개' if need else f'전체 병행에 필요한 {name}: 충족']
+        # The plan no longer asks once the confirmed count covers every window, so the need is not repeated then.
+        parts = [f'전체 병행에 필요한 {name}: {need}개'] if need else []
         parts.append(f'이 계획에 반영한 보유 {name}: {have}개' if have is not None else f'보유 {name}: 미확인 (차례대로 진행)')
+        if have is not None and not need:
+            parts.append('전체 병행에 충분해요')
         st.caption(' · '.join(parts))
         if have is not None and need and have < need:
             st.caption(f'{name} {have}개로 그릇이 겹치지 않는 단계는 함께 하고, 겹치는 단계만 차례대로 해요. '
