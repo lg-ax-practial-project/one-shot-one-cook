@@ -133,7 +133,17 @@ def classify_text_intent(text, repository, runtime):
             return {'route':'finalize','issues':['TEXT_INTENT_UNGROUNDED']}
         return {'ingredients':names,'query':'요리: . 재료: '+', '.join(names),'route':'recommendation_prepare',
                 'text_conditions':hard}
+    from agent.recommendation.engine import preference_terms
+    taste=preference_terms({'semantic_query':text})
+    if taste and intent.intent in {'RECOMMEND','UNRELATED','UNCLEAR'}:
+        # v3 TASK 3.2: a food request without a menu or ingredients ("스트레스받아서 매운 요리 추천해 줘") is a taste
+        # recommendation: the sentence is the semantic query and the existing taste rules filter the catalog.
+        # A sentence the intent step called unrelated is kept only when it names a known taste term
+        # (policy preference_terms, e.g. 단백질 → 고기); "바보" has none and stays blocked.
+        return {'ingredients':[],'semantic_query':text,'query':'요리: '+text,'route':'recommendation_prepare',
+                'text_conditions':hard}
     if intent.intent=='RECOMMEND':
+        # No menu, ingredient or known taste term ("오늘 뭐 해먹지?"): ask for details, no embedding call.
         return {'route':'finalize','issues':['RECOMMENDATION_DETAILS_REQUIRED']}
     if intent.intent=='UNRELATED':
         return {'route':'finalize','issues':['UNRELATED_OR_UNCLEAR_INPUT','UNRELATED_INPUT']}

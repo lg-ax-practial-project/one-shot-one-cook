@@ -15,6 +15,7 @@ class RecognitionState(TypedDict, total=False):
     ranking_details: dict
     issues: list[str]
     text_conditions: dict
+    semantic_query: str
     trace: list[dict]
     output: dict
     recommendation_request: dict

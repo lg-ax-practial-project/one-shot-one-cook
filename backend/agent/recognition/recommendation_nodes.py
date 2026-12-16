@@ -1,7 +1,7 @@
 """Recognition owns recommendation execution. Pure policy lives in recommendation/."""
 import os
 
-from agent.recommendation.engine import is_pantry, rank_recipes
+from agent.recommendation.engine import is_pantry, rank_recipes, whole_aromatic
 from agent.recommendation.normalization import ingredient_key
 
 
@@ -11,7 +11,8 @@ def prepare(state):
         from .recommendation_schemas import RecommendationRequest
         names=state.get('ingredients') or [i.name for i in state['request'].ingredients]
         body=RecommendationRequest(confirmed_ingredients=names,selection_mode='ALL_AVAILABLE',
-                                   hard_constraints=state.get('text_conditions') or {}).model_dump()
+                                   hard_constraints=state.get('text_conditions') or {},
+                                   semantic_query=state.get('semantic_query')).model_dump()
     else:
         body=state['request'].recommendation.model_dump()
     names=list({ingredient_key(n):n.strip() for n in body['confirmed_ingredients']}.values())
@@ -25,14 +26,21 @@ def prepare(state):
                 'selection':{'modes':['MAIN_SELECTED','ALL_AVAILABLE'],'ingredients':names,
                              'suggested_main_ingredients':names[:1],'suggestion_verified':False}},
                 'route':'recommendation_finalize'}
-    if names and all(is_pantry(n) for n in names):
+    aromatics=[n for n in names if whole_aromatic(n)]
+    if names and all(is_pantry(n) for n in names) and aromatics:
+        # v3 TASK 2.2: a whole aromatic (마늘) can be the main ingredient of a dish (마늘장아찌). Search only for
+        # recipes that use it as their main ingredient; with none, fall back to asking for a main ingredient below.
+        body.update(selection_mode='MAIN_SELECTED',main_ingredients=aromatics,aromatic_probe=True)
+    elif names and all(is_pantry(n) for n in names):
         # Only salt/sugar/oil-like staples: no dish can be chosen from them, so ask for a main ingredient.
         # v3 TASK 1.1: the recognised staples are kept so the next input can add a main ingredient to them.
         return {'recommendation_result':{'status':'WAIT_INPUT','issues':['NON_SEASONING_INGREDIENT_REQUIRED'],
                                          'confirmed_ingredients':names},
                 'legacy_recommendation':legacy,'route':'recommendation_finalize'}
     origin='COMPATIBILITY' if state.get('compatibility') or legacy else 'USER'
-    if len(names)==1 and body['selection_mode'] is None:
+    if body.get('aromatic_probe'):
+        origin='AROMATIC_ONLY'
+    elif len(names)==1 and body['selection_mode'] is None:
         body.update(selection_mode='MAIN_SELECTED',main_ingredients=names);origin='DEFAULT_SINGLE_INGREDIENT'
     elif not names:
         origin='NO_INGREDIENTS'
@@ -65,6 +73,10 @@ def rank(state):
                       data_status=data.get('data_status',{}),issues=['INGREDIENTS_OR_PREFERENCES_REQUIRED'],
                       recipe_snapshots={})
         return {'recommendation_result':result}
+    if request.get('aromatic_probe') and not ranked:
+        # No recipe uses the aromatic as its main ingredient: same guide as a seasoning-only input.
+        return {'recommendation_result':{'status':'WAIT_INPUT','issues':['NON_SEASONING_INGREDIENT_REQUIRED'],
+                                         'confirmed_ingredients':request['confirmed_ingredients']}}
     result.update(status='CANDIDATES' if ranked else 'REVIEW_REQUIRED' if result['review_candidates'] else 'NO_MATCH',
                   selection=state.get('recommendation_selection',{}),
                   data_status=data.get('data_status',{}),issues=[])

@@ -199,15 +199,16 @@ def render_recognition_result(st):
         stats = result.get('statistics', {})
         # v3 TASK 1.3: the user area shows the reason and the next action; codes stay in the diagnostics.
         st.write('**' + user_messages.status_text(result['status']) + '**')
-        if stats.get('text_conditions'):
-            st.caption('문장에서 읽은 조건: ' + str(stats['text_conditions']))
+        if user_messages.condition_text(stats.get('text_conditions')):
+            st.caption('문장에서 읽은 조건: ' + user_messages.condition_text(stats['text_conditions']))
         for reason, action in user_messages.explain(result['status'], result.get('issues')):
             st.info(f'{reason} {action}')
         if user_messages.seasoning_only(result):
             render_add_main(st, user_messages.carried_ingredients(result))
         with st.expander('개발자 진단 (Recognition 코드)'):
             st.write({'status': result['status'], 'issues': result.get('issues') or [],
-                      'policy_version': stats.get('policy_version')})
+                      'policy_version': stats.get('policy_version'),
+                      **({'text_conditions': stats['text_conditions']} if stats.get('text_conditions') else {})})
         if result.get('safety_notice'):
             st.warning(result['safety_notice'])
         if result.get('lookup_basis') == 'COMPONENT_DISHES':
