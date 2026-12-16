@@ -122,6 +122,16 @@ def branch_waits(tasks, details, tools, capacities=None):
                           and not is_ancestor(wait.task_id, tid, by_id) and not is_ancestor(tid, wait.task_id, by_id)]
             join = next((tid for tid in order if not _is_code_task(tid) and is_ancestor(wait.task_id, tid, by_id)), None)
             stop = {'task_id': join, 'reason': 'FIRST_TASK_NEEDING_THE_WAIT'} if join else None
+        assumed_hold = False
+        if not held:
+            # Hotfix v4: the resting food's container is unknown (e.g. a source-fallback task names no tool). It still
+            # sits in something, so it is counted as holding one of the containers the early work needs; the
+            # count must then be confirmed before the work overlaps (never assumed to be enough).
+            held = {r for tid in candidates for r in by_id[tid].required_resources
+                    if r.startswith('tool:') and CONTAINER.search(names.get(r, r))}
+            for resource in sorted(held):
+                wait.required_resources[resource] = max(wait.required_resources.get(resource, 0), 1)
+            assumed_hold = bool(held)
         # Containers holding food at the same time: the resting food plus each early preparation's own container.
         window, need, question = [], {r: 1 for r in held}, {}
         for tid in candidates:
@@ -150,6 +160,7 @@ def branch_waits(tasks, details, tools, capacities=None):
                 if tid not in window:
                     by_id[tid].depends_on = sorted(set(by_id[tid].depends_on) | {wait.task_id})
         entry = {'wait_task_id': wait.task_id, 'wait_label': _wait_label(wait, details), 'held_resources': sorted(held),
+                 **({'held_container_assumed': True} if assumed_hold else {}),
                  'window': list(window), 'join_task_id': join_id, 'stopped_by': stop['reason'] if stop else 'END_OF_PLAN',
                  'candidates': candidates,
                  'resource_question': [{'resource_id': r, 'name': names.get(r, r), 'needed': n, 'confirmed': capacities.get(r)}
