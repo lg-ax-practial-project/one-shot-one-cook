@@ -105,6 +105,7 @@
               if (recognition === active) emit('waiting', '“원쿡!”이라고 다시 말해 주세요.');
             }, 7000);
           }
+          if (command && (prefix || commandTimeout || tentativeWake)) emit('transcript', command);
           continue;
         }
         const wasTentative = tentativeWake;

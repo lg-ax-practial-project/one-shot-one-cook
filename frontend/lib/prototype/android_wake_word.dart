@@ -62,7 +62,19 @@ class AndroidWakeWord {
         final words = await speech().listen(
           shouldListen: () => _listening,
           onStatus: (text) => status = text,
-          onWords: (_) {},
+          onWords: (text) {
+            if (!_listening) return;
+            final prefix =
+                _prefix.firstMatch(text) ?? _alternate.firstMatch(text);
+            final command = prefix == null
+                ? text.trim()
+                : text.substring(prefix.end).trim();
+            if (command.isNotEmpty &&
+                (prefix != null ||
+                    (_commandDeadline?.isAfter(DateTime.now()) ?? false))) {
+              emit('transcript', command);
+            }
+          },
         );
         if (!_listening) return;
         if (words == null &&
