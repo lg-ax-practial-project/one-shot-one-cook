@@ -601,6 +601,28 @@ class PrototypeFlow {
         return _progress();
       case 'listen':
         return _listen(updateVoice);
+      case 'safetyVoiceIntent':
+        final words = data['text'];
+        if (words is! String ||
+            words.trim().isEmpty ||
+            words.length > 300 ||
+            _session?.state != 'cooking' ||
+            _sessionId == null) {
+          return {};
+        }
+        final checks = _requireSession().requiredConfirmations;
+        if (checks.any((check) => check['requires'] == 'MEASUREMENT') ||
+            !checks.any(
+              (check) => check['requires'] == 'SAFETY_CONFIRMATION',
+            )) {
+          return {};
+        }
+        return {
+          'intent': await _plan.getVoiceIntent(
+            sessionId: _sessionId!,
+            text: words,
+          ),
+        };
       case 'wakeCommand':
         final words = data['text'];
         final reference = data['reference'] == true;
@@ -1547,7 +1569,13 @@ class PrototypeFlow {
         return {'voiceStatus': result['voice']};
       case CookingVoiceCommand.photoCheck:
         if (reference) return {'command': 'photo'};
+        if (!_photoAllowed(_requireSession(), _active?.id) ||
+            _reviewId != null) {
+          return {'voice': '이 단계에서는 사진으로 상태를 확인할 수 없어요.'};
+        }
         return {'camera': true};
+      case CookingVoiceCommand.openPreparationHelp:
+        return {'command': 'preparationHelp'};
       case CookingVoiceCommand.stepQuestion:
         if (sessionId == null || _session?.state != 'cooking') {
           return {'voice': '조리를 시작한 뒤 현재 단계나 다음 단계를 물어봐 주세요.'};

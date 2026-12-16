@@ -283,3 +283,13 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .preparation-help-item h3 { margin: 0; font-size: 1rem; }
 .preparation-help-item p { margin: 6px 0; }
 .preparation-help-item ol { padding-inline-start: 20px; }
+
+.plan-tools-button {
+  justify-self: end; width: 44px; height: 44px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 13px; background: var(--surface);
+}
+.plan-tools-button:hover { background: var(--soft); }
+.tool-checklist-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#app-dialog .tool-checklist-header h2 { margin: 0; }
+.tool-checklist-close { width: 44px; height: 44px; flex: none; font-size: 26px; }
+.now-img > .cooking-step-mascot { width: min(38%, 130px); height: auto; }

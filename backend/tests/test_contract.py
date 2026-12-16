@@ -756,9 +756,20 @@ def send(api, path, s, body=b"", filename="normal_image", key=None):
     ("다음으로 넘어가자고 했어", "no_action"),
     ("다음으로 넘어가자? 아직 아니야", "no_action"),
     ("불났어, 다음으로 넘어가자", "no_action"),
-    ("다음", "no_action"),
+    ("다음", "next_step"),
+    ("이 단계는 끝났으니 다음으로 넘겨줘", "next_step"),
+    ("이전 단계 좀 보여줘", "previous_step"),
+    ("방금 설명 한 번만 더 해줄래?", "repeat_step"),
+    ("깍둑썰기 어떻게 하는지 도움말 열어줘", "open_preparation_help"),
+    ("더보기", "open_preparation_help"),
+    ("이 단계 사진 좀 찍어줄래", "photo_check"),
+    ("확인", "confirm_safety"),
+    ("확인 안 했어요", "no_action"),
+    ("확인?", "no_action"),
+    ("뭐라고?", "repeat_step"),
 ])
-def test_cooking_voice_intent_is_read_only(api, text, expected):
+def test_cooking_voice_intent_is_read_only(api, monkeypatch, text, expected):
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "")
     path, before = start(api)
     response = api.post(path + "/voice-intent", json={"text": text})
     assert response.status_code == 200
@@ -1022,3 +1033,16 @@ def test_photo_supported_only_for_implemented_observations():
     assert not reference_photo.supports_photo("카레 가루를 찬물에 풀어요.", "PREP")
     assert not reference_photo.supports_photo("카레 가루를 찬물에 풀어요.")
     assert not reference_photo.supports_photo("밥 위에 카레를 얹어요.")
+
+
+def test_voice_context_uses_model_but_cannot_authorize_safety_or_advance(api, monkeypatch):
+    from app.services import cooking_voice
+
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-only")
+    model = Mock(side_effect=['{"intent":"repeat_step"}', '{"intent":"next_step"}'])
+    monkeypatch.setattr(cooking_voice, "generate_structured", model)
+    path, before = start(api)
+    assert api.post(path + "/voice-intent", json={"text": "잘 못 들었는데?"}).json() == {"intent": "repeat_step"}
+    assert "current_step" in model.call_args.args[1]
+    assert api.post(path + "/voice-intent", json={"text": "음 그거"}).json() == {"intent": "no_action"}
+    assert api.get(path).json() == before

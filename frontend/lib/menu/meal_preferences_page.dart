@@ -149,6 +149,7 @@ class _MealPreferencesPageState extends State<MealPreferencesPage> {
         _showVoiceMessage(answer);
         final status = await (_tts ??= TtsService()).speak(answer);
         if (status.isNotEmpty) _showVoiceMessage('$answer\n$status');
+      case CookingVoiceCommand.openPreparationHelp:
       case CookingVoiceCommand.unknown:
         _showVoiceMessage('현재 단계를 유지했어요. 필요한 동작은 화면의 버튼을 이용해 주세요.');
     }
