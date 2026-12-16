@@ -120,7 +120,8 @@ def render_plan_tab(st, user):
     from playground.agent_runs import code_version
     mode = st.selectbox('실행 모드', list(PLAN_MODES), key='flow_mode', format_func=PLAN_MODES.get)
     if mode == 'user':
-        st.caption('실제 Agent Planning 그래프와 실제 모델을 Backend 상세 계획과 같은 예산(모델 호출 최대 2회, 60초)으로 실행합니다. '
+        st.caption('실제 Agent Planning 그래프와 실제 모델을 Backend 상세 계획과 같은 예산(모델 호출 최대 2회)으로 실행합니다. '
+                   '모델 응답은 시간 제한 없이 기다립니다(45초를 넘어도 실패로 바꾸지 않음). '
                    '화면을 다시 그리거나 사용자·인분을 바꿔도 호출하지 않고, 아래 버튼을 누를 때만 호출합니다. '
                    '실패해도 저장 응답으로 바꾸지 않습니다.')
     elif mode == 'exact':
