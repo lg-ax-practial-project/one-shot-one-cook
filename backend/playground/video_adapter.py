@@ -10,7 +10,7 @@ from uuid import uuid4
 from agent.reference_video.analysis import (GeminiVideoProvider, analyze_candidates, reference_from_recipe,
                                             identify_shared_video, PROMPT_VERSION, SCHEMA_VERSION)
 from agent.reference_video.cache import LocalVideoCache
-from agent.reference_video.search import YouTubeClient, SearchService, SearchConfig, VideoError, video_id_from_url, filter_candidate
+from agent.reference_video.search import YouTubeClient, SearchService, VideoError, video_id_from_url, filter_candidate, shared_video_config
 
 
 def job_key(*parts):
@@ -31,7 +31,7 @@ class Job:
 
 
 class DevelopmentVideoJobs:
-    def __init__(self, *, clock=monotonic, timeout=240, max_jobs=100):
+    def __init__(self, *, clock=monotonic, timeout=480, max_jobs=100):  # v3: room for a 40-min shared video
         self.clock, self.timeout, self.max_jobs = clock, timeout, max_jobs
         self.jobs, self.lock, self.capacity = {}, Lock(), BoundedSemaphore(2)
 
@@ -152,7 +152,7 @@ def shared_candidate(client, url):
     candidate, reason = filter_candidate(item, item.get("snippet", {}).get("title", ""), (),
                                          # Hotfix v4 T1: a link the user shared is analysed even when it is a
                                          # Shorts video; the 60 s minimum is a rule for the Agent's own search.
-                                         SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=1))
+                                         shared_video_config())
     if candidate is None:
         raise VideoError(reason)
     return [candidate.model_dump()]

@@ -27,7 +27,9 @@ def prepare(state):
                 'route':'recommendation_finalize'}
     if names and all(is_pantry(n) for n in names):
         # Only salt/sugar/oil-like staples: no dish can be chosen from them, so ask for a main ingredient.
-        return {'recommendation_result':{'status':'WAIT_INPUT','issues':['NON_SEASONING_INGREDIENT_REQUIRED']},
+        # v3 TASK 1.1: the recognised staples are kept so the next input can add a main ingredient to them.
+        return {'recommendation_result':{'status':'WAIT_INPUT','issues':['NON_SEASONING_INGREDIENT_REQUIRED'],
+                                         'confirmed_ingredients':names},
                 'legacy_recommendation':legacy,'route':'recommendation_finalize'}
     origin='COMPATIBILITY' if state.get('compatibility') or legacy else 'USER'
     if len(names)==1 and body['selection_mode'] is None:
@@ -93,6 +95,7 @@ def finalize(state,runtime,repository):
         return {'output':MenuRecognitionOutput(status='CANDIDATES' if candidates else 'LIMITED' if issues else 'NO_MATCH',
             candidates=candidates,issues=issues,statistics={**runtime.stats(),'recommendation_details':details,
             'selection':results.get('selection',{}),'policy_version':results.get('policy_version'),
+            **({'confirmed_ingredients':results['confirmed_ingredients']} if results.get('confirmed_ingredients') else {}),
             **({'allergy_check_candidates':[{'recipe_id':r['recipe_id'],'menu_name':r['menu_name']} for r in results['allergy_check_candidates']],
                 'safety_notice':results.get('safety_notice')} if results.get('allergy_check_candidates') else {})}).model_dump(mode='json')}
     result={'schema_version':'recommendation/v1','ranked_candidates':[],'candidates':[],

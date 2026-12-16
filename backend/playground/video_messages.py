@@ -8,7 +8,7 @@ MESSAGES = {
     'INVALID_VIDEO_URL': 'YouTube 영상 링크가 아니에요. https://www.youtube.com/watch?v=… 또는 https://youtu.be/… 형식으로 넣어 주세요.',
     'VIDEO_UNSUPPORTED': 'YouTube 영상 링크가 아니에요. https://www.youtube.com/watch?v=… 또는 https://youtu.be/… 형식으로 넣어 주세요.',
     'VIDEO_UNAVAILABLE': '영상을 찾을 수 없거나 비공개·삭제된 영상이에요.',
-    'DURATION': '영상이 너무 짧거나 길어서 조리 영상으로 쓰지 않아요(쇼츠 등).',
+    'DURATION': '영상 길이가 허용 범위를 벗어났어요. 공유한 영상은 40분까지 분석하고, 자동으로 찾는 참고 영상은 1~20분 영상만 씁니다.',
     'EXCLUDED_TOPIC': '요리 과정 영상이 아닌 것 같아요(먹방·리뷰 등). 조리 과정이 나오는 영상을 넣어 주세요.',
     'VIDEO_IDENTITY_UNCONFIRMED': '영상에서 어떤 요리인지 확인하지 못했어요. 요리 영상이 아니거나 화면만으로 메뉴를 알 수 없어요. 메뉴명을 직접 입력해 주세요.',
     'VIDEO_MEDIA_OR_MENU_UNCONFIRMED': '영상에서 어떤 요리인지 확인하지 못했어요. 메뉴명을 직접 입력해 주세요.',

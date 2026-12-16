@@ -46,7 +46,7 @@ def db_lookup(identity, recognize):
 
 
 def youtube_video(client, url):
-    from agent.reference_video.search import SearchConfig, VideoCandidate, VideoError, filter_candidate, video_id_from_url
+    from agent.reference_video.search import VideoCandidate, VideoError, filter_candidate, shared_video_config, video_id_from_url
 
     try:
         video_id = video_id_from_url(url)
@@ -57,7 +57,7 @@ def youtube_video(client, url):
         raise VideoLinkError("VIDEO_UNAVAILABLE")
     item = details[0]
     candidate, reason = filter_candidate(item, item.get("snippet", {}).get("title", ""), (),
-                                         SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=1))
+                                         shared_video_config())
     if candidate is None:
         raise VideoLinkError(reason or "VIDEO_UNAVAILABLE")
     return VideoCandidate.model_validate(candidate.model_dump())

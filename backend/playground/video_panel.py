@@ -106,8 +106,42 @@ def render_shared_video():
             st.session_state["video_shared_source"] = {"url": pending["url"], "input_token": pending["input_token"]}
             st.session_state["video_shared_applied"] = applied
             st.rerun()
+        web = web_search_need(result, bool(st.session_state.get("recognition_allow_web", True)))
+        if web == "SEARCH" and st.session_state.get("video_shared_web") != applied:
+            # v3 TASK 4.3: the video's menu is not in the DB. The same path as a typed menu name runs once: DB lookup,
+            # then the allowed web recipe search that returns only a recipe of the same menu (no new search logic).
+            st.session_state["video_shared_web"] = applied
+            from playground.recognition_panel import run_menu_request_step
+            with st.spinner("DB에 없는 메뉴라 같은 메뉴의 웹 레시피를 찾는 중이에요."):
+                try:
+                    run_menu_request_step(st, {"kind": "TEXT", "text": result["identity"]["menu_name"]}, "공유 영상 메뉴")
+                except Exception as exc:  # noqa: BLE001 - shown in user words; the video result stays
+                    st.session_state["video_shared_web_error"] = (applied, getattr(exc, "code", type(exc).__name__))
+            st.rerun()
+        elif web in WEB_SEARCH_SKIPPED:
+            st.info(WEB_SEARCH_SKIPPED[web])
+        failed = st.session_state.get("video_shared_web_error")
+        if failed and failed[0] == applied:
+            st.warning("웹 레시피 검색을 끝내지 못했어요. 메뉴 이름을 텍스트로 입력해 다시 시도해 주세요.")
     with st.expander("공유 영상 실제 미디어 분석·통계"):
         st.json(snapshot)
+
+
+WEB_SEARCH_SKIPPED = {
+    "NOT_ALLOWED": "DB에 같은 메뉴가 없어요. 외부 웹 검색이 꺼져 있어 웹 레시피는 찾지 않았어요. 사이드바에서 허용하거나 다른 메뉴를 골라 주세요.",
+    "UNCERTAIN": "영상의 메뉴를 확실히 알아보지 못해 웹 검색은 하지 않았어요. 메뉴 이름을 텍스트로 입력해 주세요.",
+}
+
+
+def web_search_need(result, allowed):
+    """SEARCH when the identified video menu has no DB menu and the identity is certain; else why not (or None)."""
+    identity = (result or {}).get("identity") or {}
+    lookup = (result or {}).get("db_lookup") or {}
+    if lookup.get("candidates") or lookup.get("status") == "UNAVAILABLE" or not identity.get("menu_name"):
+        return None
+    if identity.get("uncertain") is not False or not identity.get("media_observed") or not identity.get("cooking_observed"):
+        return "UNCERTAIN"
+    return "SEARCH" if allowed else "NOT_ALLOWED"
 
 
 def render_task_video(ui, adapter, row):

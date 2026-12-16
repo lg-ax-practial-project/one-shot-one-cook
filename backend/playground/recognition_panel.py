@@ -14,7 +14,7 @@ from agent.entrypoints import (run_ingredient_recognition, run_menu_recognition_
 from agent.recognition.errors import RecognitionPermanentError
 from agent.recognition.images import DevelopmentImageStore
 from agent.reference_video.search import VideoError
-from playground import menu_source_view, recommendation_adapter
+from playground import menu_source_view, recommendation_adapter, user_messages
 from playground.agent_runs import code_version, error_code, record, render_runs, timed, NOT_MEASURED
 from playground.plan_view import render_user_plan
 from playground.planning_result import render_plan_summary
@@ -197,16 +197,34 @@ def render_recognition_result(st):
         render_ingredient_step(st, st.session_state.get('recognition_pending_ingredients', []))
     if result:
         stats = result.get('statistics', {})
-        st.write(f"메뉴 검색 상태: **{result['status']}**" + (f" · 정책 {stats['policy_version']}" if stats.get('policy_version') else ''))
+        # v3 TASK 1.3: the user area shows the reason and the next action; codes stay in the diagnostics.
+        st.write('**' + user_messages.status_text(result['status']) + '**')
         if stats.get('text_conditions'):
             st.caption('문장에서 읽은 조건: ' + str(stats['text_conditions']))
-        if result.get('issues'):
-            st.warning('Agent 이슈: ' + ', '.join(map(str, result['issues'])))
+        for reason, action in user_messages.explain(result['status'], result.get('issues')):
+            st.info(f'{reason} {action}')
+        if user_messages.seasoning_only(result):
+            render_add_main(st, user_messages.carried_ingredients(result))
+        with st.expander('개발자 진단 (Recognition 코드)'):
+            st.write({'status': result['status'], 'issues': result.get('issues') or [],
+                      'policy_version': stats.get('policy_version')})
         if result.get('safety_notice'):
             st.warning(result['safety_notice'])
         if result.get('lookup_basis') == 'COMPONENT_DISHES':
             st.info(f"'{result['identified_menu']}'은(는) DB에 없어 구성 요리 후보를 보여줍니다. 같은 메뉴로 확정하지 않으니 직접 고르세요.")
     menu_source_view.render(st, st.session_state.get('recognition_menu_request'))
+
+
+def render_add_main(st, carried):
+    """v3 TASK 1.1: keep what was recognised and add a main ingredient to it (no new recognition of the old input)."""
+    if carried:
+        st.caption('인식한 재료(유지): ' + ', '.join(carried))
+    added = names(st.text_input('추가할 주재료 (쉼표 구분, 예: 닭고기)', key='recognition_add_main'))
+    if st.button('주재료를 추가해 다시 추천', key='recognition_add_main_submit', disabled=not added):
+        text = ', '.join(dict.fromkeys(carried + added))
+        invalidate(st.session_state, 'input')
+        run_menu_request_step(st, {'kind': 'TEXT', 'text': text}, '텍스트 · 주재료 추가')
+        st.rerun()
 
 
 def candidate_rows(candidates, details):

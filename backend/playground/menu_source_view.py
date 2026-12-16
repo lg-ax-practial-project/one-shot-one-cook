@@ -54,10 +54,11 @@ def render(st, menu_request):
     cols = st.columns(3)
     cols[0].markdown(f"**인식 메뉴명**  \n{menu_request.get('menu') or '-'}")
     cols[1].markdown(f"**사용자 의도**  \n{intent}")
-    cols[2].markdown(f"**DB 검색**  \n{recognition.get('status') or '-'}")
+    from playground.user_messages import ISSUE_TEXT, status_text
+    cols[2].markdown(f"**DB 검색**  \n{status_text(recognition.get('status')) if recognition.get('status') else '-'}")
     decision = menu_request.get('decision')
-    st.write(f"판단: **{decision}** · {DECISIONS.get(decision, '')}" +
-             (f" ({menu_request['decision_reason']})" if menu_request.get('decision_reason') else ''))
+    # v3 TASK 1.3: the decision code and reason code are developer diagnostics.
+    st.write('판단: ' + DECISIONS.get(decision, '처리 경로를 확인 중이에요.'))
     web = menu_request.get('web_search') or {}
     st.write('웹 검색 수행: **' + ('예' if web.get('triggered') else '아니오') + '**' +
              ('' if web.get('allowed', True) else ' · 외부 검색 비활성화'))
@@ -66,7 +67,8 @@ def render(st, menu_request):
         status = source.get('status')
         (st.success if status == 'FOUND' else st.warning)(f"레시피 확보 결과: {status} · {SOURCE_STATUS.get(status, '')}")
         if source.get('issues'):
-            st.caption('사유: ' + ', '.join(map(str, source['issues'])))
+            known = [ISSUE_TEXT[c][0] for c in source['issues'] if c in ISSUE_TEXT]
+            st.caption('사유: ' + (' '.join(dict.fromkeys(known)) if known else SOURCE_STATUS.get(status, '레시피를 확보하지 못했어요.')))
         planning = source.get('planning_source')
         if planning:
             meta = planning.get('source') or {}
@@ -85,7 +87,11 @@ def render(st, menu_request):
         elif source.get('db_partial_titles'):
             st.caption('DB의 비슷한 이름(같은 메뉴 아님, 자동 대체 안 함): ' +
                        ', '.join(x['title'] for x in source['db_partial_titles']))
-    elif decision == 'COMPONENT_DISHES':
+    with st.expander('개발자 진단 (메뉴 출처 코드)'):
+        st.write({'decision': decision, 'decision_reason': menu_request.get('decision_reason'),
+                  'recognition_status': recognition.get('status'), 'source_status': source.get('status'),
+                  'source_issues': source.get('issues') or []})
+    if decision == 'COMPONENT_DISHES':
         st.caption('구성 요리: ' + ', '.join(f"{c['text']} → {', '.join(x.get('menu_name', '') for x in c['candidates']) or '없음'}"
                                          for c in (menu_request.get('component_lookup') or {}).get('components') or []))
 
