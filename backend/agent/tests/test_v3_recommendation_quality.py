@@ -68,3 +68,19 @@ def test_missing_main_goes_after_a_dish_the_user_can_make():
         assert [r['recipe_id'] for r in single([eel, roll], '계란')][0] == 'E'  # the ratio score alone
     finally:
         engine.POLICY.clear(); engine.POLICY.update(old)
+
+
+def test_an_ingredient_used_as_itself_does_not_also_substitute():
+    # PC (RDS snapshot): 대파 alone crashed on 코다리찜 (다진파 seasoning + 실파): no core left to divide by.
+    fish = dish('K', '코다리찜', ['코다리'], ['실파'])
+    fish['ingredients'].append({'key': 'x', 'name': '다진파', 'group': '양념', 'amount_text': '1큰술'})
+    for mode in ('ALL_AVAILABLE', 'MAIN_SELECTED'):
+        out = rank_recipes([fish], {'confirmed_ingredients': ['대파'], 'selection_mode': mode,
+                                    'main_ingredients': ['대파'] if mode == 'MAIN_SELECTED' else []})
+        assert out['ranked_candidates'] == []
+
+
+def test_one_ingredient_stands_in_once():
+    soup = dish('H', '홍합탕', ['홍합'], ['대파', '실파'])
+    row = rank_recipes([soup], {'confirmed_ingredients': ['홍합', '쪽파'], 'selection_mode': 'ALL_AVAILABLE'})['ranked_candidates'][0]
+    assert len(row['substituted_ingredients']) == 1

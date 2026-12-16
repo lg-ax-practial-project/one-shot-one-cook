@@ -251,6 +251,15 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
                 covered[key] = (kind, user_name)
             if kind == 'EXACT':
                 break
+    # One user ingredient stands in at most once, and never when it is already used as itself in this recipe
+    # (대파 in 다진파 does not also substitute for 실파).
+    used_as_itself = {u for kind, u in covered.values() if kind == 'EXACT'}
+    seen = set()
+    for key, (kind, user_name) in list(covered.items()):
+        if kind == 'SUBSTITUTE':
+            if user_name in used_as_itself or user_name in seen:
+                del covered[key]
+            seen.add(user_name)
     exact = {k for k, (kind, _) in covered.items() if kind == 'EXACT'}
     usable = set(covered)
     weight_of = lambda keys: sum(1 if k in exact else policy.get('substitute_weight', 0.5) for k in keys)  # noqa: E731
@@ -346,7 +355,7 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     # A substitute covers a required ingredient only in part (coverage); the user's own ingredient is still fully
     # used (utilization counts it whole).
     c = weight_of(required & usable)/len(required)*100
-    u = min(100, len(matched)/min(len(available_core),len(core))*100)
+    u = min(100, len(matched)/max(1, min(len(available_core),len(core)))*100)
     score = policy['coverage_weight']*c + policy['utilization_weight']*u
     tier = next((key for key,value in policy['tiers'].items() if score>=value),None)
     base.update(fit_score=round(score,6),fit_tier=tier,
