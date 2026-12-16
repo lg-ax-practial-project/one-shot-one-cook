@@ -293,7 +293,7 @@ function showCookingTutorial() {
     if (revision !== screenRevision) return;
     cookingTutorialPending = false;
     void callFlutter('dismiss', {}, undefined, 'oneCookCookingTutorial').catch(() => {});
-    void speak();
+    if (narrationSetting.checked) void speak();
   }, {once: true});
   dialog.showModal();
   done.focus();
@@ -622,6 +622,13 @@ for (const [id, key] of cookingModeSettings) {
     try { localStorage.setItem(key, input.checked ? 'on' : 'off'); } catch (_) {}
   });
 }
+
+const narrationSetting = $('#profile-narration');
+const narrationKey = 'onecook-cooking-narration';
+try { narrationSetting.checked = localStorage.getItem(narrationKey) !== 'off'; } catch (_) {}
+narrationSetting.addEventListener('change', () => {
+  try { localStorage.setItem(narrationKey, narrationSetting.checked ? 'on' : 'off'); } catch (_) {}
+});
 
 function activateCookingModes() {
   if (!cookingModesSupported || !isCookingScreen(screenId) ||
@@ -2023,7 +2030,7 @@ function renderSession(data, replace = false) {
   renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
   go(cookingScreen, replace);
   if (previousStep !== data.shown) $('.scr', viewport).scrollTop = 0;
-  if (task && !showCookingTutorial() && data.shown !== previousStep) void speak();
+  if (task && !showCookingTutorial() && narrationSetting.checked && data.shown !== previousStep) void speak();
   activateCookingModes();
 }
 
@@ -2324,6 +2331,11 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     wakeEnabled = false;
     hideVoiceOverlay('wake');
     renderWakeStatus(detail.text);
+  } else if (detail.type === 'transcript') {
+    if (busy || !detail.text) return;
+    const safetyStatus = dialog.open ? $('.safety-voice-status', dialog) : null;
+    if (safetyStatus) safetyStatus.textContent = '듣고 있어요 · ' + detail.text;
+    else if (!dialog.open) showVoiceOverlay('wake', '듣고 있어요', detail.text);
   } else if (detail.type === 'command') {
     hideVoiceOverlay('wake');
     if (dialog.open) void handleSafetyVoice(detail.text);
