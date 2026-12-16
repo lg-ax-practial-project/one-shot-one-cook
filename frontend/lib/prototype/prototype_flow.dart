@@ -560,6 +560,10 @@ class PrototypeFlow {
           updateProgress,
           reference: true,
         );
+      case 'activeCooking':
+        final me = await GuestAuthApi(client: _client).getMe(_token);
+        _activeSessionId = me.activeSessionId;
+        return _activeChoice(await _readActiveSession());
       case 'resume':
         return _resume();
       case 'restartCooking':

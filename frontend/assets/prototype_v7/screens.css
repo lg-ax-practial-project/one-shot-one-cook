@@ -212,10 +212,14 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .cooking-step-details .ingredient-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .cooking-step-details li { display: flex; gap: 5px; font-size: 13px; font-weight: 600; background: var(--sand); border-radius: 18px; padding: 5px 11px; }
 .cooking-step-ingredient-title { display: none; }
-.sub3 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.sub3 .btn.g { background: none; color: var(--ink); min-height: 54px; flex-direction: column; gap: 5px; padding: 4px; font-size: 13px; }
-.sub3 .btn.g:hover { background: var(--sand); }
-.ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 10px; }
+.now-img .cooking-video {
+  position: absolute; z-index: 1; top: 12px; right: 12px;
+  min-height: 44px; padding: 6px 10px; border-radius: 22px;
+  background: var(--ink); color: white; font-size: 13px;
+}
+.now-img .cooking-video svg { width: 17px; height: 17px; }
+.now-img:has(.cooking-video:not([hidden])) .chip { max-width: calc(100% - 132px); }
+.ctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ctl .btn { padding-inline: 4px; }
 .appliance-reference {
   display: flex; justify-content: center; align-items: center; gap: 8px;

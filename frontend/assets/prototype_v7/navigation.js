@@ -545,11 +545,22 @@ $('#menu-query').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.isComposing) submitMenu();
 });
 control($('#menu-search button'), submitMenu);
-function submitMenu() {
+async function submitMenu() {
+  if (busy) return;
   const field = $('#menu-query');
   const value = field.value.trim();
   if (!value) { field.focus(); return; }
   field.blur();
+  if (!activeSessionState) {
+    let checked = false;
+    await run(async (current) => {
+      const result = await callFlutter('activeCooking');
+      if (!current()) return;
+      updateActiveSession(result.activeSessionState);
+      checked = true;
+    });
+    if (!checked || screenId !== 's03') return;
+  }
   offerNewCooking(() => {
     if (/^(?:https?:\/\/|www\.|youtu\.be\/|(?:m\.)?youtube\.com\/)/i.test(value)) {
       submitLink(/^https?:/i.test(value) ? value : 'https://' + value);
@@ -2076,16 +2087,18 @@ for (const id of ['s07', 's07t']) {
 
 function arrangeCookingControls(screen) {
   const tools = $('.sub3', screen);
-  $('button', tools).classList.add('cooking-video');
+  const video = $('button', tools);
+  video.classList.add('cooking-video');
+  video.hidden = true;
+  $('.now-img', screen).append(video);
   const details = el('div', 'cooking-step-details');
   const setting = el('div', 'appliance-quick appliance-reference');
   setting.innerHTML = '<svg aria-hidden="true"><use href="#d1-heat"/></svg><span></span>';
-  tools.before(details, setting);
   const wakeStatus = el('p', 'mu wake-status');
   const gestureStatus = el('p', 'mu gesture-status');
   wakeStatus.setAttribute('role', 'status');
   gestureStatus.setAttribute('role', 'status');
-  tools.after(wakeStatus, gestureStatus, el('div', 'cooking-help-slot'));
+  tools.replaceWith(details, setting, wakeStatus, gestureStatus, el('div', 'cooking-help-slot'));
 
   const heading = el('div', 'cooking-topbar');
   const previewSlot = el('span', 'gesture-preview-slot');
