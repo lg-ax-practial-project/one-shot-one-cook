@@ -1293,7 +1293,7 @@ class PrototypeFlow {
 
   bool _photoAllowed(CookingSession session, String? taskId) {
     if (session.reference) return session.photoTasks.contains(taskId);
-    if (session.cooking == null) return true;
+    if (session.cooking == null) return false;
     final actions = session.cooking!['current_actions'] as List? ?? const [];
     return actions.any(
       (action) =>

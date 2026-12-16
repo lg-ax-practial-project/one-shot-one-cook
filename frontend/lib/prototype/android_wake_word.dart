@@ -83,7 +83,7 @@ class AndroidWakeWord {
         if (failures == 3) {
           _enabled = false;
           _listening = false;
-          emit('off', '호출어를 사용할 수 없어요. 눌러서 말해 주세요.');
+          emit('off', '호출어를 사용할 수 없어요. 화면의 이전·다음 버튼을 이용해 주세요.');
           return;
         }
         if (words != null) {
@@ -109,7 +109,7 @@ class AndroidWakeWord {
         await Future<void>.delayed(const Duration(milliseconds: 250));
       }
     } catch (_) {
-      if (_listening) emit('off', '호출어를 사용할 수 없어요. 눌러서 말해 주세요.');
+      if (_listening) emit('off', '호출어를 사용할 수 없어요. 화면의 이전·다음 버튼을 이용해 주세요.');
       _enabled = false;
       _listening = false;
     }
