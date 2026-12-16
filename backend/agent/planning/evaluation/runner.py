@@ -58,9 +58,14 @@ def cooking_dry_run(output):
     from agent.cooking.validator import CookingContractError
     from app.services.agent_cooking import agent_plan, context_for
     plan = agent_plan(output)
+    context = context_for(plan)
+    # Hotfix v4: the user-confirmed in-recipe container counts (Backend context_for gets them in STEP 6).
+    for analysis in plan["plan"].get("recipe_analysis") or []:
+        confirmed = ((analysis or {}).get("in_recipe_parallel") or {}).get("confirmed_capacities") or {}
+        context["capacities"] = {**context["capacities"], **{k: v for k, v in confirmed.items() if type(v) is int and v >= 0}}
     try:
         response = start_cooking_session({"session_id": "eval", "plan_id": "eval", "plan_version": 0,
-                                          "plan": plan, "context": context_for(plan)})
+                                          "plan": plan, "context": context})
     except CookingContractError as exc:
         return {"accepted": False, "code": exc.code}
     result = response["event_result"]
