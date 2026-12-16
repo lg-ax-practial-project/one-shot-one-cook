@@ -9,6 +9,7 @@ import argparse
 from contextlib import contextmanager
 import json
 import os
+import re
 from pathlib import Path
 import statistics
 import subprocess
@@ -156,6 +157,13 @@ def run(cases, group, *, baseline, local_db, recipes_by_id, check_recipe):
     return results
 
 
+SCORING_BASIS = 'RECIPE_FAMILY: recipe_id compared without its -vN version suffix (expected answers unchanged)'
+
+
+def family(recipe_id):
+    return re.sub(r'-v\d+$', '', recipe_id or '')
+
+
 def ratio(num, den):
     return {'value': round(num / den, 4) if den else None, 'num': num, 'den': den}
 
@@ -164,12 +172,15 @@ def metrics(results, cases):
     by_case = {c['case_id']: c for c in cases}
     measured = [r for r in results if r['actual_action'] != 'INPUT_NOT_AVAILABLE']
     cand = [r for r in measured if r['expected_action'] == 'CANDIDATES']
+    # v3 TASK 11.3: the expected answers name v1 IDs, while the catalog now serves the same recipe family as v2/v3
+    # (v1 retired). Exact ID comparison scored every answer wrong (0/22). The answers are unchanged; IDs are compared
+    # by recipe family (the -vN version suffix is ignored), for acceptable and forbidden alike.
     def acceptable(r):
-        return set(by_case[r['case_id']]['acceptable_recipe_ids'])
+        return {family(x) for x in by_case[r['case_id']]['acceptable_recipe_ids']}
     def forbidden(r):
-        return set(by_case[r['case_id']]['forbidden_recipe_ids'])
+        return {family(x) for x in by_case[r['case_id']]['forbidden_recipe_ids']}
     def ids(r, n):
-        return [t['recipe_id'] for t in r['top'][:n]]
+        return [family(t['recipe_id']) for t in r['top'][:n]]
     top1 = sum(bool(ids(r, 1)) and ids(r, 1)[0] in acceptable(r) for r in cand)
     top3_any = sum(bool(set(ids(r, 3)) & acceptable(r)) for r in cand)
     top3_all = sum(len(ids(r, 3)) == 3 and set(ids(r, 3)) <= acceptable(r) for r in cand)
@@ -178,7 +189,7 @@ def metrics(results, cases):
     def violation(r):
         return bool(set(ids(r, 5)) & forbidden(r)) or any(t.get('independent_constraint_hits') for t in r['top'])
     violations = sum(violation(r) for r in measured)
-    outside = [(r['case_id'], t['recipe_id']) for r in cand for t in r['top'] if t['recipe_id'] not in acceptable(r) | forbidden(r)]
+    outside = [(r['case_id'], t['recipe_id']) for r in cand for t in r['top'] if family(t['recipe_id']) not in acceptable(r) | forbidden(r)]
     branch = sum(r['actual_action'] == r['expected_action'] for r in measured)
     success = sum(r['actual_action'] == 'CANDIDATES' and bool(ids(r, 1)) and ids(r, 1)[0] in acceptable(r) and not violation(r)
                   for r in cand)
@@ -192,6 +203,7 @@ def metrics(results, cases):
     pop_rows = [t for r in cand for t in r['top']]
     missing_core = [r['top'][0]['missing_core_count'] for r in ingredient if r['top'][0].get('missing_core_count') is not None]
     return {
+        'scoring_basis': SCORING_BASIS,
         'cases_total': len(results), 'input_not_available': len(results) - len(measured), 'measured_cases': len(measured),
         'candidate_cases': len(cand),
         'top1_accuracy': ratio(top1, len(cand)), 'top3_any_hit': ratio(top3_any, len(cand)),

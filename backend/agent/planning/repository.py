@@ -104,8 +104,10 @@ class LiveRecipeRepository:
 
     def list_recipes(self, query=""):
         with self.connection_factory() as conn:
+            # v3 TASK 11.1: only selectable (non-retired) versions are offered; retired rows stay for history lookups.
             return conn.execute("""SELECT recipe_id, title, version, base_servings FROM oneshot.recipes
-                                   WHERE title ILIKE %s ORDER BY recipe_id LIMIT 20""", (f"%{query}%",)).fetchall()
+                                   WHERE title ILIKE %s AND verification <> 'retired'
+                                   ORDER BY recipe_id LIMIT 20""", (f"%{query}%",)).fetchall()
 
     def get_original(self, recipe_id):
         independent = self.curated.get(recipe_id)

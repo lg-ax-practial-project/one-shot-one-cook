@@ -12,7 +12,8 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirem
 
 마지막 모델은 D-014 기준 모델(Recognition Vision·Planning LLM·Cooking Vision·Cooking Dialogue 공통)이다. 코드 기본값이 아니다. 호출이 실패해도 다른 모델로 바꾸지 않는다. 계정에서 확인한 다른 모델은 `--vision-model`로 지정하거나 `backend/.env`의 `RECOGNITION_VISION_MODEL`로 설정한다. 둘 다 없으면 UI가 빈 모델 입력과 안내를 표시한다. 참고 영상 모델은 별도 `--video-model` 또는 `REFERENCE_VIDEO_MODEL`이며 지정하지 않아도 메뉴 추천·Planning을 사용할 수 있다.
 
-- 필요한 DB 변수: `DATABASE_URL` **또는** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. 개별 변수 경로는 DATABASE_URL 없이 지원한다. 실제 접근 정보는 출력하거나 커밋하지 않는다.
+- 필요한 DB 변수: `DATABASE_URL` **또는** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`(+ `DB_SSLMODE`). `DATABASE_URL`이 비어 있으면 Playground가 개별 변수로 접속 정보를 만들어 재료 추천·텍스트 인식·가전 조회·조리 계획이 모두 같은 DB에 같은 SSL 모드로 연결한다(프로세스 메모리에서만, `.env`는 바꾸지 않음). 실제 접근 정보는 출력하거나 커밋하지 않는다.
+- **AWS RDS(12/16~)**: 로컬 PC는 AWS SSM 포트 포워딩으로 접속한다. 팀이 공유한 터널 스크립트(`rds-tunnel.bat`, 저장소 밖에 둔다)를 먼저 실행하고 창을 열어 둔다. 터널에는 해당 AWS 계정의 SSM 세션 시작 권한(포트 포워딩)이 필요하다. `.env` 예: `DB_HOST=localhost`, `DB_PORT=25432`, `DB_NAME=oneshotcook`, `DB_USER=<본인 계정>`, `DB_PASSWORD=<본인 비밀번호>`, `DB_SSLMODE=require`. 확인: PowerShell `Test-NetConnection -ComputerName localhost -Port 25432`가 `True`(TCP만 확인, 인증은 별도). `require`는 암호화를 요구하지만 서버 신원 검증을 보장하지 않는다(localhost 터널이라 `verify-full`은 호스트명이 맞지 않을 수 있음). RDS 계정은 쓰기 권한이 있으므로 Playground 밖에서 쓰기 SQL을 실행하지 않는다. 역할 라벨은 RDS에 적재하지 않는다.
 - 실제 재료 사진: `OPENAI_API_KEY`, Provider `openai`, 확인한 Vision 모델 ID. 재료 텍스트 벡터 검색: `OPENAI_API_KEY` 및 기존 `text-embedding-3-large`/1536차원 카탈로그.
 - 외부 Planning 근거 분석을 선택할 때만 기존 `PLANNING_LLM_MODEL`, `TAVILY_API_KEY` 등이 추가로 필요하다.
 - `APP_ENV`는 local/development/dev/test만 허용한다. 개발 토큰 두 개가 없으면 **자식 개발 프로세스에만** 서로 다른 임의 값을 넣는다. 기존 값은 보존하고 `.env`를 쓰지 않는다. Backend 인증·API 실행에는 이 토큰을 전달하지 않는다.
@@ -27,7 +28,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirem
 - **사이드바 테스트 사용자**: A 인덕션(BEF3WBQT) · B 광파오븐(MLJ39KR) · C 둘 다 · D 등록 가전 없음. 로컬 fixture이며 DB·운영 계정이 아니다. 선택한 사용자의 보유 가전이 Planning 입력에 자동 적용된다(Backend `detailed_planning.run`처럼 `catalog:<모델>`). 사용자를 바꾸면 그 사용자의 입력·인식·계획·조리 상태를 지운다. 실행 기록은 남기되 선택한 사용자 것만 보인다.
 - **탭**: 메뉴 인식(실제 호출, 버튼을 누를 때만) · 조리 계획(사용자 모드 기본, 재생 선택 가능) · 개발자 도구(fixture/live) · Cooking.
 - **조리 계획 탭 실행 모드** (STEP 5-B B10):
-  - `사용자 모드`(기본): 레시피 DB 제목 검색(읽기 전용) → 실제 Planning 그래프 + 실제 모델(`PLANNING_LLM_MODEL=gpt-6.1-terra`, Backend 상세 계획과 같은 예산: 모델 호출 최대 2회·60초). 화면 로딩·사용자·인분·탭 변경으로는 호출하지 않고 "조리 계획 만들기" 버튼을 누를 때만 호출한다. DB에 접속하지 못하면 오류를 표시하고 재생으로 바꾸지 않는다.
+  - `사용자 모드`(기본): 레시피 DB 제목 검색(읽기 전용) → 실제 Planning 그래프 + 실제 모델(`PLANNING_LLM_MODEL=gpt-6.1-terra`, Backend 상세 계획과 같은 예산: 모델 호출 최대 2회, 모델 응답은 시간 제한 없이 기다림·v3 TASK 5). 화면 로딩·사용자·인분·탭 변경으로는 호출하지 않고 "조리 계획 만들기" 버튼을 누를 때만 호출한다. DB에 접속하지 못하면 오류를 표시하고 재생으로 바꾸지 않는다.
   - `정확 매칭 재생`: 같은 모델 요청의 저장 응답만 쓴다(기본 기록 `step5-live-after-20261214.jsonl`, 카레·가라아게). 없으면 REPLAY_MISS로 끝나며 loose나 실제 호출로 넘어가지 않는다.
   - `느슨한 재생`: 개발자 디버깅용. 프롬프트가 바뀐 과거 응답(`final-20261211.jsonl` 등)을 레시피 기준으로 맞춘다. 검증 결과가 아니다.
   - 재생 모드의 메뉴는 평가용 스냅샷(2026-12-10)이며 사용자 메뉴 범위가 아니다. fixture는 개발자 도구 탭에 있다.
