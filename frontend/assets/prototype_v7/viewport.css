@@ -215,6 +215,7 @@ button:disabled { opacity: .48; cursor: default; }
 
 .cooking-topbar { display: flex; align-items: center; gap: 8px; }
 .cooking-topbar .screen-back { flex: none; align-self: center; }
+.cooking-topbar .danger-guide { margin-left: 0; margin-right: -10px; color: var(--ink); }
 .cooking-count { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .gesture-preview-slot { flex: 0 1 88px; aspect-ratio: 16/9; }
 .cooking-topbar:has(.gesture-preview-slot:not([hidden])) .cooking-count { text-align: start; }

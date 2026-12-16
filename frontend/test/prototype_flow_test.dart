@@ -570,6 +570,7 @@ void main() {
         final started = await request('start');
         expect(started['data']['state'], 'cooking');
         expect(started['data']['active'], 'task_1');
+        expect(started['data']['photoAllowed'], isFalse);
         expect(requests.last, 'POST /v1/sessions/ses_preview/start');
         return;
       }
@@ -686,7 +687,9 @@ void main() {
     }
 
     await request('restoreGuest');
-    expect((await request('resume'))['reference'], isTrue);
+    final resumed = await request('resume');
+    expect(resumed['reference'], isTrue);
+    expect(resumed['photoAllowed'], isTrue);
     final first = await request('photoTask');
     expect(first['next_action'], 'RETAKE');
     expect(first['unknown_reason'], 'BLUR');

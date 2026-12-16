@@ -116,10 +116,11 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .duo b { font-size: 18px; }
 .duo svg { color: var(--accent); width: 22px; height: 22px; }
 .d2-dock {
-  flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   background: var(--surface); border-top: 1px solid var(--line);
   min-height: 72px; margin-top: 16px; padding: 0 15px max(12px, env(safe-area-inset-bottom));
 }
+.d2-cooking-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .d2-dock button {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   gap: 4px; min-height: 44px; font-size: 12px; line-height: 1.3; color: var(--muted);
@@ -132,6 +133,8 @@ small { display: block; font-size: 13px; margin-top: 3px; }
   box-shadow: 0 0 0 5px var(--bg), 0 4px 12px #963a1c30;
 }
 .dock-camera .dock-icon svg { width: 27px; height: 27px; }
+.d2-dock .dock-camera[aria-disabled=true] { color: var(--muted); }
+.dock-camera[aria-disabled=true] .dock-icon { background: #dedbd4; color: #625f59; box-shadow: 0 0 0 5px var(--bg); }
 .ph:has(> .d2-dock) > .ft { padding-bottom: 9px; }
 .hist { gap: 12px; }
 .hist b { flex: 1; }
@@ -212,16 +215,14 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .sub3 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .sub3 .btn.g { background: none; color: var(--ink); min-height: 54px; flex-direction: column; gap: 5px; padding: 4px; font-size: 13px; }
 .sub3 .btn.g:hover { background: var(--sand); }
-.ctl { display: grid; grid-template-columns: minmax(0,1fr) 54px minmax(0,1.65fr); gap: 10px; }
-.ctl:has(.gesture-toggle) { grid-template-columns: minmax(0,1fr) 54px 54px minmax(0,1.65fr); }
+.ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 10px; }
 .ctl .btn { padding-inline: 4px; }
-.ctl .cooking-mic { background: var(--ink); color: white; }
-.ctl .cooking-mic svg { width: 23px; height: 23px; }
-.ctl .gesture-toggle { background: white; border: 1px solid var(--line); color: var(--ink); }
-.cooking-topbar .wake-toggle { flex: none; min-height: 44px; width: 44px; border-radius: 50%; padding: 0; }
-.ctl .gesture-toggle[aria-pressed=true], .cooking-topbar .wake-toggle[aria-pressed=true] {
-  color: white; background: var(--accent);
+.appliance-reference {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  min-height: 48px; border-radius: 15px; padding: 9px 12px;
+  color: var(--deep); background: var(--soft); text-align: center; font-weight: 600;
 }
+.appliance-reference svg { width: 21px; height: 21px; }
 .photo-check-frame {
   position: relative; display: grid; place-items: center; height: clamp(160px, 34dvh, 288px);
   color: var(--deep); background: var(--sand); border-radius: 22px; overflow: hidden;
@@ -278,15 +279,34 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 :checked + .pick::after { content: '선택됨'; }
 :focus-visible + .pick { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ingredient-list .amount { margin-inline-start: 5px; }
-.tool-checks .li { padding-block: 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.tool-checks input { accent-color: var(--accent); width: 20px; height: 20px; }
-.tool-checks small { margin-left: auto; }
+.tool-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tool-check {
+  display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+  color: var(--ink); font-weight: 600; cursor: pointer;
+}
+.tool-check:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+.tool-check input {
+  appearance: none; display: grid; place-items: center; flex: none;
+  width: 21px; height: 21px; margin: 0; border: 1.5px solid var(--muted); border-radius: 50%;
+}
+.tool-check input:checked { border-color: var(--accent); background: var(--accent); }
+.tool-check input:checked::after {
+  content: ''; width: 8px; height: 5px; border: solid white; border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.tool-name small { margin: 0; font-weight: 400; }
+#app-dialog:has(.tool-checks) > .chip { justify-self: start; }
 .cooking-step-details .equipment-list li { background: transparent; border: 1px solid var(--line); }
 #s09 .photo-result-icon { background: none; width: 72px; height: auto; }
 #s09 .photo-result-icon svg { width: 100%; }
 #s09 .photo-result-message { background: white; border: 1px solid var(--line); padding: 16px; }
 
-#member-profile { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.profile-content .profile-link { width: 100%; min-height: 52px; }
+.profile-link svg { width: 21px; height: 21px; }
+.profile-link > svg { color: var(--muted); }
+.profile-content .consent-choice input:disabled { opacity: .5; cursor: default; }
+#member-profile { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
 #member-logout { min-height: 34px; flex: none; color: var(--muted); font-size: 12px; text-decoration: underline; }
 

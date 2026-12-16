@@ -126,7 +126,7 @@
     };
     active.onerror = (event) => {
       if (recognition !== active || event.error === 'no-speech') return;
-      void stop(`호출어 모드를 계속 사용할 수 없어요 (${event.error}). 다시 켜거나 눌러서 말해 주세요.`);
+      void stop(`호출어 모드를 계속 사용할 수 없어요 (${event.error}). 화면의 이전·다음 버튼을 이용해 주세요.`);
     };
     active.onend = () => {
       if (recognition !== active) return;
@@ -142,7 +142,7 @@
       case 'start': {
         emit = callback;
         if (!SpeechRecognition) {
-          emit('off', '이 브라우저에서는 호출어를 사용할 수 없어요. 눌러서 말하기를 이용해 주세요.');
+          emit('off', '이 브라우저에서는 호출어를 사용할 수 없어요. 화면의 이전·다음 버튼을 이용해 주세요.');
           return;
         }
         enabled = true;

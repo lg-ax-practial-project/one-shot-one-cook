@@ -250,11 +250,6 @@
 <div class="scrn" id="s03" data-cap="홈"><div class="ph">
   <div class="scr front">
     <div class="mast"><div class="word"><svg width="36" height="36" viewBox="0 0 60 60" stroke="var(--edge)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 30h50" stroke-width="7"/><path d="M10 25h40v12Q50 52 35 52H25Q10 52 10 37Z" fill="var(--pot)"/><g transform="rotate(-7 29 19)"><path d="M24 10q6-11 12 0" fill="var(--lid)"/><path d="M8 20Q30 0 52 20Z" fill="var(--pot)"/></g><path d="M21 34v2m18-2v2m-13 4q4 5 8 0"/></svg>원샷원쿡</div>
-      <button data-tab="appliances" type="button"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
-    </div>
-    <div id="member-profile" hidden>
-        <span id="member-name"></span>
-        <button id="member-logout" type="button">로그아웃</button>
     </div>
     <div class="welcome"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
       <h1>오늘은 같이<br>뭘 만들어 볼까요?</h1>
@@ -380,13 +375,11 @@
     <div class="pic now-img"><svg viewBox="0 0 140 130" class="cooking-step-mascot" aria-hidden="true"><use href="#mas"/></svg><span class="chip"></span></div>
     <div class="step"></div>
     <div class="sub3">
-     <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
      <button class="btn g"><svg><use href="#i-play"/></svg>영상 보기</button>
-     <button class="btn g"><svg><use href="#i-plug"/></svg>가전 설정</button>
     </div>
    </div>
    <div class="ft">
-    <div class="ctl"><button class="btn g">이전</button><button class="btn g">다시 듣기</button><button class="btn">다음</button></div>
+    <div class="ctl"><button class="btn g">이전</button><button class="btn">다음</button></div>
    </div>
   </div></div>
 <div class="scrn" id="s07t" data-cap="S07 조리 진행 · 미리 알림 (눌어붙음 주의)"><div class="ph">
@@ -395,26 +388,17 @@
     <div class="pic now-img"><svg viewBox="0 0 140 130" class="cooking-step-mascot" aria-hidden="true"><use href="#mas"/></svg><span class="chip"></span></div>
     <div class="step"></div>
     <div class="sub3">
-     <button class="btn g"><svg><use href="#i-cam"/></svg>사진 확인</button>
      <button class="btn g"><svg><use href="#i-play"/></svg>영상 보기</button>
-     <button class="btn g"><svg><use href="#i-plug"/></svg>가전 설정</button>
     </div>
    </div>
    <div class="ft">
-    <div class="ctl"><button class="btn g">이전</button><button class="btn g">다시 듣기</button><button class="btn">다음</button></div>
+    <div class="ctl"><button class="btn g">이전</button><button class="btn">다음</button></div>
    </div>
   </div></div>
 <div class="scrn" id="s07v" data-cap="S07 영상 보기 · 아래에서 올라오는 안"><div class="ph">
    <div class="scr" style="gap:10px;opacity:.55">
     <div class="prg"></div>
    </div>
-  </div></div>
-<div class="scrn" id="s08" data-cap="S08 가전 설정·승인"><div class="ph">
-   <div class="scr">
-    <div class="hd">가전 설정</div>
-    <p class="mu">현재 조리 단계에 연결된 가전 설정 정보가 없어요.</p>
-   </div>
-   <div class="ft"><button class="btn">조리 화면으로 돌아가기</button></div>
   </div></div>
 <div class="scrn" id="s09" data-cap="상태 확인"><div class="ph">
   <header class="page-head photo-check-header">
@@ -445,6 +429,25 @@
    </div>
    <div class="ft" style="grid-template-columns:1fr 2fr"><button class="btn g">홈으로</button><button class="btn" id="save-cooking-history">저장하기</button></div>
   </div></div>
+<div class="scrn" id="profile" data-cap="마이페이지"><div class="ph">
+  <div class="scr profile-content">
+    <h1>마이페이지</h1>
+    <div id="member-profile" hidden>
+        <span id="member-name"></span>
+        <button id="member-logout" type="button">로그아웃</button>
+    </div>
+
+    <div class="card list">
+      <button class="profile-link" data-tab="appliances" type="button"><span class="li"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</span><svg aria-hidden="true"><use href="#d1-next"/></svg></button>
+      <button class="profile-link" id="profile-history" type="button"><span class="li"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</span><svg aria-hidden="true"><use href="#d1-next"/></svg></button>
+    </div>
+    <h2>조리 중 사용 설정</h2>
+    <div class="card list">
+      <label class="consent-choice"><span>호출어<small>조리 중 “원쿡”으로 음성 명령을 시작해요.</small></span><input type="checkbox" role="switch" id="profile-wake"></label>
+      <label class="consent-choice"><span>손동작 인식<small>조리 중 전면 카메라로 손동작을 인식해요.</small></span><input type="checkbox" role="switch" id="profile-gesture"></label>
+    </div>
+  </div>
+</div></div>
 <div class="scrn" id="s12" data-cap="S12 조리 이력·다시 만들기"><div class="ph">
    <div class="scr">
     <div class="hd">지금까지 만든 요리</div>

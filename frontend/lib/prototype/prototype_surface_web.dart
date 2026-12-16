@@ -204,7 +204,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
             'id': id,
             'error': gesture
                 ? '손동작 모드를 사용할 수 없어요. 다음 버튼을 이용해 주세요.'
-                : '호출어 모드를 사용할 수 없어요. 눌러서 말해 주세요.',
+                : '호출어 모드를 사용할 수 없어요. 화면의 이전·다음 버튼을 이용해 주세요.',
           }),
         );
       }
