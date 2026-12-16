@@ -33,6 +33,9 @@ def child_environment(backend, source=None, *, vision_model=None, video_model=No
     for key in ('DEMO_TOKEN_01', 'DEMO_TOKEN_02'):
         if not env.get(key):
             env[key] = secrets.token_urlsafe(32)
+    # v3 TASK 0: an empty DATABASE_URL with DB_* set (RDS tunnel) connects every catalog path to that DB.
+    from app.core.db_settings import fill_database_url
+    fill_database_url(env)
     if env['DEMO_TOKEN_01'] == env['DEMO_TOKEN_02']:
         raise ValueError('DISTINCT_DEVELOPMENT_TOKENS_REQUIRED')
     if vision_model:
@@ -56,8 +59,8 @@ def prepare_playground(backend):
     env = child_environment(backend, load_file=False)
     # Only development prerequisites/PYTHONPATH are initialized here. Existing
     # API keys, DB settings and explicitly configured model IDs are unchanged.
-    for key in ('DEMO_TOKEN_01', 'DEMO_TOKEN_02'):
-        if not os.getenv(key):
+    for key in ('DEMO_TOKEN_01', 'DEMO_TOKEN_02', 'DATABASE_URL'):
+        if not os.getenv(key) and env.get(key):
             os.environ[key] = env[key]
     if 'PYTHONPATH' in env:
         os.environ['PYTHONPATH'] = env['PYTHONPATH']

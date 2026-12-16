@@ -29,13 +29,10 @@ def prepare(vision_model=None):
     for key in ('PLANNING_LLM_MODEL','RECOGNITION_LLM_MODEL'):
         value=os.getenv(key,'').strip()
         if ' ' in value:os.environ[key]=value.lower().replace(' ','-')
-    if not os.getenv('DATABASE_URL'):
-        from psycopg.conninfo import make_conninfo
-        required=['DB_HOST','DB_NAME','DB_USER','DB_PASSWORD']
-        if not all(os.getenv(k) for k in required):
-            raise RuntimeError('READ_ONLY_CATALOG_CONFIGURATION_REQUIRED')
-        os.environ['DATABASE_URL']=make_conninfo(host=os.environ['DB_HOST'],port=os.getenv('DB_PORT','5432'),
-            dbname=os.environ['DB_NAME'],user=os.environ['DB_USER'],password=os.environ['DB_PASSWORD'])
+    # v3 TASK 0: DB_* (with DB_SSLMODE) when DATABASE_URL is empty.
+    from app.core.db_settings import fill_database_url
+    if fill_database_url() is None:
+        raise RuntimeError('READ_ONLY_CATALOG_CONFIGURATION_REQUIRED')
 
 
 _lock=threading.Lock()
