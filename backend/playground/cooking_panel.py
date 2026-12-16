@@ -10,7 +10,8 @@ from playground.video_panel import render_task_video
 
 
 FLOW_SOURCE='선택 사용자 조리 계획 (조리 계획 탭)'
-RECOGNITION_SOURCE='메뉴 인식 탭 계획 (없으면 개발자 도구 결과)'
+RECOGNITION_SOURCE='메뉴 인식 탭 계획'
+DEVELOPER_SOURCE='개발자 도구 계획 (개발용 · 사용자 경로 아님)'
 
 
 def live_context(plan):
@@ -25,7 +26,13 @@ def live_context(plan):
 
 
 def existing_plan(st):
-    if 'recognition_plan' in st.session_state:return st.session_state['recognition_plan']
+    """REVIEW-R13 (U-01): only the plan the menu tab made for the menu selected there now. The menu tab drops it
+    when the input, the selection or the conditions change, so an older or developer plan never stands in for it."""
+    return st.session_state.get('recognition_plan')
+
+
+def developer_plan(st):
+    """Developer tools' last plan: a separate, labelled developer source, never the user path's fallback."""
     for key in ['planning_result','phase3_text_result']:
         if key in st.session_state:
             plan,trace=st.session_state[key]
@@ -119,11 +126,15 @@ def render_cooking(st):
     st.subheader('Cooking P0 · 버튼 이벤트 진행')
     st.caption('개발용 상태 Adapter입니다. Agent 변경안을 로컬 시험 상태에만 반영하며 Backend 운영 세션과 연결하지 않습니다.')
     if st.session_state.get('cooking_error'):st.error(st.session_state['cooking_error'])
-    source=st.selectbox('Cooking 입력',[FLOW_SOURCE,RECOGNITION_SOURCE,'TEST_FIXTURE 계획'],key='cooking_source')
+    source=st.selectbox('Cooking 입력',[FLOW_SOURCE,RECOGNITION_SOURCE,DEVELOPER_SOURCE,'TEST_FIXTURE 계획'],key='cooking_source')
     allowed=os.getenv('APP_ENV','local') in TEST_ENVS
     scenario=st.selectbox('테스트 시나리오',[f'F{i}' for i in range(1,9)],key='cooking_scenario') if source=='TEST_FIXTURE 계획' else None
     if source==FLOW_SOURCE:plan=(st.session_state.get('flow_plan') or {}).get('output')
-    else:plan=existing_plan(st) if source==RECOGNITION_SOURCE else None
+    elif source==RECOGNITION_SOURCE:plan=existing_plan(st)
+    elif source==DEVELOPER_SOURCE:
+        st.warning('개발자 도구에서 마지막으로 만든 계획입니다. 메뉴 인식 탭의 현재 선택과 관계없는 개발용 입력입니다.')
+        plan=developer_plan(st)
+    else:plan=None
     token=fingerprint([source,scenario,plan['plan'] if plan else None])
     if st.session_state.get('cooking_input_token')!=token:
         for key in ['cooking_case','cooking_adapter','cooking_response','cooking_saved_snapshot','cooking_question_result']:
@@ -139,6 +150,8 @@ def render_cooking(st):
         # Backend context (capacities from the plan) so the engine sees what an app session would see.
         st.session_state['cooking_case']={'session_id':'playground-local-session','plan_id':'playground-local-planning',
             'plan_version':0,'plan':plan,'context':live_context(plan)}
+    elif source==RECOGNITION_SOURCE:
+        st.info('메뉴 인식 탭에서 지금 선택한 메뉴의 조리 계획을 먼저 만드세요. 메뉴나 조건을 바꾸면 이전 계획은 쓰지 않습니다.')
     else:
         st.info('조리 계획 탭 또는 메뉴 인식 탭에서 계획을 먼저 만드세요. LIMITED/BLOCKED 계획은 시작할 수 없습니다.')
     case=st.session_state.get('cooking_case')

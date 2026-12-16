@@ -97,7 +97,7 @@ def render_shared_video():
         if basis.get("lookup_basis") == "COMPONENT_DISHES":
             parts = ", ".join(p["text"] for p in basis["components"])
             st.info(f"'{basis['identified_menu']}'은(는) DB에 없어 구성 요리({parts})의 DB 메뉴를 보여줍니다. "
-                    "같은 메뉴로 확정하지 않으니 직접 고르세요(최대 2개). 영상과 재료·조리법이 다를 수 있습니다.")
+                    "같은 메뉴로 확정하지 않으니 직접 고르세요(1개). 영상과 재료·조리법이 다를 수 있습니다.")
         applied = (pending["key"], pending["input_token"])
         if st.session_state.get("video_shared_applied") != applied:
             lookup = result.get("db_lookup", {})
@@ -106,7 +106,7 @@ def render_shared_video():
             st.session_state["video_shared_source"] = {"url": pending["url"], "input_token": pending["input_token"]}
             st.session_state["video_shared_applied"] = applied
             st.rerun()
-        web = web_search_need(result, bool(st.session_state.get("recognition_allow_web", True)))
+        web = web_search_need(result, bool(st.session_state.get("recognition_allow_web", False)))
         if web == "SEARCH" and st.session_state.get("video_shared_web") != applied:
             # v3 TASK 4.3: the video's menu is not in the DB. The same path as a typed menu name runs once: DB lookup,
             # then the allowed web recipe search that returns only a recipe of the same menu (no new search logic).
@@ -128,7 +128,7 @@ def render_shared_video():
 
 
 WEB_SEARCH_SKIPPED = {
-    "NOT_ALLOWED": "DB에 같은 메뉴가 없어요. 외부 웹 검색이 꺼져 있어 웹 레시피는 찾지 않았어요. 사이드바에서 허용하거나 다른 메뉴를 골라 주세요.",
+    "NOT_ALLOWED": "DB에 같은 메뉴가 없어요. 웹 레시피 검색을 허용하지 않아 찾지 않았어요. 입력 아래 \"웹 레시피 검색 허용\"을 켜고 다시 분석하거나 다른 메뉴를 입력해 주세요.",
     "UNCERTAIN": "영상의 메뉴를 확실히 알아보지 못해 웹 검색은 하지 않았어요. 메뉴 이름을 텍스트로 입력해 주세요.",
 }
 

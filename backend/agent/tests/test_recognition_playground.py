@@ -96,7 +96,7 @@ def test_text_input_calls_recognition_once_and_keeps_ranking(monkeypatch,tmp_pat
     app.button(key='recognition_submit').click().run(timeout=25)
     assert not app.exception and calls['recommend']==1 and calls['vision']==0
     run=app.session_state['agent_runs'][-1]
-    assert run['origin']=='LIVE' and run['request']=={'kind':'TEXT','text':'감자 양파 요리','allow_external':True}
+    assert run['origin']=='LIVE' and run['request']=={'kind':'TEXT','text':'감자 양파 요리','allow_external':False}  # U-03 default off
     assert isinstance(run['elapsed_sec'],float)
     candidates=app.session_state.get('recognition_candidates',[])
     if candidates:
@@ -179,6 +179,7 @@ def test_unregistered_menu_shows_web_recipe_and_plans_it_without_recalling(monke
         return run_menu_request(data,repository=Repo(),external_runtime=ext(web),allow_external=options['allow_external'])
     monkeypatch.setattr(panel,'run_menu_request',menu_request)
     app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
+    app.checkbox(key='recognition_allow_web').check().run(timeout=25)  # U-03: the user allows the web search
     app.text_input(key='recognition_text').set_value('치킨 가라아게').run(timeout=25)
     app.button(key='recognition_submit').click().run(timeout=25)
     assert not app.exception and calls['recommend']==1 and calls['allow'] is True
