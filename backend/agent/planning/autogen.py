@@ -319,7 +319,7 @@ def compose_recipe(original, proposal, request):
         if f'extra-{i}' in dropped:continue
         raw_ingredients.append({'key':f'extra-{i}','name':item.name,'amount_text':item.amount_text or '',
                                 'group':'원문 단계에서 확인','source_step':item.step,'quote':item.quote})
-    grouped={'QUANTITY_NOT_NUMERIC':[],'SEASON_TO_TASTE':[],'LIQUID_SCALING_REFERENCE':[]}
+    grouped={'QUANTITY_NOT_NUMERIC':[],'QUANTITY_KEPT_TEXT':[],'SEASON_TO_TASTE':[],'LIQUID_SCALING_REFERENCE':[]}
     for raw in raw_ingredients:
         parsed=resolve_catalog_quantity(raw)
         scale='linear' if parsed['kind']=='numeric' else 'qualitative'
@@ -327,7 +327,12 @@ def compose_recipe(original, proposal, request):
                         quantity=parsed['quantity'],unit=parsed['unit'],scale=scale)
         ingredients.append(item);row,trace=scale_ingredient(item,base,request['servings'])
         rows.append({**row,'recipe_id':rid});traces.append({**trace,'recipe_id':rid})
-        if parsed['kind'] in {'unknown','ambiguous'}:grouped['QUANTITY_NOT_NUMERIC'].append(item.name)
+        # v3: an amount the source does state ("1컵 120ml") but that is not one number is kept as written;
+        # only an empty amount is "missing" in the source.
+        if parsed['kind'] in {'unknown','ambiguous'}:
+            text=(raw.get('amount_text') or '').strip()
+            if text:grouped['QUANTITY_KEPT_TEXT'].append(f'{item.name}({text})')
+            else:grouped['QUANTITY_NOT_NUMERIC'].append(item.name)
         if '양념' in (raw.get('group') or '') or item.name in {'소금','간장','후추','후춧가루'}:grouped['SEASON_TO_TASTE'].append(item.name)
         if item.name in {'물','육수','국물','다시마육수'}:grouped['LIQUID_SCALING_REFERENCE'].append(item.name)
     # STEP 5-B B08: one notice per kind and recipe, listing the ingredients (no repeated per-ingredient warnings).
@@ -335,6 +340,8 @@ def compose_recipe(original, proposal, request):
     def listed(names):return ', '.join(dict.fromkeys(names))
     if grouped['QUANTITY_NOT_NUMERIC']:
         notes.append(notice('QUANTITY_NOT_NUMERIC',rid,f"원문에 수량이 없는 재료: {listed(grouped['QUANTITY_NOT_NUMERIC'])}. 임의 수치화하지 않습니다. 상태를 보며 조절하세요.",'CONDITIONAL'))
+    if grouped['QUANTITY_KEPT_TEXT']:
+        notes.append(notice('QUANTITY_KEPT_TEXT',rid,f"원문 수량을 하나의 수치로 정하지 못해 원문 표기 그대로 안내하는 재료: {listed(grouped['QUANTITY_KEPT_TEXT'])}. 인분에 맞춰 환산하지 않았습니다.",'CONDITIONAL'))
     if grouped['SEASON_TO_TASTE']:
         notes.append(notice('SEASON_TO_TASTE',rid,f"{listed(grouped['SEASON_TO_TASTE'])}: 환산량은 참고값입니다. 소량씩 넣고 충분히 가열한 뒤 안전하게 간을 확인하세요."))
     if grouped['LIQUID_SCALING_REFERENCE']:
