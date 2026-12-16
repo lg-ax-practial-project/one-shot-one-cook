@@ -66,3 +66,16 @@ def test_qualitative_extra_keeps_no_amount():
     proposal, original = _proposal_with({'name': '소금', 'step': 1, 'quote': text, 'amount_text': '2컵'}, text)
     bound = bind_source_supplements(proposal, original)
     assert next(x for x in bound.extra_ingredients if x.name == '소금').amount_text is None
+
+
+def test_stated_compound_amount_is_not_called_missing():
+    from agent.planning.autogen import compose_recipe
+    from agent.planning.autogen_models import RecipeProposal
+    from agent.tests.test_autogen import original, proposal, request
+    raw = original()
+    raw['ingredients'][1]['amount_text'] = '1컵 120ml'
+    raw['ingredients'][2]['amount_text'] = ''
+    notes = compose_recipe(raw, RecipeProposal.model_validate(proposal()), request())[4]
+    by_code = {n['code']: n['message'] for n in notes}
+    assert '당근' in by_code['QUANTITY_NOT_NUMERIC'] and '감자' not in by_code['QUANTITY_NOT_NUMERIC']
+    assert '감자(1컵 120ml)' in by_code['QUANTITY_KEPT_TEXT']
