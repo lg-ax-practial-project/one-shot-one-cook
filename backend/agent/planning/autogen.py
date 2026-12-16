@@ -582,6 +582,18 @@ def compose_recipe(original, proposal, request):
                 depends_on=heating,instruction=gate_text))
             for task in tasks:
                 if details.get(rid+':'+task.task_id,{}).get('action')=='SERVE':task.depends_on=list(dict.fromkeys(task.depends_on+[gate]))
+            # Hotfix v4: a tool that touched the raw food (handling it, or putting it into the pan/oil) and is used
+            # again to plate the cooked food must be washed or swapped first (raw -> cooked cross-contamination).
+            raw_tools={x for t in tasks if t.task_type!='CHECK' and (contaminates(t) or action(t)=='COOK')
+                       for x in t.tool_ids if x not in cut_ids}
+            for task in tasks:
+                key=rid+':'+task.task_id
+                reused=[x for x in task.tool_ids if x in raw_tools] if details.get(key,{}).get('action')=='SERVE' else []
+                if reused:
+                    names=', '.join(dict.fromkeys(tool_records[x].name for x in reused if x in tool_records))
+                    task.instruction=(task.instruction.rstrip()+' 생고기·생선에 쓴 도구('+names+')는 세척한 뒤 쓰거나 깨끗한 것으로 바꿔 담으세요.')
+                    details[key].setdefault('hygiene',{}).update({'raw_tools_reused':reused,'reason':'RAW_TOOL_REUSED_FOR_COOKED_FOOD'})
+                    notes.append(notice('RAW_TOOL_REUSED_FOR_COOKED_FOOD',key,'익은 음식을 담을 때 생고기에 쓴 도구('+names+')를 세척하거나 바꿔 쓰도록 안내합니다.','INFO'))
             details[rid+':'+gate]={'action':'SAFETY','safety_requirements':[doneness_requirement(rule)],
                 'completion_condition':'사용자가 익힘 상태를 직접 확인함(측정 기록 아님)','vision_observation':None,**gate_extra}
     for tool in tool_records.values():tool.used_by=[t.task_id for t in tasks if tool.tool_id in t.tool_ids]
