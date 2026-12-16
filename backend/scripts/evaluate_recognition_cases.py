@@ -29,11 +29,12 @@ def prepare_environment(group):
         value = os.getenv(key, '').strip()
         if ' ' in value:
             os.environ[key] = value.lower().replace(' ', '-')
-    if not os.getenv('DATABASE_URL'):
-        from psycopg.conninfo import make_conninfo
-        os.environ['DATABASE_URL'] = make_conninfo(host=os.environ['DB_HOST'], port=os.getenv('DB_PORT', '5432'),
-                                                   dbname=os.environ['DB_NAME'], user=os.environ['DB_USER'],
-                                                   password=os.environ['DB_PASSWORD'])
+    # v3 TASK 0: DB_* (with DB_SSLMODE) when DATABASE_URL is empty.
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from app.core.db_settings import fill_database_url
+    if fill_database_url() is None:
+        raise RuntimeError('READ_ONLY_CATALOG_CONFIGURATION_REQUIRED')
     os.environ.update(RECOMMEND_ROLE_MODE=group['role_mode'], RECOGNITION_LLM_REVIEW_MODE=group['llm_review'],
                       RECOGNITION_POPULARITY_ENABLED='true' if group['popularity'] else 'false')
 

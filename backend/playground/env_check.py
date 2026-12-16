@@ -31,8 +31,10 @@ def report(env):
         value = (env.get(name) or '').strip()
         row = {'name': name, 'feature': feature, 'value': None, 'status': 'SET', 'fix': ''}
         if not value and name == 'DATABASE_URL' and all((env.get(k) or '').strip() for k in DB_PARTS):
-            # Hotfix v4 (PC): the catalog also connects with DB_HOST/DB_NAME/DB_USER/DB_PASSWORD (repository.py).
-            row.update(status='SET', fix='DATABASE_URL 대신 DB_HOST·DB_NAME·DB_USER·DB_PASSWORD로 연결합니다.')
+            # v3 TASK 0: Playground builds DATABASE_URL from DB_* (+ DB_SSLMODE) for every catalog path.
+            mode = (env.get('DB_SSLMODE') or '').strip()
+            row.update(status='SET', fix='DATABASE_URL이 비어 있어 DB_HOST·DB_PORT·DB_NAME·DB_USER·DB_PASSWORD로 모든 DB 경로가 연결합니다. '
+                       + (f'SSL 모드 {mode}.' if mode else 'DB_SSLMODE가 없어 SSL 모드는 드라이버 기본값(prefer)입니다.'))
         elif not value:
             if name in DEFAULTS:
                 row.update(status='DEFAULT', value=DEFAULTS[name], fix='비워 두면 코드 기본값을 씁니다.')

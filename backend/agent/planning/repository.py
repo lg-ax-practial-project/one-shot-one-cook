@@ -66,13 +66,14 @@ def read_planning_catalog():
                 stage = 'query'
                 yield conn
         else:
+            from app.core.db_settings import sslmode as db_sslmode
             required = ["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"]
             if not all(os.getenv(key) for key in required):
                 raise CatalogUnavailable("Catalog connection is not configured")
             stage = 'connect'
             with psycopg.connect(host=os.environ["DB_HOST"], port=os.getenv("DB_PORT", "5432"),
                                   dbname=os.environ["DB_NAME"], user=os.environ["DB_USER"],
-                                  password=os.environ["DB_PASSWORD"], connect_timeout=3,
+                                  password=os.environ["DB_PASSWORD"], connect_timeout=3, sslmode=db_sslmode(),
                                   options="-c default_transaction_read_only=on -c statement_timeout=3000",
                                   row_factory=dict_row) as conn:
                 stage = 'query'
