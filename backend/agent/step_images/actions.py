@@ -1,0 +1,81 @@
+"""Cooking action of a planned task, read from its own text by fixed rules (no model call).
+
+Used only to pick an example picture for the step card. It never changes a plan, a check or readiness.
+"""
+import re
+
+# Words that describe an ingredient's earlier state ("다진 마늘", "썰어 둔 채소", "튀긴 닭") are not this step's action.
+DONE_STATE = re.compile(
+    r'다진(?=\s)|다져\s*(?:둔|놓은|준비한)|버무리지\s*않|버무리는\s*방법|(?:썰어|썬|깍[둑뚝]썰어|채\s*썰어)\s*(?:둔|놓은|준비한)|'
+    r'(?:섞어|풀어|볶아|버무려|데쳐|삶아|익혀|불려|갈아|씻어|손질해|재워|잘라)\s*(?:둔|놓은|준비한)|'
+    r'(?:튀긴|볶은|삶은|데친|구운|찐|버무린|섞은|푼|손질한|밑간한|입힌|부친|익힌|불린|간|썬)(?=\s)|튀김용|볶음용|부침용')
+
+# (action, pattern). Earliest match in the cleaned text wins; equal positions follow this order.
+ACTIONS = [
+    ('beat_egg', r'(?:달걀|계란|난황|노른자|흰자)[^.。]{0,12}?(?:풀어|풀고|푼다|풀어요|풀기|휘저)'),
+    ('dissolve', r'(?:풀어\s*(?:놓|준|주|넣)|풀어놓|풀어요|풀어\s*준다|녹여\s*풀|개어)'),
+    ('dice', r'깍두기\s*모양|[깍깎][둑뚝]\s*썰|[깍깎][둑뚝](?:하게)?\s*썬|큼직하게\s*깍둑|(?:작은\s*네모|정육면체)\s*(?:모양)?(?:으로)?\s*썰'),
+    ('julienne', r'채\s*(?:를\s*)?(?:썰|썬)'),
+    ('mince', r'다지(?:기|세요|고|다|며|면|요)|다져(?!\s*(?:둔|놓은|준비한))|다진다'),
+    ('slice', r'썰(?:어|고|기|다|며|면|세요|어요)|썬다|썰어요|저며|저민다|송송|잘라|자른다|자르(?:고|세요|기)'),
+    ('cut_meat', r'(?:닭|고기|쇠고기|소고기|돼지|살)[^.。]{0,15}?(?:손질|자르|잘라|토막)'),
+    ('wash', r'씻(?:어|고|는다|기|어요|으세요)|헹구|헹궈'),
+    ('peel', r'껍질[^.。]{0,6}?(?:벗기|벗겨|깎|까)'),
+    ('knead', r'반죽(?:하|해|한|을\s*치|을\s*만들)|치대|치댄'),
+    ('coat', r'(?:옷|가루|밀가루|전분|빵가루|튀김옷|달걀물|계란물)[^.。]{0,15}?(?:입히|입혀|입힌다|묻히|묻혀|묻힌다)'),
+    ('marinate', r'재우|재워|재운다|밑간|(?:양념|소스)[^.。]{0,15}?버무|버무리|버무려'),
+    ('mix', r'섞(?:어|고|는다|기|어요|으세요)|무치|무쳐|저어\s*섞'),
+    ('deep_fry', r'튀기|튀겨|튀긴다'),
+    ('pan_fry', r'지진다|지져|지지(?:고|세요|면|다가|며|기)|부친다|부쳐|부치(?:고|세요|면|기|다가|며)'),
+    ('stir_fry', r'볶(?:는다|아|고|기|으세요|아요|다가|으며)'),
+    ('boil', r'끓(?:인다|여|이|는|으면|어|고)|삶(?:는다|아|고|기)|데치|데쳐|졸이|졸인다|조린다|조려'),
+    ('bake', r'오븐[^.。]{0,50}?(?:굽|구워|구운다)|(?:굽|구워)[^.。]{0,10}?오븐'),
+    ('plate', r'(?:접시|그릇|공기|대접)에[^.。]{0,12}?(?:담|얹|올려)|담아\s*(?:낸|내)|얹어\s*(?:낸|내)|얹는다|얹어|곁들여\s*낸'),
+]
+COMPILED = [(name, re.compile(p)) for name, p in ACTIONS]
+MEAT = re.compile(r'닭|고기|돼지|쇠고기|소고기|생선|오징어|새우|갈비|삼겹|목살|안심|등심')
+REST = re.compile(r'둔다|둬요|두세요|둔\s*뒤|재워\s*둔다|그대로\s*두')
+
+
+def clean(text):
+    return DONE_STATE.sub(' ', text or '')
+
+
+def classify(text):
+    """The step's main action, or None. Earlier words win; an ingredient's past state is ignored."""
+    body = clean(text)
+    hits = []
+    for order, (name, pattern) in enumerate(COMPILED):
+        m = pattern.search(body)
+        if m:
+            hits.append((m.start(), order, name))
+    if not hits:
+        return None
+    found = {name for _, _, name in hits}
+    action = min(hits)[2]
+    meat = MEAT.search(body)
+    if action == 'mix' and 'marinate' in found and meat:
+        return 'marinate'  # seasoning made and the meat tossed in it: the meat in its seasoning is what to show
+    if action == 'slice' and (meat or re.search(r'베이컨|햄|소시지', body)):
+        return None  # the slicing picture shows a vegetable; meat cuts are not drawn by it
+    if action == 'marinate' and not meat and not re.search(r'재우|재워|재운|밑간', body):
+        return 'mix'  # tossing a salad or vegetables, not marinating meat
+    return action
+
+
+def task_action(task, source_instruction=None):
+    """Action of a planned task. A resting task shows marinating only when it rests in seasoning."""
+    text = task.get('instruction') or ''
+    if task.get('task_type') == 'CHECK':
+        return None
+    if task.get('task_type') == 'PASSIVE':
+        return 'marinate' if REST.search(text) and re.search(r'양념|재우|재워|밑간|버무', text) else None
+    action = classify(text)
+    if action is None and re.search(r'손질', text) and source_instruction:
+        # "원문대로 손질" points at the source step; only a cutting word there is taken from it.
+        source_action = classify(source_instruction)
+        if source_action in {'dice', 'julienne', 'mince', 'slice', 'cut_meat', 'peel', 'wash'}:
+            action = source_action
+    if action is None and re.search(r'손질', text):
+        action = 'cut_meat' if re.search(r'닭|고기|돼지|쇠고기|소고기|생선', text) else None
+    return action

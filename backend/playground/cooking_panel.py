@@ -6,6 +6,7 @@ from agent.cooking.validator import fingerprint,CookingContractError,TEST_ENVS
 from playground.cooking_adapter import CookingTestAdapter,TestClock
 from playground.cooking_feedback import explain,feedback
 from playground.cooking_photo import render_photo_check,render_provider_settings
+from playground.step_image_view import render_step_image
 from playground.video_panel import render_task_video
 
 
@@ -200,6 +201,7 @@ def render_cooking(st):
             key=row['task_id'];progress=adapter.progress(key)
             with st.container(border=True):
                 st.write(key+' · '+row['instruction'])
+                render_step_image(st,case['plan']['plan'],key)
                 st.write({'task_revision':row['task_revision'],'경과 초':row['elapsed_sec'],'유형':row['task_type']})
                 show_feedback(key)
                 if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
@@ -255,6 +257,7 @@ def render_cooking(st):
         if state.get('display_task_id'):
             definition=next(t for t in case['plan']['plan']['cooking_tasks'] if t['task_id']==state['display_task_id'])
             st.info('다시 보는 안내: '+definition['instruction'])
+            render_step_image(st,case['plan']['plan'],state['display_task_id'])
         if state['session_status']=='finished':st.success('모든 필수 작업을 완료했습니다. TEST_FIXTURE의 소프트웨어 진행 검증이며 실조리 안전 검증은 아닙니다.' if origin=='TEST_FIXTURE' else '완료 변경안을 개발 상태에 반영했습니다.')
         if state['session_status']=='cancelled':st.warning('중단됨 · 실제 기기는 직접 확인하고 꺼 주세요.')
         if st.button('조리 중단',key='cooking_abort',disabled=state['session_status']!='cooking'):action('abort');st.rerun()
