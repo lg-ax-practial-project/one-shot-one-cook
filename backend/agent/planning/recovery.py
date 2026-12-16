@@ -237,7 +237,7 @@ def restricted_closure(tasks, restricted_ids):
 # --- Phase 2 TASK-2: first-call failure -> source-only preview ----------------------------------------------
 # Provider-side failures of the first proposal call. Validation failures of a returned proposal keep the
 # existing repair/fallback path; these only cover "no usable model answer at all".
-PROVIDER_FAILURES = {'LLM_TIMEOUT_OR_CONNECTION', 'LLM_SERVER_ERROR', 'LLM_RATE_LIMIT', 'LLM_REQUEST_REJECTED',
+PROVIDER_FAILURES = {'LLM_TIMEOUT_OR_CONNECTION', 'LLM_PROVIDER_TIMEOUT', 'LLM_SERVER_ERROR', 'LLM_RATE_LIMIT', 'LLM_REQUEST_REJECTED',
                      'LLM_STRUCTURED_RESPONSE_INVALID', 'LLM_INCOMPLETE_OR_REFUSED', 'LLM_SCHEMA_INVALID',
                      'LLM_AUTHENTICATION', 'LLM_MODEL_NOT_CONFIGURED', 'LLM_KEY_MISSING', 'LLM_MODEL_ID_INVALID',
                      'AUTOGEN_RECIPE_SET', 'EXTERNAL_DEADLINE', 'API_BUDGET_EXHAUSTED', 'LLM_PURPOSE_BUDGET',
@@ -250,7 +250,7 @@ RETRY_ADVICE = {
     'INVALID_ANSWER': ('RETRY_ONCE', '모델 응답 형식이 맞지 않았습니다. 한 번 더 시도할 수 있습니다.'),
     'BUDGET': ('NEW_REQUEST', '요청 시간 또는 호출 한도를 다 써서 멈췄습니다. 새 요청으로 다시 시도해 주세요.'),
 }
-FAILURE_KIND = {'LLM_TIMEOUT_OR_CONNECTION': 'TRANSIENT', 'LLM_SERVER_ERROR': 'TRANSIENT', 'LLM_RATE_LIMIT': 'TRANSIENT',
+FAILURE_KIND = {'LLM_TIMEOUT_OR_CONNECTION': 'TRANSIENT', 'LLM_PROVIDER_TIMEOUT': 'TRANSIENT', 'LLM_SERVER_ERROR': 'TRANSIENT', 'LLM_RATE_LIMIT': 'TRANSIENT',
                 'LLM_AUTHENTICATION': 'CONFIGURATION', 'LLM_MODEL_NOT_CONFIGURED': 'CONFIGURATION',
                 'LLM_KEY_MISSING': 'CONFIGURATION', 'LLM_MODEL_ID_INVALID': 'CONFIGURATION',
                 'LLM_REQUEST_REJECTED': 'CONFIGURATION', 'LLM_DISABLED': 'CONFIGURATION',

@@ -162,7 +162,24 @@ def render_plan_tab(st, user):
              'loose': '조리 계획 만들기 (느슨한 재생 · 디버깅)'}[mode]
     # The re-plan button of the induction level choice below also counts as a button press.
     attempts = st.session_state.setdefault('flow_plan_attempts', {})
-    if st.button(label, type='primary', key='flow_plan_submit') or st.session_state.pop('flow_plan_autorun', False):
+    # A rerun (another click or widget change) that interrupted the page while the model answered
+    # still delivers that answer here instead of sending the request again.
+    pending = st.session_state.pop('flow_plan_pending', None)
+    if pending and pending[0] != repr(token):
+        pending = None
+    have_plan = bool(st.session_state.get('flow_plan'))
+    pressed = st.button(label, type='primary', key='flow_plan_submit', disabled=have_plan,
+                        help='같은 조건의 계획이 이미 있습니다. 조건을 바꾸면 다시 만들 수 있습니다.' if have_plan else None)
+    pressed = pressed or st.session_state.pop('flow_plan_autorun', False)
+    if pending:
+        pressed = False
+    if pressed and not plan_request_allowed(have_plan, attempts.get(repr(token), 0)):
+        # v3 TASK 5: a click that arrived while the model was still answering reruns the page after the
+        # answer; it must not send the same paid request again.
+        st.info('같은 조건의 계획 요청을 이미 보냈습니다. 결과를 확인하거나 조건을 바꿔 주세요.' if have_plan else
+                f'같은 조건으로 {RETRY_LIMIT}회 시도했습니다. 조건을 바꾸거나 잠시 뒤 다시 시도해 주세요.')
+        pressed = False
+    if pressed:
         attempts[repr(token)] = attempts.get(repr(token), 0) + 1
         if mode == 'user':
             call = lambda: planning_replay.run_live(recipe, servings, user, preferences=preferences, base_servings=base_servings,
@@ -171,7 +188,13 @@ def render_plan_tab(st, user):
             call = lambda: planning_replay.run(recipe, servings, user, preferences=preferences, base_servings=base_servings,
                                                induction_levels=levels, recordings=recording, allow_loose=mode == 'loose',
                                                tool_capacities=capacities)
-        result, elapsed, exc = timed(call)
+        # No Planning time limit (v3 TASK 5): the page waits for the model; inputs above are kept.
+        with st.spinner('조리 계획 생성 중입니다. 모델 응답이 45초 넘게 걸릴 수 있어요. 창을 닫거나 버튼을 다시 누르지 마세요.'):
+            pending = (repr(token), *timed(call))
+            st.session_state['flow_plan_pending'] = pending  # kept before any page update can stop this run
+        st.session_state.pop('flow_plan_pending', None)
+    if pending:
+        _, result, elapsed, exc = pending
         stats = result and (result['output']['plan'].get('api_usage') or result.get('usage'))
         record(st.session_state, f'Planning · {mode}', planning_replay.request_for(recipe, servings, user, preferences, base_servings, levels, capacities),
                result and result['output'], elapsed, stats=stats, error=error_code(exc) if exc else None,
@@ -187,7 +210,9 @@ def render_plan_tab(st, user):
             from playground.cooking_panel import FLOW_SOURCE
             st.session_state['cooking_source'] = FLOW_SOURCE
     if st.session_state.get('flow_plan_error'):
-        st.error('계획 생성 실패 · ' + st.session_state['flow_plan_error'])
+        st.error(plan_failure_text(st.session_state['flow_plan_error']))
+        with st.expander('실패 코드 (개발자)'):
+            st.code(st.session_state['flow_plan_error'])
     result = st.session_state.get('flow_plan')
     if not result:
         return
@@ -208,6 +233,23 @@ def render_plan_tab(st, user):
 
 
 RETRY_LIMIT = 3
+
+
+def plan_failure_text(error):
+    """User words for a failed plan request; the internal code stays in the developer expander."""
+    from agent.planning.recovery import retry_advice
+    code = str(error).split(' · ')[0]
+    if code == 'LLM_PROVIDER_TIMEOUT':
+        return ('계획을 만들지 못했습니다. 모델 서비스의 기본 대기 시간이 지나 응답을 받지 못했어요. '
+                '선택한 메뉴·인분·취향은 그대로 있으니 잠시 뒤 다시 시도해 주세요.')
+    if not code.isupper() or '_' not in code:
+        return '계획을 만들지 못했습니다. 선택한 조건은 그대로 있으니 잠시 뒤 다시 시도해 주세요.'
+    return '계획을 만들지 못했습니다. ' + retry_advice(code)['message']
+
+
+def plan_request_allowed(have_plan, attempts):
+    """A plan for the same choices already exists, or the same choices failed RETRY_LIMIT times."""
+    return not have_plan and attempts < RETRY_LIMIT
 
 
 def plan_recipes(output):

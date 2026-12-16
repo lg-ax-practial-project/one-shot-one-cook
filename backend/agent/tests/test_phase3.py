@@ -190,6 +190,26 @@ def test_openai_sdk_no_retries_strict_and_usage(monkeypatch):
     assert calls[1]['response_format']['json_schema']['strict'] is True and usage['output_tokens']==4
 
 
+def test_openai_no_planning_timeout_and_provider_timeout_is_not_retried(monkeypatch):
+    # v3 TASK 5: timeout=None leaves the SDK default in place; an SDK timeout is reported separately
+    # from a connection failure and is never retried automatically (the request may still be billed).
+    import httpx
+    from openai import APITimeoutError, APIConnectionError
+    monkeypatch.setenv('PLANNING_LLM_MODEL','chosen-model')
+    calls=[];errors=[APITimeoutError(request=httpx.Request('POST','https://x')),
+                     APIConnectionError(request=httpx.Request('POST','https://x'))]
+    class Client:
+        def __init__(self):self.chat=SimpleNamespace(completions=self)
+        def with_options(self,**kwargs):calls.append(kwargs);return self
+        def create(self,**kwargs):raise errors.pop(0)
+    with pytest.raises(ExternalFailure) as timeout:
+        OpenAIProvider(Client()).structured('system',{},strict_schema(RecipeBatch),None)
+    assert calls[0]=={'max_retries':0} and timeout.value.code=='LLM_PROVIDER_TIMEOUT' and not timeout.value.transient
+    with pytest.raises(ExternalFailure) as connection:
+        OpenAIProvider(Client()).structured('system',{},strict_schema(RecipeBatch),None)
+    assert connection.value.code=='LLM_TIMEOUT_OR_CONNECTION' and connection.value.transient
+
+
 def test_one_transient_retry_with_shared_hard_cap():
     rt=runtime(); attempts=[]
     def request(timeout):
@@ -390,14 +410,38 @@ def test_search_template_includes_public_cooking_context_without_control_charact
 
 
 def test_slow_external_call_is_bounded_by_request_deadline():
+    # v3 TASK 5: only non-model work (web search/extract) stays bounded by the request deadline.
     from threading import Event
     from time import monotonic
     release=Event();rt=runtime(limits=BudgetLimits(seconds=0.2));started=monotonic()
     try:
         with pytest.raises(ExternalFailure,match='EXTERNAL_DEADLINE'):
-            rt.call('llm','slow',lambda timeout:release.wait(2),purpose='recipe')
+            rt.call('search','slow',lambda timeout:release.wait(2))
         assert monotonic()-started < 0.8
-        assert rt.counts['llm_calls']==1 and rt.counts['retries']==0
+        assert rt.counts['search_calls']==1 and rt.counts['retries']==0
+    finally:
+        release.set()
+
+
+def test_planning_model_call_waits_past_the_request_deadline_and_is_not_charged():
+    # v3 TASK 5: a slow but normal model answer (45 s+ in production) is accepted; the wait does not
+    # consume the request time that still bounds later web work, and no timeout is passed down.
+    from time import sleep
+    seen=[]
+    rt=runtime(limits=BudgetLimits(seconds=0.2))
+    value=rt.call('llm','slow',lambda timeout:(seen.append(timeout),sleep(0.5),'answer')[2],purpose='recipe')
+    assert value=='answer' and seen==[None]
+    assert rt.remaining()>0.1 and rt.counts['llm_calls']==1 and rt.counts['retries']==0
+    assert rt.call('search','after',lambda timeout:timeout>0)
+
+
+def test_recognition_runtime_keeps_its_bounded_model_call():
+    from threading import Event
+    from agent.recognition.runtime import RecognitionLimits
+    release=Event();rt=runtime(limits=RecognitionLimits(seconds=0.2))
+    try:
+        with pytest.raises(ExternalFailure,match='EXTERNAL_DEADLINE'):
+            rt.call('llm','slow',lambda timeout:release.wait(2),purpose='recipe')
     finally:
         release.set()
 
