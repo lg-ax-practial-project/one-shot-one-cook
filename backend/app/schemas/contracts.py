@@ -211,7 +211,10 @@ class CookingVoiceInput(Model):
 
 
 class CookingVoiceIntent(Model):
-    intent: Literal["next_step", "cooking_question", "no_action"]
+    intent: Literal[
+        "next_step", "previous_step", "repeat_step", "photo_check",
+        "open_preparation_help", "confirm_safety", "cooking_question", "no_action",
+    ]
 
 
 class Created(Accepted):

@@ -199,10 +199,44 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
 }
 
 // Agent Cooking safety steps: an explicit confirmation, or a food thermometer reading (never a photo or a tap).
-function askSafetyConfirmation({kind, instruction}) {
+async function handleSafetyVoice(words) {
+  if (busy || !wakeEnabled) return;
+  const status = $('.safety-voice-status', dialog);
+  if (!dialog.open || !status) return;
+  let confirmed = false;
+  await run(async (current) => {
+    const {intent} = await callFlutter('safetyVoiceIntent', {text: words});
+    if (!current() || !dialog.open || !status.isConnected || !wakeEnabled) return;
+    if (intent === 'next_step') {
+      status.dataset.expires = String(Date.now() + 15000);
+      status.textContent = '직접 확인했다면 “원쿡, 확인”이라고 말해 주세요.';
+    } else if (intent === 'confirm_safety' && Date.now() < Number(status.dataset.expires)) {
+      confirmed = true;
+    } else {
+      delete status.dataset.expires;
+      status.textContent = '먼저 “원쿡, 다음”이라고 말하거나 확인 버튼을 눌러 주세요.';
+    }
+  }, {showSpinner: false, onError: () => {
+    status.textContent = '음성 명령을 확인하지 못했어요. 다시 말하거나 버튼을 눌러 주세요.';
+  }});
+  if (confirmed && dialog.open && status.isConnected && wakeEnabled) {
+    dialog.close();
+    void sessionAction('next', {safetyConfirmed: true});
+  }
+}
+
+function askSafetyConfirmation({kind, instruction}, startedByWake = false) {
   const text = el('p', 'mu', instruction || '');
   if (kind !== 'MEASUREMENT') {
-    openDialog('안전 확인', [text, button('직접 확인했어요', 'btn', () => {
+    const voiceStatus = el('p', 'mu safety-voice-status');
+    voiceStatus.setAttribute('role', 'status');
+    if (startedByWake && wakeEnabled) {
+      voiceStatus.dataset.expires = String(Date.now() + 15000);
+      voiceStatus.textContent = '직접 확인했다면 “원쿡, 확인”이라고 말해 주세요.';
+    } else {
+      voiceStatus.textContent = '음성 모드에서는 “원쿡, 다음”으로 확인을 시작할 수 있어요.';
+    }
+    openDialog('안전 확인', [text, ...(wakeEnabled ? [voiceStatus] : []), button('직접 확인했어요', 'btn', () => {
       dialog.close();
       sessionAction('next', {safetyConfirmed: true});
     })]);
@@ -1342,27 +1376,38 @@ function isConnectionTestPlan(data) {
   );
 }
 
+const planToolsButton = button('', 'screen-back plan-tools-button', openPlanTools);
+planToolsButton.setAttribute('aria-label', '조리 도구 체크리스트 열기');
+planToolsButton.title = '조리 도구 체크리스트';
+planToolsButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M19 21V3c-3 2-4 5-4 9h4"/></svg>';
+planToolsButton.hidden = true;
+
+function openPlanTools() {
+  const tools = planTools(session);
+  if (!tools.length || dialog.open) return;
+  const header = el('div', 'tool-checklist-header');
+  const title = el('h2', '', '조리 도구 체크리스트');
+  title.id = 'dialog-title';
+  const close = button('×', 'screen-back tool-checklist-close', () => dialog.close());
+  close.setAttribute('aria-label', '체크리스트 닫기');
+  header.append(title, close);
+
+  const list = el('div', 'tool-checks');
+  for (const tool of tools) {
+    const row = el('label', 'li');
+    const check = el('input');
+    check.type = 'checkbox';
+    row.append(check, el('span', '', tool.name), el('small', '', tool.amount_text));
+    list.append(row);
+  }
+  dialog.replaceChildren(header, el('p', 'mu', '조리 전에 필요한 도구를 챙겨 보세요. 체크는 선택이에요.'), list);
+  dialog.showModal();
+  close.focus();
+}
+
 function startFromPlan() {
   if (session?.planningPreview) return;
-  if (session?.reference || !isConnectionTestPlan(session)) {
-    const tools = planTools(session);
-    if (!tools.length) return sessionAction('start');
-    const list = el('div', 'tool-checks');
-    for (const tool of tools) {
-      const row = el('label', 'li');
-      const check = el('input');
-      check.type = 'checkbox';
-      row.append(check, el('span', '', tool.name), el('small', '', tool.amount_text));
-      list.append(row);
-    }
-    openDialog('도구를 먼저 꺼내 둘까요?', [
-      list, button('준비됐어요', 'btn', () => {
-        dialog.close();
-        sessionAction('start');
-      }),
-    ]);
-    return;
-  }
+  if (session?.reference || !isConnectionTestPlan(session)) return sessionAction('start');
   const recipes = session.recipes;
   const openRecipe = (recipe) => referenceRecipes(recipe.label);
   if (recipes.length === 1) return openRecipe(recipes[0]);
@@ -1418,7 +1463,6 @@ function renderTimeline(data, retryWithOriginalServings) {
   const title = data.recipes.map((recipe) => recipe.label).join(' · ');
   const heading = $('#s06 .hd');
   heading.textContent = title;
-  $('#plan-tools')?.remove();
   $('#plan-summary')?.remove();
   const result = data.planningPreview ?? data.detailedPlan;
   const details = result ? detailedPlanSummary(result) : null;
@@ -1428,13 +1472,7 @@ function renderTimeline(data, retryWithOriginalServings) {
     description.id = 'plan-summary';
     heading.after(description);
   }
-  const tools = planTools(data);
-  if (tools.length) {
-    const kit = el('section', 'card');
-    kit.id = 'plan-tools';
-    kit.append(el('b', '', '도구 준비'), ingredientList(tools));
-    ingredientsCard.after(kit);
-  }
+  planToolsButton.hidden = !planTools(data).length;
   planStartButton.disabled = Boolean(data.planningPreview);
   if (data.planningPreview) {
     const noticeCard = el('div', 'card');
@@ -1485,7 +1523,7 @@ function renderTimeline(data, retryWithOriginalServings) {
     return lane;
   }), axis);
   stepsCard.hidden = !data.tasks.length;
-  stepsCard.open = true;
+  stepsCard.open = false;
   $('#plan-step-list').replaceChildren(...data.tasks.map((task, index) => {
     const row = el('div', 'li');
     const instruction = el('div', 'step-copy');
@@ -2210,7 +2248,7 @@ function toggleGestureMode() {
 document.addEventListener('oneCookGestureEvent', ({detail}) => {
   if (!gestureEnabled || !isCookingScreen(screenId)) return;
   if (detail.type === 'next' || detail.type === 'previous') {
-    if (!busy && session?.active) {
+    if (!busy && !dialog.open && session?.active) {
       if (detail.type === 'previous' &&
           session.tasks.findIndex((task) => task.id === session.shown) <= 0) {
         renderGestureStatus('첫 단계예요.');
@@ -2271,10 +2309,11 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     renderWakeStatus(detail.text);
   } else if (detail.type === 'command') {
     hideVoiceOverlay('wake');
-    void handleCookingSpeech(detail.text);
+    if (dialog.open) void handleSafetyVoice(detail.text);
+    else void handleCookingSpeech(detail.text);
   } else {
     renderWakeStatus(detail.text);
-    if (detail.type === 'listening' && !busy) {
+    if (detail.type === 'listening' && !busy && !dialog.open) {
       showVoiceOverlay('wake', '듣고 있어요', '원하는 조리 명령을 말해 주세요');
     } else if (detail.type === 'waiting') {
       hideVoiceOverlay('wake');
@@ -2309,7 +2348,11 @@ async function handleCookingSpeech(words) {
       if (!current()) return;
       const feedback = [data.answer, data.voiceStatus ?? data.voice].filter(Boolean).join('\n');
       showVoiceStatus(screen, feedback);
-      if (data.progress) renderSession(data.progress);
+      if (data.progress?.confirmation) {
+        askSafetyConfirmation(data.progress.confirmation, Boolean(words));
+      } else if (data.progress) {
+        renderSession(data.progress);
+      }
       camera = data.camera;
       localCommand = data.command;
     }, {
@@ -2323,6 +2366,11 @@ async function handleCookingSpeech(words) {
   if (camera) openCamera();
   if (localCommand === 'next' || localCommand === 'previous') sessionAction(localCommand);
   if (localCommand === 'repeat') void speak();
+  if (localCommand === 'preparationHelp') {
+    const help = $('.preparation-help', screen);
+    if (help) { help.open = true; help.scrollIntoView({block: 'nearest'}); }
+    else showVoiceStatus(screen, '이 단계에는 손질 도움말이 없어요.');
+  }
   if (localCommand === 'photo') notice('두 메뉴 조리에서는 사진 확인을 사용할 수 없어요.');
 }
 
@@ -2804,6 +2852,7 @@ for (const [id, target] of Object.entries(backTargets)) {
     s05: '계획 생성', s06: '맞춤 레시피', s08: '가전 설정',
   })[id] ?? '');
   heading.append(back, title);
+  if (id === 's06') heading.append(planToolsButton);
   $('.ph', screen).prepend(heading);
 }
 

@@ -3,6 +3,7 @@ enum CookingVoiceCommand {
   previous,
   repeat,
   photoCheck,
+  openPreparationHelp,
   stepQuestion,
   unknown,
 }
@@ -27,6 +28,10 @@ Future<CookingVoiceCommand> resolveCookingVoiceCommand(
 
   return switch (await classifyOnServer(text)) {
     'next_step' => CookingVoiceCommand.next,
+    'previous_step' => CookingVoiceCommand.previous,
+    'repeat_step' => CookingVoiceCommand.repeat,
+    'photo_check' => CookingVoiceCommand.photoCheck,
+    'open_preparation_help' => CookingVoiceCommand.openPreparationHelp,
     'cooking_question' => CookingVoiceCommand.stepQuestion,
     _ => CookingVoiceCommand.unknown,
   };
