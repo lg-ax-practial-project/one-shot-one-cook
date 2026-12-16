@@ -119,7 +119,7 @@ def submit(st, kind, raw, text, token):
 
 def run_menu_request_step(st, request, label, resolver=None):
     """One Agent common-path call (Recognition, then DB menu or the existing menu-source step)."""
-    allow = bool(st.session_state.get('recognition_allow_web', True))
+    allow = bool(st.session_state.get('recognition_allow_web', False))
     out, elapsed, exc = timed(lambda: run_menu_request(request, resolver=resolver, allow_external=allow))
     save_run('Agent · 메뉴 요청 (' + label + ')', {**request, 'allow_external': allow}, out, elapsed,
              stats=menu_source_view.usage(out) if out else getattr(exc, 'statistics', None), error=exc,
@@ -376,8 +376,9 @@ def render_recognition(st):
                     'recognition_main_ingredients', 'recognition_dish', 'recognition_video_requested']:
             st.session_state.pop(key, None)
     ready = bool(raw) if kind in {PHOTO, DISH} else bool(text.strip()) and kind != URL
-    if kind in {TEXT, DISH}:
-        st.checkbox('DB에 같은 메뉴가 없으면 웹 레시피 자동 확보 (Tavily 실제 호출)', value=True, key='recognition_allow_web')
+    if kind in {TEXT, DISH, VIDEO}:
+        # REVIEW-R09 (U-03): external search only after the user allows it (Agent default False).
+        st.checkbox('DB에 같은 메뉴가 없으면 웹 레시피 검색 허용 (Tavily 실제 호출)', value=False, key='recognition_allow_web')
     if st.button('분석 실행 (실제 Agent 호출)', type='primary', key='recognition_submit', disabled=not ready):
         try:
             submit(st, kind, raw, text.strip(), token)
@@ -398,9 +399,14 @@ def render_recognition(st):
             st.dataframe(candidate_rows(candidates, details), hide_index=True)
             st.caption('Agent가 반환한 순위 그대로입니다. 부족 재료·조리 조건을 확인하세요. 바로 조리 가능하다는 판정은 아닙니다.')
         by_id = {x['recipe_id']: x for x in candidates + ([external] if external else [])}
-        selected = st.multiselect('조리할 메뉴 (최대 2개)', list(by_id), max_selections=2, key='recognition_selected_ids',
+        # REVIEW-R07 (U-02): one recipe at a time on the user path; parallel steps stay inside that one recipe.
+        selected = st.multiselect('조리할 메뉴 (1개)', list(by_id), max_selections=1, key='recognition_selected_ids',
                                   format_func=lambda x: by_id[x]['menu_name'] + ' · ' + x)
     condition_token = signature(selected)
+    if not selected and st.session_state.get('recognition_conditions') is not None:
+        # U-01: no menu selected now, so no plan of an earlier menu may stay for Cooking.
+        invalidate(st.session_state, 'selection')
+        st.session_state.pop('recognition_conditions', None)
     if selected:
         payload, mode = render_plan_conditions(st, selected, by_id)
         levels = (payload.get('context') or {}).pop('induction_levels', None)
