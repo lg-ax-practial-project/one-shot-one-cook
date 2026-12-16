@@ -34,14 +34,11 @@ void main() {
       's05',
       's06',
       's07',
-      's07t',
-      's07v',
       's09',
       's11',
       'profile',
       's12',
       's12e',
-      'reference-guide',
     ]);
   });
 }
