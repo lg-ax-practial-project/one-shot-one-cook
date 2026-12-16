@@ -58,7 +58,9 @@ def render(st, menu_request):
     cols[2].markdown(f"**DB 검색**  \n{status_text(recognition.get('status')) if recognition.get('status') else '-'}")
     decision = menu_request.get('decision')
     # v3 TASK 1.3: the decision code and reason code are developer diagnostics.
-    if decision == 'NO_FALLBACK' and menu_request.get('decision_reason') == 'EXTERNAL_SEARCH_DISABLED' and menu_request.get('menu'):
+    if menu_request.get('decision_reason') == 'SPELLING_CHECK_REQUIRED':
+        st.write('판단: 비슷한 이름의 DB 메뉴가 있어 먼저 확인합니다 (웹 검색 안 함).')
+    elif decision == 'NO_FALLBACK' and menu_request.get('decision_reason') == 'EXTERNAL_SEARCH_DISABLED' and menu_request.get('menu'):
         # U-03: the user did not allow a web search; say what they can do instead.
         st.info('DB에 같은 메뉴가 없어요. 웹 레시피 검색을 허용하지 않아 찾지 않았어요. 입력 아래 "웹 레시피 검색 허용"을 켜고 '
                 '다시 분석하거나, 다른 메뉴 이름이나 가진 재료를 입력해 주세요.')

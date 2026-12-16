@@ -6,7 +6,8 @@ diagnostics expander. An unknown code is never shown raw in the user area.
 
 ISSUE_TEXT = {
     'NON_SEASONING_INGREDIENT_REQUIRED': ('양념·향신 재료만으로는 메뉴를 고를 수 없어요.',
-                                          '닭고기·두부·감자 같은 주재료를 하나 이상 추가해 주세요. 입력한 재료는 그대로 이어서 씁니다.'),
+                                          '닭고기·두부·감자 같은 주재료를 하나 이상 추가해 주세요. 입력한 재료는 그대로 이어서 씁니다. '
+                                          '간장 같은 양념 자체를 만드는 법을 찾는다면 "간장 만드는 법"처럼 입력해 주세요.'),
     'UNRELATED_OR_UNCLEAR_INPUT': ('요리와 관련된 입력인지 확인하지 못했어요.',
                                    '메뉴 이름(예: 카레라이스), 가진 재료(예: 감자, 양파), 원하는 요리 느낌을 입력해 주세요.'),
     'UNRELATED_INPUT': ('요리와 관련 없는 입력이에요.', '메뉴 이름이나 가진 재료를 입력해 주세요.'),
@@ -63,6 +64,12 @@ def explain(status, issues):
 
 def status_text(status):
     return STATUS_TEXT.get(status, '확인 중이에요.')
+
+
+def has_final(word):
+    """True when the last Hangul syllable has a final consonant (을/를 choice)."""
+    last = (word or ' ')[-1]
+    return '가' <= last <= '힣' and (ord(last) - 0xAC00) % 28 != 0
 
 
 def seasoning_only(result):

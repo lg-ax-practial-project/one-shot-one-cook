@@ -51,9 +51,21 @@ def apply_text_conditions(rows, hard, required):
     return kept + later, report
 
 
+NON_FOOD_TOPICS = r'날씨|주식|비트코인|코딩|프로그래밍|선거|정치|축구'
+FOOD_CONTEXT = (r'요리|음식|먹|안주|간식|메뉴|레시피|반찬|식사|야식|도시락|디저트|만들|해먹|끓|볶|구워|굽|튀기|튀겨|'
+                r'밥|국물|찌개|술안주')
+
+
+def off_topic(text):
+    """REVIEW-R11 (U-07): a non-food topic word blocks a sentence before any model call only when the sentence says
+    nothing about food. "주식으로 먹을 요리", "축구 보면서 먹을 안주" go on to the menu steps (the existing intent step
+    still decides); "주식 투자 방법", "오늘 축구 경기 결과" stay blocked without a call."""
+    return bool(re.search(NON_FOOD_TOPICS, text)) and not re.search(FOOD_CONTEXT, text)
+
+
 def inspect_text(state, repository, runtime):
     text=state['request'].text.strip()
-    if re.search(r'날씨|주식|비트코인|코딩|프로그래밍|선거|정치|축구',text):
+    if off_topic(text):
         return {'route':'finalize','issues':['UNRELATED_INPUT']}
     if hasattr(repository, 'search_titles') and len(text) <= 40 and not re.search(r'[,，]|' + REQUEST_WORDS, text):
         rows = repository.search_titles(text)
@@ -122,7 +134,11 @@ def classify_text_intent(text, repository, runtime):
         if hasattr(repository,'search_titles'):
             # A named menu is matched lexically (title/alias). A semantically nearby dish is never substituted:
             # an unknown menu ends as NO_MATCH so the app can offer its web-recipe search instead.
-            rows,report=apply_text_conditions(repository.search_titles(intent.menu_name),hard,intent.required_ingredients)
+            rows=repository.search_titles(intent.menu_name)
+            if making_condiment(intent.menu_name,text):
+                # D-1 (U-05): "간장 만드는 법" asks for soy sauce itself, so 간장게장·간장닭조림 are not that menu.
+                rows=condiment_titles(rows,intent.menu_name)
+            rows,report=apply_text_conditions(rows,hard,intent.required_ingredients)
             issues=['ALLERGY_CHECK_REQUIRED'] if report['allergy_check'] else []
             return {'rows':rows,'query':intent.menu_name,'method':'title','route':'validate_candidates',
                     'issues':issues,'text_conditions':{**hard,'required_ingredients':intent.required_ingredients,**report}}
@@ -162,6 +178,26 @@ def ingredient_words(text, rows, repository):
     if not words or len(words) > 20 or not all(ingredient_key(w) in known for w in words):
         return None
     return list({ingredient_key(w): w for w in words}.values())
+
+
+MAKING = re.compile(r'만드는\s*(법|방법)|만들(고|기|어|래|려|까)|담그|담가|담는\s*(법|방법)|직접\s*만')
+CONDIMENT = re.compile(r'(간장|된장|고추장|쌈장|초장|소스|식초|잼|드레싱|케첩|케찹|마요네즈|맛술|조청|청)$')
+MAKING_SUFFIX = re.compile(r'(만들기|만드는법|담그기|담기|레시피)+$')
+
+
+def making_condiment(menu_name, text):
+    """D-1 (U-05): the user asks how to make a condiment itself (간장 만드는 법, 간장을 만들고 싶어). A bare "간장"
+    stays an ingredient (seasoning-only guide) and "닭고기·간장·소금" stays an ingredient recommendation."""
+    from agent.recommendation.engine import is_pantry
+    name = compact_text(menu_name)
+    return bool(name and MAKING.search(text) and (is_pantry(name) or CONDIMENT.search(name)))
+
+
+def condiment_titles(rows, menu_name):
+    """Titles that are the condiment itself (간장, 맛간장, 집간장 담그기), not dishes seasoned with it (간장게장)."""
+    name = compact_text(menu_name)
+    return [row for row in rows
+            if MAKING_SUFFIX.sub('', re.sub(r'\(.*?\)', '', compact_text(row.get('title') or ''))).endswith(name)]
 
 
 def compact_text(value):

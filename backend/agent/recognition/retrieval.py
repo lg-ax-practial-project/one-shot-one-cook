@@ -57,6 +57,17 @@ class CatalogRepository(LiveRecipeRepository):
             row['_title_order'] = title_order(row, text)
         return sorted(unique.values(), key=lambda row: row['_title_order'])
 
+    def menu_titles(self):
+        """Titles and dish names of every searchable recipe, read once per repository (U-06 spelling check)."""
+        if getattr(self, '_menu_titles', None) is None:
+            with self.connection_factory() as conn:
+                rows = conn.execute("""SELECT DISTINCT r.title AS name FROM oneshot.recipes r
+                    WHERE r.verification IN ('imported','verified')
+                    UNION SELECT DISTINCT d.name FROM oneshot.recipes r JOIN oneshot.dishes d ON d.dish_id=r.dish_id
+                    WHERE r.verification IN ('imported','verified')""").fetchall()
+            self._menu_titles = sorted({row['name'] for row in rows if isinstance(row.get('name'), str) and row['name'].strip()})
+        return self._menu_titles
+
     def ingredient_keys(self):
         """Ingredient keys of every searchable recipe (same normalization as recommendation), read once per
         repository. Tells a bare ingredient word from a menu name; nothing is inferred or stored."""
