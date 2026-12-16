@@ -53,6 +53,10 @@ TOOL_NAMES = {'칼':'knife','식칼':'knife','부엌칼':'knife','조리용 칼'
               '볼':'bowl','그릇':'bowl','주걱':'spatula','숟가락':'spoon','체':'strainer','온도계':'thermometer'}
 
 
+# v3 TASK 8: vessels the food is heated in (not utensils that handle it).
+HEATED_VESSEL=re.compile(r'냄비|팬|웍|솥|튀김기|오븐|에어\s*프라이어|전자레인지|찜기|그릴|석쇠|불판|철판|뚝배기')
+
+
 def automatic_runtime():
     from .llm.provider import OpenAIProvider
     # No service-time appliance web search. One semantic repair can use the
@@ -79,6 +83,14 @@ def bind_source_supplements(proposal,original):
     """Recover explicit commonly omitted ingredients from steps, never infer a dose."""
     proposal=proposal.model_copy(deep=True)
     existing={x.get('name','').replace(' ','') for x in original.get('ingredients',[])}
+    for item in proposal.extra_ingredients:
+        # v3 TASK 7: an amount the model cites must be the one the quote gives to this ingredient (물 2컵과 간장
+        # 1큰술: 물 is 2컵, never 1큰술). Otherwise the amount written right after the name in the quote is used,
+        # or none (qualitative), never the model's.
+        if item.amount_text and item.quote:
+            if re.search(re.escape(item.name)+r'\s*'+re.escape(item.amount_text),item.quote):continue
+            at=re.search(re.escape(item.name)+r'\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?\s*(?:큰술|작은술|mL|ml|kg|g|컵|개|L))',item.quote)
+            item.amount_text=at[1].strip() if at else None
     for name in ['버터','물','식용유','밀가루','전분','간장','설탕','소금','달걀','식초','레몬','우유']:
         if name in existing:continue
         steps=original.get('steps',[])
@@ -181,7 +193,10 @@ def bind_source_supplements(proposal,original):
 ORDINAL=re.compile(r'(?<!\d)[1-5]\s*(?:차|번째)(?!\d)')
 # Hotfix v4 T3: a temperature quoted verbatim from the cited step (170℃) is a source fact like a time span; masking
 # it left "(원문 수치 참고)℃" in the user's instruction.
-SPAN=re.compile(r'(?:약\s*)?\d+(?:\.\d+)?(?:\s*[-~∼]\s*\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티|℃|°C)')
+# v3 TASK 7: the sign is part of the value (-18℃ is not 18℃), also with a Unicode minus or a full-width tilde range.
+SIGN=r'(?:(?<![\d.])[-−－–]\s*)?'
+SPAN=re.compile(r'(?:약\s*)?'+SIGN+r'\d+(?:\.\d+)?(?:\s*[-~∼～〜]\s*(?:[-−－–]\s*)?\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티|℃|°C)')
+SPAN_SYMBOLS=str.maketrans({'−':'-','－':'-','–':'-','∼':'~','～':'~','〜':'~'})
 
 
 def grounded_free_text(instruction,steps,source_step):
@@ -189,7 +204,7 @@ def grounded_free_text(instruction,steps,source_step):
     verbatim from the cited source step. Ingredient amounts stay code-owned."""
     # Only matched spans are NFKC-normalised (㎝ -> cm); never the whole text, which
     # would turn source markers such as ② into digits.
-    def key(span):return re.sub(r'\s+','',unicodedata.normalize('NFKC',span)).removeprefix('약')
+    def key(span):return re.sub(r'\s+','',unicodedata.normalize('NFKC',span)).removeprefix('약').translate(SPAN_SYMBOLS)
     text=ORDINAL.sub('',instruction)
     source=steps[source_step-1]['instruction'] if 1<=source_step<=len(steps) else ''
     source_spans={key(m[0]) for m in SPAN.finditer(source)}
@@ -488,16 +503,18 @@ def compose_recipe(original, proposal, request):
         def action(t):return details.get(rid+':'+t.task_id,{}).get('action')
         work=sorted((t for t in tasks if t.task_type!='CHECK'),key=lambda t:t.seq)
         def contaminates(t):
-            kind=action(t);keys=set(details.get(rid+':'+t.task_id,{}).get('ingredient_keys',[]))
+            # Heating steps are not split into a hand wash (a wash can only follow a finished task, and waiting for the
+            # whole heating would block other work); the same as before STEP 5-B.
+            return action(t) in {'PREP','OTHER'} and touches_raw(t)
+        def touches_raw(t):
+            keys=set(details.get(rid+':'+t.task_id,{}).get('ingredient_keys',[]))
             parts=re.split(r'(?<=[.!?])\s+|,\s*',t.instruction)
             # Raw food named in a sentence, unless that sentence only mentions it for later ("도미를 묻힐 때 쓸 수 있도록
             # 남긴다") or names it already fully cooked ("튀긴 닭"). Blanched or seared food ("살짝 데친 닭") stays raw:
             # the doneness check comes only after the last heating step.
             named=any(m and not LATER_USE.search(part) and not COOKED_BEFORE.search(part[:m.start()])
                       for part in parts for m in [raw_word.search(part)])
-            # Heating steps are not split into a hand wash (a wash can only follow a finished task, and waiting for the
-            # whole heating would block other work); the same as before STEP 5-B.
-            return kind in {'PREP','OTHER'} and (bool(raw_keys&keys) or named)
+            return bool(raw_keys&keys) or named
         human=[t for t in work if t.task_type!='PASSIVE']
         by_task={t.task_id:t for t in tasks}
         from .utensils import is_ancestor
@@ -584,8 +601,14 @@ def compose_recipe(original, proposal, request):
                 if details.get(rid+':'+task.task_id,{}).get('action')=='SERVE':task.depends_on=list(dict.fromkeys(task.depends_on+[gate]))
             # Hotfix v4: a tool that touched the raw food (handling it, or putting it into the pan/oil) and is used
             # again to plate the cooked food must be washed or swapped first (raw -> cooked cross-contamination).
-            raw_tools={x for t in tasks if t.task_type!='CHECK' and (contaminates(t) or action(t)=='COOK')
-                       for x in t.tool_ids if x not in cut_ids}
+            # v3 TASK 8: contamination follows contact with the raw food, not the tool name. A heating step only
+            # contaminates the utensils that put/turn the raw food (tongs, chopsticks, spatula); the pot/pan/oven it is
+            # heated in holds the food until it is cooked, so serving from it needs no wash note. A heating step with no
+            # raw food (rice, sauce) contaminates nothing.
+            def heated_vessel(x):return bool(HEATED_VESSEL.search(tool_records[x].name)) if x in tool_records else False
+            raw_tools={x for t in tasks if t.task_type!='CHECK'
+                       and (contaminates(t) or (action(t)=='COOK' and touches_raw(t)))
+                       for x in t.tool_ids if x not in cut_ids and not (action(t)=='COOK' and heated_vessel(x))}
             for task in tasks:
                 key=rid+':'+task.task_id
                 reused=[x for x in task.tool_ids if x in raw_tools] if details.get(key,{}).get('action')=='SERVE' else []

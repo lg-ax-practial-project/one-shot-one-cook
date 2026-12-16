@@ -19,6 +19,7 @@ import socket
 import unicodedata
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
+from typing import ClassVar
 from pydantic import Field
 
 from agent.planning.llm.provider import ask
@@ -201,6 +202,7 @@ class ExternalRecipeLimits(BudgetLimits):
     extract_calls: int = Field(default=3, ge=0, le=3)
     documents: int = Field(default=MAX_BASIC_URLS + MAX_ADVANCED_URLS, ge=0, le=MAX_BASIC_URLS + MAX_ADVANCED_URLS)
     seconds: float = Field(default=60, gt=0, le=60)
+    wait_for_llm: ClassVar[bool] = False  # recognition stays inside its bounded request time
 
 
 def external_runtime(llm=None, web=None, limits=None):

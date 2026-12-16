@@ -1,5 +1,6 @@
 """Single-request budgets, safe errors and deduplication; no Worker-wide accounting."""
 from dataclasses import dataclass, field
+from typing import ClassVar
 import hashlib
 import json
 from time import monotonic
@@ -19,6 +20,11 @@ class BudgetLimits(BaseModel):
     extract_calls: int = Field(default=2, ge=0, le=2)
     documents: int = Field(default=3, ge=0, le=3)
     seconds: float = Field(default=60, gt=0, le=60)
+    # v3 TASK 5: a Planning model call waits for the model's answer. There is no Planning-side
+    # per-call cap (was 45 s) and the wait is not charged to `seconds`, which still bounds the
+    # web/search work of the request. The only limit left is the OpenAI SDK's own default
+    # timeout (provider passes none). Recognition limits keep the bounded behaviour.
+    wait_for_llm: ClassVar[bool] = True
 
 
 class ExternalFailure(RuntimeError):
@@ -45,9 +51,13 @@ class RequestRuntime:
 
     def __post_init__(self):
         self.started = self.clock()
+        self.llm_wait = 0.0
 
     def remaining(self):
-        return max(0, self.limits.seconds - (self.clock() - self.started))
+        return max(0, self.limits.seconds - (self.clock() - self.started - self.llm_wait))
+
+    def waits_for(self, kind):
+        return kind == "llm" and getattr(type(self.limits), "wait_for_llm", False)
 
     def call(self, kind, key, function, *, purpose=None, documents=0):
         full_key = (kind, key)
@@ -60,7 +70,8 @@ class RequestRuntime:
         retried = False
         while True:
             count_key = kind + "_calls"
-            if self.remaining() < 0.1:
+            waits = self.waits_for(kind)
+            if not waits and self.remaining() < 0.1:
                 raise ExternalFailure("EXTERNAL_DEADLINE")
             if self.counts[count_key] >= getattr(self.limits, count_key):
                 raise ExternalFailure("API_BUDGET_EXHAUSTED")
@@ -77,6 +88,16 @@ class RequestRuntime:
                 self.counts["documents"] += documents
             started = self.clock()
             try:
+                if waits:
+                    # Called in this thread, timeout=None: the provider applies no timeout of its own.
+                    try:
+                        value = function(None)
+                    finally:
+                        self.llm_wait += self.clock() - started
+                    self.events.append({"operation": kind, "purpose": purpose, "status": "completed",
+                                        "elapsed_ms": round((self.clock() - started) * 1000, 2)})
+                    self.cache[full_key] = value
+                    return value
                 timeout = max(0.001, min(45, self.remaining()))
                 future = Future()
                 def invoke():

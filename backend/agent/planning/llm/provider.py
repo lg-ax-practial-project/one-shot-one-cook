@@ -68,11 +68,13 @@ class OpenAIProvider:
     def structured(self, system, data, schema, timeout):
         self.ready()
         from openai import OpenAI, APIConnectionError, APITimeoutError, AuthenticationError, RateLimitError, APIStatusError
-        client = self.client or OpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=0, timeout=timeout)
+        # v3 TASK 5: timeout=None means "no Planning timeout": the SDK's own default applies (not "no timeout").
+        options = {"max_retries": 0, **({} if timeout is None else {"timeout": timeout})}
+        client = self.client or OpenAI(api_key=os.environ["OPENAI_API_KEY"], **options)
         from agent.development_budget import reserve
         reserve('planning_llm')
         try:
-            response = client.with_options(max_retries=0, timeout=timeout).chat.completions.create(
+            response = client.with_options(**options).chat.completions.create(
                 model=self.model, messages=[{"role": "system", "content": system},
                                             {"role": "user", "content": json.dumps(data, ensure_ascii=False, default=str)}],
                 response_format={"type": "json_schema", "json_schema": {"name": "planning_extract", "strict": True, "schema": schema}},
@@ -89,7 +91,10 @@ class OpenAIProvider:
         except RateLimitError:
             # Quota exhaustion is not automatically retried.
             raise ExternalFailure("LLM_RATE_LIMIT") from None
-        except (APIConnectionError, APITimeoutError):
+        except APITimeoutError:
+            # The request may still be processed (and billed) by the provider: never retried automatically.
+            raise ExternalFailure("LLM_PROVIDER_TIMEOUT") from None
+        except APIConnectionError:
             raise ExternalFailure("LLM_TIMEOUT_OR_CONNECTION", transient=True) from None
         except APIStatusError as exc:
             raise ExternalFailure("LLM_SERVER_ERROR" if exc.status_code >= 500 else "LLM_REQUEST_REJECTED",

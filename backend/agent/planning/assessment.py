@@ -8,7 +8,7 @@ integration gap, not hidden.
 """
 
 BLOCKING_LIMITATIONS = {"AUTOGEN_UNAVAILABLE", "AUTOGEN_SOURCE_VALIDATION", "AUTOGEN_RECIPE_SET", "REPLAY_MISS",
-                        "LLM_TIMEOUT_OR_CONNECTION", "LLM_SERVER_ERROR", "LLM_BUDGET_EXHAUSTED",
+                        "LLM_TIMEOUT_OR_CONNECTION", "LLM_PROVIDER_TIMEOUT", "LLM_SERVER_ERROR", "LLM_BUDGET_EXHAUSTED",
                         # Phase 2: a source-only preview after a failed first call is never startable (G16).
                         "SOURCE_ONLY_PREVIEW"}
 

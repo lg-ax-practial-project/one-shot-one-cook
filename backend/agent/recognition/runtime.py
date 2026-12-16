@@ -1,4 +1,6 @@
 """Recognition uses the existing bounded Planning request runtime."""
+from typing import ClassVar
+
 from pydantic import Field
 
 from agent.planning.runtime import BudgetLimits, ExternalFailure, RequestRuntime, cache_key
@@ -15,6 +17,7 @@ class RecognitionLimits(BudgetLimits):
     seconds: float = Field(default=30, gt=0, le=30)
     vision_calls: int = Field(default=2, ge=0, le=2)
     embedding_calls: int = Field(default=2, ge=0, le=2)
+    wait_for_llm: ClassVar[bool] = False  # recognition stays inside its bounded request time
 
 
 def recognition_runtime(*, llm=None, limits=None):
