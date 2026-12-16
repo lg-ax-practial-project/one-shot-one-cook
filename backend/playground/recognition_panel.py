@@ -244,11 +244,23 @@ def candidate_rows(candidates, details):
     return rows
 
 
+def owned_ingredients(state):
+    """U-04 / REVIEW-R10: the ingredients the user confirmed for the recommendation, as planning-context/v1
+    recognized_ingredients. Vision guesses the user did not confirm, and lists typed but never confirmed, are not
+    sent: "not sent" means UNKNOWN in Planning, never "the user has none". Missing ones stay in the recipe."""
+    confirmed = state.get('recognition_confirmed') or []
+    seen = {x['name'] for x in ((state.get('recognition_vision') or {}).get('result') or {}).get('ingredients') or []}
+    out = []
+    for name in dict.fromkeys(n.strip() for n in confirmed if isinstance(n, str) and n.strip()):
+        out.append({'name': name[:60], 'origin': 'recognition' if name in seen else 'user_input', 'confirmed_by_user': True})
+    return out[:80]
+
+
 def render_plan_conditions(st, selected, by_id):
     st.header('4. 조리 조건')
-    confirmed = st.session_state.get('recognition_confirmed') or st.session_state.get('recognition_pending_ingredients') or []
-    if confirmed:
-        st.caption('보유 재료(확정): ' + ', '.join(confirmed) + ' · Planning 계약에는 보유 재료 입력이 없어 추천 단계에만 반영됩니다.')
+    owned = owned_ingredients(st.session_state)
+    if owned:
+        st.caption('보유 재료(사용자 확정): ' + ', '.join(x['name'] for x in owned) + ' · 계획에서 레시피 재료와 비교해 준비가 필요한 재료를 알려 줍니다.')
     cols = st.columns(3)
     servings = cols[0].number_input('인분', min_value=1, max_value=4, value=2, key='recognition_servings')
     spicy = cols[1].selectbox('매운맛', ['normal', 'low', 'high'], key='recognition_spicy')
@@ -283,12 +295,16 @@ def render_plan_conditions(st, selected, by_id):
     payload = {'recipe_ids': selected, 'selected_recipes': [{'recipe_id': rid, 'recipe_version': by_id[rid]['recipe_version']} for rid in selected],
                'servings': int(servings), 'preferences': {rid: {'spicy': spicy, 'salt': salt} for rid in selected},
                'appliance_ids': list(appliances)}
+    if owned:
+        # REVIEW-R10 (U-04): only the ingredients the user confirmed (existing planning-context/v1 field).
+        payload['context'] = {'recognized_ingredients': owned}
     registered = {'catalog:' + a['model_code']: a['appliance_id'] for a in (user or {}).get('appliances', [])}
     if registered:
         # STEP 5-C TASK 1: the same Backend-verified ownership the plan tab sends (STEP 6 item for the Backend), so
         # a plan made here also carries the approval-gated Mock settings. Induction levels are the user's picks.
         levels = dict(st.session_state.get('recognition_induction_levels') or {})
-        payload['context'] = {'registered_appliances': registered, **({'induction_levels': levels} if levels else {})}
+        payload['context'] = {**(payload.get('context') or {}), 'registered_appliances': registered,
+                              **({'induction_levels': levels} if levels else {})}
     if mode == DETAILED:
         payload.update({'guide_mode': 'detailed', 'auto_generate': True, 'base_servings': bases})
     return payload, mode
