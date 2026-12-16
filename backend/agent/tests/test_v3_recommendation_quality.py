@@ -84,3 +84,9 @@ def test_one_ingredient_stands_in_once():
     soup = dish('H', '홍합탕', ['홍합'], ['대파', '실파'])
     row = rank_recipes([soup], {'confirmed_ingredients': ['홍합', '쪽파'], 'selection_mode': 'ALL_AVAILABLE'})['ranked_candidates'][0]
     assert len(row['substituted_ingredients']) == 1
+
+
+def test_a_seasoning_use_does_not_block_standing_in_for_a_main():
+    pancake = dish('P', '동래파전', ['밀가루', '실파'], ['계란'], amounts={'실파': '1컵', '밀가루': '1컵'})
+    pancake['ingredients'].append({'key': 'x', 'name': '다진파', 'group': '양념', 'amount_text': '1큰술'})
+    assert [r['recipe_id'] for r in single([pancake], '대파')] == ['P']

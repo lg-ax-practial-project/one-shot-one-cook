@@ -241,6 +241,8 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     # v3 TASK 2: which recipe ingredients the user's ingredients cover, exactly or as a substitute.
     title_key = compact(str(recipe.get('title') or ''))
     covered = {}
+    seasoning_groups = {compact(g) for g in POLICY['seasoning_groups']}
+    used_as_itself = set()  # user names matched exactly to a non-seasoning ingredient of this recipe
     for item in ingredients:
         key = ingredient_key(item['name'])
         if covered.get(key, ('',))[0] == 'EXACT':
@@ -250,10 +252,11 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
             if kind == 'EXACT' or (kind and key not in covered):
                 covered[key] = (kind, user_name)
             if kind == 'EXACT':
+                if compact(str(item.get('group') or '')) not in seasoning_groups and not is_pantry(item['name']):
+                    used_as_itself.add(user_name)
                 break
-    # One user ingredient stands in at most once, and never when it is already used as itself in this recipe
-    # (대파 in 다진파 does not also substitute for 실파).
-    used_as_itself = {u for kind, u in covered.values() if kind == 'EXACT'}
+    # One user ingredient stands in at most once, and never when it is already a main/sub ingredient of this
+    # recipe as itself. A seasoning use (다진파 양념) does not stop it standing in for 실파.
     seen = set()
     for key, (kind, user_name) in list(covered.items()):
         if kind == 'SUBSTITUTE':
