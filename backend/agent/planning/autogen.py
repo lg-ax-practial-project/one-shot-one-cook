@@ -24,10 +24,12 @@ DONENESS_CODE='DONENESS_CONFIRMED'  # D-002 user doneness confirmation (SAFETY_R
 # '불' as fire, not the 불리다 (soak) forms or 불고기
 FIRE_WORD = re.compile(r'불(?!리|린|려|고기)|오븐|레인지|밥솥|취사|팬|냄비|솥|화구|인덕션|가스')
 COLD_WAIT = re.compile(r'냉장|냉동|해감|식히|식혀|불리|불린|불려|휴지|절이|절여|절인')
-HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
+# Pan-frying verbs (지지다·부치다: 전, 지단, 부침개). Only verb endings, so 넘어지지·깨지지 않게 never match.
+PANFRY_ACTION = r'지진다|지져|지지(?:고|세요|면|다가|며)|부친다|부쳐|부치(?:고|세요|면|듯|다가|며)|부친(?=\s)'
+HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다|지지기|부치기|' + PANFRY_ACTION)
 # Stricter: a step whose only heat word is a completed participle (볶은 양파, 구운 연어) may describe an earlier
 # result, so source fallback does not add a new heating task for it. Grounding still uses HEAT.
-HEAT_ACTION = re.compile(r'볶(?!은(?!\s*(?:뒤|후|다음)))|끓|굽|구운(?=\s*(?:뒤|후|다음))|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다')
+HEAT_ACTION = re.compile(r'볶(?!은(?!\s*(?:뒤|후|다음)))|끓|굽|구운(?=\s*(?:뒤|후|다음))|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다|' + PANFRY_ACTION)
 CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
 # A source time directly followed by a hands-free rest verb ("약 30분 밑간해둡니다", "1시간 재운다").
 REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근'
