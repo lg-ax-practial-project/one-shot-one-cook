@@ -82,5 +82,14 @@
     },
     "notes": "modifier_aliases are general ingredient vocabulary that can prove a menu modifier (e.g. protein) from the title or the extracted ingredient list. They are not per-menu rules."
   },
+  "ingredient_substitutes": [["양파", "적양파"], ["토마토", "방울토마토"], ["대파", "쪽파", "실파"]],
+  "ingredient_parts": {
+    "닭고기": {
+      "generic": ["닭", "닭고기", "닭고기살", "닭살", "닭정육"],
+      "parts": {"닭가슴살": "가슴", "닭안심": "안심", "닭안심살": "안심", "닭다리": "다리", "닭다리살": "다리",
+                "닭다릿살": "다리", "닭날개": "날개", "닭봉": "날개"}
+    }
+  },
+  "ingredient_relation_notes": "v3 TASK 2: ingredient_substitutes are groups that can replace each other in cooking (not the same ingredient). A match through them keeps both original names and scores below an exact match (policy.json substitute_weight). ingredient_parts: names that share one alias key but are different cuts. A different named cut on both sides (or a recipe title naming another cut for a generic name) is a substitute match; a generic name on either side stays exact.",
   "notes": "query_defaults are navigation intent hints, not synonym or popularity claims. Only human-reviewed representative IDs receive a bonus. Original ingredient names are never rewritten."
 }
