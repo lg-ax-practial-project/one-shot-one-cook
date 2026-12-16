@@ -82,9 +82,9 @@ def controls(st,confirmed,*,runner,conditions=None,on_result=None):
             add_usage(st.session_state,result['statistics'])
         except Exception as exc:
             if on_result:on_result(request,None,round(time.perf_counter()-started,3),exc)
-            if isinstance(exc,RecognitionPermanentError):st.error(f'{exc.code}: {exc.message}')
-            elif isinstance(exc,ValueError):st.error('추천 조건 형식을 확인해 주세요. ('+type(exc).__name__+')')
-            else:st.error('추천 실행 실패: '+str(getattr(exc,'code',type(exc).__name__))+' · 저장소 연결과 실행 설정을 확인해 주세요.')
+            from playground.user_messages import show_failure
+            if isinstance(exc,ValueError) and not getattr(exc,'code',None):st.error('추천 조건 형식을 확인해 주세요.')
+            else:show_failure(st,exc)
     page=st.session_state.get('recognition_recommendation_page')
     if page and page['has_more'] and st.button('다음 5개 더 보기',key='recognition_more'):
         try:

@@ -56,7 +56,7 @@ def show_error(st, exc):
     if isinstance(exc, VideoError):
         st.error(video_message(error_code(exc)))
         return
-    st.error('Agent 오류 · ' + error_code(exc) + ' · 입력과 실행 설정을 확인하세요. 상세 정보에 기록했습니다.')
+    user_messages.show_failure(st, exc)
 
 
 def read_photo(st, kind):
@@ -293,7 +293,7 @@ def render_plan_conditions(st, selected, by_id):
     return payload, mode
 
 
-def run_plan(st, payload, mode):
+def run_plan(st, payload, mode, token=None):
     from agent.planning.appliances import CatalogSelectionProvider
     from agent.planning.enrichment import live_runtime
     from agent.planning.runtime import BudgetLimits, RequestRuntime
@@ -312,11 +312,21 @@ def run_plan(st, payload, mode):
         repository, _ = planning_repository(st.session_state['recognition_menu_request'])
     output, elapsed, exc = timed(lambda: run_selected_menu_planning(payload, capacities={}, appliance_provider=CatalogSelectionProvider(),
                                                                      runtime=runtime, repository=repository))
+    # v3 TASK D1: kept before any page update, so a click that reran the page while the model answered
+    # shows this answer instead of sending the same paid request again.
+    st.session_state['recognition_plan_pending'] = {'token': token, 'payload': payload, 'output': output,
+                                                     'elapsed': elapsed, 'exc': exc}
+    finish_plan(st, st.session_state.pop('recognition_plan_pending'))
+
+
+def finish_plan(st, pending):
+    payload, output, elapsed, exc = pending['payload'], pending['output'], pending['elapsed'], pending['exc']
     save_run('Planning', payload, output, elapsed, stats=(output or {}).get('plan', {}).get('api_usage'), error=exc)
     if exc:
         show_error(st, exc)
         return
     st.session_state['recognition_plan'] = output
+    st.session_state['recognition_plan_token'] = pending['token']
     st.session_state['recognition_plan_elapsed'] = elapsed
     # STEP 5-C TASK 1: Cooking continues from the plan just made, without choosing it again there.
     from playground.cooking_panel import RECOGNITION_SOURCE
@@ -407,9 +417,17 @@ def render_recognition(st):
         if capacities:
             # v3 TASK 9: the bowl counts the user confirmed under this tab's plan (same context as the plan tab).
             payload.setdefault('context', {})['tool_capacities'] = capacities
-        if (st.button('Planning 실행 (실제 Agent 호출)', type='primary', key='recognition_plan_submit')
-                or st.session_state.pop('recognition_plan_autorun', False)):
-            run_plan(st, payload, mode)
+        plan_token = signature(payload, mode)
+        pending = st.session_state.pop('recognition_plan_pending', None)
+        if pending and pending['token'] == plan_token:
+            finish_plan(st, pending)  # the answer of a request a rerun interrupted
+        pressed = (st.button('Planning 실행 (실제 Agent 호출)', type='primary', key='recognition_plan_submit')
+                   or st.session_state.pop('recognition_plan_autorun', False))
+        if pressed and 'recognition_plan' in st.session_state and st.session_state.get('recognition_plan_token') == plan_token:
+            st.info('같은 조건의 계획이 이미 있습니다. 조건을 바꾸면 다시 만들 수 있습니다.')
+            pressed = False
+        if pressed:
+            run_plan(st, payload, mode, plan_token)
         if st.button('선택 메뉴 참고 영상 찾기 (YouTube·Gemini 실제 호출)', key='recognition_video_request'):
             st.session_state['recognition_video_requested'] = signature(selected)
         if st.session_state.get('recognition_video_requested') == signature(selected):

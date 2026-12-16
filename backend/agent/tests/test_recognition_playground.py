@@ -211,3 +211,18 @@ def test_web_fallback_can_be_turned_off(monkeypatch,tmp_path):
     app.button(key='recognition_submit').click().run(timeout=25)
     out=app.session_state['recognition_menu_request']
     assert not app.exception and web.calls==[] and out['menu_source']['issues']==['DB_NOT_REGISTERED']
+
+
+def test_catalog_failure_is_shown_in_user_words(monkeypatch,tmp_path):
+    # v3 TASK E (PC 12/16): the closed RDS tunnel showed 'Agent 오류 · CATALOG_UNAVAILABLE' in the user area.
+    import playground.recognition_panel as panel
+    from agent.recognition.errors import RecognitionTemporaryError
+    app,calls=setup(monkeypatch,tmp_path)
+    def broken(data,**options):raise RecognitionTemporaryError('CATALOG_UNAVAILABLE')
+    monkeypatch.setattr(panel,'run_menu_request',broken)
+    app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
+    app.text_input(key='recognition_text').set_value('마늘').run(timeout=25)
+    app.button(key='recognition_submit').click().run(timeout=25)
+    assert not app.exception and len(app.error)==1
+    assert '레시피 DB에 연결하지 못했어요' in app.error[0].value and 'CATALOG_UNAVAILABLE' not in app.error[0].value
+    assert any('CATALOG_UNAVAILABLE' in c.value for c in app.code)
