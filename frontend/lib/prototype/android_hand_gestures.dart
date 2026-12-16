@@ -88,12 +88,7 @@ class AndroidHandGestures {
     try {
       await camera.dispose();
     } catch (_) {
-      // Still close the recognizer if the camera has already been released.
-    }
-    try {
-      await _channel.invokeMethod<void>('stop');
-    } on PlatformException {
-      // The next start creates its own recognition session.
+      // The camera may already have been released by the platform.
     }
   }
 

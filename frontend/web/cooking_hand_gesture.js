@@ -110,6 +110,7 @@
       stop('이 브라우저에서는 카메라를 열 수 없어요.');
       return;
     }
+    const engineReady = loadRecognizer().catch(() => null);
     try {
       const opened = await openCamera();
       if (id !== generation) {
@@ -145,8 +146,9 @@
       document.body.append(preview);
       await preview.play();
       if (id !== generation) return;
-      const engine = await loadRecognizer();
+      const engine = await engineReady;
       if (id !== generation) return;
+      if (!engine) throw new Error('Gesture recognizer could not load');
       preview.classList.add('is-ready');
       emit('ready', '👍 다음 단계 · 👎 이전 단계');
       watchFrames(engine, id);

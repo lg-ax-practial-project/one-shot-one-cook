@@ -41,11 +41,6 @@ internal class HandRecognition(context: Context, messenger: BinaryMessenger) {
                             result.success(null)
                         }
                         "frame" -> result.success(recognize(call))
-                        "stop" -> {
-                            recognizer?.close()
-                            recognizer = null
-                            result.success(null)
-                        }
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {
