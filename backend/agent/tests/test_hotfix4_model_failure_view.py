@@ -37,3 +37,15 @@ def test_configuration_failure_preview_is_not_offered_a_retry():
 def test_model_analysed_plan_is_not_a_preview():
     plan, _ = plan_with(Scripted(recorded_proposal()))
     assert preview_status(output_of(plan)) is None
+
+
+def test_plan_tab_video_search_runs_only_on_the_button():
+    from unittest.mock import MagicMock
+    from playground import user_flow_panel
+    output = {'plan': {'recipes': [{'recipe_id': 'MF-8-v1', 'version': 1}, {'recipe_id': 'ext-1', 'origin': 'external'}]}}
+    assert user_flow_panel.plan_recipes(output) == [{'recipe_id': 'MF-8-v1', 'recipe_version': 1}]
+    st = MagicMock()
+    st.session_state = {}
+    st.button.return_value = False
+    user_flow_panel.render_plan_videos(st, output)
+    assert 'flow_video_requested' not in st.session_state

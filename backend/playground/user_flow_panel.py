@@ -203,10 +203,31 @@ def render_plan_tab(st, user):
     render_user_plan(st, result['output'], user, start_check=result['start'])
     render_induction_choice(st, result['output'], levels, mode)
     render_tool_capacity(st, result['output'], capacities, mode)
+    render_plan_videos(st, result['output'])
     st.caption('조리를 진행하려면 Cooking 탭에서 "선택 사용자 조리 계획"을 고르세요.')
 
 
 RETRY_LIMIT = 3
+
+
+def plan_recipes(output):
+    """recipe_id/version pairs of the plan, keyed the way the Cooking task video lookup reads them."""
+    return [{'recipe_id': r['recipe_id'], 'recipe_version': r.get('version', r.get('recipe_version', 1))}
+            for r in output['plan'].get('recipes', []) if r.get('recipe_id') and not str(r.get('origin', '')).startswith('external')]
+
+
+def render_plan_videos(st, output, prefix='flow'):
+    """Hotfix v4 item 5: the existing reference-video search/analysis, reachable from this tab too. Runs only when
+    the button is pressed; Cooking then shows the step segment or the whole video (existing rules)."""
+    recipes = plan_recipes(output)
+    if not recipes:
+        return
+    signature = repr(recipes)
+    if st.button('참고 영상 찾기 (YouTube·Gemini 실제 호출)', key=f'{prefix}_video_request'):
+        st.session_state[f'{prefix}_video_requested'] = signature
+    if st.session_state.get(f'{prefix}_video_requested') == signature:
+        from playground.video_panel import render_selected_videos
+        render_selected_videos(st, recipes, scope=prefix, selection_token=signature)
 
 
 def render_preview_retry(st, output, mode, attempts, prefix='flow'):
