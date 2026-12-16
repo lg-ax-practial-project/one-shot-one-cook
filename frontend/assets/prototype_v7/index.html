@@ -190,26 +190,20 @@
 <main class="app-viewport">
 <div class="stagebox" id="stage">
 <div class="scrn on" id="s00" data-cap="시작"><div class="ph">
-<button class="splash"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg><strong>원샷원쿡</strong><span>가전 설정까지 챙겨 주는 요리 비서</span></button>
-</div></div>
-<div class="scrn" id="s00w" data-cap="시작하기"><div class="ph">
-  <div class="scr intro">
-    <svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
-    <h1>오늘은 같이<br>뭘 만들어 볼까요?</h1>
-    <p class="mu">메뉴를 고르면 우리 집 가전에 맞춰<br>요리 순서를 안내해 드려요.</p>
-  </div>
-  <div class="ft"><button class="btn">시작하기</button><button class="btn g">로그인</button></div>
+<button class="splash"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg><strong>원샷원쿡</strong></button>
 </div></div>
 <div class="scrn" id="login" data-cap="로그인"><div class="ph">
    <div class="scr login-screen">
     <div class="login-heading">
-     <svg class="mas" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
-     <h1 class="hd">로그인</h1>
+     <h1 class="hd">원샷원쿡</h1>
+     <p class="mu">우리 집 가전에 맞춰<br>한 단계씩 같이 요리해요.</p>
     </div>
+    <p class="login-divider">간편 로그인</p>
     <div class="login-providers" role="group" aria-label="로그인 방법">
      <button class="btn g login-kakao" type="button"><span class="login-provider-content"><img src="kakao-signin.png" alt="">카카오로 로그인</span></button>
      <button class="btn g login-google" type="button"><span class="login-provider-content"><img src="google-signin.png" alt="">Google로 로그인</span></button>
     </div>
+    <button class="btn t guest-entry" type="button">체험 시작하기</button>
    </div>
   </div></div>
 <div class="scrn" id="s01" data-cap="동의·권한"><div class="ph">
@@ -256,10 +250,11 @@
 <div class="scrn" id="s03" data-cap="홈"><div class="ph">
   <div class="scr front">
     <div class="mast"><div class="word"><svg width="36" height="36" viewBox="0 0 60 60" stroke="var(--edge)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 30h50" stroke-width="7"/><path d="M10 25h40v12Q50 52 35 52H25Q10 52 10 37Z" fill="var(--pot)"/><g transform="rotate(-7 29 19)"><path d="M24 10q6-11 12 0" fill="var(--lid)"/><path d="M8 20Q30 0 52 20Z" fill="var(--pot)"/></g><path d="M21 34v2m18-2v2m-13 4q4 5 8 0"/></svg>원샷원쿡</div>
-      <div id="member-profile" hidden>
+      <button data-tab="appliances" type="button"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
+    </div>
+    <div id="member-profile" hidden>
         <span id="member-name"></span>
         <button id="member-logout" type="button">로그아웃</button>
-      </div>
     </div>
     <div class="welcome"><svg class="mascot" aria-hidden="true" viewBox="0 0 140 130"><use href="#mas"/></svg>
       <h1>오늘은 같이<br>뭘 만들어 볼까요?</h1>
@@ -280,11 +275,6 @@
       <span class="tx"><span><b>카레 + 치킨 가라아게</b><small>인덕션 · 광파오븐</small></span><svg aria-hidden="true"><use href="#d1-next"/></svg></span>
     </button>
   </div>
-  <nav class="tabs" aria-label="주 메뉴">
-    <button data-tab="home" aria-current="page"><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
-    <button data-tab="appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
-    <button data-tab="history" ><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
-  </nav>
 </div></div>
 <div class="scrn" id="s03i" data-cap="S03-1 재료 사진 · 분석 중"><div class="ph">
    <div class="scr">
@@ -426,13 +416,23 @@
    </div>
    <div class="ft"><button class="btn">조리 화면으로 돌아가기</button></div>
   </div></div>
-<div class="scrn" id="s09" data-cap="S09 상태 확인 촬영 · 가이드"><div class="ph" style="background:#1E1712;color:#FFF7EC">
-   <div style="padding:6px 14px 10px;display:flex;gap:6px"><span class="chip" ></span><span class="chip" ></span></div>
-   <div class="vf"><div class="ring"><svg viewBox="0 0 220 150"><use href="#pan"/></svg></div>
-    <div style="position:absolute;left:14px;right:14px;top:12px;background:rgba(255,247,236,.94);color:#2E2219;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14.5px">음식이나 조리 도구가 화면 가운데에 오도록 찍어 주세요.</div>
-   </div>
-   <div style="padding:20px 0 24px"><div class="shut"></div></div>
-  </div></div>
+<div class="scrn" id="s09" data-cap="상태 확인"><div class="ph">
+  <header class="page-head photo-check-header">
+    <button class="screen-back camera-back" type="button" aria-label="조리 화면으로 돌아가기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <b>상태 확인</b>
+  </header>
+  <div class="scr photo-check-guide">
+    <div class="photo-check-frame">
+      <svg class="photo-check-icon" aria-hidden="true"><use href="#d1-cam"/></svg>
+      <span class="photo-check-subject"></span>
+    </div>
+    <h1>지금 상태를 같이 볼까요?</h1>
+    <p class="mu">음식이나 조리 도구가 화면 가운데에 오도록 가까이 찍어 주세요.</p>
+    <button class="btn g photo-check-capture" type="button"><svg aria-hidden="true"><use href="#d1-cam"/></svg>사진 촬영하기</button>
+  </div>
+</div></div>
 <div class="scrn" id="s11" data-cap="S11 조리 완료·요약"><div class="ph">
    <div class="scr" style="gap:10px">
     <div class="pic finish-photo"></div>
@@ -455,11 +455,6 @@
      <button class="btn" style="min-height:46px">같은 메뉴 다시 만들기</button>
     </div>
    </div>
-  <nav class="tabs" aria-label="주 메뉴">
-    <button data-tab="home" ><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
-    <button data-tab="appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
-    <button data-tab="history" aria-current="page"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
-  </nav>
 </div></div>
 <div class="scrn" id="s12e" data-cap="S12 빈 목록 상태"><div class="ph">
    <div class="scr" style="justify-content:center;align-items:center;text-align:center">
@@ -468,11 +463,6 @@
     <div class="mu" style="max-width:24ch">첫 요리를 끝내면 여기에 시간과 취향이 차곡차곡 쌓여요.</div>
    </div>
    <div class="ft"><button class="btn">첫 요리 시작하기</button></div>
-  <nav class="tabs" aria-label="주 메뉴">
-    <button data-tab="home" ><svg aria-hidden="true"><use href="#d1-home"/></svg>홈</button>
-    <button data-tab="appliances"><svg aria-hidden="true"><use href="#d1-heat"/></svg>우리 집 가전</button>
-    <button data-tab="history" aria-current="page"><svg aria-hidden="true"><use href="#d1-hist"/></svg>조리 이력</button>
-  </nav>
 </div></div>
   <div class="scrn" id="reference-guide" data-cap="S07 조리 진행 · 기준 레시피"></div>
   <div class="flash" id="flash" role="status"><span id="ftxt"></span></div>

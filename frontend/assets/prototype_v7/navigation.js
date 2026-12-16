@@ -39,6 +39,7 @@ let historyItems = [];
 let referenceGuide;
 let preferenceGuide;
 const sessionVideos = new Map();
+let cameraScrollPosition;
 let applianceReturn = 's07';
 
 function el(tag, className, text) {
@@ -114,6 +115,7 @@ let requestOverlay;
 
 function show(id) {
   if (!screens.has(id)) return;
+  if (screenId === 's09' && !isCookingScreen(id)) cameraScrollPosition = null;
   if (id === 's03c') $('#s03c .page-head b').textContent = recipeRetryScreen === 's03k' ? '메뉴 추천' : '메뉴 확인';
   if (id !== screenId && isCookingScreen(screenId)) {
     void stopVoice(true).catch(() => {});
@@ -137,13 +139,17 @@ function show(id) {
   }
   if (requestOverlay) $('.ph', screens.get(id)).append(requestOverlay);
   const content = $('.scr', screens.get(id));
-  if (content) content.scrollTop = 0;
+  if (content) {
+    const returningToStep = isCookingScreen(id) && cameraScrollPosition && cameraScrollPosition.step === session?.shown;
+    content.scrollTop = returningToStep ? cameraScrollPosition.top : 0;
+    if (isCookingScreen(id)) cameraScrollPosition = null;
+  }
   document.title = `원샷원쿡 · ${screens.get(id).dataset.cap}`;
   updateGesturePreviewPosition();
   queueMicrotask(openSharedVideo);
 }
 
-const visited = new Set(['s00', 's00w']);
+const visited = new Set(['s00', 'login']);
 function go(id, replace = false) {
   if (screenId === id) return;
   visited.add(id);
@@ -153,7 +159,7 @@ function go(id, replace = false) {
 }
 
 window.addEventListener('hashchange', () => {
-  const id = location.hash.slice(1) || 's00w';
+  const id = location.hash.slice(1) || 'login';
   if (visited.has(id) && id !== screenId) show(id);
 });
 
@@ -302,7 +308,6 @@ function inputDialog(title, label, value, submit, limit) {
   openDialog(title, [input, button('확인', 'btn', apply)]);
 }
 
-on('s00w', '로그인', () => go('login'));
 on('login', 'Google로 로그인', () => {
   if (nativeHost) {
     notice('구글 로그인은 웹에서 이용해 주세요.');
@@ -331,7 +336,7 @@ on('login', '카카오로 로그인', () => run(async (current) => {
   if (result.consented) void loadKitchen();
 }));
 
-on('s00w', '시작하기', () => run(async (current) => {
+on('login', '체험 시작하기', () => run(async (current) => {
   const result = await callFlutter('restoreGuest');
   if (!current()) return;
   if (!result.restored) go('s01');
@@ -364,7 +369,7 @@ control($('#member-logout'), () => run(async (current) => {
   showKitchen({});
   visited.clear();
   visited.add('s00');
-  visited.add('s00w');
+  visited.add('login');
   go('login', true);
 }));
 
@@ -467,7 +472,10 @@ on('s02f', '다시 불러오기', () => { go('s02'); void loadKitchen(); });
 on('s02f', 'ThinQ 앱 열기', () => notice('ThinQ 앱을 직접 열어 연결 상태를 확인해 주세요.'));
 
 
-const resumeButton = button('', 'card resume-cooking', () => offerNewCooking(() => go('s03', true)));
+const resumeButton = button('', 'card resume-cooking', () => {
+  if (session?.local && session.state === 'cooking') renderSession(session);
+  else offerNewCooking(() => go('s03', true));
+});
 const resumeIcon = el('span', 'ico');
 resumeIcon.innerHTML = '<svg aria-hidden="true"><use href="#i-play"/></svg>';
 const resumeArrow = el('span', 'resume-arrow', '›');
@@ -541,13 +549,50 @@ function submitMenu() {
     } else searchMenu(value);
   });
 }
-for (const tab of $$('[data-tab="home"]')) {
-  control(tab, () => {
-    if (screenId === 's03') $('#s03 .scr').scrollTop = 0;
-    else go('s03', true);
-  });
+const dockScreens = ['s03', 's03c', 's04', 's05', 's06', 's07', 's07t', 's08', 's11', 's12', 's12e'];
+for (const id of dockScreens) {
+  const dock = el('nav', 'tabs d2-dock');
+  dock.setAttribute('aria-label', '주 메뉴');
+  const tabs = [
+    ['홈', 'home', () => {
+      if (screenId === 's03') $('#s03 .scr').scrollTop = 0;
+      else go('s03', true);
+    }],
+    ['상태 확인', 'cam', openDockCamera],
+    ['조리 이력', 'hist', showHistory],
+  ];
+  for (const [label, icon, action] of tabs) {
+    const tab = button('', icon === 'cam' ? 'dock-camera' : '', () => {
+      if (busy || (icon === 'hist' && ['s12', 's12e'].includes(screenId))) return;
+      if (icon !== 'cam' && (isCookingScreen(screenId) || screenId === 's08')) {
+        confirmLeaveCooking(icon === 'hist' ? openHistory : action);
+      } else action();
+    });
+    tab.innerHTML = `<span class="dock-icon"><svg aria-hidden="true"><use href="#d1-${icon}"/></svg></span><span>${label}</span>`;
+    if ((id === 's03' && icon === 'home') || (id.startsWith('s12') && icon === 'hist')) {
+      tab.setAttribute('aria-current', 'page');
+    }
+    dock.append(tab);
+  }
+  $('.ph', screens.get(id)).append(dock);
 }
-for (const tab of $$('[data-tab="history"]')) control(tab, showHistory);
+
+function confirmLeaveCooking(action) {
+  openDialog('조리 화면을 나갈까요?', [
+    el('p', 'mu', '사용 중인 가전은 직접 확인해 주세요.'),
+    button('화면 나가기', 'btn', () => { dialog.close(); action(); }),
+  ]);
+}
+
+function openDockCamera() {
+  if (isCookingScreen(screenId)) {
+    if (canCheckCookingPhoto()) openCamera();
+    else notice('이 단계에서는 사진으로 상태를 확인할 수 없어요.');
+  } else {
+    notice('사진 상태 확인은 조리 화면에서 사용할 수 있어요.');
+  }
+}
+
 function showHistory() {
   if (canResumeCooking) {
     openDialog('진행 중인 조리가 있어요', [
@@ -1896,6 +1941,7 @@ function renderSession(data, replace = false) {
   }
   session = data;
   if (!data.local) updateActiveSession(['ready', 'cooking'].includes(data.state) ? data.state : null);
+  else resumeButton.hidden = data.state !== 'cooking' && !canResumeCooking;
   if (data.recipes.length) selected = data.recipes;
   if (data.state === 'ready') {
     renderTimeline(data);
@@ -2012,8 +2058,8 @@ function arrangeCookingControls(screen) {
   const [photo, video, appliance] = $$('.sub3 button', screen);
   const mic = button('', 'btn g cooking-mic', listenForCookingCommand);
   mic.setAttribute('aria-label', '눌러서 말하기');
-  mic.innerHTML = '<svg aria-hidden="true"><use href="#d1-mic"/></svg><span>눌러서 말하기</span>';
-  $('.ctl', screen).replaceChildren(previous, next);
+  mic.innerHTML = '<svg aria-hidden="true"><use href="#d1-mic"/></svg>';
+  $('.ctl', screen).replaceChildren(previous, mic, next);
   repeat.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true"><use href="#d1-redo"/></svg>');
   const tools = $('.sub3', screen);
   const details = el('div', 'cooking-step-details');
@@ -2024,7 +2070,7 @@ function arrangeCookingControls(screen) {
   video.classList.add('cooking-video');
   appliance.classList.add('cooking-appliance');
   tools.before(details, setting, photo);
-  tools.replaceChildren(appliance, video, repeat, mic);
+  tools.replaceChildren(appliance, video, repeat);
   tools.after(el('div', 'cooking-help-slot'));
   const heading = el('div', 'cooking-topbar');
   heading.append(el('b', 'cooking-count'));
@@ -2047,8 +2093,8 @@ function addCookingModes(screen) {
   const previewSlot = el('span', 'gesture-preview-slot');
   previewSlot.hidden = true;
   previewSlot.setAttribute('aria-hidden', 'true');
-  heading.append(previewSlot);
-  $('.ctl button:last-child', screen).before(wake, gesture);
+  heading.append(previewSlot, wake);
+  $('.ctl button:last-child', screen).before(gesture);
   const gestureStatus = el('p', 'mu gesture-status');
   gestureStatus.setAttribute('role', 'status');
   tools.after(status, gestureStatus);
@@ -2561,37 +2607,45 @@ function openApplianceSettings(from) {
 on('s08', '조리 화면으로 돌아가기', () => go(applianceReturn, true));
 
 const cameraScreen = screens.get('s09');
-const cameraGuide = $('.vf', cameraScreen);
-const cameraShutter = $('.shut', cameraScreen);
+const cameraGuide = $('.photo-check-guide', cameraScreen);
+const cameraHeader = $('.photo-check-header', cameraScreen);
 const cameraResult = el('section', 'scr cooking-photo-result');
 cameraResult.hidden = true;
 $('.ph', cameraScreen).append(cameraResult);
-control(cameraShutter, checkCookingPhoto, '카메라 열기');
-const cameraBack = button('←', 'btn t camera-back', () => { if (!busy) go(cookingScreen, true); });
-cameraBack.setAttribute('aria-label', '조리 화면으로 돌아가기');
-$('#s09 .ph > div').prepend(cameraBack);
+control($('.photo-check-capture', cameraGuide), () => checkCookingPhoto(), '카메라 열기');
+control($('.camera-back', cameraHeader), () => { if (!busy) go(cookingScreen, true); });
+
+function canCheckCookingPhoto() {
+  return Boolean(session?.active && !session.local && !session.reviewing && session.photoAllowed !== false);
+}
+
 function openCamera() {
-  if (!session?.active || session.reviewing) {
+  if (busy) return;
+  if (!canCheckCookingPhoto()) {
     notice('현재 조리 단계에서 상태를 확인해 주세요.');
     return;
   }
+  if (isCookingScreen(screenId)) {
+    cameraScrollPosition = {step: session.shown, top: $('.scr', screens.get(screenId)).scrollTop};
+  }
   resetPhotoResult();
-  const badges = $$('#s09 .ph > div > .chip');
-  badges.forEach((badge, index) => {
-    badge.hidden = !session?.recipes[index];
-    if (session?.recipes[index]) badge.textContent = session.recipes[index].label;
-  });
-  $('#s09 .vf > div:last-child').textContent = '음식이나 조리 도구가 화면 가운데에 오도록 찍어 주세요.';
+  const task = session.tasks.find((item) => item.id === session.active);
+  const recipe = session.recipes.find((item) => item.id === task?.recipeId);
+  $('.photo-check-subject', cameraGuide).textContent =
+    [recipe?.label, task?.title || task?.label].filter(Boolean).join(' · ');
+  const frame = $('.photo-check-frame', cameraGuide);
+  $('.illustration', frame)?.remove();
+  const artwork = stepArtwork(task, session);
+  $('.photo-check-icon', frame).hidden = Boolean(artwork);
+  if (artwork) frame.prepend(illustration(artwork, '조리 예시'));
   go('s09');
-  checkCookingPhoto();
 }
 
 function resetPhotoResult() {
   cameraResult.hidden = true;
   cameraResult.replaceChildren();
   cameraGuide.hidden = false;
-  cameraShutter.parentElement.hidden = false;
-  cameraBack.hidden = false;
+  $('b', cameraHeader).textContent = '상태 확인';
 }
 let photoLoading;
 function checkCookingPhoto(retry = false) {
@@ -2717,8 +2771,7 @@ function renderPhotoResult(data) {
     actions.append(button(label, 'btn', acknowledge));
   }
   cameraGuide.hidden = true;
-  cameraShutter.parentElement.hidden = true;
-  cameraBack.hidden = action !== 'RETAKE';
+  $('b', cameraHeader).textContent = '확인 결과';
   cameraResult.replaceChildren(...content, actions);
   cameraResult.hidden = false;
   cameraResult.scrollTop = 0;
@@ -2803,8 +2856,7 @@ on('s12', '같은 메뉴 다시 만들기', () => {
 });
 
 const backTargets = {
-  login: () => 's00w',
-  s01: () => 's00w',
+  s01: () => 'login',
   s02: () => kitchenReturn,
   s02f: () => 's02',
 
@@ -2825,7 +2877,9 @@ const backTargets = {
 for (const [id, target] of Object.entries(backTargets)) {
   const screen = screens.get(id);
   const back = button('', 'screen-back', () => {
-    if (!busy) go(target(), true);
+    if (busy) return;
+    if (isCookingScreen(id)) confirmLeaveCooking(() => go(target(), true));
+    else go(target(), true);
   });
   back.innerHTML = '<svg aria-hidden="true"><use href="#d1-back"/></svg>';
   back.setAttribute('aria-label', '뒤로 가기');
@@ -2846,7 +2900,7 @@ for (const [id, target] of Object.entries(backTargets)) {
 
 show('s00');
 function enterApp() {
-  if (screenId === 's00') go('s00w', true);
+  if (screenId === 's00') go('login', true);
 }
 control($('.splash'), enterApp);
-setTimeout(enterApp, 1800);
+setTimeout(enterApp, 2100);

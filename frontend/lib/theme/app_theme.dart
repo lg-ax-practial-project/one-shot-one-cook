@@ -1,4 +1,4 @@
-// 원샷원쿡 D-1 · 공통 화면 색상은 assets/prototype_v7/screens.css와 맞춥니다.
+// 원샷원쿡 D2 v3 · 공통 화면 색상은 assets/prototype_v7/screens.css와 맞춥니다.
 
 import 'package:flutter/material.dart';
 
@@ -11,22 +11,22 @@ abstract final class AppColors {
   static const outline = Color(0xFFE8E3D9); // 테두리(흰 버튼, 입력칸)
 
   // 주 색상
-  static const primary = Color(0xFF35634F); // 딥그린: 주 버튼, 진행 막대
+  static const primary = Color(0xFFB84D2D); // 테라코타: 주 버튼, 진행 막대
   static const onPrimary = Color(0xFFFFFFFF);
-  static const primarySoft = Color(0xFFE7EFE8); // 아이콘 바탕, 안내 카드
+  static const primarySoft = Color(0xFFF8E8DF); // 아이콘 바탕, 안내 카드
 
   // 글자
   static const text = Color(0xFF292824); // 제목·본문
   static const textSub = Color(0xFF6B655B); // 보조 설명
   static const textFaint = Color(0xFF6B655B); // 대기 중 단계·힌트
-  static const textLink = Color(0xFF35634F); // 텍스트 버튼
+  static const textLink = Color(0xFFB84D2D); // 텍스트 버튼
   static const disabled = Color(0xFF999999); // 비활성 전용
 
   // 상태 칩 (글자 / 바탕)
-  static const okText = Color(0xFF264F3E); // 정상·찾은 재료
-  static const okBg = Color(0xFFE7EFE8);
-  static const infoText = Color(0xFF264F3E); // 기본·확실하지 않음·재촬영
-  static const infoBg = Color(0xFFE7EFE8);
+  static const okText = Color(0xFF92391E); // 정상·찾은 재료
+  static const okBg = Color(0xFFF8E8DF);
+  static const infoText = Color(0xFF92391E); // 기본·확실하지 않음·재촬영
+  static const infoBg = Color(0xFFF8E8DF);
   static const lgText = Color(0xFFA50034); // LG 가전 설정값
   static const lgBg = Color(0xFFFBE5EC);
   static const mockText = Color(0xFF5A3E8A); // 시연용(Mock) 표시
@@ -160,7 +160,7 @@ abstract final class AppTheme {
           color: AppColors.text,
         ),
       ),
-      // 주 버튼: 딥그린 + 흰 글자
+      // 주 버튼: 테라코타 + 흰 글자
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
