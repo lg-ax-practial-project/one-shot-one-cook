@@ -6,7 +6,7 @@ from time import monotonic
 
 from dotenv import load_dotenv
 
-from .search import SearchService, SearchConfig, VideoError, YouTubeClient, filter_candidate, video_id_from_url
+from .search import SearchService, VideoError, YouTubeClient, filter_candidate, shared_video_config, video_id_from_url
 
 
 def main():
@@ -43,7 +43,7 @@ def main():
                 if not details:
                     raise VideoError("VIDEO_UNAVAILABLE")
                 video, reason = filter_candidate(details[0], details[0].get("snippet", {}).get("title", ""), (),
-                                                SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=1))
+                                                shared_video_config())
                 if video is None:
                     raise VideoError(reason)
                 result = identify_shared_video(video, provider)

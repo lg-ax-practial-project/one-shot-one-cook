@@ -310,7 +310,8 @@ def identify_shared_video(video, provider):
         "responseJsonSchema": wire_schema(SharedVideoIdentity), "maxOutputTokens": 2048}}
     for attempt in range(2):
         try:
-            raw = provider._generate(body, 90)
+            # v3 TASK 4.2: a shared video may now be 40 min; Gemini needs longer to read it than a 20-min one.
+            raw = provider._generate(body, 90 if getattr(video, 'duration_sec', 0) <= 1200 else 200)
             # STEP 5-C PC live: for a non-cooking video the model answers cooking_observed=false with an empty
             # menu_name, which the strict schema rejected (VIDEO_SCHEMA_INVALID after a paid retry). The flags
             # decide first; the full schema applies only to an identified dish.

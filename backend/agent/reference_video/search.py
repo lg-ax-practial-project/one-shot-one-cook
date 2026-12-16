@@ -32,6 +32,18 @@ class SearchConfig(BaseModel):
                                       "굽는", "구워", "튀기", "튀겨", "무치", "조리법", "how to")
 
 
+# v3 TASK 4.2: one place for both duration policies. A video the user shares (link, Shorts) is accepted from
+# 1 s up to 40 min; the Agent's own reference-video search keeps 60-1,200 s (SearchConfig defaults above).
+SHARED_VIDEO_MIN_SECONDS = 1
+SHARED_VIDEO_MAX_SECONDS = 2400
+
+
+def shared_video_config():
+    """Filter for a link the user shared: no topic/cooking-word filter, the shared duration policy."""
+    return SearchConfig(cooking_terms=("",), excluded_terms=(), min_seconds=SHARED_VIDEO_MIN_SECONDS,
+                        max_seconds=SHARED_VIDEO_MAX_SECONDS)
+
+
 class VideoCandidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     video_id: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
