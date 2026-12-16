@@ -25,6 +25,12 @@ def _seconds(value):
     return f'{value // 60}분' + (f' {value % 60}초' if value % 60 else '') if value >= 60 else f'{value}초'
 
 
+def md(text):
+    """Streamlit markdown reads a pair of '~' as strikethrough, so a range such as "12~15분" lost both tildes
+    (shown as "1215분", handover v2 E04). Range text keeps its '~' as written."""
+    return str(text).replace('~', '\\~')
+
+
 def time_text(detail, task):
     window = (detail or {}).get('time')
     if window:
@@ -273,8 +279,8 @@ def render_user_plan(st, output, user=None, *, start_check=None):
             st.caption(f"{window['대기 단계']} 대기 중 병행 미적용 · {window['미적용 사유']}")
     for number, task in enumerate(data['tasks'], 1):
         with st.container(border=True):
-            st.markdown(f"**{number}. {task['title']}**")
-            st.write(task['instruction'])
+            st.markdown(f"**{number}. {md(task['title'])}**")
+            st.markdown(md(task['instruction']))
             facts = [f"시간 {task['time']}"]
             if task['ingredients']:
                 facts.append('재료 ' + ', '.join(task['ingredients']))
@@ -282,13 +288,13 @@ def render_user_plan(st, output, user=None, *, start_check=None):
                 facts.append('도구 ' + ', '.join(task['tools']))
             if task['after']:
                 facts.append('먼저 끝낼 단계 ' + ', '.join(task['after']))
-            st.caption(' · '.join(facts))
+            st.caption(md(' · '.join(facts)))
             if task['appliance']:
-                st.caption('가전 · ' + task['appliance'])
+                st.caption(md('가전 · ' + task['appliance']))
             if task['safety']:
-                st.warning('안전 확인 · ' + task['safety'])
+                st.warning(md('안전 확인 · ' + task['safety']))
             if task['status'] != 'OK':
-                st.warning(f"{TASK_STATUS.get(task['status'], task['status'])} · {reason_text(task['reasons'])}")
+                st.warning(md(f"{TASK_STATUS.get(task['status'], task['status'])} · {reason_text(task['reasons'])}"))
     if data['issues']:
         with st.expander('검증 이슈'):
             st.dataframe(data['issues'], hide_index=True)
