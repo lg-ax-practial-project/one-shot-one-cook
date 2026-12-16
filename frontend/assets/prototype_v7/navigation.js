@@ -567,7 +567,7 @@ async function submitMenu() {
     } else searchMenu(value);
   });
 }
-const dockScreens = ['s03', 's03c', 's04', 's05', 's06', 's07', 's07t', 's11', 'profile', 's12', 's12e'];
+const dockScreens = ['s03', 's03c', 's04', 's05', 's06', 's07', 's11', 'profile', 's12', 's12e'];
 for (const id of dockScreens) {
   const dock = el('nav', isCookingScreen(id) ? 'd2-dock d2-cooking-dock' : 'd2-dock');
   dock.setAttribute('aria-label', '주 메뉴');
@@ -1603,8 +1603,8 @@ function renderTimeline(data, retryWithOriginalServings) {
     for (const guidance of details?.rowsByTask.get(task.id) ?? []) {
       instruction.append(el('div', 'mu', guidance));
     }
-    const photo = stepArtwork(task, data);
-    row.append(photo ? illustration(photo) : el('span', 'ck off', String(index + 1)), instruction);
+    const artwork = stepArtwork(task);
+    row.append(artwork ? illustration(artwork[1]) : el('span', 'ck off', String(index + 1)), instruction);
     return row;
   }));
   if (data.local) {
@@ -1837,60 +1837,32 @@ function renderCompletion({title, elapsedMinutes, completedSteps, saveNote, need
   go('s11', replace);
 }
 
-const cookingActionPatterns = {
-  cut: /썰(?:기|어|고|면|다)|썬다|다지(?:기|고|세요)|다져|다진다/,
-  fry: /볶(?:기|아|고|는(?:다|데))|볶습니다/,
-  simmer: /끓(?:여|이(?:기|고|다|세|도록)|인다|입니다)|졸(?:이(?:기|고|다|세)|여|인다)/,
-  mix: /풀(?:어|고|기)|섞(?:어|고|기|는다)|저(?:어|은 뒤)|젓는다|개(?:어|고|기)/,
-  season: /간(?:을|이)?\s*(?:맞(?:추|춘|춰)|보(?:고|세요))|(?:후추|후춧가루|소금|양념)(?:을|를)?\s*(?:뿌려|뿌린)/,
-  plate: /얹어\s*(?:낸|내|주|요)|(?:접시|그릇|밥\s*위)(?:에|로)[^.!?]{0,35}(?:담(?:아|는|고|습)|올려|얹어)|담아\s*낸다/,
-};
+const cuttingArtwork = [
+  [/[깍깎][둑뚝]\s*썰(?:기(?!\s*한)|어|고|어요)|[깍깎][둑뚝](?:하게)?\s*썬|큼직하게\s*깍둑|(?:작은\s*네모|정육면체)\s*(?:모양)?(?:으로)?\s*썰/u, 'dice', '깍둑썰기'],
+  [/채\s*썰(?:기(?!\s*한)|어|고|어요)|가늘게\s*채를\s*썰/u, 'julienne', '채썰기'],
+  [/다지(?:기|세요|고|다)|다져|다진다/u, 'mince', '다지기'],
+];
 
-function stepArtwork(task, data) {
-  const name = data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ??
-    (data.recipes.length === 1 ? data.recipes[0].label : '');
-  const dish = dishImage(name);
-  const text = task?.title || task?.label || '';
-  if (dish && /완성|담기|플레이팅|담아/.test(text)) return dish;
-  if (/양파/.test(text) && /볶/.test(text)) return 'onion';
-  if (/채소|야채/.test(text) && /썰|손질/.test(text)) return 'veg';
-  if (dish === 'curry') {
-    if (/고기/.test(text) && /볶/.test(text)) return 'meat';
-    if (/카레/.test(text) && /풀기|풀어|블록/.test(text)) return 'roux';
-    if (/끓|졸이/.test(text)) return /카레/.test(text) ? 'pot' : 'boil';
+function stepArtwork(task) {
+  for (const text of [task?.title, task?.label]) {
+    if (!text) continue;
+    const instruction = text.replace(/(?:깍[둑뚝]|채)\s*썰(?:어\s*(?:둔|놓은|준비한)|기\s*한)|다져\s*(?:둔|놓은|준비한)/gu, '');
+    const match = cuttingArtwork.find(([pattern]) => pattern.test(instruction));
+    if (match) return match;
   }
   return null;
 }
 
-function renderCookingAction(viewport, task, data) {
-  const instruction = task?.label ?? '';
-  const picture = $('.pic', viewport);
-  const fallback = $(':scope > svg', picture);
-  const actions = Object.entries(cookingActionPatterns)
-    .map(([action, pattern]) => ({action, index: instruction.search(pattern)}))
-    .filter(({index}) => index >= 0)
-    .sort((a, b) => a.index - b.index)
-    .map(({action}) => action);
-  const photo = stepArtwork(task, data);
-  const sequence = [photo, ...actions].join(' ');
-  if (picture.dataset.cookingActions === sequence) return;
-  picture.dataset.cookingActions = sequence;
-
-  $('.cooking-action-scenes', picture)?.remove();
+function renderStepArtwork(viewport, task) {
+  const picture = $('.now-img', viewport);
+  const artwork = stepArtwork(task);
+  const key = artwork?.[1] ?? '';
+  if (picture.dataset.artwork === key) return;
+  picture.dataset.artwork = key;
   $('.illustration', picture)?.remove();
-  fallback.style.display = photo || actions.length ? 'none' : '';
-  if (photo) {
-    fallback.after(illustration(photo, '조리 예시'));
-    return;
-  }
-  if (!actions.length) return;
-
-  const scenes = el('div', 'cooking-action-scenes');
-  scenes.setAttribute('aria-hidden', 'true');
-  for (const action of actions) {
-    scenes.append($('#cooking-action-' + action).content.cloneNode(true));
-  }
-  fallback.after(scenes);
+  const mascot = $('.cooking-step-mascot', picture);
+  mascot.toggleAttribute('hidden', Boolean(artwork));
+  if (artwork) mascot.after(illustration(key, artwork[2] + ' 예시'));
 }
 
 function cookingStepDetail(task) {
@@ -2036,7 +2008,7 @@ function renderSession(data, replace = false) {
   helpSlot.hidden = !prepHelp;
   if (equipment.length) stepDetails.append(toolsList);
   stepDetails.hidden = !detail && !ingredients.length && !equipment.length;
-  renderCookingAction(viewport, task, data);
+  renderStepArtwork(viewport, task);
   const chip = $('.pic .chip', viewport);
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
   const previous = $('.ctl button:first-child', viewport);
@@ -2079,7 +2051,8 @@ function sessionAction(action, payload = {}) {
   });
 }
 
-for (const id of ['s07', 's07t']) {
+{
+  const id = cookingScreen;
   on(id, '영상 보기', () => openVideo(cookingScreen));
   on(id, '이전', () => sessionAction('previous'));
   on(id, '다음', () => sessionAction(session?.active ? 'next' : 'finish'));
@@ -2127,9 +2100,7 @@ function openDangerGuide() {
   }, {once: true});
 }
 
-for (const screen of [screens.get('s07'), screens.get('s07t')]) {
-  arrangeCookingControls(screen);
-}
+arrangeCookingControls(screens.get(cookingScreen));
 
 window.oneCookEnableAndroidCookingModes = (showTutorial) => {
   cookingModesSupported = true;
@@ -2219,7 +2190,7 @@ async function speak() {
   }
 }
 function isCookingScreen(id) {
-  return id === 's07' || id === 's07t';
+  return id === cookingScreen;
 }
 
 function updateGesturePreviewPosition() {
@@ -2637,9 +2608,9 @@ function openCamera() {
     [recipe?.label, task?.title || task?.label].filter(Boolean).join(' · ');
   const frame = $('.photo-check-frame', cameraGuide);
   $('.illustration', frame)?.remove();
-  const artwork = stepArtwork(task, session);
+  const artwork = stepArtwork(task);
   $('.photo-check-icon', frame).hidden = Boolean(artwork);
-  if (artwork) frame.prepend(illustration(artwork, '조리 예시'));
+  if (artwork) frame.prepend(illustration(artwork[1], artwork[2] + ' 예시'));
   go('s09');
 }
 
@@ -2871,7 +2842,6 @@ const backTargets = {
   s05: () => 's03',
   s06: () => session?.local ? 's03c' : session?.reference && !referenceGuide ? 's03' : 's04',
   s07: () => 's03',
-  s07t: () => 's03',
   s12: () => 'profile',
   s12e: () => 'profile',
   s11: () => 's03',
