@@ -472,7 +472,10 @@ def compose_recipe(original, proposal, request):
                 'items':[{'item_id':'visible_progress','label':'현재 단계의 관찰 가능한 상태','look_for':p.completion_condition,
                     'allowed_values':['EXPECTED','NOT_YET','UNCERTAIN'],'expected_values':['EXPECTED']}],
                 'allowed_extension':None}}
-        rest=rest_time(source,p.instruction,p.action)
+        # The proposal may already hold its own wait for this source step ("양념한 닭고기를 재워두세요" next to
+        # "밑간한 닭고기에 양념장을 버무려요"): splitting the rest out of the mixing too doubled the marinade time.
+        own_wait=any(q is not p and q.action=='WAIT' and q.source_step==p.source_step for q in ordered)
+        rest=None if own_wait else rest_time(source,p.instruction,p.action)
         if rest:
             # Split the hands-free rest out of the hands-on task: the mixing keeps no invented time and the
             # rest becomes PASSIVE with the source time, so other work (or another menu) can run meanwhile.
