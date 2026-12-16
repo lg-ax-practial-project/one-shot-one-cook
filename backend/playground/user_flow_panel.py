@@ -339,6 +339,12 @@ def render_tool_capacity(st, output, capacities, mode, prefix='flow'):
             picked[rid] = int(value)
     if confirmed:
         st.caption('이 계획에 반영된 그릇 수: ' + ', '.join(f"{names[r].get('name') or r} {n}개" for r, n in sorted(confirmed.items())))
+        short = [(names[r].get('name') or r, n, names[r]['needed']) for r, n in sorted(confirmed.items())
+                 if names.get(r, {}).get('needed') and n < names[r]['needed']]
+        for name, have, need in short:
+            # v3 TASK C: fewer than the plan's full need is not an error: only the steps that fit run together.
+            st.caption(f'{name} {have}개로는 그릇이 남는 단계만 함께 진행하고 나머지는 차례대로 해요. '
+                       f'{need}개가 있으면 모두 함께 진행할 수 있어요.')
     if picked != capacities:
         label = '그릇 수로 계획 다시 만들기' + (' (실제 모델 호출)' if mode == 'user' else '')
         if st.button(label, key=f'{prefix}_capacity_replan'):
