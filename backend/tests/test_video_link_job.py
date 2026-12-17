@@ -119,7 +119,9 @@ def test_video_recipe_starts_a_detailed_session(api, monkeypatch):
                                          "appliance_ids": []})
     assert created.status_code == 202, created.text
     session = api.get(f"/v1/sessions/{created.json()['session_id']}").json()
-    assert session["external_sources"][0]["recipe_id"] == source["recipe_id"]
+    [shown] = session["external_sources"]
+    # The app labels the plan source by this origin ("영상 레시피 출처", not the web one).
+    assert (shown["recipe_id"], shown["origin"]) == (source["recipe_id"], "video")
 
 
 def test_no_video_recipe_keeps_the_menu_result_without_an_id(api, monkeypatch):

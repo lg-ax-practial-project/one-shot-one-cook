@@ -156,7 +156,13 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .tip { display: grid; gap: 8px; text-align: left; }
 .scanl { position: absolute; left: 0; right: 0; height: 46px; background: linear-gradient(transparent,#ffffff80); border-bottom: 3px solid var(--accent); animation: scanl 2s ease-in-out infinite; }
 @keyframes scanl { from { top: -46px; } to { top: 100%; } }
-.link-loading .pic, .link-loading .ft, .link-loading .card, .link-loading .scr > .mu { display: none; }
+.link-loading .pic, .link-loading .ft, .link-loading .scr > .mu { display: none; }
+/* S03-1 running row spins and the mascot stirs while the photo or link is analyzed. */
+#s03i .ck.off { background: none; border: 3px solid var(--line); border-top-color: var(--accent); animation: analysis-turn .85s linear infinite; }
+#s03i .stir { transform-origin: 50% 70%; animation: analysis-stir 1.4s ease-in-out infinite alternate; }
+@keyframes analysis-turn { to { transform: rotate(360deg); } }
+@keyframes analysis-stir { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.video-recipe-steps ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
 .link-loading .scr { justify-content: center; }
 .uns { border: 1px dashed var(--accent); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: white; }
 .uns .yn { margin-left: auto; display: flex; gap: 6px; }
