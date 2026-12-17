@@ -365,3 +365,11 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .taste-notes { margin-top: 10px; }
 .taste-notes p { margin: 4px 0; }
 .answer-help-image { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin: 6px 0; }
+.step-timer-strip { display: grid; gap: 6px; margin: 8px 0; }
+.step-timer-chip { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #e6d9cb; border-radius: 999px; background: #fffaf4; font-size: .85rem; }
+.step-timer-chip .step-timer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-timer-chip .step-timer-clock { font-variant-numeric: tabular-nums; }
+.step-timer-chip small { display: none; }
+.step-timer-chip.due { border-color: #a14b26; background: #fbeee4; }
+.step-timer-chip.due small { display: inline; color: #a14b26; }
+.step-timer-off { border: 0; background: none; font-size: 1rem; line-height: 1; padding: 2px 6px; cursor: pointer; color: #6b4a2e; }
