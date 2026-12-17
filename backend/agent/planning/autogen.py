@@ -10,7 +10,8 @@ import unicodedata
 
 from .autogen_models import PROMPT, SUPPLEMENT_PROMPT, ProposalBatch, SupplementedProposalBatch, ExtraIngredient
 from .dependencies import clean_name
-from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, step_names, valid_title
+from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, valid_title
+from .cards import step_names  # F13: split amounts quoted under a Korean or bilingual name
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
