@@ -656,6 +656,13 @@ function activateCookingModes() {
   }
 }
 
+// S03-1 progress rows: the first is done, the second is running (spinner).
+function analysisSteps(done, active) {
+  const [first, second] = $$('#s03i .card .li');
+  if (first?.lastChild) first.lastChild.textContent = done;
+  if (second?.lastChild) second.lastChild.textContent = active;
+}
+
 function askVideo(value) {
   inputDialog('영상 링크', '유튜브·인스타그램 영상 링크', value, submitLink, 2048);
 }
@@ -663,7 +670,8 @@ function askVideo(value) {
 function submitLink(link) {
   $('#s03i').classList.add('link-loading');
   setPhoto($('#s03i .pic'), null);
-  $('#s03i .hd').textContent = '영상 속 메뉴를 찾고 있어요';
+  $('#s03i .hd').textContent = '영상 속 레시피를 찾고 있어요';
+  analysisSteps('영상 링크 확인', '영상 속 메뉴·레시피 찾는 중');
   run(async (current) => {
     const result = await callFlutter('videoAnalysis', { value: link });
     if (!current()) return;
@@ -677,17 +685,24 @@ function showVideoAnalysis(result) {
   recipeSheet.hidden = false;
   chooseMenuAgain.textContent = '다른 영상 입력';
   const names = [...new Set(result.videoMenus ?? [])];
-  const list = el('ul', 'ingredient-list');
-  list.append(...names.map((name) => el('li', '', name)));
-  recipeChoices.replaceChildren(
-    el('h1', 'hd', '영상에서 찾은 메뉴'),
-    names.length ? list : el('p', 'mu', '영상에서 메뉴를 확인하지 못했어요.'),
-    ...videoRecipeSection(result.videoRecipe, result.videoUrl),
-    ...(result.notice ? [el('p', 'mu', result.notice)] : []),
-    ...(result.videoUrl ? [button('입력한 영상 보기', result.videoRecipe ? 'btn t' : 'btn', () => run(() =>
-      callFlutter('playCookingVideo', {url: result.videoUrl, stepLabel: names.join(' · ')}),
-    {showSpinner: false}))] : []),
-  );
+  const watch = result.videoUrl ? [button('입력한 영상 보기', result.videoRecipe ? 'btn g' : 'btn', () => run(() =>
+    callFlutter('playCookingVideo', {url: result.videoUrl, stepLabel: names.join(' · ')}),
+  {showSpinner: false}))] : [];
+  const notices = result.notice ? [el('p', 'mu', result.notice)] : [];
+  if (result.videoRecipe) {
+    renderRecipeArtwork({title: result.videoRecipe.title});
+    recipeChoices.replaceChildren(...videoRecipeSection(result.videoRecipe, result.videoUrl), ...watch, ...notices);
+  } else {
+    const list = el('ul', 'ingredient-list');
+    list.append(...names.map((name) => el('li', '', name)));
+    recipeChoices.replaceChildren(
+      el('h1', 'hd', '영상에서 찾은 메뉴'),
+      names.length ? list : el('p', 'mu', '영상에서 메뉴를 확인하지 못했어요.'),
+      el('p', 'mu', '영상에서 따라 할 레시피를 읽지 못했어요.'),
+      ...notices,
+      ...watch,
+    );
+  }
   go('s03c', true);
 }
 
@@ -696,23 +711,36 @@ function videoTime(sec) {
 }
 
 // R04: the recipe read from the shared video (description or the video itself), not the catalog.
+// Laid out like an ingredient-photo recommendation: title, ingredients, steps, then one start button.
 function videoRecipeSection(recipe, videoUrl) {
-  if (!recipe) return [];
-  const children = [el('b', '', recipe.origin === 'video_description' ? '영상 설명란 레시피' : '영상 속 레시피')];
+  const info = [recipe.origin === 'video_description' ? '영상 설명란 레시피' : '영상 속 레시피'];
+  info.push(Number.isInteger(recipe.base_servings) ? `기준 ${recipe.base_servings}인분` : '기준 인분 미확인');
+  const title = el('h1', 'hd recommendation-title', recipe.title);
+  const details = el('div', 'recommendation-content');
+  details.append(el('p', 'mu', info.join(' · ')));
   const ingredients = (recipe.ingredients ?? []).filter((item) => item.name);
-  if (ingredients.length) {
-    children.push(el('b', '', '재료'), el('div', 'mu',
-      ingredients.map((item) => item.amount_text ? `${item.name} ${item.amount_text}` : item.name).join(', ')));
+  const ingredientCard = el('section', 'card recommendation-ingredients');
+  ingredientCard.append(el('h2', '', '필요한 재료'), ingredients.length
+    ? ingredientList(ingredients.map((item) => ({name: item.name, amount_text: item.amount_text || '(분량 정보 없음)'})))
+    : el('p', 'mu', '재료 정보가 없어요.'));
+  details.append(ingredientCard);
+  const steps = (recipe.steps ?? []).filter((step) => step.instruction);
+  if (steps.length) {
+    const stepCard = el('section', 'card recommendation-ingredients video-recipe-steps');
+    const list = el('ol', 'plan-preview-steps');
+    for (const step of steps) {
+      const row = el('li', '', step.instruction);
+      const at = videoTime(step.video_start_sec);
+      if (at) row.append(el('small', 'mu', ' · 영상 ' + at));
+      list.append(row);
+    }
+    stepCard.append(el('h2', '', `조리 순서 ${steps.length}단계`), list);
+    details.append(stepCard);
   }
-  const steps = el('ol', 'plan-preview-steps');
-  for (const step of recipe.steps ?? []) {
-    const at = videoTime(step.video_start_sec);
-    steps.append(el('li', 'mu', at ? `${step.instruction} (${at})` : step.instruction));
-  }
-  if (steps.children.length) children.push(el('b', '', `조리 순서 ${steps.children.length}단계`), steps);
-  children.push(el('p', 'mu', '영상에서 읽은 레시피라 검수되지 않았어요. 분량이 영상과 다를 수 있어요.'));
+  details.append(el('p', 'mu', '영상에서 읽은 레시피라 검수 전이에요. 분량과 순서를 영상과 함께 확인해 주세요.'));
+  const children = [title, details];
   if (typeof recipe.recipeId === 'string' && recipe.recipeId.startsWith('ext-')) {
-    children.push(button('이 영상 레시피로 조리 시작', 'btn', () =>
+    children.push(button('이 레시피로 할게요', 'btn', () =>
       openReferencePreferences({id: recipe.recipeId, label: recipe.title}, 's03c', null, videoUrl)));
   }
   return children;
@@ -797,6 +825,7 @@ async function analyzePhoto(file) {
   menuPhoto = file.preview;
   setPhoto($('#s03i .pic'), menuPhoto);
   $('#s03i .hd').textContent = photoKind === 'dish_photo' ? '사진 속 메뉴를 찾고 있어요' : '사진 속 재료를 찾고 있어요';
+  analysisSteps('사진 올리기', photoKind === 'dish_photo' ? '메뉴 찾는 중' : '재료 찾는 중');
   run(async (current) => {
     const result = await callFlutter('photoMenu', { kind: photoKind, source: file.source, bytes: file.bytes, name: file.name });
     if (!current()) return;
@@ -1813,7 +1842,8 @@ function menuPlanPreview(name) {
 
 function externalSourceCard(source) {
   const card = el('section', 'card external-recipe-source');
-  card.append(el('b', '', '웹 레시피 출처'));
+  const video = source.origin === 'video';
+  card.append(el('b', '', video ? '영상 레시피 출처' : '웹 레시피 출처'));
   const url = source.source_url ?? source.url;
   try {
     const parsed = new URL(url);
@@ -1827,7 +1857,7 @@ function externalSourceCard(source) {
   } catch {}
   const retrieved = new Date(source.retrieved_at ?? '');
   if (!Number.isNaN(retrieved.getTime())) {
-    card.append(el('small', '', '수집 시각 · ' + retrieved.toLocaleString('ko-KR')));
+    card.append(el('small', '', (video ? '분석 시각 · ' : '수집 시각 · ') + retrieved.toLocaleString('ko-KR')));
   }
   return card;
 }
