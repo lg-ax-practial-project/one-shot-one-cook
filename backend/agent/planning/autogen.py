@@ -32,13 +32,15 @@ HEAT = re.compile(r'볶|끓|굽|구운|구워|튀|삶|가열|익히|데치|데�
 HEAT_ACTION = re.compile(r'볶(?!은(?!\s*(?:뒤|후|다음)))|끓|굽|구운(?=\s*(?:뒤|후|다음))|구워|튀|삶|가열|익히|데치|데친|데쳐|졸|찐다|찌는|찌고|쪄|녹이|녹여|녹인다|' + PANFRY_ACTION)
 CUT = re.compile(r'썰|다진|다져|다진다|자른|손질|깎')
 # A source time directly followed by a hands-free rest verb ("약 30분 밑간해둡니다", "1시간 재운다").
-REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근'
+REST_WORDS = r'재워|재우|재운|밑간|숙성|절여|절이|절인|휴지|불려|불리|담가|담궈|담근|발효'
 REST_TIME = re.compile(r'(\d+(?:\.\d+)?)\s*(?:[~∼-]\s*(\d+(?:\.\d+)?))?\s*(분|시간)\s*(?:간|정도|이상|가량)?\s*(?:동안)?\s*(?:을|를)?\s*(?:'+REST_WORDS+')')
 REST = re.compile(REST_WORDS)
 # Phase 2 TASK-4: a plain "leave it" wait and the source time attached to it; never near a heat source.
 HOLD_WORDS = REST_WORDS + r'|둬|두어|둔다|두세요|두고|놓아|놔'
 HOLD = re.compile(HOLD_WORDS)
 HOLD_TIME = re.compile(r'(\d+(?:\.\d+)?)\s*(?:[~∼-]\s*(\d+(?:\.\d+)?))?\s*(분|시간)\s*(?:간|정도|이상|가량)?\s*(?:동안)?\s*(?:을|를)?\s*(?:그대로\s*)?(?:'+HOLD_WORDS+')')
+# F07: the wait time written after the wait in parentheses ("발효한다. (상온에서 약 1시간)").
+HOLD_TIME_AFTER = re.compile(r'(?:'+HOLD_WORDS+r')[^()]{0,20}\(\s*[^()\d]{0,12}?(?:약\s*)?(\d+(?:\.\d+)?)\s*(?:[~∼-]\s*(\d+(?:\.\d+)?))?\s*(분|시간)\s*(?:간|정도|가량)?\s*\)')
 FIRE = re.compile(r'불|오븐|레인지|밥솥|취사|팬|냄비|솥|화구|인덕션|가스')
 
 
@@ -197,7 +199,7 @@ ORDINAL=re.compile(r'(?<!\d)[1-5]\s*(?:차|번째)(?!\d)')
 # it left "(원문 수치 참고)℃" in the user's instruction.
 # v3 TASK 7: the sign is part of the value (-18℃ is not 18℃), also with a Unicode minus or a full-width tilde range.
 SIGN=r'(?:(?<![\d.])[-−－–]\s*)?'
-SPAN=re.compile(r'(?:약\s*)?'+SIGN+r'\d+(?:\.\d+)?(?:\s*[-~∼～〜]\s*(?:[-−－–]\s*)?\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티|℃|°C)')
+SPAN=re.compile(r'(?:약\s*)?'+SIGN+r'\d+(?:\.\d+)?(?:\s*[-~∼～〜]\s*(?:[-−－–]\s*)?\d+(?:\.\d+)?)?\s*(?:초|분|시간|cm|㎝|mm|㎜|센티|℃|°C|°F|℉)')
 SPAN_SYMBOLS=str.maketrans({'−':'-','－':'-','–':'-','∼':'~','～':'~','〜':'~'})
 
 
@@ -423,7 +425,7 @@ def compose_recipe(original, proposal, request):
         time=source_time(source) if p.action=='COOK' else None
         if p.action=='WAIT' and active_type=='PASSIVE':
             # The source's own wait time ("10분간 둬요") replaces an AI estimate; never scaled.
-            wait=HOLD_TIME.search(source)
+            wait=HOLD_TIME.search(source) or HOLD_TIME_AFTER.search(source)
             if wait:
                 factor={'분':60,'시간':3600}[wait[3]]
                 low,high=Decimal(wait[1])*factor,Decimal(wait[2] or wait[1])*factor
