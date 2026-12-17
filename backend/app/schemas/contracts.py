@@ -102,6 +102,8 @@ class Session(Version):
     planning_result: DetailedPlanResult | None = None
     cooking_engine: Literal["agent"] | None = None
     cooking: dict | None = None
+    # Web/video recipes this session was planned from (REVIEW-R03): origin, URL, retrieved time, not reviewed.
+    external_sources: list[dict] | None = None
 
 
 class Accepted(Version):

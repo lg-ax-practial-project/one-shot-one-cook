@@ -190,3 +190,95 @@ def test_worker_preview_matches_the_agent_entrypoint(monkeypatch):
     # The entrypoint spells out the defaults (None); the worker relies on them.
     assert calls[0] == ("치킨 가라아게", 3, {"allow_external": True})
     assert calls[1][:2] == calls[0][:2] and {k: v for k, v in calls[1][2].items() if v is not None} == calls[0][2]
+
+
+# --- Sessions: a stored web recipe starts the detailed guide (REVIEW-R03 steps 3-4) ---
+from unittest.mock import Mock  # noqa: E402
+
+from app.services import detailed_planning  # noqa: E402
+
+
+def save_for(owner, source):
+    with transaction(owner=owner) as conn:
+        return external_recipes.save(conn, owner, source)["recipe_id"]
+
+
+def detailed(recipe_ids, **extra):
+    return {"guide_mode": "detailed", "auto_generate": True, "recipe_ids": recipe_ids, "servings": 2,
+            "appliance_ids": [], **extra}
+
+
+def test_session_from_a_stored_web_recipe_is_planned_from_that_snapshot(api, monkeypatch):
+    monkeypatch.setattr(config, "DETAILED_PLANNING_ENABLED", True)
+    source = web_source()
+    rid = save_for("user_demo_01", source)
+    run = Mock(side_effect=Failure(503, "PLANNING_DISABLED", "test stop"))
+    monkeypatch.setattr(detailed_planning, "run", run)
+    accepted = post(api, "/v1/sessions", detailed([rid], base_servings={rid: 2}))
+    assert accepted.status_code == 202, accepted.json()
+    session = api.get(f"/v1/sessions/{accepted.json()['session_id']}").json()
+    assert session["recipe_ids"] == [rid]
+    [shown] = session["external_sources"]
+    assert shown["origin"] == "web" and shown["source_url"] == "https://example.com/karaage"
+    assert shown["human_reviewed"] is False and shown["snapshot_sha256"]
+    process.run("user_demo_01", accepted.json()["job_id"], 0)
+    assert run.call_args.args[1]["recipe_ids"] == [rid]
+
+
+def test_session_refuses_a_web_recipe_the_user_does_not_have(api, monkeypatch):
+    monkeypatch.setattr(config, "DETAILED_PLANNING_ENABLED", True)
+    rid = save_for("user_demo_02", web_source())
+    response = post(api, "/v1/sessions", detailed([rid]))
+    assert response.status_code == 404 and response.json()["error"]["code"] == "NOT_FOUND"
+    assert post(api, "/v1/sessions", detailed(["ext-0000000000000000"])).status_code == 404
+
+
+def test_web_recipe_cannot_start_the_catalog_reference_guide(api, monkeypatch):
+    rid = save_for("user_demo_01", web_source())
+    response = post(api, "/v1/sessions", {"guide_mode": "reference", "recipe_ids": [rid], "servings": 2,
+                                          "appliance_ids": []})
+    assert response.status_code == 422 and response.json()["error"]["code"] == "INVALID_INPUT"
+    plain = post(api, "/v1/sessions", {"recipe_ids": [rid], "servings": 2, "appliance_ids": []})
+    assert plain.status_code == 422
+
+
+def test_planning_reads_web_snapshots_from_the_user_and_others_from_the_catalog(monkeypatch, tmp_path):
+    import agent.planning.repository as repository
+
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    initialize()
+    catalog = Mock()
+    catalog.get_original.side_effect = lambda rid: {"recipe_id": rid, "from": "catalog"}
+    monkeypatch.setattr(repository, "LiveRecipeRepository", lambda: catalog)
+    source = web_source()
+    rid = save_for("user_a", source)
+    assert detailed_planning.recipe_repository("user_a", ["MF-8-v1"]) is None
+    routes = detailed_planning.recipe_repository("user_a", [rid, "MF-8-v1"])
+    assert routes.data_mode == "live"
+    assert routes.get_original(rid) == source and routes.get_curated(rid) is None
+    assert routes.get_original("MF-8-v1") == {"recipe_id": "MF-8-v1", "from": "catalog"}
+    with pytest.raises(Failure) as error:
+        detailed_planning.recipe_repository("user_b", [rid])
+    assert error.value.status == 404
+
+
+def test_detailed_planning_hands_the_snapshot_repository_to_the_agent(monkeypatch, tmp_path):
+    import agent.entrypoints as entrypoints
+    import agent.planning.enrichment as enrichment
+
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(config, "DETAILED_PLANNING_ENABLED", True)
+    initialize()
+    source = web_source()
+    rid = save_for("user_a", source)
+    seen = {}
+
+    def stop(data, **options):
+        seen.update(options)
+        raise RuntimeError("stop after the call")
+
+    monkeypatch.setattr(entrypoints, "run_plan_detailed", stop)
+    monkeypatch.setattr(enrichment, "live_runtime", lambda limits: None)
+    with pytest.raises(RuntimeError):
+        detailed_planning.run("user_a", {**detailed([rid]), "session_id": "ses_1", "job_id": "job_1", "task_id": None}, 120)
+    assert seen["repository"].get_original(rid) == source
