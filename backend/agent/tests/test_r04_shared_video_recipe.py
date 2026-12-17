@@ -127,8 +127,7 @@ def test_t05_description_recipe_one_identity_call_and_no_web_search():
     result, gemini, llm = run(DESCRIPTION, identity())
     recipe = result['video_recipe']
     assert recipe['origin'] == 'video_description' and len(gemini.bodies) == 1 and len(llm.calls) == 1
-    # The Gemini call asked for the identity only: the description already holds the recipe.
-    assert 'recipe' not in json.dumps(gemini.bodies[0]['generationConfig']['responseJsonSchema'])
+    # One Gemini call (identity + video recipe); the verified description recipe comes first.
     source = recipe['planning_source']
     assert source['source']['kind'] == 'video_description' and source['source']['url'] == URL
     assert source['source']['db_registered'] is False and source['source']['human_reviewed'] is False
@@ -191,6 +190,15 @@ def test_t07_db_recipe_of_the_same_name_is_only_a_different_recipe_choice():
     assert other_recipes(result['db_lookup']['candidates'])[0]['menu_name'] == f'[{OTHER_RECIPE}] 치킨 가라아게'
     from playground.menu_source_view import external_candidate
     assert external_candidate(request)['menu_name'] == '[영상] 치킨 가라아게'
+
+
+def test_a_description_with_ingredients_only_falls_back_to_the_video_recipe_of_the_same_call():
+    # Live 12/17 (NIrS9_MMII8): the description listed ingredients but no steps -> STEPS_INSUFFICIENT.
+    ingredients_only = dict(DESCRIPTION_EXTRACTION, steps=[])
+    result, gemini, llm = run(DESCRIPTION, identity(video_recipe()), llm=FakeLLM(ingredients_only))
+    assert len(gemini.bodies) == 1 and len(llm.calls) == 1
+    assert result['video_recipe']['origin'] == 'shared_video'
+    assert 'STEPS_INSUFFICIENT' in result['video_recipe']['report']['description_issues']
 
 
 def test_description_that_is_not_a_recipe_goes_to_the_video_itself():

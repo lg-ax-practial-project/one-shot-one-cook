@@ -29,7 +29,7 @@ MIN_VIDEO_INGREDIENTS = 2
 MIN_VIDEO_STEPS = 2
 NUMBER = re.compile(r'\d')
 # A number with a cooking unit inside an instruction ("5분", "180도", "2큰술"): kept only with evidence.
-NUMERIC_PHRASE = re.compile(r'약?\s*\d+(?:[.,/~\-]\d+)*\s*(?:분|초|시간|도|℃|°C|g|kg|ml|mL|L|큰술|작은술|컵|개|스푼|T|t|cm|인분)?')
+NUMERIC_PHRASE = re.compile(r'약?\s*\d+(?:[.,/~\-]\d+)*\s*(?:분|초|시간|도|℃|°C|kg|mg|g|ml|mL|L|mm|cm|큰술|작은술|숟가락|스푼|컵|개|장|쪽|줌|꼬집|방울|T|t|인분)?')
 HEAT_WORD = re.compile(r'(?:아주\s*)?(?:센|강한|약한|중간|중간\s*정도의)\s*불|중강불|중약불|강불|중불|약불')
 
 

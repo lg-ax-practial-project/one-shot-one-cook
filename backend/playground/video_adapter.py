@@ -237,14 +237,15 @@ def shared_operation(url, model, *, client=None, provider=None, recognize=None, 
         except VideoError as exc:
             exc.api_counts = dict(youtube.counts)
             raise
-        # R04: a description that holds a recipe is the video's own recipe (no extra video call); otherwise the
-        # same single Gemini call also extracts the recipe shown in the video.
+        # R04: the same single Gemini call also extracts the recipe shown in the video. A description that holds
+        # a verified recipe comes first; many descriptions list only ingredients, so the video recipe is the
+        # fallback without a second call.
         from agent.reference_video.video_recipe import description_has_recipe
         in_description = description_has_recipe(video.description)
         update("GEMINI_VIDEO_IDENTITY", youtube.counts)
         try:
             result = identify_shared_video(video, provider or GeminiVideoProvider(model=model),
-                                           extract_recipe=extract_recipe and not in_description)
+                                           extract_recipe=extract_recipe)
         except VideoError as exc:
             exc.api_counts = {**youtube.counts, **getattr(exc, "api_counts", {})}
             raise
@@ -263,13 +264,18 @@ def video_recipe(video, result, in_description, runtime=None):
     A failed description structuring does not call Gemini again; the user gets the choices instead."""
     from agent.reference_video.video_recipe import description_recipe_source, video_recipe_source
     name = result["identity"]["menu_name"]
+    source, report, described = None, {}, None
     try:
         if in_description:
-            source, report = description_recipe_source(video, name, runtime=runtime)
-        else:
+            source, described = description_recipe_source(video, name, runtime=runtime)
+        if source is None:
             source, report = video_recipe_source(result.get("video_recipe_raw"), video, name)
+        else:
+            report = described
     except Exception as exc:  # noqa: BLE001 - no recipe, with the reason; the identity result stays
         source, report = None, {"issues": ["VIDEO_RECIPE_FAILED · " + type(exc).__name__]}
+    if described is not None and source is not None and source["source"]["kind"] == "shared_video":
+        report = {**report, "description_issues": described.get("issues")}
     return {"origin": source["source"]["kind"] if source else None, "planning_source": source, "report": report}
 
 
