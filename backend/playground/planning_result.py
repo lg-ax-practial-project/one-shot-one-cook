@@ -78,7 +78,9 @@ def render_plan_summary(st,output,*,elapsed=None):
     if generated:
         st.caption('자동 생성 계획(Agent 생성, 사람 검수 전). READY는 정적 검증 통과를 뜻하며 실제 조리 안전을 보장하지 않습니다.')
     st.markdown('**조정된 재료**')
-    st.dataframe([{'재료':i.get('name'),'원문':i.get('amount_text'),'조정':i.get('display_text') or i.get('display') or '-',
+    origin={'source':'원문','estimated':'AI 추정','missing':'원문 없음'}
+    st.dataframe([{'재료':i.get('display_name') or i.get('name'),'원문 이름':i.get('name'),'원문':i.get('source_amount_text',i.get('amount_text')),
+                   '조정':i.get('display_text') or i.get('display') or '-','분량 출처':origin.get(i.get('amount_origin'),'원문'),
                    '인분 계산':'계산' if i.get('calculable') else '원문 참고'} for i in plan.get('ingredients',[])],hide_index=True)
     tools=[t.get('name') for t in plan.get('required_tools',[]) if t.get('name')]
     st.markdown('**도구·가전**')

@@ -225,9 +225,14 @@ def ingredient_row(item):
     if MISSING_MARK.search(amount):  # a source/catalog note such as "원문에 분량 명시 없음" is not an amount
         amount = ''
     name = item.get('name') or ''
+    shown = item.get('display_name') or item['name'] if item.get('name') else name
+    if shown != name:
+        shown = f'{shown} ({name})'  # F05: Korean name first, the source name kept beside it
     if amount:
         scaling = '원문 표현' if item.get('scale') == 'qualitative' else '환산' if item.get('calculable') else '원문 분량'
-        return {'재료': item['name'], '분량': amount, '인분 환산': scaling}
+        if item.get('amount_origin') == 'estimated':
+            scaling = 'AI 추정 · ' + scaling  # F26: an estimate never reads like the source amount
+        return {'재료': shown, '분량': amount, '인분 환산': scaling}
     use = next((text for pattern, text in USE_IN_NAME_TEXT if pattern.search(name)), None)
     if use:
         amount = use
@@ -240,7 +245,7 @@ def ingredient_row(item):
             amount = '분량 정보 없음' if base in NO_TASTE else '분량 정보 없음 · 맛을 보며 조절'
         else:
             amount = '분량 확인 필요'
-    return {'재료': item['name'], '분량': amount, '인분 환산': '-'}
+    return {'재료': shown, '분량': amount, '인분 환산': '-'}
 
 
 AVAILABILITY_TEXT = {'RECOGNIZED': '보유 확인', 'NOT_RECOGNIZED': '준비 필요 (확정 재료에 없음)'}

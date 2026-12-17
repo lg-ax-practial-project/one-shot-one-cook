@@ -255,7 +255,10 @@ def generated_card(keys, rows, source, measured, base, target, split=frozenset()
             why = why if text is not None else 'NO_SOURCE_AMOUNT'
         else:
             text, why = None, 'REUSED'
-        items.append(StepIngredient(name=row['name'][:80], amount_text=text))
+        if text and row.get('amount_origin') == 'estimated' and why == 'INGREDIENT_LIST':
+            text = (text + ' (추정)')[:40]  # F26: an AI estimate never reads like the source amount
+            why = 'ESTIMATED'
+        items.append(StepIngredient(name=(row.get('display_name') or row['name'])[:80], amount_text=text))
         basis.append({'key': key, 'basis': why})
     return items[:30], basis
 
