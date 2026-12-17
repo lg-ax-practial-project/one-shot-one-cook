@@ -1,0 +1,102 @@
+{
+ "schema_version": "similar-cooking-rules/v1",
+ "note": "F16/F19 유사 조리 규칙 검토표. 제조사 공식 사용 가이드(appliance_guides)에 없는 가열 표현을 공식 범주 하나에 대응시키는 후보다. approval.status가 APPROVED인 항목만 Planning이 읽는다. 승인 전에는 기존처럼 숫자 없이 원문 조건과 상태 확인만 안내한다. 대응 결과는 공식 범주의 참고 범위이며 권장 단계·터보·최대 출력을 제안하지 않는다.",
+ "rules": [
+  {
+   "rule_id": "induction-thick-simmer",
+   "rule_version": 1,
+   "models": [
+    "BEF3WWQT",
+    "BEF3WBQT"
+   ],
+   "source_action": "카레·스튜·수프·소스를 걸쭉하게 끓이거나 졸이기",
+   "pattern": "(?:카레|스튜|수프|스프|소스|루)[^.]{0,25}?(?:끓|졸)|(?:끓|졸)[^.]{0,15}?(?:걸쭉|되직)|(?:걸쭉|되직)[^.]{0,15}?(?:끓|졸)",
+   "official_category": "PORRIDGE_SOUP",
+   "official_label": "죽, 스프",
+   "supported_range": [
+    4,
+    7
+   ],
+   "start_setting": null,
+   "start_setting_note": "시작 단계는 제안하지 않는다. 사용자가 범위 안에서 고른 값만 설정으로 쓴다.",
+   "evidence": "LG MFL71922906 사용 가이드 '죽, 스프 4~7'. 카레·스튜는 같은 걸쭉한 국물을 저으며 끓이는 조리라 바닥 눌음 위험이 같다.",
+   "exclusions": [
+    "튀김 기름 가열",
+    "데치기·물 끓이기(공식 BOIL_BLANCH)",
+    "터보",
+    "압력 조리",
+    "고기·해산물 속익음 판정"
+   ],
+   "verification_status": "DRAFTED_BY_AGENT",
+   "approval": {
+    "status": "PENDING",
+    "approved_by": null,
+    "approved_on": null
+   }
+  },
+  {
+   "rule_id": "induction-soup-stew-boil",
+   "rule_version": 1,
+   "models": [
+    "BEF3WWQT",
+    "BEF3WBQT"
+   ],
+   "source_action": "국·탕 국물을 끓이기",
+   "pattern": "(?:국물|육수|탕|국)[^.]{0,20}?끓",
+   "official_category": "STEW_FRY",
+   "official_label": "전골, 찌개, 튀김",
+   "supported_range": [
+    8,
+    9
+   ],
+   "start_setting": null,
+   "start_setting_note": "시작 단계는 제안하지 않는다.",
+   "evidence": "LG MFL71922906 사용 가이드 '전골, 찌개 8~9'. 국·탕 국물 끓이기는 찌개와 같은 국물 가열이다.",
+   "exclusions": [
+    "걸쭉한 카레·스튜 졸이기(induction-thick-simmer)",
+    "약불·불 줄이기가 원문에 있는 단계",
+    "튀김",
+    "터보"
+   ],
+   "verification_status": "DRAFTED_BY_AGENT",
+   "approval": {
+    "status": "PENDING",
+    "approved_by": null,
+    "approved_on": null
+   },
+   "exclude_pattern": "걸쭉|되직|카레|스튜|수프|스프|소스|약불|불을\\s*줄",
+   "exclusion_note": "걸쭉한 국물·약불 단계는 이 규칙에서 빼고 induction-thick-simmer 또는 수동 안내에 맡긴다(규칙 충돌 방지)."
+  },
+  {
+   "rule_id": "induction-braise-reduce",
+   "rule_version": 1,
+   "models": [
+    "BEF3WWQT",
+    "BEF3WBQT"
+   ],
+   "source_action": "간장 양념에 조리기(조림)",
+   "pattern": "조림|조려|조린다|조리고|조리다가|양념[^.]{0,15}?졸",
+   "official_category": "PORRIDGE_SOUP",
+   "official_label": "죽, 스프",
+   "supported_range": [
+    4,
+    7
+   ],
+   "start_setting": null,
+   "start_setting_note": "시작 단계는 제안하지 않는다.",
+   "evidence": "매뉴얼 '조림'은 가이드에 없음(usage_guide_absent). 양념이 졸아드는 동안 눌지 않게 중간 이하 출력이 필요하다는 유사성만 있어 근거가 약하다. 담당자 판단 필요.",
+   "exclusions": [
+    "센불로 졸이라는 원문",
+    "터보"
+   ],
+   "verification_status": "WEAK_EVIDENCE",
+   "approval": {
+    "status": "PENDING",
+    "approved_by": null,
+    "approved_on": null
+   },
+   "pattern_note": "F16 재검토: 일반 동사 \"조리(하다)\"에 걸리지 않도록 조림 활용형만 남겼다.",
+   "exclude_pattern": "센\\s*불|강불|튀기|튀겨"
+  }
+ ]
+}
