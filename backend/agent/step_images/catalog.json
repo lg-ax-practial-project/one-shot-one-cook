@@ -236,6 +236,39 @@
    }
   },
   {
+   "origin": "generated",
+   "model": "gpt-image-2.6-sunburst",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 생고기 전용 도마에서 칼로 쇠고기를 도톰한 주사위 모양으로 깍둑썰기\n- Ingredients: 생 쇠고기(카레·스튜용 덩어리)\n- Tools: 칼, 도마\n- Before: 덩어리 쇠고기\n- Expected look after: 도마 위에 고르게 깍둑썬 쇠고기 조각\n- Recipe step text (context only, never write it in the picture): 쇠고기를 도톰하게 깍둑썬다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T12:40:14+00:00",
+   "auto_review": {
+    "model": "gpt-4.1-mini",
+    "ingredients_match": true,
+    "action_match": true,
+    "tools_match": true,
+    "state_match": true,
+    "unsafe": false,
+    "extra_items": [],
+    "text_or_logo": false,
+    "cartoon": false,
+    "verdict": "PASS",
+    "notes": "재료와 도구가 모두 잘 보이며, 고기가 깍둑썰기 된 상태가 명확하게 표현되어 있습니다."
+   },
+   "asset_id": "common-dice-beef",
+   "kind": "common",
+   "action": "dice",
+   "file": "common/dice-beef.jpg",
+   "alt": "쇠고기 깍둑썰기 예시",
+   "ingredient_tags": [
+    "쇠고기"
+   ],
+   "category_tags": [
+    "meat"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "sha256": "0052a418969d0a13ff7f240b7e49e3ec55ce0f63cf8a8bf058a59e41705bd2e7",
+   "usable": true
+  },
+  {
    "asset_id": "common-beat-egg",
    "kind": "common",
    "action": "beat_egg",
