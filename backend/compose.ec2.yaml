@@ -47,6 +47,11 @@ x-ec2-runtime: &ec2-runtime
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
     AGENT_MENU_PLANNING: "1"
+    # Shared video links (Gemini) and sentence search; off unless "1" (config.py). Without these the app's
+    # link analysis gets 503 FEATURE_DISABLED (app/services/menu.py). REVIEW-R01.
+    VIDEO_LINK_RECOGNITION_ENABLED: "1"
+    TEXT_RECOGNITION_ENABLED: "1"
+    REFERENCE_VIDEO_MODEL: ${REFERENCE_VIDEO_MODEL:-gemini-3.5-flash-lite}
     TAVILY_API_KEY: ${TAVILY_API_KEY:-}
     # G8: store sessions/jobs in the same PostgreSQL as the catalog (records migrated with scripts/migrate_runtime_records.py)
     # CI has no PostgreSQL and sets RECORDS_BACKEND=sqlite; EC2 leaves it unset, so postgresql applies
