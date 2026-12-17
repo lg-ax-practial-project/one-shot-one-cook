@@ -120,20 +120,73 @@ def _reasons(guide):
     return ', '.join(r.get('message') or r.get('code', '') for r in guide.get('reasons') or [] if isinstance(r, dict))
 
 
-def appliance_text(guide):
-    """One line for the appliance guidance of a task, exactly as the Agent classified it. Missing fields stay missing."""
+# R05: the user reads why there is no level, in plain words. The guide never turns a heat word into a level.
+UNMAPPED_VERB_TEXT = [('끓', '끓이기'), ('졸', '졸이기'), ('익', '익히기'), ('데우', '데우기'), ('데워', '데우기'), ('가열', '가열하기')]
+MANUAL_REASON_TEXT = {
+    'SOURCE_HEAT_CHANGE_NOT_MAPPED': '원문이 중간에 불 세기를 바꾸라고 해서 단수를 하나로 정하지 않았어요. 원문대로 직접 맞춰 주세요',
+    'SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE': '원문 불 세기와 제조사 가이드 범위가 달라 원문 불 세기를 기준으로 직접 맞춰 주세요',
+    'TURBO_UNAVAILABLE_CONCURRENT': '다른 화구와 함께 쓰는 동안에는 터보를 쓸 수 없어 직접 맞춰 주세요',
+    'THREE_BURNER_POWER_LIMIT': '화구 3개를 함께 쓰면 높은 단수가 제한될 수 있어 직접 맞춰 주세요',
+    'LEVEL_OUT_OF_RANGE': '원문 단수가 이 모델의 설정 범위를 벗어나 설정할 수 없어요',
+    'TURBO_FORBIDDEN_FOR_STIR_GRILL': '제조사 매뉴얼이 볶음·구이에 터보 사용을 금지해요',
+}
+
+
+def _verb_names(verbs):
+    names = [next((name for stem, name in UNMAPPED_VERB_TEXT if v.startswith(stem)), None) for v in verbs or []]
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def _codes(item):
+    return [r.get('code') for r in (item or {}).get('reasons') or [] if isinstance(r, dict)]
+
+
+def _stovetop_text(guide):
+    heat, model = guide['heat'], guide.get('model_code')
+    parts = [f"인덕션 {model}" if model else '인덕션']
+    words = list(dict.fromkeys(heat.get('source_heat_words') or []))
+    codes = _codes(heat)
+    ranged = [p for p in heat.get('phases') or [] if 'level_min' in p or p.get('level') == 'TURBO']
+    level = heat.get('source_level')
+    if isinstance(level, int):
+        parts.append(f"원문 {level}단 (모델 설정 범위 안)")
+    elif ranged:
+        parts.append(', '.join(_phase_text(p) for p in ranged) + '(공식 가이드 범위)')
+    if words:
+        parts.append(('원문 ' if ranged or isinstance(level, int) else '원문 불 세기: ') +
+                     ', '.join(f"'{w}'" if ranged or isinstance(level, int) else w for w in words))
+    elif not ranged and not isinstance(level, int):
+        parts.append('원문에 불 세기 표현 없음')
+    timer = guide.get('timer') or {}
+    if timer.get('max_minutes_at_level'):
+        parts.append(f"타이머 최대 {timer['max_minutes_at_level']}분")
+    if heat.get('status') == 'BLOCKED':
+        parts.append(next((MANUAL_REASON_TEXT[c] for c in codes if c in {'LEVEL_OUT_OF_RANGE', 'TURBO_FORBIDDEN_FOR_STIR_GRILL'}),
+                          '이 설정은 쓸 수 없어요'))
+    elif not ranged and not isinstance(level, int):
+        verbs = _verb_names(heat.get('unmapped_heat_verbs'))
+        action = f"이 조리 동작({', '.join(verbs)})은" if verbs else '이 조리 동작은'
+        parts.append(f"{action} 제조사 가이드에 단수 기준이 없어 직접 맞춰 주세요")
+    elif heat.get('status') == 'MANUAL_GUIDANCE':
+        found = [MANUAL_REASON_TEXT[c] for c in codes if c in MANUAL_REASON_TEXT]
+        verbs = _verb_names(heat.get('unmapped_heat_verbs'))
+        if verbs and not found:
+            found = [f"{', '.join(verbs)}는 제조사 가이드에 단수 기준이 없어 그 부분은 직접 맞춰 주세요"]
+        parts.append(found[0] if found else '공식 범위는 참고용이니 직접 맞춰 주세요')
+    return ' · '.join(parts)
+
+
+def appliance_text(guide, instruction=None):
+    """One line for the appliance guidance of a task, exactly as the Agent classified it. Missing fields stay missing.
+
+    R05: no line for a step without heating; a level only from the official usage range or the source's own
+    level, with the source heat word beside it; without a level, the source heat word and the reason in user
+    words. Never "가열 구분 없음" or an internal status word."""
     if not guide:
         return None
     model = guide.get('model_code')
     if guide.get('kind') == 'STOVETOP' and guide.get('heat'):
-        heat = guide['heat']
-        phases = ', '.join(_phase_text(p) for p in heat.get('phases') or []) or '가열 구분 없음'
-        level = heat.get('source_level')
-        level = f" · 원문 {level}단" if isinstance(level, int) else ''
-        timer = guide.get('timer') or {}
-        timer = f" · 타이머 최대 {timer['max_minutes_at_level']}분" if timer.get('max_minutes_at_level') else ''
-        status = HEAT_STATUS.get(heat.get('status'), heat.get('status') or '')
-        return f"{model or '인덕션'} · {status} · {phases}{level}{timer} · 직접 설정 (원격 가열 시작 없음)"
+        return _stovetop_text(guide)
     if guide.get('kind') == 'OVEN' and model:
         temperature = (guide.get('temperature') or {}).get('value_c')
         time = (guide.get('time') or {}).get('duration_sec')
@@ -141,29 +194,53 @@ def appliance_text(guide):
                  time and _seconds(time)]
         detail = ' · '.join(str(p) for p in parts if p)
         reasons = _reasons(guide)
-        return f"{model} · {detail or '설정값 없음'}" + (f" ({reasons})" if reasons else '') + ' · 승인 후 Mock 전송 대상' * bool(guide.get('mock_command'))
+        return f"{model} · {detail or '설정값 없음'}" + (f" ({reasons})" if reasons else '') + ' · 앱에서 설정 전송(Mock)' * bool(guide.get('mock_command'))
+    if guide.get('kind') == 'STOVETOP' and instruction is not None and not heats(instruction):
+        return None  # R05: a step without heating shows no appliance line
     reasons = _reasons(guide)
     return '보유 가전 설정 없음 · 수동 조절' + (f' ({reasons})' if reasons else '')
 
 
+def heats(instruction):
+    """Whether the step heats at all, by the same official-category and heating-verb matching the guidance uses."""
+    from agent.planning.appliance.guidance import HEAT_WORD, phases
+    ordered, unmapped = phases(instruction or '')
+    return bool(ordered or unmapped or HEAT_WORD.search(instruction or ''))
+
+
 MISSING_MARK = re.compile(r'없음|미기재|미상|명시')
 USE_IN_NAME = re.compile(r'튀김용|넉넉히|기호에|취향')  # the name itself says how much ("튀김용 기름"): keep it as is
+# R03: words for an ingredient whose name says how much; never a number.
+USE_IN_NAME_TEXT = [(re.compile(r'튀김용'), '튀김에 쓸 만큼'), (re.compile(r'넉넉히'), '넉넉히'),
+                    (re.compile(r'기호에|취향'), '기호에 맞게')]
+NO_TASTE = {'물', '식용유', '기름', '올리브오일', '올리브유'}
 
 
 def ingredient_row(item):
-    """Hotfix v4 T3: user wording for one ingredient. The amount is the Agent's text (quantity, scaled value or the
-    source's own words such as 약간); nothing is filled in. A listed ingredient without any amount asks the user to
-    check it; an ingredient found only in a step (extra-N: 버터, 물) shows just its name, as the source does."""
+    """Hotfix v4 T3 + R03: user wording for one ingredient. The amount is the Agent's text (quantity, scaled value
+    or the source's own words such as 약간); nothing is filled in and no number is made. A row is never blank:
+    the name's own use (튀김용 기름), a step-only ingredient (extra-N: 버터, 물), a seasoning and a main
+    ingredient without an amount each get their own words."""
     amount = (item.get('display_text') or item.get('amount_text') or '').strip()
     if MISSING_MARK.search(amount):  # a source/catalog note such as "원문에 분량 명시 없음" is not an amount
         amount = ''
+    name = item.get('name') or ''
     if amount:
         scaling = '원문 표현' if item.get('scale') == 'qualitative' else '환산' if item.get('calculable') else '원문 분량'
-    elif str(item.get('key', '')).startswith('extra-') or USE_IN_NAME.search(item.get('name') or ''):
-        scaling = '-'
+        return {'재료': item['name'], '분량': amount, '인분 환산': scaling}
+    use = next((text for pattern, text in USE_IN_NAME_TEXT if pattern.search(name)), None)
+    if use:
+        amount = use
+    elif str(item.get('key', '')).startswith('extra-'):
+        amount = '조리 단계에서 안내'
     else:
-        amount, scaling = '필요한 분량 확인', '-'
-    return {'재료': item['name'], '분량': amount, '인분 환산': scaling}
+        from agent.planning.dependencies import PANTRY, clean_name
+        base = clean_name(name)
+        if base in PANTRY:
+            amount = '분량 정보 없음' if base in NO_TASTE else '분량 정보 없음 · 맛을 보며 조절'
+        else:
+            amount = '분량 확인 필요'
+    return {'재료': item['name'], '분량': amount, '인분 환산': '-'}
 
 
 AVAILABILITY_TEXT = {'RECOGNIZED': '보유 확인', 'NOT_RECOGNIZED': '준비 필요 (확정 재료에 없음)'}
@@ -206,7 +283,7 @@ def plan_sections(output, user=None):
             'tools': [tools.get(x, x) for x in task.get('tool_ids') or []],
             'time': time_text(details.get(task['task_id']), task),
             'after': [titles.get(x, x) for x in (direct.get(task['task_id']) if task['task_id'] in direct else task.get('depends_on')) or []],
-            'appliance': appliance_text((guidance.get('tasks') or {}).get(task['task_id'])),
+            'appliance': appliance_text((guidance.get('tasks') or {}).get(task['task_id']), task['instruction']),
             'safety': policy.get('confirmation_instruction') if policy.get('confirmation') == 'SAFETY_REQUIRED' else None,
             'status': state.get('status', 'OK'), 'reasons': state.get('reasons', []),
         })

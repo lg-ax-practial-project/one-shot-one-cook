@@ -20,8 +20,9 @@ STATUSES = ('AI_SUGGESTED', 'VALIDATED', 'MANUAL_GUIDANCE', 'BLOCKED')
 CATEGORY_PATTERNS = [
     ('BOIL_BLANCH', re.compile(r'데치|데쳐|데친(?=다|\s*(?:뒤|후|다음))|끓는\s*물|물(?:을|이)?\s*끓')),
     ('STEW_FRY', re.compile(r'튀기|튀겨|튀긴(?=다|\s*(?:뒤|후|다음))|튀김(?!옷|가루)|찌개|전골')),
+    # R05: "부친다/지진다" are the same pan action as 부치다/지지다 ("부친 전" names an earlier result and stays out).
     # Hotfix v4: "볶아 놓은/구워 둔" also name an earlier result (curry "볶아 놓은 … 끓인다" is a simmering step).
-    ('STIR_GRILL_PAN', re.compile(r'볶(?!은|아\s*(?:놓|둔))|굽|구워(?!\s*(?:놓|둔))|구이|부치|부쳐|지지|지져|후라이|프라이(?!팬)')),
+    ('STIR_GRILL_PAN', re.compile(r'볶(?!은|아\s*(?:놓|둔))|굽|구워(?!\s*(?:놓|둔))|구이|부치|부쳐|부친(?=다)|지지|지져|지진(?=다)|후라이|프라이(?!팬)')),
     ('PORRIDGE_SOUP', re.compile(r'(?<!반)죽(?!순)|스프|수프')),
     ('MELT', re.compile(r'녹이|녹여|녹인(?=다|\s*(?:뒤|후|다음))')),
     ('KEEP_WARM', re.compile(r'보온|온도\s*유지')),
