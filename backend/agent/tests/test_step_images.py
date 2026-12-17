@@ -177,3 +177,52 @@ def test_playground_card_shows_picture_or_nothing(monkeypatch):
     assert step_image_view.render_step_image(Broken(), curry_plan(), 'MF-8-v3:t5') is False
     monkeypatch.setattr(step_image_view, 'step_images', lambda plan: 1 / 0)
     assert step_image_view.render_step_image(St(), curry_plan(), 'MF-8-v3:t5') is False
+
+
+# F22/F23: the picture must fit the step's ingredient, not only its action.
+def _bundled(t):
+    return image_for_task(t, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [t]})
+
+
+def test_beef_dicing_never_shows_the_vegetable_dice_picture():
+    pic, why = _bundled(task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기']))
+    assert why == 'MATCHED' and pic['asset_id'] == 'common-cut-meat'
+    pic, _ = image_for_task(curry_plan()['cooking_tasks'][2], curry_plan())
+    assert pic['asset_id'] == 'common-cut-meat'  # 'MF-8-v3:t1' cuts the beef only
+
+
+def test_vegetable_dicing_keeps_the_vegetable_picture():
+    pic, _ = _bundled(task('web-x:t1', '감자와 당근을 깍둑썬다.', ingredients=['감자', '당근']))
+    assert pic['asset_id'] == 'common-dice'
+    pic, _ = image_for_task(curry_plan()['cooking_tasks'][1], curry_plan())
+    assert pic['asset_id'] == 'common-dice'
+
+
+def test_seafood_cut_without_a_fitting_picture_is_text_only():
+    pic, why = _bundled(task('web-x:t1', '오징어를 깍둑썬다.', ingredients=['오징어']))
+    assert pic is None and why == 'ASSET_CONFLICTS_WITH_INGREDIENT'
+
+
+def test_meat_picture_is_not_shown_for_a_vegetable_marinade_or_pan_fry():
+    pic, why = _bundled(task('web-x:t1', '고기를 팬에 올려 노릇하게 지진다.', ingredients=['돼지고기']))
+    assert pic is None and why == 'ASSET_CONFLICTS_WITH_INGREDIENT'  # the pan-fry picture is a batter
+    pic, _ = _bundled(task('web-x:t1', '애호박을 팬에 올려 노릇하게 지진다.', ingredients=['애호박']))
+    assert pic['asset_id'] == 'common-pan-fry'
+
+
+def test_instruction_names_the_food_when_the_task_lists_no_ingredient():
+    pic, _ = _bundled(task('web-x:t1', '닭다리살을 깍둑썬다.'))
+    assert pic['asset_id'] == 'common-cut-meat'
+
+
+def test_every_answer_carries_the_review_state():
+    pic, _ = _bundled(task('web-x:t1', '감자와 당근을 깍둑썬다.', ingredients=['감자', '당근']))
+    assert pic['human_review'] == 'NOT_REVIEWED'
+
+
+def test_bundled_catalog_tags_every_asset():
+    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
+    allowed = {'meat', 'seafood', 'egg', 'vegetable', 'grain', 'batter', 'dough', 'any'}
+    for a in data['assets']:
+        assert a['category_tags'] and set(a['category_tags']) <= allowed, a['asset_id']
+        assert isinstance(a['ingredient_tags'], list)
