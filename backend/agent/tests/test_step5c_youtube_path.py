@@ -15,7 +15,7 @@ def test_share_link_forms_give_the_video_id(url):
     assert video_id_from_url(url) == VID and youtube_link(url)
 
 
-@pytest.mark.parametrize('url', [f'http://youtube.com/shorts/{VID}', f'https://evil.com/shorts/{VID}',
+@pytest.mark.parametrize('url', [f'ftp://youtube.com/shorts/{VID}', f'https://evil.com/shorts/{VID}',
                                  'https://youtube.com/shorts/bad', f'https://youtube.com/channel/{VID}',
                                  f'https://youtube.com/shorts/{VID}/extra', '카레라이스', ''])
 def test_other_text_is_not_a_video_link(url):

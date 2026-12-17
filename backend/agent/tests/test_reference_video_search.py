@@ -60,7 +60,7 @@ def test_filters(section, field, value, reason):
     assert filter_candidate(value_item, "김치볶음밥", (), SearchConfig())[1] == reason
 
 
-@pytest.mark.parametrize("url", ["http://youtu.be/abcdefghijk", "https://evil.com/watch?v=abcdefghijk", "https://youtube.com.evil.com/watch?v=abcdefghijk", "https://youtube.com/watch?v=bad"])
+@pytest.mark.parametrize("url", ["ftp://youtu.be/abcdefghijk", "https://evil.com/watch?v=abcdefghijk", "https://youtube.com.evil.com/watch?v=abcdefghijk", "https://youtube.com/watch?v=bad"])
 def test_url_rejects_untrusted(url):
     with pytest.raises(VideoError):
         video_id_from_url(url)

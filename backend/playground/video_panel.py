@@ -3,8 +3,8 @@ import os
 
 import streamlit as st
 
-from agent.reference_video.search import VideoError, video_id_from_url
-from playground.video_messages import video_message
+from agent.reference_video.search import VideoError, canonical_video_url, video_id_from_url
+from playground.video_messages import shared_video_status, video_message
 from playground.video_adapter import (DevelopmentVideoJobs, selected_job_key, recipe_operation,
     shared_operation, job_key, applicable_result, playback)
 
@@ -70,14 +70,16 @@ def render_selected_videos(ui, recipes, *, scope, selection_token):
 
 
 def submit_shared_video(url, input_token):
-    video_id_from_url(url)
+    """R02: the pasted text is reduced to one canonical video link first. A failed job for the same link is
+    started again; a finished one is reused (no second Gemini call). Shared links have their own job slots."""
+    canonical = canonical_video_url(url)
     model = configured_model()
     if not model:
         raise VideoError("VIDEO_MODEL_NOT_CONFIGURED")
-    canonical = "https://www.youtube.com/watch?v=" + video_id_from_url(url)
     key = job_key("shared", canonical, model)
-    video_jobs().submit(key, shared_operation(canonical, model))
-    st.session_state["video_shared_pending"] = {"key": key, "url": canonical, "input_token": input_token}
+    video_jobs().submit(key, shared_operation(canonical, model), shared=True)
+    st.session_state["video_shared_pending"] = {"key": key, "url": canonical, "input_token": input_token,
+                                                "input_text": url, "video_id": video_id_from_url(url)}
 
 
 @st.fragment(run_every=1)
@@ -86,10 +88,22 @@ def render_shared_video():
     if not pending or pending["input_token"] != st.session_state.get("recognition_input_token"):
         return
     snapshot = video_jobs().snapshot(pending["key"])
-    st.info("공유 영상 메뉴 식별: " + snapshot["status"] + " · DB 레시피는 직접 승인해야 합니다.")
-    if snapshot.get("error"):
-        st.warning(video_message(snapshot["error"]))
     result = snapshot.get("result")
+    kind, text = shared_video_status(snapshot, needs_choice=bool(result and (result.get("db_lookup") or {}).get("candidates")))
+    if kind == "failed":
+        st.warning(text)
+        retry, hint = st.columns([1, 3])
+        if retry.button("다시 시도", key="video_shared_retry_" + pending["key"][:12]):
+            try:
+                submit_shared_video(pending["url"], pending["input_token"])
+            except VideoError as exc:
+                st.warning(video_message(exc.code))
+            st.rerun()
+        hint.caption("영상이 안 되면 위 입력란에 메뉴 이름(예: 카레라이스)을 넣어 계속할 수 있어요.")
+    elif kind == "running":
+        st.info(text)
+    else:
+        st.success(text)
     if result:
         st.write(result["identity"])
         st.warning("공유 영상과 DB 조리법이 다를 수 있습니다. 아래 DB 메뉴를 선택하고 Planning 실행으로 승인하세요. 영상 원본을 새 조리법으로 쓰지 않습니다.")

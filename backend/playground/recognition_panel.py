@@ -19,7 +19,7 @@ from playground.agent_runs import code_version, error_code, record, render_runs,
 from playground.plan_view import render_user_plan
 from playground.planning_result import render_plan_summary
 from playground.recognition_state import add_usage, invalidate, new_input, signature
-from playground.video_messages import video_message, youtube_link
+from playground.video_messages import video_message, youtube_link, youtube_link_refusal
 
 BACKEND = Path(__file__).resolve().parents[1]
 SAMPLES = BACKEND / 'playground/samples/recognition'
@@ -103,6 +103,9 @@ def submit(st, kind, raw, text, token):
         st.session_state['recognition_pending_ingredients'] = names(text)
         st.session_state['recognition_edit'] = ', '.join(names(text))
         return
+    refused = youtube_link_refusal(text) if kind in {TEXT, VIDEO} else None
+    if refused:
+        raise VideoError(refused)
     if kind == TEXT and youtube_link(text):
         st.info('YouTube 링크라서 영상 링크 경로로 처리해요. 메뉴명 검색이나 웹 레시피 검색은 하지 않아요.')
         kind = VIDEO
