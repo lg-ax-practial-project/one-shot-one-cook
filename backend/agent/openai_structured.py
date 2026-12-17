@@ -30,7 +30,19 @@ def strict_schema(schema):
     return result
 
 
-def generate_structured(model, prompt, schema, *, image=None, timeout=30, client=None):
+def record_usage(payload, usage):
+    """F11: copy the provider's reported token usage into `usage`. reported=False means the response had no
+    usage (counted as unknown, never as 0 tokens)."""
+    if usage is None:
+        return
+    reported = payload.get("usage") if isinstance(payload, dict) else None
+    values = {k: reported.get(k) for k in ("input_tokens", "output_tokens")} if isinstance(reported, dict) else {}
+    ok = bool(values) and all(type(v) is int and v >= 0 for v in values.values())
+    usage.clear()
+    usage.update({**values, "reported": True} if ok else {"reported": False})
+
+
+def generate_structured(model, prompt, schema, *, image=None, timeout=30, client=None, usage=None):
     content = [{"type": "input_text", "text": prompt}]
     if image is not None:
         encoded = base64.b64encode(image.data).decode("ascii")
@@ -75,6 +87,7 @@ def generate_structured(model, prompt, schema, *, image=None, timeout=30, client
         if status >= 400:
             raise RecognitionPermanentError("PROVIDER_MODEL_INVALID")
         payload = response.json()
+        record_usage(payload, usage)
         if payload.get("status") == "completed":
             text = "".join(
                 part["text"]

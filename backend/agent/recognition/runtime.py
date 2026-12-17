@@ -47,3 +47,20 @@ def safe_external_call(runtime, kind, key, function):
         code = exc.code
         cls = RecognitionTemporaryError if code in {"PROVIDER_TIMEOUT", "PROVIDER_TEMPORARY", "PROVIDER_RATE_LIMIT"} else RecognitionPermanentError
         fail(cls,code)
+
+
+def record_vision_usage(runtime, provider):
+    """F11: add one real Vision call's reported tokens to the request statistics. A call whose response carried
+    no usage is counted in usage_unknown_calls (token_usage_complete=False), never as 0 tokens. Mock: nothing."""
+    if getattr(provider, "provider", None) == "mock":
+        return
+    usage = getattr(provider, "last_usage", None)
+    if usage is None:
+        return
+    if usage.get("reported"):
+        runtime.counts["input_tokens"] += usage.get("input_tokens", 0)
+        runtime.counts["output_tokens"] += usage.get("output_tokens", 0)
+        runtime.counts["vision_usage_reported_calls"] = runtime.counts.get("vision_usage_reported_calls", 0) + 1
+    else:
+        runtime.counts["usage_unknown_calls"] = runtime.counts.get("usage_unknown_calls", 0) + 1
+    provider.last_usage = None

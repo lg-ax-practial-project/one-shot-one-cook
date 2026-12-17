@@ -5,7 +5,7 @@ from .errors import RecognitionPermanentError
 from .images import StoredImageResolver, preprocess_image
 from .schemas import IngredientRecognitionInput, IngredientRecognitionOutput
 from .vision import configured_provider
-from .runtime import recognition_runtime, safe_external_call, cache_key
+from .runtime import recognition_runtime, record_vision_usage, safe_external_call, cache_key
 
 
 def recognize_ingredients(data, *, resolver=None, provider=None, detailed=False, runtime=None):
@@ -23,7 +23,11 @@ def recognize_ingredients(data, *, resolver=None, provider=None, detailed=False,
     runtime = runtime or recognition_runtime()
     def analyze(timeout):
         try:
-            return IngredientRecognitionOutput.model_validate(provider.analyze(image, timeout=timeout))
+            try:
+                raw = provider.analyze(image, timeout=timeout)
+            finally:
+                record_vision_usage(runtime, provider)
+            return IngredientRecognitionOutput.model_validate(raw)
         except (ValidationError, TypeError, ValueError):
             raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID") from None
         except RecognitionPermanentError:
