@@ -426,12 +426,19 @@ class PrototypeFlow {
         }
         final label = data['stepLabel'];
         final stepStart = data['startSec'];
+        final stepEnd = data['endSec'];
+        final hasStart =
+            stepStart is int && stepStart >= 0 && stepStart < 86400;
         await showVideo(
-          stepStart is int && stepStart >= 0 && stepStart < 86400
+          hasStart
               ? watchUrl.replace(
                   queryParameters: {
                     ...watchUrl.queryParameters,
                     'start': '$stepStart',
+                    if (stepEnd is int &&
+                        stepEnd > stepStart &&
+                        stepEnd <= 86400)
+                      'end': '$stepEnd',
                   },
                 )
               : watchUrl,
@@ -1460,7 +1467,14 @@ class PrototypeFlow {
             if (session.taskCards[task.id] case CookingTaskCard(
               videoUrl: final String videoUrl,
               videoStartSec: final int start,
-            )) ...{'videoUrl': videoUrl, 'videoStartSec': start},
+            )) ...{
+              'videoUrl': videoUrl,
+              'videoStartSec': start,
+              // F25: the scene's end, so playback stops when this step's scene ends.
+              if (session.taskCards[task.id]?.videoEndSec case final int end
+                  when end > start)
+                'videoEndSec': end,
+            },
             if (session.taskCards[task.id]?.timeMinSec case final int low)
               'timeMinSec': low,
             if (session.taskCards[task.id]?.timeMaxSec case final int high)
@@ -1577,7 +1591,10 @@ class PrototypeFlow {
     final notices = (_session!.cooking?['notices'] as List? ?? const [])
         .whereType<String>()
         .toList();
-    return {..._progress(), if (notices.isNotEmpty) 'timerNotice': notices.last};
+    return {
+      ..._progress(),
+      if (notices.isNotEmpty) 'timerNotice': notices.last,
+    };
   }
 
   Future<_Data> _speak() async {

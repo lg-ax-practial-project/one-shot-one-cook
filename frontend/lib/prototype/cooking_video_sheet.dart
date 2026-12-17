@@ -20,11 +20,17 @@ Future<void> showCookingVideoSheet(
       int.tryParse(watchUrl.queryParameters['start'] ?? '') ??
       gestures.positionFor(id) ??
       int.tryParse(watchUrl.queryParameters['t']?.replaceAll('s', '') ?? '');
+  // F25: a step scene also carries its end; the player stops there. Only
+  // together with that scene's own start, never with a resumed position.
+  final sceneStart = int.tryParse(watchUrl.queryParameters['start'] ?? '');
+  final sceneEnd = int.tryParse(watchUrl.queryParameters['end'] ?? '');
   final embedUrl = Uri.https('www.youtube.com', '/embed/$id', {
     'playsinline': '1',
     'enablejsapi': '1',
     'autoplay': '1',
     if (start != null && start > 0) 'start': '$start',
+    if (sceneStart != null && sceneEnd != null && sceneEnd > sceneStart)
+      'end': '$sceneEnd',
   });
   gestures.videoOpen = true;
   try {

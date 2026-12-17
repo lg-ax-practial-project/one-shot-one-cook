@@ -1009,11 +1009,34 @@ void main() {
       played.single.toString(),
       'https://www.youtube.com/watch?v=DEMOCOOK001&t=45',
     );
+    // F25: a step scene plays from its start and stops at its end.
+    final scene = await request('playCookingVideo', {
+      'url': 'https://www.youtube.com/watch?v=DEMOCOOK001',
+      'startSec': 95,
+      'endSec': 140,
+      'stepLabel': '양파를 볶아 주세요.',
+    });
+    expect(scene['error'], isNull);
+    expect(
+      played.last.toString(),
+      'https://www.youtube.com/watch?v=DEMOCOOK001&start=95&end=140',
+    );
+    // An end before the start is ignored; the scene still opens at its start.
+    await request('playCookingVideo', {
+      'url': 'https://www.youtube.com/watch?v=DEMOCOOK001',
+      'startSec': 95,
+      'endSec': 60,
+      'stepLabel': '양파를 볶아 주세요.',
+    });
+    expect(
+      played.last.toString(),
+      'https://www.youtube.com/watch?v=DEMOCOOK001&start=95',
+    );
     final invalid = await request('playCookingVideo', {
       'url': 'https://youtube.com.example.org/watch?v=DEMOCOOK001',
     });
     expect(invalid['error'], isNotEmpty);
-    expect(played, hasLength(1));
+    expect(played, hasLength(3));
     final videoRecommendation = await request('recommendCookingVideo', {
       'menu': '감자조림',
     });
