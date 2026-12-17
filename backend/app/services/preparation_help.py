@@ -9,9 +9,10 @@ from app.repositories import preparation_help as repository
 from app.repositories.db import Failure
 
 
-# Draft (unreviewed) help is a developer preview only. The shared EC2 server runs APP_ENV=dev and serves the
-# mobile demo, so 'dev' no longer shows drafts; the app falls back to published help on this 403.
-PREVIEW_ENVS = {"local", "test"}
+# Draft (unreviewed) help is a preview, never shown in production. All 14 catalog rows are still draft, so the
+# shared EC2 demo server (APP_ENV=dev) shows them too (12/17, 김민); the app marks each draft as "검토 전".
+# Elsewhere the app falls back to published help on this 403.
+PREVIEW_ENVS = {"local", "test", "dev"}
 
 
 def preview_allowed(include_draft):
