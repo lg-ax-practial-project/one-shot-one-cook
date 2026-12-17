@@ -645,6 +645,8 @@ class PrototypeFlow {
         return _progress();
       case 'previous':
         return _previous();
+      case 'timerElapsed':
+        return _timerElapsed(data['taskId']);
       case 'next':
         return _next(data);
       case 'finish':
@@ -1389,6 +1391,20 @@ class PrototypeFlow {
     }
   }
 
+  /// When the Agent started this step (ISO time), for the step timer.
+  String? _actionStartedAt(CookingSession session, String taskId) {
+    final actions = session.cooking?['current_actions'] as List? ?? const [];
+    for (final action in actions) {
+      if (action is Map && action['task_id'] == taskId) {
+        final started = action['started_at'];
+        return started is String && DateTime.tryParse(started) != null
+            ? started
+            : null;
+      }
+    }
+    return null;
+  }
+
   bool _allowsDetailedStart(_Data? result) =>
       result?['plan_status'] == 'READY' && result?['start_allowed'] == true;
 
@@ -1445,6 +1461,15 @@ class PrototypeFlow {
               videoUrl: final String videoUrl,
               videoStartSec: final int start,
             )) ...{'videoUrl': videoUrl, 'videoStartSec': start},
+            if (session.taskCards[task.id]?.timeMinSec case final int low)
+              'timeMinSec': low,
+            if (session.taskCards[task.id]?.timeMaxSec case final int high)
+              'timeMaxSec': high,
+            if (_actionStartedAt(session, task.id) case final String started)
+              'startedAt': started,
+            if (session.taskCards[task.id]?.preferenceNotes case final notes?
+                when notes.isNotEmpty)
+              'preferenceNotes': notes,
             if (session.taskCards[task.id]?.ingredients case final ingredients?
                 when ingredients.isNotEmpty)
               'ingredients': [
@@ -1526,6 +1551,33 @@ class PrototypeFlow {
       ),
     );
     return _progress();
+  }
+
+  /// Tells the Agent once that the step timer reached its estimate. Only an
+  /// Agent cooking session with this step still active sends it.
+  Future<_Data> _timerElapsed(Object? taskId) async {
+    final session = _requireSession();
+    final task = _active;
+    if (session.cooking == null ||
+        session.state != 'cooking' ||
+        task == null ||
+        task.id != taskId) {
+      return _progress();
+    }
+    final scope = '$_sessionId:${task.id}';
+    _session = await _versioned(
+      () => _plan.sendTimerElapsed(
+        sessionId: _sessionId!,
+        planVersion: session.planVersion,
+        taskId: task.id,
+        eventId: _key('timer-event:$scope'),
+        requestKey: _key('timer:$scope:${session.planVersion}'),
+      ),
+    );
+    final notices = (_session!.cooking?['notices'] as List? ?? const [])
+        .whereType<String>()
+        .toList();
+    return {..._progress(), if (notices.isNotEmpty) 'timerNotice': notices.last};
   }
 
   Future<_Data> _speak() async {
@@ -1702,17 +1754,26 @@ class PrototypeFlow {
           return {'voice': '조리를 시작한 뒤 현재 단계나 다음 단계를 물어봐 주세요.'};
         }
         update?.call('조리 단계 질문을 확인하고 있어요…');
-        final answer = politeRecipeInstruction(
-          await _plan.askQuestion(
-            sessionId: sessionId,
-            question: words,
-            taskId: _current?.id,
-          ),
+        final details = await _plan.askQuestionDetails(
+          sessionId: sessionId,
+          question: words,
+          taskId: _current?.id,
         );
+        final answer = politeRecipeInstruction(details.answer);
         if (_closed || revision != _voiceRevision) return {};
         update?.call('답변을 읽고 있어요. 호출어는 안내가 끝나면 사용할 수 있어요.');
         final status = await _speech.speak(answer);
-        return {'answer': answer, 'voiceStatus': status};
+        return {
+          'answer': answer,
+          'voiceStatus': status,
+          if (details.help != null || details.suggestedEvent != null)
+            'answerDetails': {
+              'answer': answer,
+              'help': ?details.help,
+              'imageUrl': ?details.imageUrl,
+              'suggested': ?details.suggestedEvent,
+            },
+        };
       case CookingVoiceCommand.unknown:
         return {'voice': '현재 단계를 유지했어요. 필요한 동작은 화면의 버튼을 이용해 주세요.'};
     }

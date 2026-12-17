@@ -218,6 +218,11 @@ def photo(db, owner, s, version_value, task_id, parent, data, scenario):
 def event(db, owner, s, body):
     version(s, body.plan_version)
     demand(s["state"] == "cooking")
+    if s.get("cooking_engine") == agent_cooking.ENGINE and body.type == "timer_elapsed":
+        agent_cooking.timer_elapsed(s, body)
+        write_session(db, owner, s)
+        return s
+    demand(body.type != "timer_elapsed", "EVENT_NOT_SUPPORTED", "이 조리 방식에서 지원하지 않는 요청이에요.")
     if s.get("cooking_engine") == agent_cooking.ENGINE and body.type != "photo_result_acknowledged":
         demand(body.type == "task_completed", "EVENT_NOT_SUPPORTED", "이 조리 방식에서 지원하지 않는 요청이에요.")
         agent_cooking.complete(s, body)

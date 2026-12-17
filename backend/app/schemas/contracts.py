@@ -75,6 +75,12 @@ class StepIngredient(Model):
     amount_text: str | None = Field(min_length=1, max_length=40)
 
 
+class PreferenceNote(Model):
+    preference: Literal["spicy", "salt"]
+    value: str = Field(max_length=20)
+    text: str = Field(min_length=1, max_length=300)
+
+
 class Task(Model):
     photo_allowed: bool | None = None
     task_id: str
@@ -92,6 +98,11 @@ class Task(Model):
     video_url: str | None = Field(default=None, max_length=300)
     video_start_sec: int | None = Field(default=None, ge=0)
     video_end_sec: int | None = Field(default=None, ge=0)
+    # Agent plan estimate for the step timer (seconds). An estimate only: never a doneness or safety time.
+    time_min_sec: int | None = Field(default=None, ge=0, le=86400)
+    time_max_sec: int | None = Field(default=None, ge=0, le=86400)
+    # Agent taste notes (spicy/salt preference) for this step, shown on the step card as text only.
+    preference_notes: list[PreferenceNote] = Field(default_factory=list, max_length=6)
 
 
 class Session(Version):
@@ -386,7 +397,12 @@ class Answer(EventBase):
     answer: str = Field(min_length=1, max_length=120)
 
 
-Event = Annotated[Complete | Acknowledge | Answer, Field(discriminator="type")]
+class TimerElapsed(EventBase):
+    """Agent Cooking sessions only: the step timer in the app reached its estimate. A reminder, never a completion."""
+    type: Literal["timer_elapsed"]
+
+
+Event = Annotated[Complete | Acknowledge | Answer | TimerElapsed, Field(discriminator="type")]
 
 
 class Cancel(Version):

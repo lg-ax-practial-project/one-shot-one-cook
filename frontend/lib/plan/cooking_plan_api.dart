@@ -233,6 +233,18 @@ class CookingPlanApi {
     required String sessionId,
     required String question,
     String? taskId,
+  }) async => (await askQuestionDetails(
+    sessionId: sessionId,
+    question: question,
+    taskId: taskId,
+  )).answer;
+
+  /// The answer plus the Agent's extras: a reviewed help card, its image and
+  /// a suggested next action. A suggestion only; the user still taps it.
+  Future<CookingAnswer> askQuestionDetails({
+    required String sessionId,
+    required String question,
+    String? taskId,
   }) async {
     final data = await _post(
       ['sessions', sessionId, 'questions'],
@@ -246,7 +258,7 @@ class CookingPlanApi {
         answer.trim().isEmpty) {
       throw const FormatException('조리 질문에 대한 답을 받지 못했어요.');
     }
-    return answer.trim();
+    return CookingAnswer.fromJson(answer.trim(), data);
   }
 
   /// Asks the server to find each step's scene in the picked reference video.
@@ -264,6 +276,22 @@ class CookingPlanApi {
     );
     return data['job_id'] as String;
   }
+  /// The app's step timer reached the plan estimate. The Agent only records
+  /// it and adds a reminder notice; the step stays active.
+  Future<CookingSession> sendTimerElapsed({
+    required String sessionId,
+    required int planVersion,
+    required String taskId,
+    required String eventId,
+    required String requestKey,
+  }) async => CookingSession.fromJson(
+    await _post(['sessions', sessionId, 'events'], requestKey, {
+      'type': 'timer_elapsed',
+      'plan_version': planVersion,
+      'task_id': taskId,
+      'event_id': eventId,
+    }, const {200}),
+  );
 
   Future<Map<String, dynamic>> _post(
     List<String> path,
@@ -441,6 +469,41 @@ typedef CookingTask = ({String id, String label, String state});
 
 typedef CookingTaskIngredient = ({String name, String? amountText});
 
+class CookingAnswer {
+  const CookingAnswer({
+    required this.answer,
+    this.help,
+    this.imageUrl,
+    this.suggestedEvent,
+  });
+
+  final String answer;
+  final Map<String, dynamic>? help;
+  final String? imageUrl;
+
+  /// Only `task_completed` or `check_requested` are offered as a button.
+  final String? suggestedEvent;
+
+  factory CookingAnswer.fromJson(String answer, Map<String, dynamic> data) {
+    final help = data['help'];
+    final image = data['image_url'];
+    final suggested = data['suggested_event'];
+    final type = suggested is Map ? suggested['type'] : null;
+    return CookingAnswer(
+      answer: answer,
+      help: help is Map<String, dynamic> && help['title'] is String
+          ? help
+          : null,
+      imageUrl: image is String && image.startsWith('https://')
+          ? image
+          : null,
+      suggestedEvent: type == 'task_completed' || type == 'check_requested'
+          ? type as String
+          : null,
+    );
+  }
+}
+
 class CookingTaskCard {
   const CookingTaskCard({
     this.title,
@@ -450,6 +513,9 @@ class CookingTaskCard {
     this.videoUrl,
     this.videoStartSec,
     this.videoEndSec,
+    this.timeMinSec,
+    this.timeMaxSec,
+    this.preferenceNotes = const [],
   });
 
   final String? title;
@@ -463,6 +529,12 @@ class CookingTaskCard {
   final String? videoUrl;
   final int? videoStartSec;
   final int? videoEndSec;
+  /// Agent plan estimate for the step timer. An estimate, never a doneness.
+  final int? timeMinSec;
+  final int? timeMaxSec;
+
+  /// Agent taste notes (spicy/salt) for this step.
+  final List<String> preferenceNotes;
 
   factory CookingTaskCard.fromJson(Map<String, dynamic> task) {
     final title = _nonBlank(task['title']);
@@ -496,8 +568,18 @@ class CookingTaskCard {
         final int sec when sec >= 0 => sec,
         _ => null,
       },
+      timeMinSec: _seconds(task['time_min_sec']),
+      timeMaxSec: _seconds(task['time_max_sec']),
+      preferenceNotes: [
+        for (final note in task['preference_notes'] as List? ?? const [])
+          if (note is Map)
+            if (_nonBlank(note['text']) case final String text) text,
+      ],
     );
   }
+
+  static int? _seconds(Object? value) =>
+      value is int && value > 0 && value <= 86400 ? value : null;
 
   /// "step-images/common/boil.jpg" -> /v1/step-images/common/boil.jpg on the API host.
   static Uri? stepImageUri(Object? value) {

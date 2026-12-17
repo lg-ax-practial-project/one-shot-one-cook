@@ -92,10 +92,19 @@ def test_repository_parameterizes_ids_and_published_filter(monkeypatch):
     assert "DISTINCT ON" in sql and params == (["dice"], ["published"])
 
 
-def test_shared_dev_server_does_not_preview_drafts(client, monkeypatch):
+def test_shared_dev_server_shows_drafts_for_the_demo(client, monkeypatch):
     find = Mock(return_value={})
     monkeypatch.setattr(repository, "find", find)
     monkeypatch.setattr(config, "ENV", "dev")
+    response = client.get("/v1/preparation-help", params={"q": "깍둑썰기", "include_draft": True})
+    assert response.status_code == 200 and response.json()["preview"] is True
+    assert find.call_args.kwargs == {"include_draft": True}
+
+
+def test_production_does_not_preview_drafts(client, monkeypatch):
+    find = Mock(return_value={})
+    monkeypatch.setattr(repository, "find", find)
+    monkeypatch.setattr(config, "ENV", "prod")
     response = client.get("/v1/preparation-help", params={"q": "깍둑썰기", "include_draft": True})
     assert response.status_code == 403 and response.json()["error"]["code"] == "PREPARATION_PREVIEW_DISABLED"
     find.assert_not_called()
