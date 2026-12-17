@@ -92,7 +92,7 @@ def load_guides():
     return guides
 
 
-SIMILAR_RULES = Path(__file__).resolve().parents[2] / 'appliance_rules' / 'similar_cooking_rules.json'
+SIMILAR_RULES = Path(__file__).with_name('similar_cooking_rules.json')  # not in appliance_rules: ConversionRule only
 
 
 @lru_cache(maxsize=4)
