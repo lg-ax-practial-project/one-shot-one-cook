@@ -10,7 +10,7 @@ class AndroidWakeWord {
   AndroidWakeWord(this.speech, this.emit);
 
   static final _prefix = RegExp(
-    r'^(?:원샷\s*)?원\s*쿡(?:아)?(?:[\s.,!?…。，！？]+|(?=다음|확인|이전|다시)|$)',
+    r'^(?:원샷\s*)?원\s*쿡(?:아)?(?:[\s.,!?…。，！？]+|(?=다음|확인|이전|다시|(?:참고|유튜브|동)?영상)|$)',
   );
   static final _alternate = RegExp(r'^원\s*[국쿠][\s.,!?…。，！？]+(?=다음|확인|이전|다시)');
   static final _wakeOnly = RegExp(r'^원\s*(?:쿡(?:아)?|국|쿠)[\s.!?,…]*$');

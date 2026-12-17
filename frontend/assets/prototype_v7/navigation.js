@@ -30,6 +30,7 @@ let session;
 const cookingScreen = 's07';
 const voicePlayingMessage = '음성 안내 중이에요.';
 let voicePlaying = false;
+let cookingVideoOpen = false;
 let voiceRun = 0;
 let wakeEnabled = false;
 let gestureEnabled = false;
@@ -1397,7 +1398,8 @@ function requestPlan(action, payload, summary, from, guide) {
       }),
   });
 }
-control($('#generate-cooking-plan'), () => {
+control($('#generate-cooking-plan'), generateSelectedPlan);
+function generateSelectedPlan() {
   const plan = {
     recipes: selected.map((item) => item.id),
     appliances: [...chosenAppliances],
@@ -1411,7 +1413,7 @@ control($('#generate-cooking-plan'), () => {
     '짠맛 ' + preferenceLabels.salt[plan.salt],
   ].join(' · ');
   return requestPlan('createDetailedPlan', plan, summary, 's04', preferenceGuide);
-});
+}
 
 const originalServingIssues = new Set([
   'BASE_SERVINGS_UNKNOWN', 'BASE_SERVINGS_MISSING', 'BASE_SERVINGS_UNVERIFIED',
@@ -1630,6 +1632,12 @@ function renderTimeline(data, retryWithOriginalServings) {
   const heading = $('#s06 .hd');
   heading.textContent = title;
   $('#plan-summary')?.remove();
+  $('.external-recipe-sources', screens.get('s06'))?.remove();
+  if (data.externalSources?.length) {
+    const sources = el('div', 'flow-list external-recipe-sources');
+    sources.append(...data.externalSources.map(externalSourceCard));
+    heading.after(sources);
+  }
   const result = data.planningPreview ?? data.detailedPlan;
   const details = result ? detailedPlanSummary(result) : null;
   const summaryText = data.local ? '두 메뉴를 차례대로 만들어요.' : details?.servingsLabel;
@@ -1763,11 +1771,37 @@ const planStatusLabels = {
 };
 
 function menuPlanPreview(name) {
-  if (dialog.open) dialog.close();
-  run(async (current) => {
-    const preview = await callFlutter('menuPlanPreview', {menu: name, servings: 2});
-    if (current()) showMenuPlanPreview(preview);
-  });
+  openDialog('웹에서 레시피를 찾을까요?', [
+    el('p', 'mu', '동의하면 입력한 메뉴 이름을 웹 검색에 사용하고, 찾은 레시피와 출처로 조리 계획을 미리 보여드려요.'),
+    button('동의하고 웹에서 찾기', 'btn', () => {
+      dialog.close();
+      run(async (current) => {
+        const preview = await callFlutter('menuPlanPreview', {menu: name, servings, allowExternal: true});
+        if (current()) showMenuPlanPreview(preview);
+      });
+    }),
+  ]);
+}
+
+function externalSourceCard(source) {
+  const card = el('section', 'card external-recipe-source');
+  card.append(el('b', '', '웹 레시피 출처'));
+  const url = source.source_url ?? source.url;
+  try {
+    const parsed = new URL(url);
+    if (['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password) {
+      const link = el('a', 'mu', source.source_title || source.page_title || parsed.href);
+      link.href = parsed.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      card.append(link, el('small', '', parsed.href));
+    }
+  } catch {}
+  const retrieved = new Date(source.retrieved_at ?? '');
+  if (!Number.isNaN(retrieved.getTime())) {
+    card.append(el('small', '', '수집 시각 · ' + retrieved.toLocaleString('ko-KR')));
+  }
+  return card;
 }
 
 function showMenuPlanPreview(preview) {
@@ -1784,13 +1818,7 @@ function showMenuPlanPreview(preview) {
   children.push(el('div', 'mu', external
     ? '웹 레시피 · 검수 전 자료예요. 분량과 순서를 직접 확인해 주세요.'
     : '등록된 기준 레시피로 만든 계획이에요.'));
-  if (external?.url) {
-    const link = el('a', 'mu', external.page_title || external.url);
-    link.href = external.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    children.push(link);
-  }
+  if (external) children.push(externalSourceCard(external));
   for (const issue of preview.issues ?? []) children.push(el('div', 'mu', `· ${issue.reason || issue.code}`));
   const ingredients = (preview.ingredients ?? []).filter((item) => item.name);
   if (ingredients.length) {
@@ -1804,7 +1832,16 @@ function showMenuPlanPreview(preview) {
   for (const line of lines) steps.append(el('li', 'mu', line));
   children.push(el('b', '', tasks.length ? `조리 순서 ${tasks.length}단계`
     : lines.length ? '원문 레시피 순서 · 조리 계획은 만들지 못했어요' : '조리 순서를 만들지 못했어요'), steps,
-    el('div', 'mu', '미리보기예요. 조리 안내 시작은 등록된 기준 레시피에서만 할 수 있어요.'));
+  );
+  const id = preview.external_recipe_id;
+  if (typeof id === 'string' && id.startsWith('ext-') && preview.plan_status !== 'BLOCKED') {
+    children.push(button('이 레시피로 조리 시작', 'btn', () => {
+      openReferencePreferences({id, label: preview.title || preview.menu}, screenId);
+      generateSelectedPlan();
+    }));
+  } else {
+    children.push(el('p', 'mu', '이 화면에서는 조리 계획을 미리 볼 수 있어요.'));
+  }
   openDialog(`${preview.title || preview.menu} 조리 계획`, children);
 }
 
@@ -2494,7 +2531,7 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
   } else if (detail.type === 'command') {
     hideVoiceOverlay('wake');
     if (dialog.open) void handleSafetyVoice(detail.text);
-    else void handleCookingSpeech(detail.text);
+    else if (!handleVideoVoice(detail.text)) void handleCookingSpeech(detail.text);
   } else {
     renderWakeStatus(detail.text);
     const safetyStatus = dialog.open ? $('.safety-voice-status', dialog) : null;
@@ -2512,6 +2549,25 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     }
   }
 });
+
+function handleVideoVoice(words) {
+  const command = words.normalize('NFKC').replace(/\s+/g, '').replace(/[.!。！]+$/g, '');
+  const close = /^(?:참고|유튜브|동)?영상(?:을)?(?:닫아|꺼|종료해)(?:줘|주세요|줘요)?$/u.test(command);
+  const open = /^(?:참고|유튜브|동)?영상(?:을)?(?:켜|틀어|보여|열어|재생해)(?:줘|주세요|줘요)?$/u.test(command);
+  if (cookingVideoOpen) {
+    if (close) {
+      void callFlutter('closeCookingVideo').catch((error) => notice(error.message));
+    }
+    resumeWakeListening();
+    return true;
+  }
+  if (open && !busy) {
+    resumeWakeListening();
+    void openVideo(cookingScreen);
+    return true;
+  }
+  return false;
+}
 
 async function handleCookingSpeech(words) {
   if (busy || !words) return;
@@ -2732,20 +2788,26 @@ function renderPlanVideos(data, guide) {
 }
 
 async function openVideo(from) {
+  if (cookingVideoOpen || busy) return;
   const video = sessionVideoForStep();
   const url = video?.url;
   if (!url) {
     notice('조리 시작 전에 선택한 참고 영상이 없어요.');
     return;
   }
+  cookingVideoOpen = true;
   try {
     if (voicePlaying) await stopVoice();
+    resumeWakeListening();
     if (screenId === from) {
       const stepLabel = $('.step', screens.get(from)).textContent;
       await callFlutter('playCookingVideo', {url, stepLabel});
     }
   } catch (error) {
     notice(error.message);
+  } finally {
+    cookingVideoOpen = false;
+    resumeWakeListening();
   }
 }
 const cameraScreen = screens.get('s09');

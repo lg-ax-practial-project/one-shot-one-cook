@@ -300,6 +300,7 @@ class MenuRecognitionApi {
     required String menu,
     required int servings,
     required String requestKey,
+    bool allowExternal = false,
   }) async {
     final response = await client
         .post(
@@ -309,7 +310,11 @@ class MenuRecognitionApi {
             'Content-Type': 'application/json',
             'Idempotency-Key': requestKey,
           },
-          body: jsonEncode({'menu': menu, 'servings': servings}),
+          body: jsonEncode({
+            'menu': menu,
+            'servings': servings,
+            if (allowExternal) 'allow_external': true,
+          }),
         )
         .timeout(const Duration(seconds: 15));
     return _readResponse(response, expectedStatus: 202)['job_id'] as String;

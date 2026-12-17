@@ -467,6 +467,7 @@ class CookingSession {
     this.recipeTitle,
     this.planningResult,
     this.cooking,
+    this.externalSources = const [],
   });
 
   final String state;
@@ -483,6 +484,7 @@ class CookingSession {
 
   /// Agent Cooking view (`agent-cooking-view/v1`); null for the existing cooking flow.
   final Map<String, dynamic>? cooking;
+  final List<Map<String, dynamic>> externalSources;
 
   /// Recipe titles of a detailed plan, so a resumed session never shows a raw recipe id.
   Map<String, String> get planTitles {
@@ -518,6 +520,9 @@ class CookingSession {
       recipeTitle: data['recipe_title'] as String?,
       planningResult: data['planning_result'] as Map<String, dynamic>?,
       cooking: data['cooking'] as Map<String, dynamic>?,
+      externalSources: (data['external_sources'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList(),
       taskRecipes: {
         for (final task in tasks)
           if (task['recipe_id'] is String)

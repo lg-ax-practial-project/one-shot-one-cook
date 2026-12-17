@@ -88,6 +88,7 @@ class PrototypeFlow {
     bool? useProxy,
     this.captureTaskPhoto,
     this.showCookingVideo,
+    this.closeCookingVideo,
     this.readMemberProfile,
     this.writeMemberProfile,
     this.readGuestToken,
@@ -108,6 +109,7 @@ class PrototypeFlow {
   final FutureOr<void> Function(String)? writeVideoSelection;
   final Future<void> Function(Uri watchUrl, String? stepLabel)?
   showCookingVideo;
+  final void Function()? closeCookingVideo;
   final ({String? name, String label})? Function()? readMemberProfile;
   final void Function(({String? name, String label})?)? writeMemberProfile;
   final String? Function()? readGuestToken;
@@ -273,6 +275,10 @@ class PrototypeFlow {
     if (_agreed && decoded['action'] == 'recheck') {
       final wake = _pollWake;
       if (wake != null && !wake.isCompleted) wake.complete();
+      return jsonEncode(reply(data: <String, Object?>{}));
+    }
+    if (_agreed && action == 'closeCookingVideo') {
+      closeCookingVideo?.call();
       return jsonEncode(reply(data: <String, Object?>{}));
     }
     if (_running) return jsonEncode(reply(error: '먼저 진행 중인 요청을 기다려 주세요.'));
@@ -476,15 +482,30 @@ class PrototypeFlow {
             servings > 4) {
           throw const FormatException('메뉴 이름과 인분을 확인해 주세요.');
         }
+        final allowExternal = data['allowExternal'] == true;
         final jobId = await _menu.submitMenuPlan(
           menu: menu,
           servings: servings,
           requestKey: const Uuid().v4(),
+          allowExternal: allowExternal,
         );
         for (var attempt = 0; attempt < 150; attempt++) {
           final job = await _menu.getJobData(jobId);
           final status = job['status'];
-          if (status == 'completed') return job['result'] as _Data;
+          if (status == 'completed') {
+            final result = job['result'] as _Data;
+            final id = result['external_recipe_id'];
+            if (allowExternal &&
+                id is String &&
+                id.startsWith('ext-') &&
+                id.length <= 80) {
+              final title = result['title'] ?? result['menu'];
+              _referenceTitles[id] = title is String && title.trim().isNotEmpty
+                  ? title
+                  : menu;
+            }
+            return result;
+          }
           if (status == 'failed') {
             final error = job['error'] as _Data?;
             throw FormatException(
@@ -1329,6 +1350,8 @@ class PrototypeFlow {
       'reference': session.reference,
       if (_allowsDetailedStart(session.planningResult))
         'detailedPlan': session.planningResult,
+      if (session.externalSources.isNotEmpty)
+        'externalSources': session.externalSources,
       'hold': session.hold,
       'active': _active?.id,
       'shown': _current?.id,

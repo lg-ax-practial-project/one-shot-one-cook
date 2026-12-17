@@ -12,7 +12,7 @@ function callFlutter(action, data = {}, onProgress, channel = 'oneCookRequest') 
     : 125000;
   return new Promise((resolve, reject) => {
     const id = ++requestId;
-    const timeout = setTimeout(() => {
+    const timeout = action === 'playCookingVideo' ? null : setTimeout(() => {
       pending.delete(id);
       reject(new Error('응답 시간이 길어지고 있어요. 잠시 후 다시 확인해 주세요.'));
     }, timeoutMs);
