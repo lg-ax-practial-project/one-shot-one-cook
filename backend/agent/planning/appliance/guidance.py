@@ -92,6 +92,48 @@ def load_guides():
     return guides
 
 
+SIMILAR_RULES = Path(__file__).resolve().parents[2] / 'appliance_rules' / 'similar_cooking_rules.json'
+
+
+@lru_cache(maxsize=4)
+def approved_similar_rules(path=None):
+    """F16/F19: similar-cooking rules a person approved. A pending, rejected or malformed rule is never used."""
+    try:
+        raw = json.loads(Path(path or SIMILAR_RULES).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return ()
+    if raw.get('schema_version') != 'similar-cooking-rules/v1':
+        return ()
+    out = []
+    for rule in raw.get('rules', []):
+        approval = rule.get('approval') or {}
+        low, high = (rule.get('supported_range') or [None, None])[:2]
+        if (approval.get('status') == 'APPROVED' and approval.get('approved_by') and approval.get('approved_on')
+                and isinstance(low, int) and isinstance(high, int) and low <= high and rule.get('pattern')
+                and rule.get('start_setting') is None):
+            out.append({**rule, 'compiled': re.compile(rule['pattern'])})
+    return tuple(out)
+
+
+def similar_phase(instruction, guide, rules=None):
+    """The one approved similar rule for an unmapped heating step on this guide's model, else None."""
+    rules = approved_similar_rules() if rules is None else rules
+    rows = {row['category_id']: row for row in guide['usage_guide']}
+    hits = [r for r in rules if set(r['models']) & set(guide['models']) and r['compiled'].search(instruction)
+            and r['official_category'] in rows and 'level_min' in rows[r['official_category']]]
+    if len({r['official_category'] for r in hits}) != 1:
+        return None  # none, or rules that disagree: keep manual guidance
+    rule, row = hits[0], rows[hits[0]['official_category']]
+    low = max(rule['supported_range'][0], row['level_min'], guide['levels']['minimum'])
+    high = min(rule['supported_range'][1], row['level_max'], guide['levels']['maximum'])
+    if low > high:
+        return None
+    return {'category_id': row['category_id'], 'official_label': row['label'], 'official_example': row['example'],
+            'matched_text': rule['source_action'], 'level_min': low, 'level_max': high,
+            'origin': 'APPROVED_SIMILAR_RULE', 'rule_id': rule['rule_id'], 'rule_version': rule['rule_version'],
+            'approved_by': rule['approval']['approved_by'], 'approved_on': rule['approval']['approved_on']}
+
+
 def model_code(appliance_id):
     value = str(appliance_id).strip()
     for prefix in ('catalog:', 'model:'):
@@ -155,9 +197,11 @@ def single_duration(text):
     return {'minutes': minutes, 'text': match[0].strip(), 'approximate': bool(match[1] or match[4])}, False
 
 
-def stovetop_guidance(instruction, guide, source_step=''):
+def stovetop_guidance(instruction, guide, source_step='', similar_rules=None):
     category_rows = {row['category_id']: row for row in guide['usage_guide']}
     ordered, unmapped = phases(instruction)
+    # F16: an unmapped simmer/reduce step on its own may use one approved similar-cooking rule.
+    similar = similar_phase(instruction, guide, similar_rules) if unmapped and not ordered else None
     # Heat words count only when the source step itself says them; generated wording is flagged.
     source_words = [m[0] for m in HEAT_WORD.finditer(source_step or '')]
     key = lambda w: re.sub(r'\s+', '', w)
@@ -165,6 +209,8 @@ def stovetop_guidance(instruction, guide, source_step=''):
     ai_added = [m[0] for m in HEAT_WORD.finditer(instruction) if key(m[0]) not in {key(w) for w in source_words}]
     if not ordered and not unmapped and not words and not ai_added:
         return None
+    if similar:
+        unmapped = []
     reasons, items = [], []
     for phase in ordered:
         row = category_rows[phase['category_id']]
@@ -180,7 +226,11 @@ def stovetop_guidance(instruction, guide, source_step=''):
             'basis': guide['usage_guide_evidence']}
     if ai_added:
         heat['ai_added_heat_words'] = ai_added
-    if items:
+    if similar:
+        items.append(similar)
+        heat['basis'] = {**guide['usage_guide_evidence'], 'similar_rule': similar['rule_id']}
+        reasons.append({'code': 'APPROVED_SIMILAR_RULE', 'message': f"공식 가이드에 없는 조리라 승인된 유사 조리 규칙({similar['rule_id']})으로 '{similar['official_label']}' 범위를 참고합니다. 권장값이 아니며 사용자가 직접 고릅니다."})
+    elif items:
         reasons.append(_reason('OFFICIAL_USAGE_RANGE'))
     if words:
         reasons.append(_reason('SOURCE_HEAT_WORD_RECORDED'))
@@ -544,7 +594,8 @@ def induction_level_choices(bundle, registered):
             continue
         out[task_id] = {'model_code': model, 'category_id': phase['category_id'], 'official_label': phase['official_label'],
                         'level_min': low, 'level_max': high, 'allowed_levels': list(range(low, high + 1)),
-                        'basis': heat.get('basis'), 'origin': 'OFFICIAL_USAGE_RANGE',
+                        'basis': heat.get('basis'), 'origin': phase.get('origin', 'OFFICIAL_USAGE_RANGE'),
+                        **({'rule_id': phase['rule_id']} if phase.get('rule_id') else {}),
                         'note': '공식 매뉴얼의 요리 종류별 참고 범위입니다. 범위 안에서 직접 고른 단계는 사용자 선택값이며 제조사 권장값이 아닙니다.'}
     return out
 
