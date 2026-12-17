@@ -73,6 +73,19 @@ Agent 소스가 있는 이 폴더에서 개발 환경에 `requirements.txt`와 `
 
 샘플 데이터와 실제 Planning Graph로 연동을 시험한다. 외부 AI 키와 공용 DB 없이 실행할 수 있다. [Agent 상세 계약](../docs/contracts/planning-backend-integration.md)
 
+### DB에 없는 메뉴: 웹 레시피로 조리 계획 (REVIEW-R03)
+
+웹 레시피는 레시피 카탈로그(`oneshot.recipes`)에 넣지 않고, 요청한 사용자의 실행 기록(`records`, kind `external_recipe`)에 원본 그대로 저장한다.
+
+1. `POST /v1/menu-plans`에 `{"menu":"치킨 가라아게","servings":2,"allow_external":true}`를 보낸다. `allow_external`은 사용자가 웹 검색에 동의했을 때만 `true`로 보낸다(기본 `false`, DB만 조회). 워커에 `AGENT_MENU_PLANNING=1`과 `TAVILY_API_KEY`가 필요하다.
+2. 작업 결과가 `origin: "external"`이면 `result.external_recipe_id`(`ext-…`)가 함께 온다. 미리보기 자체의 `executable`은 항상 `false`이고, 이 id가 있으면 조리를 시작할 수 있다.
+3. `POST /v1/sessions`에 `{"guide_mode":"detailed","auto_generate":true,"recipe_ids":["ext-…"],"servings":2,"appliance_ids":[]}`를 보낸다. 기준 인분이 원문에 없으면 `base_servings`로 사용자가 확인한 인분을 넣는다. DB 레시피 id와 함께 두 메뉴로 보낼 수도 있다.
+4. 세션 조회 결과의 `external_sources`에 출처 URL·수집 시각·`human_reviewed: false`가 있다. 앱은 이 값을 출처로 표시한다.
+
+저장한 웹 레시피는 사용자 계정에 남는다. `GET /v1/external-recipes`(최신순 목록), `GET /v1/external-recipes/{id}`(재료·순서), `DELETE /v1/external-recipes/{id}`(Idempotency-Key 필요)로 사용자가 직접 보고 지운다. 계획 중·조리 중인 세션이 쓰는 레시피는 409 `EXTERNAL_RECIPE_IN_USE`로 지우지 않는다. 지운 뒤에도 끝난 세션의 `external_sources`(출처 URL·제목·수집 시각)는 남는다.
+
+다른 사용자의 `ext-` id는 404, 참고 안내(`guide_mode: "reference"`)나 기본 모드는 422다. 같은 id에 다른 내용이 저장되지 않고(409), 저장된 내용이 바뀌었으면 쓰지 않는다(409).
+
 ### EC2 연동 배포
 
 Jenkins의 Compose 실행 환경에 `BACKEND_IMAGE`를 ECR 이미지의 전체 digest 참조로 설정해. 예시는 `<registry>/<repo>@sha256:<digest>`야. `DEMO_TOKEN_01`과 `DEMO_TOKEN_02`는 SSM SecureString에서 읽은 서로 다른 값으로 주입해. ECR 인증을 마친 뒤 저장소 루트에서 실행해.

@@ -1,6 +1,7 @@
 import time
 
 from app.core import config
+from app.repositories import external_recipes
 from app.repositories.db import demand, now, put, query, read, task_for, uid, write_session
 from app.schemas.contracts import Session
 from app.services.jobs import abandon, enqueue, schedule
@@ -33,6 +34,12 @@ def create(db, owner, body):
             "등록한 가전을 확인해 주세요.",
             404,
         )
+    external = [rid for rid in body.recipe_ids if external_recipes.is_external(rid)]
+    if external:
+        # REVIEW-R03: a web/video recipe the user saw is planned from their stored snapshot. It has no
+        # reference steps in the catalog, so only the detailed (Agent Planning) guide can start from it.
+        demand(detailed, "INVALID_INPUT", "웹·영상 레시피는 맞춤 조리 계획으로만 시작할 수 있어요.", 422)
+        sources = [external_recipes.get(db, owner, rid) for rid in external]
     existing = query(
         db,
         """SELECT 1 FROM records WHERE kind='session' AND owner=?
@@ -43,7 +50,7 @@ def create(db, owner, body):
     if config.DATABASE_URL and (detailed or body.guide_mode == "reference"):
         from app.repositories.catalog import recipe_replacements
 
-        replacements = recipe_replacements(body.recipe_ids)
+        replacements = recipe_replacements([rid for rid in body.recipe_ids if rid not in external])
         demand(all(replacements.values()), "RECIPE_RETIRED",
                "이 레시피의 새 버전이 없어요. 메뉴를 다시 선택해 주세요.", 409)
         if replacements:
@@ -64,6 +71,12 @@ def create(db, owner, body):
         recipe_ids=body.recipe_ids,
         guide_mode=body.guide_mode,
     ).model_dump()
+    if external:
+        # Shown with the plan and kept in the record: the source is not a reviewed catalog recipe.
+        s["external_sources"] = [{
+            key: source[key] for key in ("recipe_id", "recipe_version", "origin", "title", "source_url",
+                                         "source_title", "retrieved_at", "snapshot_sha256", "human_reviewed")
+        } for source in sources]
     s["_plan_input"] = body.model_dump(exclude_none=True)
     if not body.auto_generate:
         s["_plan_input"].pop("auto_generate")

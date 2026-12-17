@@ -40,7 +40,7 @@ def run(owner, data, seconds):
     )
     result = DetailedPlanningOutput.model_validate(run_plan_detailed(
         agent_input, data_mode="live", runtime=live_runtime(limits),
-        appliance_provider=provider,
+        appliance_provider=provider, repository=recipe_repository(owner, request.recipe_ids),
     ))
     plan = result.plan
     requested = set(request.recipe_ids)
@@ -65,3 +65,22 @@ def run(owner, data, seconds):
     output["start_allowed"] = agent_cooking.startable(
         output, session_id=data.get("session_id") or "dry-run", plan_id=data.get("job_id") or "dry-run")
     return DetailedPlanResult.model_validate(output)
+
+
+def recipe_repository(owner, recipe_ids):
+    """None (the Agent's live catalog) unless a web/video recipe was chosen: then each ext- id is planned
+    from the user's stored snapshot and every other id still from the catalog (REVIEW-R03)."""
+    from app.repositories import external_recipes
+
+    external = [rid for rid in recipe_ids if external_recipes.is_external(rid)]
+    if not external:
+        return None
+    from agent.planning.repository import InlineRecipeRepository, LiveRecipeRepository
+    from agent.recognition.menu_plan import SelectedSourcesRepository
+    from app.repositories.db import transaction
+
+    with transaction(False, owner=owner) as db:
+        snapshots = {rid: external_recipes.get(db, owner, rid)["planning_source"] for rid in external}
+    catalog = LiveRecipeRepository()
+    return SelectedSourcesRepository({rid: InlineRecipeRepository(snapshots[rid]) if rid in snapshots else catalog
+                                      for rid in recipe_ids})

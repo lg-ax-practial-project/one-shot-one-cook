@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 import psycopg
 
 from app.core import config
-from app.repositories import catalog, user_appliances
+from app.repositories import catalog, external_recipes, user_appliances
 from app.repositories.db import (
     STORAGE_ERRORS, Failure, check_storage, decode, demand, ensure_owner, initialize, query, read, transaction,
 )
@@ -29,6 +29,9 @@ from app.schemas.contracts import (
     Created,
     SessionCreateRequest,
     ErrorResponse,
+    ExternalRecipeDeleted,
+    ExternalRecipeDetail,
+    ExternalRecipes,
     Event,
     History,
     Ingredients,
@@ -607,6 +610,26 @@ def recommend(user: Owner,key: Key,body: RecommendationInput):
 @api.get('/v1/recommendations/{set_id}',response_model=RecommendationPage)
 def more_recommendations(user: Owner,set_id: str,cursor: Annotated[str,Query(min_length=1,max_length=100)]):
     return recommendation_service.page(user,set_id,cursor)
+
+
+@api.get("/v1/external-recipes", response_model=ExternalRecipes)
+def my_external_recipes(user: Owner):
+    """Web/video recipes saved to the user's account from a menu plan preview, newest first."""
+    with transaction(False) as db:
+        return {"items": [external_recipes.summary(r) for r in external_recipes.listing(db, user)]}
+
+
+@api.get("/v1/external-recipes/{recipe_id}", response_model=ExternalRecipeDetail)
+def my_external_recipe(user: Owner, recipe_id: str):
+    with transaction(False) as db:
+        return external_recipes.detail(external_recipes.get(db, user, recipe_id))
+
+
+@api.delete("/v1/external-recipes/{recipe_id}", response_model=ExternalRecipeDeleted,
+            responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}})
+def delete_external_recipe(request: Request, user: Owner, key: Key, recipe_id: str):
+    return mutate(request, user, key, {"recipe_id": recipe_id}, ExternalRecipeDeleted,
+                  lambda db: external_recipes.delete(db, user, recipe_id))
 
 
 @api.post(
