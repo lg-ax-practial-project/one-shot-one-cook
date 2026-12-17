@@ -73,7 +73,8 @@ def recipe_ref_issues(request, originals):
             issues.append(Issue(code="RECIPE_REF_VERSION_MISMATCH", location=ref["recipe_id"], severity="error",
                                 reason="선택한 레시피 버전과 현재 조회된 버전이 다릅니다. 메뉴를 다시 선택하세요."))
         source = raw.get("source") if isinstance(raw.get("source"), dict) else {}
-        actual = "external_web" if source.get("kind") == "external_web" else "db"
+        # R04: a shared-video recipe is an unregistered external snapshot like a web recipe.
+        actual = "external_web" if source.get("kind") in {"external_web", "video_description", "shared_video"} else "db"
         if ref.get("source_kind") in {"db", "external_web"} and ref["source_kind"] != actual:
             issues.append(Issue(code="RECIPE_REF_SOURCE_MISMATCH", location=ref["recipe_id"], severity="error",
                                 reason="선택한 레시피 출처와 조회된 레시피 출처가 다릅니다."))

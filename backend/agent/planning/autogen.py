@@ -305,6 +305,9 @@ def compose_recipe(original, proposal, request):
     source_meta=original.get('source') if isinstance(original.get('source'),dict) else {}
     if source_meta.get('kind')=='external_web':
         notes.append(notice('EXTERNAL_SOURCE_UNREVIEWED',rid,'DB 미등록 외부 웹 레시피입니다. 원문 출처('+str(source_meta.get('url'))+')를 보존하며 사람이 검수하지 않았습니다.','CONDITIONAL'))
+    elif source_meta.get('kind') in {'video_description','shared_video'}:
+        # R04: the shared video's own recipe (description or the video itself); unreviewed like a web recipe.
+        notes.append(notice('EXTERNAL_SOURCE_UNREVIEWED',rid,'영상 기준 레시피 · 분량은 영상에서 확인된 것만 표시. DB 미등록이며 사람이 검수하지 않았습니다. 출처 영상('+str(source_meta.get('url'))+').','CONDITIONAL'))
     raw_ingredients=deepcopy(original.get('ingredients',[]))
     # STEP 5-B B07: an "extra" that only appears as the start of a listed ingredient ("달걀" in "달걀 노른자" when
     # 달걀노른자 is listed) is not a separate ingredient: drop it and its task links.

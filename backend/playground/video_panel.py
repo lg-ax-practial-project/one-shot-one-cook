@@ -105,28 +105,89 @@ def render_shared_video():
     else:
         st.success(text)
     if result:
-        st.write(result["identity"])
-        st.warning("공유 영상과 DB 조리법이 다를 수 있습니다. 아래 DB 메뉴를 선택하고 Planning 실행으로 승인하세요. 영상 원본을 새 조리법으로 쓰지 않습니다.")
-        basis = result.get("db_lookup", {})
-        if basis.get("lookup_basis") == "COMPONENT_DISHES":
-            parts = ", ".join(p["text"] for p in basis["components"])
-            st.info(f"'{basis['identified_menu']}'은(는) DB에 없어 구성 요리({parts})의 DB 메뉴를 보여줍니다. "
-                    "같은 메뉴로 확정하지 않으니 직접 고르세요(1개). 영상과 재료·조리법이 다를 수 있습니다.")
-        applied = (pending["key"], pending["input_token"])
-        if st.session_state.get("video_shared_applied") != applied:
-            lookup = result.get("db_lookup", {})
-            st.session_state["recognition_candidates"] = lookup.get("candidates", [])
-            st.session_state["recognition_result"] = lookup
-            st.session_state["video_shared_source"] = {"url": pending["url"], "input_token": pending["input_token"]}
-            st.session_state["video_shared_applied"] = applied
-            st.rerun()
-        web = web_search_need(result, bool(st.session_state.get("recognition_allow_web", False)))
-        if web == "SEARCH" and st.session_state.get("video_shared_web") != applied:
-            # v3 TASK 4.3: the video's menu is not in the DB. The same path as a typed menu name runs once: DB lookup,
-            # then the allowed web recipe search that returns only a recipe of the same menu (no new search logic).
-            st.session_state["video_shared_web"] = applied
+        render_shared_result(result, pending)
+    with st.expander("공유 영상 실제 미디어 분석·통계"):
+        st.json(snapshot)
+
+
+VIDEO_RECIPE_LABEL = "영상 기준 레시피 · 분량은 영상에서 확인된 것만 표시"
+ORIGIN_TEXT = {"video_description": "영상 설명란에 적힌 레시피", "shared_video": "영상에서 보고 들은 레시피"}
+OTHER_RECIPE = "DB · 영상과 다른 레시피"
+
+
+def shared_menu_request(result):
+    """R04: the video's own recipe as the Agent menu-source result the existing [웹]/[영상] selection plans from."""
+    found = (result.get("video_recipe") or {}).get("planning_source")
+    if not found:
+        return None
+    name = result["identity"]["menu_name"]
+    return {"menu": name, "decision": "VIDEO_RECIPE", "web_search": {"triggered": False, "allowed": False},
+            "menu_source": {"schema_version": "external-recipe/v1", "menu": name, "origin": "external", "status": "FOUND",
+                            "recipe_id": found["recipe_id"], "title": found["title"], "planning_source": found,
+                            "issues": (result["video_recipe"].get("report") or {}).get("issues") or [],
+                            "verification": {"status": "external_unreviewed",
+                                             "report": result["video_recipe"].get("report")}}}
+
+
+def other_recipes(candidates):
+    """R04: a DB recipe of the same name never stands in for the video's recipe; it is offered as a different one."""
+    return [{**c, "menu_name": f"[{OTHER_RECIPE}] " + (c.get("menu_name") or "")} for c in candidates or []]
+
+
+def video_reference(result):
+    """Whole-video reference for Cooking of the video's own recipe (the video is the recipe's source)."""
+    source = (result.get("video_recipe") or {}).get("planning_source")
+    if not source:
+        return None
+    video = result["video"]
+    return {"recipe_id": source["recipe_id"], "recipe_version": source["version"], "step_map": [],
+            "video": {"url": video["url"], "title": video["title"], "duration_sec": video["duration_sec"]}}
+
+
+def render_shared_result(result, pending):
+    st.write({k: result["identity"].get(k) for k in ("menu_name", "other_names")})
+    recipe = result.get("video_recipe") or {}
+    basis = result.get("db_lookup", {})
+    applied = (pending["key"], pending["input_token"])
+    if st.session_state.get("video_shared_applied") != applied:
+        lookup = result.get("db_lookup", {})
+        st.session_state["recognition_candidates"] = other_recipes(lookup.get("candidates", []))
+        st.session_state["recognition_result"] = lookup
+        request = shared_menu_request(result)
+        if request:
+            st.session_state["recognition_menu_request"] = request
+            reference = video_reference(result)
+            st.session_state.setdefault("video_results", {})[(reference["recipe_id"], reference["recipe_version"])] = reference
+        else:
+            st.session_state.pop("recognition_menu_request", None)
+        st.session_state["video_shared_source"] = {"url": pending["url"], "input_token": pending["input_token"]}
+        st.session_state["video_shared_applied"] = applied
+        st.rerun()
+    if recipe.get("planning_source"):
+        st.success(f"{VIDEO_RECIPE_LABEL} · {ORIGIN_TEXT.get(recipe['origin'], '')}. 아래 메뉴 선택에서 [영상] 항목으로 계획을 만들 수 있어요.")
+        report = recipe.get("report") or {}
+        if report.get("numeric_total"):
+            st.caption(f"영상에서 근거를 확인한 수치 {report['numeric_backed']}/{report['numeric_total']}개만 썼어요. "
+                       "근거 없는 분량·시간·온도는 비워 두었어요.")
+        if basis.get("candidates"):
+            st.caption(f"DB에 같은 이름의 레시피가 있지만 영상과 재료·순서가 다를 수 있어 '{OTHER_RECIPE}'로만 보여 드려요.")
+        return
+    st.warning("영상에서 조리법을 충분히 확인하지 못했어요. 아래 중 하나로 계속할 수 있어요.")
+    st.markdown(("- DB의 같은 이름 레시피: 아래 메뉴 선택에서 고를 수 있어요(영상과 다른 레시피예요).\n" if basis.get("candidates") else "")
+                + "- 웹 레시피 검색: 같은 메뉴 이름으로 웹 레시피를 찾아요(허용한 경우만).\n"
+                + "- 메뉴 이름 직접 입력: 위 입력란에 메뉴 이름(예: 카레라이스)을 넣어 주세요.")
+    allowed = bool(st.session_state.get("recognition_allow_web", False))
+    need = web_search_need(result, allowed)
+    if need in WEB_SEARCH_SKIPPED and need != "NOT_ALLOWED":
+        st.info(WEB_SEARCH_SKIPPED[need])
+    elif not basis.get("candidates"):
+        disabled = need != "SEARCH"
+        if disabled:
+            st.caption("웹 레시피 검색을 쓰려면 입력 아래 \"웹 레시피 검색 허용\"을 켜 주세요.")
+        if st.button("웹 레시피 검색 (Tavily 실제 호출)", key="video_shared_web_" + pending["key"][:12], disabled=disabled):
+            # R04: only on the user's choice, through the same typed-menu path (DB, then the allowed web search).
             from playground.recognition_panel import run_menu_request_step
-            with st.spinner("DB에 없는 메뉴라 같은 메뉴의 웹 레시피를 찾는 중이에요."):
+            with st.spinner("같은 메뉴의 웹 레시피를 찾는 중이에요."):
                 try:
                     # Handover v2 E04: the next Korean spelling of the same dish is tried only when the previous
                     # name found neither a DB menu nor a verified web recipe (카차푸리 -> 하차푸리).
@@ -137,13 +198,9 @@ def render_shared_video():
                 except Exception as exc:  # noqa: BLE001 - shown in user words; the video result stays
                     st.session_state["video_shared_web_error"] = (applied, getattr(exc, "code", type(exc).__name__))
             st.rerun()
-        elif web in WEB_SEARCH_SKIPPED:
-            st.info(WEB_SEARCH_SKIPPED[web])
-        failed = st.session_state.get("video_shared_web_error")
-        if failed and failed[0] == applied:
-            st.warning("웹 레시피 검색을 끝내지 못했어요. 메뉴 이름을 텍스트로 입력해 다시 시도해 주세요.")
-    with st.expander("공유 영상 실제 미디어 분석·통계"):
-        st.json(snapshot)
+    failed = st.session_state.get("video_shared_web_error")
+    if failed and failed[0] == applied:
+        st.warning("웹 레시피 검색을 끝내지 못했어요. 메뉴 이름을 텍스트로 입력해 다시 시도해 주세요.")
 
 
 WEB_SEARCH_SKIPPED = {

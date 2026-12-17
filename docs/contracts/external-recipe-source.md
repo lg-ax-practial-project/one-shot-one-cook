@@ -53,3 +53,29 @@ DB 원본과 같은 키를 쓴다: `recipe_id, version, title, base_servings, in
 3. Cooking: 외부 출처 계획도 `cooking_handoff.status=ADAPTER_REQUIRED`다. 생성 정책 Adapter 전까지 실행하지 않는다.
 
 예시: [external-recipe-source.example.json](external-recipe-source.example.json) (단위 테스트용 가상 레시피, 실제 웹 원문 아님).
+
+## 공유 영상 레시피 (R04, 2026-12-17)
+
+공유한 YouTube 영상은 그 영상의 레시피를 같은 `planning_source` 모양으로 만든다. 웹 검색은 사용자가 고를 때만 하고,
+DB의 같은 이름 레시피는 "영상과 다른 레시피" 선택지로만 보인다(영상 레시피를 대신하지 않음).
+
+| `source.kind` | 원천 | 수치 규칙 |
+|---|---|---|
+| `video_description` | YouTube API로 이미 받은 영상 설명란. 위 외부 웹 구조화·원문 대조를 그대로 적용(LLM 구조화 1회, 웹 검색 0) | 웹과 같음: 설명란 원문에 있는 분량·인분만 |
+| `shared_video` | 메뉴 식별과 같은 Gemini 호출 1회에서 함께 추출(`identify_shared_video(extract_recipe=True)`) | 분량·시간·온도·인분은 `NumericEvidence`(값·인용·초·AUDIO/ON_SCREEN_TEXT)가 있을 때만. 없으면 빈 값, 단계 문장 속 근거 없는 수치는 지움 |
+
+- 공통: `recipe_id=ext-…`, `version=1`, `verification=external_unreviewed`, `db_registered=false`, `human_reviewed=false`,
+  `url`=영상 정식 URL, `page_title`=영상 제목, `content_sha256`.
+- `shared_video`만: `source.step_times[{seq, video_start_sec, video_end_sec}]`(Cooking 참고 영상 구간용), `source.video_duration_sec`.
+  재료 `group`은 `영상 재료 · <메모>`.
+- 기준 인분이 없으면 기존 규칙대로 원문 분량 유지(`KEEP_ORIGINAL`)·사용자 확인.
+- Planning 알림: `EXTERNAL_SOURCE_UNREVIEWED`, 문구 "영상 기준 레시피 · 분량은 영상에서 확인된 것만 표시".
+- 레시피가 부족하면(재료 2개·단계 2개 미만 또는 `recipe_found=false`) `planning_source`를 만들지 않고 선택지를 보여 준다.
+
+### STEP 6 인계: Backend #260 계약과의 차이
+
+- `app/repositories/external_recipes.py`의 `ORIGINS`는 `external_web`·`external_video`만 받는다. Agent는 `video_description`·`shared_video`를
+  만든다. 저장 경로를 쓰려면 두 값을 `video` origin으로 받도록 담당자(김민)와 협의가 필요하다. 이번 변경은 Backend를 고치지 않았다.
+- Backend 영상 링크 인식(`recognize_video_link`)은 지금처럼 식별만 한다(`extract_recipe=False`). 영상 레시피를 앱에서 쓰려면
+  Backend 작업에서 같은 호출을 `extract_recipe=True`로 부르고 결과를 #260 웹 레시피 세션 생성 경로로 넘긴다.
+- Flutter: 출처 표시에 영상 URL·제목, "영상 기준 레시피 · 분량은 영상에서 확인된 것만 표시" 문구가 필요하다(김아현).
