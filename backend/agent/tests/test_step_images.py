@@ -177,3 +177,79 @@ def test_playground_card_shows_picture_or_nothing(monkeypatch):
     assert step_image_view.render_step_image(Broken(), curry_plan(), 'MF-8-v3:t5') is False
     monkeypatch.setattr(step_image_view, 'step_images', lambda plan: 1 / 0)
     assert step_image_view.render_step_image(St(), curry_plan(), 'MF-8-v3:t5') is False
+
+
+# F22/F23: the picture must fit the step's ingredient, not only its action.
+def _bundled(t):
+    return image_for_task(t, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [t]})
+
+
+def _beef_dice_asset():
+    """common-dice-beef once its reviewed-or-not photo is in the catalog and on disk, else the generic meat cut."""
+    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
+    beef = next((a for a in data['assets'] if a['asset_id'] == 'common-dice-beef'), None)
+    return 'common-dice-beef' if beef and (ASSET_DIR / beef['file']).is_file() else 'common-cut-meat'
+
+
+def test_beef_dicing_never_shows_the_vegetable_dice_picture():
+    pic, why = _bundled(task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기']))
+    assert why == 'MATCHED' and pic['asset_id'] == _beef_dice_asset()
+    pic, _ = image_for_task(curry_plan()['cooking_tasks'][2], curry_plan())
+    assert pic['asset_id'] == _beef_dice_asset()  # 'MF-8-v3:t1' cuts the beef only
+
+
+def test_vegetable_dicing_keeps_the_vegetable_picture():
+    pic, _ = _bundled(task('web-x:t1', '감자와 당근을 깍둑썬다.', ingredients=['감자', '당근']))
+    assert pic['asset_id'] == 'common-dice'
+    pic, _ = image_for_task(curry_plan()['cooking_tasks'][1], curry_plan())
+    assert pic['asset_id'] == 'common-dice'
+
+
+def test_seafood_cut_without_a_fitting_picture_is_text_only():
+    pic, why = _bundled(task('web-x:t1', '오징어를 깍둑썬다.', ingredients=['오징어']))
+    assert pic is None and why == 'ASSET_CONFLICTS_WITH_INGREDIENT'
+
+
+def test_meat_picture_is_not_shown_for_a_vegetable_marinade_or_pan_fry():
+    pic, why = _bundled(task('web-x:t1', '고기를 팬에 올려 노릇하게 지진다.', ingredients=['돼지고기']))
+    assert pic is None and why == 'ASSET_CONFLICTS_WITH_INGREDIENT'  # the pan-fry picture is a batter
+    pic, _ = _bundled(task('web-x:t1', '애호박을 팬에 올려 노릇하게 지진다.', ingredients=['애호박']))
+    assert pic['asset_id'] == 'common-pan-fry'
+
+
+def test_instruction_names_the_food_when_the_task_lists_no_ingredient():
+    pic, _ = _bundled(task('web-x:t1', '닭다리살을 깍둑썬다.'))
+    assert pic['asset_id'] == 'common-cut-meat'
+
+
+def test_every_answer_carries_the_review_state():
+    pic, _ = _bundled(task('web-x:t1', '감자와 당근을 깍둑썬다.', ingredients=['감자', '당근']))
+    assert pic['human_review'] == 'NOT_REVIEWED'
+
+
+def test_bundled_catalog_tags_every_asset():
+    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
+    allowed = {'meat', 'seafood', 'egg', 'vegetable', 'grain', 'batter', 'dough', 'any'}
+    for a in data['assets']:
+        assert a['category_tags'] and set(a['category_tags']) <= allowed, a['asset_id']
+        assert isinstance(a['ingredient_tags'], list)
+
+
+def test_f22_one_meat_photo_is_never_shown_for_another_meat(tmp_path):
+    """PC check: with common-dice-beef present, 닭다리살 dicing got the beef photo (category match only)."""
+    beef = {'asset_id': 'common-dice-beef', 'kind': 'common', 'action': 'dice', 'file': 'common/dice-beef.jpg',
+            'alt': '쇠고기 깍둑썰기 예시', 'ingredient_tags': ['쇠고기'], 'category_tags': ['meat']}
+    meat = {'asset_id': 'common-cut-meat', 'kind': 'common', 'action': 'cut_meat', 'file': 'common/cut-meat.jpg',
+            'alt': '생고기 자르기 예시', 'ingredient_tags': ['닭다리살'], 'category_tags': ['meat']}
+    veg = {'asset_id': 'common-dice', 'kind': 'common', 'action': 'dice', 'file': 'common/dice.jpg',
+           'alt': '채소 깍둑썰기 예시', 'ingredient_tags': ['감자', '당근'], 'category_tags': ['vegetable']}
+    for a in (beef, meat, veg):
+        (tmp_path / a['file']).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / a['file']).write_bytes(b'jpg')
+    assets = [beef, meat, veg]
+    chicken = task('web-x:t1', '닭다리살을 깍둑썬다.', ingredients=['닭다리살'])
+    assert image_for_task(chicken, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [chicken]}, assets, tmp_path)[0]['asset_id'] == 'common-cut-meat'
+    pork = task('web-x:t1', '돼지고기를 깍둑썬다.', ingredients=['돼지고기'])
+    assert image_for_task(pork, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [pork]}, assets, tmp_path)[0]['asset_id'] == 'common-cut-meat'
+    cow = task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기'])
+    assert image_for_task(cow, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [cow]}, assets, tmp_path)[0]['asset_id'] == 'common-dice-beef'
