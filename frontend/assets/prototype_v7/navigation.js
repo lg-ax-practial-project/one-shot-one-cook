@@ -2993,6 +2993,13 @@ function stepVideoScene(url) {
   return id(task.videoUrl) && id(task.videoUrl) === id(url) ? task.videoStartSec : null;
 }
 
+// F25: the end of the current step's scene, only when it belongs to the same scene.
+function stepVideoSceneEnd(url) {
+  const task = session?.tasks.find((item) => item.id === session.shown);
+  const start = stepVideoScene(url);
+  return start !== null && Number.isInteger(task?.videoEndSec) && task.videoEndSec > start ? task.videoEndSec : null;
+}
+
 // Ask the server to map the picked video to this plan's steps; cooking never waits for it.
 function linkStepVideo(data, recipeId, video) {
   if (!data?.sessionId || data.local || !data.detailedPlan || !video?.url) return;
@@ -3014,8 +3021,11 @@ async function openVideo(from) {
     if (screenId === from) {
       const scene = stepVideoScene(url);
       const label = $('.step', screens.get(from)).textContent;
-      const stepLabel = scene === null ? label : `${label} · 이 단계 장면 ${videoTime(scene)}부터`;
-      await callFlutter('playCookingVideo', {url, stepLabel, ...(scene === null ? {} : {startSec: scene})});
+      const sceneEnd = stepVideoSceneEnd(url);
+      const stepLabel = scene === null ? label
+        : `${label} · 이 단계 장면 ${videoTime(scene)}부터` + (sceneEnd === null ? '' : ` ${videoTime(sceneEnd)}까지`);
+      await callFlutter('playCookingVideo', {url, stepLabel,
+        ...(scene === null ? {} : {startSec: scene}), ...(sceneEnd === null ? {} : {endSec: sceneEnd})});
     }
   } catch (error) {
     notice(error.message);
