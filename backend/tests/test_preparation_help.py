@@ -90,3 +90,13 @@ def test_repository_parameterizes_ids_and_published_filter(monkeypatch):
     assert repository.find(["dice"])["dice"]["status"] == "published"
     sql, params = conn.execute.call_args.args
     assert "DISTINCT ON" in sql and params == (["dice"], ["published"])
+
+
+def test_shared_dev_server_does_not_preview_drafts(client, monkeypatch):
+    find = Mock(return_value={})
+    monkeypatch.setattr(repository, "find", find)
+    monkeypatch.setattr(config, "ENV", "dev")
+    response = client.get("/v1/preparation-help", params={"q": "깍둑썰기", "include_draft": True})
+    assert response.status_code == 403 and response.json()["error"]["code"] == "PREPARATION_PREVIEW_DISABLED"
+    find.assert_not_called()
+    assert client.get("/v1/preparation-help", params={"q": "깍둑썰기"}).status_code == 200
