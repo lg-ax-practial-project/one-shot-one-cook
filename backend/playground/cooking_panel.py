@@ -7,6 +7,7 @@ from playground.cooking_adapter import CookingTestAdapter,TestClock
 from playground.cooking_feedback import explain,feedback
 from playground.cooking_photo import render_photo_check,render_provider_settings
 from playground.step_image_view import render_step_image
+from playground.prep_help_view import SOURCE_LABELS, fetch_help, render_help_item, render_task_help
 from playground.video_panel import render_task_video
 
 
@@ -43,29 +44,38 @@ def developer_plan(st):
 
 
 def render_question(st,adapter,view):
-    """STT 텍스트 대신 직접 입력하는 질문. 답변은 상태를 바꾸지 않고 제안 이벤트만 보여 준다."""
-    from agent.cooking.dialogue import answer_question
+    """STT 텍스트 대신 직접 입력하는 질문. 답변은 상태를 바꾸지 않고 제안 이벤트만 보여 준다.
+
+    손질 용어가 있는 질문만 게시된 도움말을 한 번 조회해 Agent에 넘긴다(안전·진행 명령·일반 질문은 조회 0회)."""
+    from agent.cooking.dialogue import answer_question, help_lookup
     with st.container(border=True):
         st.write('음성 질문 (텍스트 입력 시험)')
         active=[r['task_id'] for r in view['current_actions']]
         target=st.selectbox('질문 대상 단계',active,key='cooking_question_task') if len(active)>1 else None
         selected_task = target if target is not None else next(iter(active), None)
         context = (adapter.state['session_id'], adapter.state['plan_version'], selected_task)
-        question=st.text_input('질문',key='cooking_question_text',placeholder='예: 지금 뭐 해야 해? / 얼마나 더 볶아야 해? / 채 써는 게 뭐야?')
+        question=st.text_input('질문',key='cooking_question_text',placeholder='예: 지금 뭐 해야 해? / 깍둑썰기가 뭐야? / 감자를 너무 크게 썰었는데 어떻게 해?')
         if st.button('질문하기',key='cooking_question_ask',disabled=not question.strip()):
+            ids=help_lookup(question.strip())
+            items,problem=fetch_help(ids)
             data={**adapter.case,'plan_version':adapter.state['plan_version'],'state':deepcopy(adapter.state),
-                  'question':question.strip(),'task_id':target}
+                  'question':question.strip(),'task_id':target,'preparation_help':items}
             try:
                 result = answer_question(data, clock=adapter.clock, allow_test_fixture=adapter.test_fixture)
             except CookingContractError as e:
                 result = {'answer': e.code + ': 질문 입력을 확인해 주세요.'}
-            st.session_state['cooking_question_result'] = {'context': context, 'response': result}
+            st.session_state['cooking_question_result'] = {'context': context, 'response': result,
+                'help_reads': int(bool(ids)), 'help_problem': problem}
         saved = st.session_state.get('cooking_question_result')
         if saved and saved.get('context') == context:
             result = saved['response']
             (st.error if result.get('safety') else st.info)(result['answer'])
+            if result.get('help'):render_help_item(st,{**result['help'],'tips':[{'text':t} for t in result['help'].get('tips',[])]})
+            if saved.get('help_problem'):st.caption(saved['help_problem'])
+            if result.get('source'):st.caption('답변 출처: '+SOURCE_LABELS.get(result['source'],result['source']))
             if result.get('suggested_event'):st.caption('제안만 했습니다. 실제 반영은 아래 단계 버튼으로 직접 진행합니다: '+json.dumps(result['suggested_event'],ensure_ascii=False))
-            st.caption(f"의도 {result.get('intent')} · 코드 {result.get('code')} · 외부 API {result.get('external_api_calls',0)}회 · 상태 변경 없음")
+            st.caption(f"의도 {result.get('intent')} · 코드 {result.get('code')} · 외부 API {result.get('external_api_calls',0)}회 · "
+                       f"도움말 DB 조회 {saved.get('help_reads',0)}회 · 상태 변경 없음")
 
 
 def task_titles(case):
@@ -202,6 +212,7 @@ def render_cooking(st):
             with st.container(border=True):
                 st.write(key+' · '+row['instruction'])
                 render_step_image(st,case['plan']['plan'],key)
+                render_task_help(st,case['plan']['plan'],key,row['instruction'])
                 st.write({'task_revision':row['task_revision'],'경과 초':row['elapsed_sec'],'유형':row['task_type']})
                 show_feedback(key)
                 if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
