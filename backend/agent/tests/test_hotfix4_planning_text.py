@@ -70,7 +70,8 @@ def test_user_ingredient_rows_have_no_internal_notes():
         {'key': 'ing-11', 'name': '튀김용 기름', 'display_text': '원문에 분량 명시 없음', 'scale': 'qualitative'},
         {'key': 'ing-2', 'name': '카레', 'display_text': '', 'scale': 'qualitative'}]]
     assert rows[0]['분량'] == '200g' and rows[1] == {'재료': '소금', '분량': '약간', '인분 환산': '원문 표현'}
-    assert rows[2]['분량'] == '' and rows[3]['분량'] == ''
-    assert rows[4]['분량'] == '필요한 분량 확인'  # a listed ingredient with no amount is not hidden
+    # R03: never blank, never a number: a step-only ingredient and a name that says its use get their own words.
+    assert rows[2]['분량'] == '조리 단계에서 안내' and rows[3]['분량'] == '튀김에 쓸 만큼'
+    assert rows[4]['분량'] == '분량 확인 필요'  # a listed ingredient with no amount is not hidden
     assert not any('미기재' in r['분량'] or '명시' in r['분량'] for r in rows)
     assert time_text(None, {}) == '상태를 보고 진행'
