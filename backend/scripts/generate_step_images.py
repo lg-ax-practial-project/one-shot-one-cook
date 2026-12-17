@@ -145,7 +145,7 @@ def main(argv=None):
                                     {'model': None, 'verdict': 'PASS', 'notes': '기존 Flutter 고정 그림 재사용(동작 모양 예시)'})
             print(spec['asset_id'], entry['auto_review']['verdict'], entry['auto_review'].get('notes', ''))
         keep = {k: spec[k] for k in ('asset_id', 'kind', 'action', 'file', 'alt', 'recipe_id', 'recipe_version', 'source_step',
-                                     'ingredients_any') if k in spec}
+                                     'ingredients_any', 'ingredient_tags', 'category_tags') if k in spec}
         entry.update(keep)
         entry.setdefault('human_review', 'NOT_REVIEWED')
         if target.exists():

@@ -7,6 +7,13 @@
    "action": "dice",
    "file": "common/dice.jpg",
    "alt": "깍둑썰기 모양 예시",
+   "ingredient_tags": [
+    "감자",
+    "당근"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -35,6 +42,12 @@
    "action": "julienne",
    "file": "common/julienne.jpg",
    "alt": "채썰기 모양 예시",
+   "ingredient_tags": [
+    "당근"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -63,6 +76,13 @@
    "action": "mince",
    "file": "common/mince.jpg",
    "alt": "다지기 모양 예시",
+   "ingredient_tags": [
+    "마늘",
+    "생강"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -91,6 +111,10 @@
    "action": "slice",
    "file": "common/slice.jpg",
    "alt": "칼로 썰기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "vegetable"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -118,6 +142,12 @@
    "action": "wash",
    "file": "common/wash.jpg",
    "alt": "채소 씻기 예시",
+   "ingredient_tags": [
+    "잎채소"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -145,6 +175,12 @@
    "action": "peel",
    "file": "common/peel.jpg",
    "alt": "필러로 껍질 벗기기 예시",
+   "ingredient_tags": [
+    "감자"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -172,6 +208,12 @@
    "action": "cut_meat",
    "file": "common/cut-meat.jpg",
    "alt": "생고기 한입 크기로 자르기 예시",
+   "ingredient_tags": [
+    "닭다리살"
+   ],
+   "category_tags": [
+    "meat"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -194,11 +236,50 @@
    }
   },
   {
+   "origin": "generated",
+   "model": "gpt-image-2.6-sunburst",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 생고기 전용 도마에서 칼로 쇠고기를 도톰한 주사위 모양으로 깍둑썰기\n- Ingredients: 생 쇠고기(카레·스튜용 덩어리)\n- Tools: 칼, 도마\n- Before: 덩어리 쇠고기\n- Expected look after: 도마 위에 고르게 깍둑썬 쇠고기 조각\n- Recipe step text (context only, never write it in the picture): 쇠고기를 도톰하게 깍둑썬다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T12:40:14+00:00",
+   "auto_review": {
+    "model": "gpt-4.1-mini",
+    "ingredients_match": true,
+    "action_match": true,
+    "tools_match": true,
+    "state_match": true,
+    "unsafe": false,
+    "extra_items": [],
+    "text_or_logo": false,
+    "cartoon": false,
+    "verdict": "PASS",
+    "notes": "재료와 도구가 모두 잘 보이며, 고기가 깍둑썰기 된 상태가 명확하게 표현되어 있습니다."
+   },
+   "asset_id": "common-dice-beef",
+   "kind": "common",
+   "action": "dice",
+   "file": "common/dice-beef.jpg",
+   "alt": "쇠고기 깍둑썰기 예시",
+   "ingredient_tags": [
+    "쇠고기"
+   ],
+   "category_tags": [
+    "meat"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "sha256": "0052a418969d0a13ff7f240b7e49e3ec55ce0f63cf8a8bf058a59e41705bd2e7",
+   "usable": true
+  },
+  {
    "asset_id": "common-beat-egg",
    "kind": "common",
    "action": "beat_egg",
    "file": "common/beat-egg.jpg",
    "alt": "달걀 풀기 예시",
+   "ingredient_tags": [
+    "달걀"
+   ],
+   "category_tags": [
+    "egg"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -228,6 +309,10 @@
    "action": "mix",
    "file": "common/mix.jpg",
    "alt": "볼에서 재료 섞기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "any"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -255,6 +340,10 @@
    "action": "marinate",
    "file": "common/marinate.jpg",
    "alt": "양념에 버무려 재우기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "meat"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -282,6 +371,10 @@
    "action": "coat",
    "file": "common/coat.jpg",
    "alt": "가루 입히기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "meat"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -309,6 +402,10 @@
    "action": "stir_fry",
    "file": "common/stir-fry.jpg",
    "alt": "팬에서 볶기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "any"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -340,6 +437,10 @@
    "action": "boil",
    "file": "common/boil.jpg",
    "alt": "냄비에서 끓이기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "any"
+   ],
    "human_review": "NOT_REVIEWED",
    "sha256": "f7694d007a7f147adfc18049646a3b5028d03eb3d0212235f1ef9bc914dbe6c6",
    "usable": true,
@@ -363,6 +464,10 @@
    "action": "pan_fry",
    "file": "common/pan-fry.jpg",
    "alt": "팬에 지지기·부치기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "batter"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -390,6 +495,10 @@
    "action": "deep_fry",
    "file": "common/deep-fry.jpg",
    "alt": "기름에 튀기기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "any"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -417,6 +526,10 @@
    "action": "bake",
    "file": "common/bake.jpg",
    "alt": "오븐에 굽기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "dough"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -444,6 +557,10 @@
    "action": "knead",
    "file": "common/knead.jpg",
    "alt": "반죽하기 예시",
+   "ingredient_tags": [],
+   "category_tags": [
+    "dough"
+   ],
    "human_review": "NOT_REVIEWED",
    "usable": true,
    "origin": "generated",
@@ -471,6 +588,17 @@
    "action": "stir_fry",
    "file": "menu/MF-8-v3-s1-stir-fry.jpg",
    "alt": "카레용 쇠고기와 채소를 버터에 볶는 예시",
+   "ingredient_tags": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "버터"
+   ],
+   "category_tags": [
+    "meat",
+    "vegetable"
+   ],
    "recipe_id": "MF-8-v3",
    "recipe_version": 3,
    "source_step": 1,
@@ -501,6 +629,12 @@
    "action": "dissolve",
    "file": "menu/MF-8-v3-s2-dissolve.jpg",
    "alt": "카레 가루를 찬물에 조금씩 풀어 두는 예시",
+   "ingredient_tags": [
+    "카레"
+   ],
+   "category_tags": [
+    "any"
+   ],
    "recipe_id": "MF-8-v3",
    "recipe_version": 3,
    "source_step": 2,
@@ -531,6 +665,18 @@
    "action": "boil",
    "file": "menu/MF-8-v3-s3-pour-curry.jpg",
    "alt": "끓는 냄비에 풀어 둔 카레를 붓는 예시",
+   "ingredient_tags": [
+    "쇠고기",
+    "감자",
+    "당근",
+    "양파",
+    "완두",
+    "카레"
+   ],
+   "category_tags": [
+    "meat",
+    "vegetable"
+   ],
    "recipe_id": "MF-8-v3",
    "recipe_version": 3,
    "source_step": 3,
@@ -564,6 +710,15 @@
    "action": "plate",
    "file": "menu/MF-8-v3-s5-plate.jpg",
    "alt": "밥 위에 카레를 얹어 내는 예시",
+   "ingredient_tags": [
+    "밥",
+    "카레"
+   ],
+   "category_tags": [
+    "meat",
+    "vegetable",
+    "grain"
+   ],
    "recipe_id": "MF-8-v3",
    "recipe_version": 3,
    "source_step": 5,
@@ -594,6 +749,14 @@
    "action": "mix",
    "file": "menu/maff-chicken-karaage-v2-s2-mix-egg.jpg",
    "alt": "밑간한 닭에 푼 달걀을 섞는 예시",
+   "ingredient_tags": [
+    "닭다리살",
+    "달걀"
+   ],
+   "category_tags": [
+    "meat",
+    "egg"
+   ],
    "recipe_id": "maff-chicken-karaage-v2",
    "recipe_version": 2,
    "source_step": 2,
@@ -624,6 +787,12 @@
    "action": "plate",
    "file": "menu/maff-chicken-karaage-v2-s5-plate.jpg",
    "alt": "튀긴 닭을 접시에 담아 내는 예시",
+   "ingredient_tags": [
+    "닭"
+   ],
+   "category_tags": [
+    "meat"
+   ],
    "recipe_id": "maff-chicken-karaage-v2",
    "recipe_version": 2,
    "source_step": 5,
