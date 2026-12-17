@@ -291,6 +291,10 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
                    if kind == 'SUBSTITUTE' and k in names]
     if substituted:
         base['substituted_ingredients'] = substituted
+    basics = {ingredient_key(n) for n in NAMES['basic_seasonings']}
+    owned = [n for n in dict.fromkeys(request.get('confirmed_ingredients', [])) if ingredient_key(n) not in basics]
+    covering = {u for _, u in covered.values()}
+    base.update(owned_ingredients=owned, used_owned_ingredients=[n for n in owned if n in covering])
     base.update(matched_ingredients=[v for k,v in names.items() if k in usable],
                 missing_ingredients=[v for k,v in names.items() if k not in usable and not is_pantry(v)],
                 missing_seasonings=[v for k,v in names.items() if k not in usable and is_pantry(v)])
@@ -341,7 +345,8 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
     seasonings = {ingredient_key(i['name']) for i in facts if i['role']=='SEASONING'} - core
     available_core = have-staples-seasonings
     matched, missing = core & usable, core - usable
-    base.update(matched_core_count=len(matched),missing_core_count=len(missing),missing_main_count=len(main-usable))
+    base.update(matched_core_count=len(matched),missing_core_count=len(missing),missing_main_count=len(main-usable),
+                missing_main_ingredients=[i['name'] for i in facts if i['role'] == 'MAIN' and ingredient_key(i['name']) in main - usable])
     if not matched:
         return {**base,'recommendation_status':'REJECTED','reasons':['NO_CORE_INGREDIENT_MATCH']}
     selected = {ingredient_key(n) for n in request.get('main_ingredients', [])}
@@ -395,6 +400,61 @@ def _candidate(recipe, request, label_rows, minimum_use, maximum_missing, policy
                          + (' · 역할/필수 여부 추정' if basis=='HEURISTIC' else '')
                          + (' · 주재료(' + ', '.join(base['missing_main_ingredients']) + ') 추가 필요' if base.get('main_unused') else '') + taste])
     return base
+
+
+def _josa(word, pair):
+    last = word[-1] if word else ''
+    return pair[0] if '가' <= last <= '힣' and (ord(last) - 0xAC00) % 28 else pair[1]
+
+
+def _names(items, limit=4):
+    items = list(dict.fromkeys(items))
+    text = ', '.join(items[:limit])
+    return text + (f' 외 {len(items) - limit}개' if len(items) > limit else '')
+
+
+def _last(items, limit=4):
+    items = list(dict.fromkeys(items))
+    return '개' if len(items) > limit else items[-1]  # "외 2개" ends the list
+
+
+def _display_name(name):
+    """A source group label glued to the name ("[절임용 소금물] 소금") is not part of the ingredient name."""
+    return re.sub(r'^\s*\[[^\]]*\]\s*', '', str(name or '')).strip() or str(name or '')
+
+
+def explain(row):
+    """F10: the user-facing reason, built only from the row's own score data (no model call).
+    F09: a missing main ingredient (the dish needs it) is told apart from other missing ingredients and from
+    basic seasonings, whose availability at home is never assumed."""
+    owned, used = row.get('owned_ingredients') or [], row.get('used_owned_ingredients') or []
+    parts = []
+    if owned:
+        parts.append(f'보유 재료 {len(owned)}개 중 {len(used)}개를 활용할 수 있어요' + (f'({_names(used)}).' if used else '.'))
+    subs = row.get('substituted_ingredients') or []
+    if subs:
+        parts.append(' '.join(f"{x['confirmed_ingredient']}{_josa(x['confirmed_ingredient'], ('으로', '로'))} "
+                              f"{x['recipe_ingredient']}{_josa(x['recipe_ingredient'], ('을', '를'))} 대신할 수 있어요." for x in subs[:2]))
+    mains = list(row.get('missing_main_ingredients') or [])
+    others = [x for x in row.get('missing_ingredients') or [] if x not in mains]
+    if mains:
+        parts.append(f'이 요리의 주재료 {_names(mains)}{_josa(_last(mains), ("이", "가"))} 꼭 필요해요.')
+    if others:
+        parts.append(f'추가로 {_names(others)}{_josa(_last(others), ("이", "가"))} 필요해요.')
+    if not mains and not others and owned:
+        parts.append('가진 재료로 주요 재료를 모두 갖출 수 있어요.')
+    # F10: only the pantry list (policy pantry_seasonings + basic_seasonings) is a "기본 양념" the user may already
+    # have. Other seasoning-role items (다시마, 멸치, 월계수잎, 미소) are named as ingredients to prepare.
+    seasonings = list(dict.fromkeys(_display_name(x) for x in row.get('missing_seasonings') or []))
+    basic = [x for x in seasonings if is_pantry(x)]
+    extra = [x for x in seasonings if x not in basic and x not in mains and x not in others]
+    if extra:
+        parts.append(f'양념·부재료 {_names(extra, 5)}도 준비해야 해요.')
+    if basic:
+        parts.append(f'기본 양념 {_names(basic, 5)}{_josa(_last(basic, 5), ("은", "는"))} 집에 있는지 확인해 주세요.')
+    if row.get('role_basis') == 'HEURISTIC' and (mains or others):
+        parts.append('주재료 구분은 레시피 재료 목록으로 추정했어요.')
+    return ' '.join(parts) or None
 
 
 def _with_popularity(row, p, fallback):
@@ -495,6 +555,8 @@ def rank_recipes(recipes, request, *, labels=(), popularity=(), policy=None):
             return (tier,trust,mm,pop,fit,rid)
         return (tier,trust,pop,fit,rid)
     ranked = sorted(accepted.values(),key=order)
+    for row in ranked:
+        row['explanation'] = explain(row)
     # D4: allergy-unconfirmed candidates are never auto-selectable; they travel separately with a notice.
     allergy = [r for r in ranked if (r.get('constraint_check') or {}).get('allergy_unknown')]
     ranked = [r for r in ranked if r not in allergy]
