@@ -7,6 +7,24 @@ import 'package:http/testing.dart';
 import 'package:onecook/plan/cooking_plan_api.dart';
 
 void main() {
+  test('단계 예시 사진 주소는 API의 step-images 경로로만 만든다', () {
+    final card = CookingTaskCard.fromJson({
+      'task_id': 't1',
+      'image_url': 'step-images/common/boil.jpg',
+      'image_alt': '냄비에 물이 끓는 모습',
+    });
+    expect(card.imageUrl, endsWith('/v1/step-images/common/boil.jpg'));
+    expect(card.imageAlt, '냄비에 물이 끓는 모습');
+    for (final bad in [
+      'https://example.com/x.jpg',
+      'step-images/../catalog.json',
+      'step-images/',
+      42,
+    ]) {
+      expect(CookingTaskCard.stepImageUri(bad), isNull, reason: '$bad');
+    }
+  });
+
   test('손질 도움말을 현재 단계 문장과 인증으로 조회한다', () async {
     const instruction = '감자 & 당근을 깍둑썰어 주세요.';
     var calls = 0;

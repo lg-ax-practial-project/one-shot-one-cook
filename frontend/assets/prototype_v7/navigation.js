@@ -2048,14 +2048,29 @@ function stepArtwork(task) {
 
 function renderStepArtwork(viewport, task) {
   const picture = $('.now-img', viewport);
-  const artwork = stepArtwork(task);
-  const key = artwork?.[1] ?? '';
+  // The Agent's example picture for this step comes first; the cutting drawings remain the fallback.
+  const photo = typeof task?.imageUrl === 'string' && /^(?:https?:\/\/|\/)/.test(task.imageUrl) ? task.imageUrl : '';
+  const artwork = photo ? null : stepArtwork(task);
+  const key = photo || artwork?.[1] || '';
   if (picture.dataset.artwork === key) return;
   picture.dataset.artwork = key;
   $('.illustration', picture)?.remove();
+  $('.step-photo-note', picture)?.remove();
   const mascot = $('.cooking-step-mascot', picture);
-  mascot.toggleAttribute('hidden', Boolean(artwork));
-  if (artwork) mascot.after(illustration(key, artwork[2] + ' 예시'));
+  mascot.toggleAttribute('hidden', Boolean(photo || artwork));
+  if (photo) {
+    const image = el('img', 'illustration step-photo');
+    image.src = photo;
+    image.alt = task.imageAlt || '조리 단계 참고 예시 사진';
+    image.addEventListener('error', () => {
+      image.remove();
+      $('.step-photo-note', picture)?.remove();
+      mascot.hidden = false;
+    }, {once: true});
+    mascot.after(image, el('small', 'step-photo-note', '참고 예시 사진'));
+  } else if (artwork) {
+    mascot.after(illustration(key, artwork[2] + ' 예시'));
+  }
 }
 
 function cookingStepDetail(task) {
@@ -2588,7 +2603,8 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     else if (!dialog.open) showVoiceOverlay('wake', '듣고 있어요', detail.text);
   } else if (detail.type === 'command') {
     hideVoiceOverlay('wake');
-    if (dialog.open) void handleSafetyVoice(detail.text);
+    if (dialog.open && dialog.dataset.voiceConfirm === 'next') handleNextConfirmVoice(detail.text);
+    else if (dialog.open) void handleSafetyVoice(detail.text);
     else if (!handleVideoVoice(detail.text)) void handleCookingSpeech(detail.text);
   } else {
     renderWakeStatus(detail.text);
@@ -2608,10 +2624,36 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
   }
 });
 
+// Asked only when the server guessed "next" from free words; nothing moves without a yes.
+function askNextStep(words) {
+  const status = el('p', 'mu', wakeEnabled ? '“원쿡! 응”이라고 말하거나 버튼을 눌러 주세요.' : '');
+  openDialog('다음 단계로 넘어갈까요?', [
+    el('p', 'mu', `“${words}”(이)라고 들었어요.`),
+    status,
+    button('다음 단계로', 'btn', () => {
+      dialog.close();
+      sessionAction('next');
+    }),
+  ]);
+  dialog.dataset.voiceConfirm = 'next';
+  dialog.addEventListener('close', () => delete dialog.dataset.voiceConfirm, {once: true});
+}
+
+function handleNextConfirmVoice(words) {
+  const command = words.normalize('NFKC').replace(/[\s.,!。！~]+/g, '');
+  if (/^(?:응|네|어|예|그래|좋아|넘어가|넘어가자|다음|다음으로)(?:요|줘|주세요)?$/u.test(command)) {
+    dialog.close();
+    sessionAction('next');
+  } else if (/^(?:아니|아니요|아니야|취소|됐어|그만)(?:요)?$/u.test(command)) {
+    dialog.close();
+  }
+  resumeWakeListening();
+}
+
 function handleVideoVoice(words) {
   const command = words.normalize('NFKC').replace(/\s+/g, '').replace(/[.!。！]+$/g, '');
-  const close = /^(?:참고|유튜브|동)?영상(?:을)?(?:닫아|꺼|종료해)(?:줘|주세요|줘요)?$/u.test(command);
-  const open = /^(?:참고|유튜브|동)?영상(?:을)?(?:켜|틀어|보여|열어|재생해)(?:줘|주세요|줘요)?$/u.test(command);
+  const close = /^(?:참고|유튜브|동)?영상(?:을|좀)?(?:닫아|꺼|종료해|멈춰|정지|정지해|그만|그만볼래)(?:줘|주세요|줘요)?$/u.test(command);
+  const open = /^(?:참고|유튜브|동)?영상(?:을|좀)?(?:켜|틀어|보여|열어|재생|재생해)(?:줘|주세요|줘요)?$/u.test(command);
   if (cookingVideoOpen) {
     if (close) {
       void callFlutter('closeCookingVideo').catch((error) => notice(error.message));
@@ -2662,6 +2704,11 @@ async function handleCookingSpeech(words) {
   if (camera) openCamera();
   if (localCommand === 'next' || localCommand === 'previous') sessionAction(localCommand);
   if (localCommand === 'repeat') void speak();
+  if (localCommand === 'confirmNext') askNextStep(words);
+  if (localCommand === 'openVideo' && !cookingVideoOpen) void openVideo(cookingScreen);
+  if (localCommand === 'closeVideo' && cookingVideoOpen) {
+    void callFlutter('closeCookingVideo').catch((error) => notice(error.message));
+  }
   if (localCommand === 'preparationHelp') {
     const help = $('.preparation-help', screen);
     if (help) { help.open = true; help.scrollIntoView({block: 'nearest'}); }

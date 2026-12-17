@@ -674,6 +674,20 @@ def synthesize_cooking_speech(user: Owner, body: CookingSpeech):
     )
 
 
+@api.get("/v1/step-images/{image_path:path}", include_in_schema=True,
+         responses={200: {"content": {"image/jpeg": {}}}, 404: {"model": ErrorResponse}})
+def step_image(image_path: str):
+    """Agent's bundled example picture for a cooking step (step-images/v1). Public: an <img> sends no token,
+    and the pictures are generic examples, not user data. Only files inside the Agent asset folder are served."""
+    from agent.step_images import local_file
+
+    found = local_file("step-images/" + image_path)
+    if found is None or found.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        raise Failure(404, "NOT_FOUND", "그림을 찾을 수 없어요.")
+    media = {".png": "image/png", ".webp": "image/webp"}.get(found.suffix.lower(), "image/jpeg")
+    return Response(found.read_bytes(), media_type=media, headers={"Cache-Control": "public, max-age=86400"})
+
+
 @api.get("/v1/recipes", response_model=RecipeSearch)
 def recipes(user: Owner, q: Annotated[str, Query(max_length=100)] = ""):
     return menu.recipes(q)

@@ -1,5 +1,8 @@
 enum CookingVoiceCommand {
   next,
+  confirmNext,
+  openVideo,
+  closeVideo,
   previous,
   repeat,
   photoCheck,
@@ -10,6 +13,18 @@ enum CookingVoiceCommand {
 
 final _voiceSeparators = RegExp(r'''[\s.,!?…。，！？"'“”‘’]+''');
 final _questionMark = RegExp(r'[?？]');
+const _nextCommands = {
+  '다음',
+  '다음으로',
+  '다음단계',
+  '다음단계로',
+  '다음거',
+  '다음꺼',
+  '다음으로가자',
+  '다음으로넘어가자',
+  '다음단계로넘어가자',
+  '넘어가자',
+};
 
 Future<CookingVoiceCommand> resolveCookingVoiceCommand(
   String transcript, {
@@ -20,7 +35,7 @@ Future<CookingVoiceCommand> resolveCookingVoiceCommand(
 
   final compact = text.replaceAll(_voiceSeparators, '');
   if (!_questionMark.hasMatch(text) &&
-      const {'다음', '다음으로넘어가자'}.contains(compact)) {
+      _nextCommands.contains(compact)) {
     return CookingVoiceCommand.next;
   }
   final local = _localCookingVoiceCommand(text);
@@ -28,6 +43,10 @@ Future<CookingVoiceCommand> resolveCookingVoiceCommand(
 
   return switch (await classifyOnServer(text)) {
     'next_step' => CookingVoiceCommand.next,
+    // The server guessed "next" from free words: ask before moving.
+    'confirm_next_step' => CookingVoiceCommand.confirmNext,
+    'open_video' => CookingVoiceCommand.openVideo,
+    'close_video' => CookingVoiceCommand.closeVideo,
     'previous_step' => CookingVoiceCommand.previous,
     'repeat_step' => CookingVoiceCommand.repeat,
     'photo_check' => CookingVoiceCommand.photoCheck,
@@ -40,6 +59,7 @@ Future<CookingVoiceCommand> resolveCookingVoiceCommand(
 CookingVoiceCommand? _localCookingVoiceCommand(String transcript) =>
     switch (transcript.replaceAll(_voiceSeparators, '')) {
       '이전' ||
+      '이전으로' ||
       '이전설명' ||
       '이전단계' ||
       '이전단계보여줘' ||

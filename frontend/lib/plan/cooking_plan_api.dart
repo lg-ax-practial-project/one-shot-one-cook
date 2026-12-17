@@ -426,10 +426,19 @@ typedef CookingTask = ({String id, String label, String state});
 typedef CookingTaskIngredient = ({String name, String? amountText});
 
 class CookingTaskCard {
-  const CookingTaskCard({this.title, this.ingredients = const []});
+  const CookingTaskCard({
+    this.title,
+    this.ingredients = const [],
+    this.imageUrl,
+    this.imageAlt,
+  });
 
   final String? title;
   final List<CookingTaskIngredient> ingredients;
+
+  /// The Agent's example picture for this step (step-images/v1), as a URL the app can load.
+  final String? imageUrl;
+  final String? imageAlt;
 
   factory CookingTaskCard.fromJson(Map<String, dynamic> task) {
     final title = _nonBlank(task['title']);
@@ -446,7 +455,24 @@ class CookingTaskCard {
         }
       }
     }
-    return CookingTaskCard(title: title, ingredients: ingredients.toList());
+    return CookingTaskCard(
+      title: title,
+      ingredients: ingredients.toList(),
+      imageUrl: stepImageUri(task['image_url'])?.toString(),
+      imageAlt: _nonBlank(task['image_alt']),
+    );
+  }
+
+  /// "step-images/common/boil.jpg" -> /v1/step-images/common/boil.jpg on the API host.
+  static Uri? stepImageUri(Object? value) {
+    const prefix = 'step-images/';
+    if (value is! String || !value.startsWith(prefix)) return null;
+    final parts = value.substring(prefix.length).split('/');
+    if (parts.any((part) => part.isEmpty || part == '.' || part == '..')) {
+      return null;
+    }
+    final endpoint = ApiConfig.endpoint(['step-images', ...parts]);
+    return kIsWeb ? Uri.base.resolveUri(endpoint) : endpoint;
   }
 
   static String? _nonBlank(Object? value) =>
