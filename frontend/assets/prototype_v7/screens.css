@@ -343,6 +343,7 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .preparation-help-content, .preparation-help-item { margin-top: 10px; }
 .preparation-help-item h3 { margin: 0; font-size: 1rem; }
 .preparation-help-item p { margin: 6px 0; }
+.help-draft-note { display: inline-block; margin: 4px 0 2px; padding: 2px 8px; border-radius: 999px; background: #f4eadf; color: #6b4a2e; font-size: .75rem; }
 .preparation-help-item ol { padding-inline-start: 20px; }
 
 .plan-tools-button {

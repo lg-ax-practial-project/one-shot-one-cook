@@ -674,7 +674,9 @@ function submitLink(link) {
   analysisSteps('영상 링크 확인', '영상 속 메뉴·레시피 찾는 중');
   run(async (current) => {
     const result = await callFlutter('videoAnalysis', { value: link });
-    if (!current()) return;
+    // A late video result must never replace a text search or another screen: show it only while its own
+    // loading screen is still open.
+    if (!current() || screenId !== 's03i') return;
     showVideoAnalysis(result);
   }, { loading: 's03i', failed: 's03' });
 }
@@ -2207,6 +2209,8 @@ function preparationHelpToggle(task) {
       const helpItem = (item, collapsible) => {
         const section = el(collapsible ? 'details' : 'section', 'preparation-help-item');
         section.append(el(collapsible ? 'summary' : 'h3', '', item.title));
+        // Draft help is shown on the demo server only; say plainly that it has not been reviewed yet.
+        if (item.status === 'draft') section.append(el('small', 'help-draft-note', '검토 전 도움말이에요'));
         const artwork = preparationHelpArtwork(item);
         if (artwork) section.append(artwork);
         if (item.description) section.append(el('p', '', item.description));
