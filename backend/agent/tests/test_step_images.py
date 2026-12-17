@@ -184,11 +184,18 @@ def _bundled(t):
     return image_for_task(t, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [t]})
 
 
+def _beef_dice_asset():
+    """common-dice-beef once its reviewed-or-not photo is in the catalog and on disk, else the generic meat cut."""
+    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
+    beef = next((a for a in data['assets'] if a['asset_id'] == 'common-dice-beef'), None)
+    return 'common-dice-beef' if beef and (ASSET_DIR / beef['file']).is_file() else 'common-cut-meat'
+
+
 def test_beef_dicing_never_shows_the_vegetable_dice_picture():
     pic, why = _bundled(task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기']))
-    assert why == 'MATCHED' and pic['asset_id'] == 'common-cut-meat'
+    assert why == 'MATCHED' and pic['asset_id'] == _beef_dice_asset()
     pic, _ = image_for_task(curry_plan()['cooking_tasks'][2], curry_plan())
-    assert pic['asset_id'] == 'common-cut-meat'  # 'MF-8-v3:t1' cuts the beef only
+    assert pic['asset_id'] == _beef_dice_asset()  # 'MF-8-v3:t1' cuts the beef only
 
 
 def test_vegetable_dicing_keeps_the_vegetable_picture():
@@ -226,3 +233,23 @@ def test_bundled_catalog_tags_every_asset():
     for a in data['assets']:
         assert a['category_tags'] and set(a['category_tags']) <= allowed, a['asset_id']
         assert isinstance(a['ingredient_tags'], list)
+
+
+def test_f22_one_meat_photo_is_never_shown_for_another_meat(tmp_path):
+    """PC check: with common-dice-beef present, 닭다리살 dicing got the beef photo (category match only)."""
+    beef = {'asset_id': 'common-dice-beef', 'kind': 'common', 'action': 'dice', 'file': 'common/dice-beef.jpg',
+            'alt': '쇠고기 깍둑썰기 예시', 'ingredient_tags': ['쇠고기'], 'category_tags': ['meat']}
+    meat = {'asset_id': 'common-cut-meat', 'kind': 'common', 'action': 'cut_meat', 'file': 'common/cut-meat.jpg',
+            'alt': '생고기 자르기 예시', 'ingredient_tags': ['닭다리살'], 'category_tags': ['meat']}
+    veg = {'asset_id': 'common-dice', 'kind': 'common', 'action': 'dice', 'file': 'common/dice.jpg',
+           'alt': '채소 깍둑썰기 예시', 'ingredient_tags': ['감자', '당근'], 'category_tags': ['vegetable']}
+    for a in (beef, meat, veg):
+        (tmp_path / a['file']).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / a['file']).write_bytes(b'jpg')
+    assets = [beef, meat, veg]
+    chicken = task('web-x:t1', '닭다리살을 깍둑썬다.', ingredients=['닭다리살'])
+    assert image_for_task(chicken, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [chicken]}, assets, tmp_path)[0]['asset_id'] == 'common-cut-meat'
+    pork = task('web-x:t1', '돼지고기를 깍둑썬다.', ingredients=['돼지고기'])
+    assert image_for_task(pork, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [pork]}, assets, tmp_path)[0]['asset_id'] == 'common-cut-meat'
+    cow = task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기'])
+    assert image_for_task(cow, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [cow]}, assets, tmp_path)[0]['asset_id'] == 'common-dice-beef'

@@ -147,10 +147,20 @@ def image_for_task(task, plan, assets=None, asset_dir=ASSET_DIR):
         for a in assets:
             if (a['kind'] == 'common' and a.get('action') == act and _fits(a, words)
                     and not _conflicts(a, categories)):
-                ranked.append((_common_rank(a, names, categories), order, a))
+                rank = _common_rank(a, names, categories)
+                # F22: a raw-meat or seafood picture of one food (쇠고기 깍둑썰기) shows only that food. Only the
+                # generic animal cut (cut_meat) may stand for the whole category; 닭다리살 never gets the beef photo.
+                if rank > 3 and categories & ANIMAL and set(a.get('category_tags') or ()) & ANIMAL and order == 0:
+                    continue
+                ranked.append((rank, order, a))
     if ranked:
         ranked.sort(key=lambda r: (r[0], r[1]))
-        return _picture(ranked[0][2], ranked[0][2].get('action') or action, asset_dir)
+        # A listed asset whose file is not shipped yet falls through to the next fitting one.
+        for _, _, a in ranked:
+            picture, why = _picture(a, a.get('action') or action, asset_dir)
+            if picture:
+                return picture, why
+        return None, 'ASSET_FILE_MISSING'
     if any(a['kind'] == 'common' and a.get('action') in wanted for a in assets):
         return None, 'ASSET_CONFLICTS_WITH_INGREDIENT'
     return None, 'NO_ASSET_FOR_ACTION'
