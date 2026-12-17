@@ -170,3 +170,29 @@ def test_list_total_is_not_shown_where_the_source_later_splits_the_ingredient():
     cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
     # STEP 5-B B08: nothing on this step has its own amount, so there is no amount suffix to repeat the total
     assert '사용량' not in cook.instruction
+
+
+# F06: positions and parts of an ingredient are never the title's food; the step's final 넣기 names what is added.
+@pytest.mark.parametrize('instruction,names,expected', [
+    ('양파는 껍질을 벗기고 가운데를 잘라 낸다.', ['양파'], '양파 손질하기'),
+    ('양파의 밑동을 잘라 낸다.', ['양파'], '양파 자르기'),
+    ('양파는 가운데를 썬다', [], '양파 썰기'),
+    ('양배추의 심지를 도려낸다.', ['양배추'], '양배추 손질하기'),
+    ('파프리카의 꼭지와 씨를 제거한다.', ['파프리카'], '파프리카 손질하기'),
+    ('셀러리는 양 끝을 잘라 3cm 길이로 썬다.', ['셀러리'], '셀러리 손질하기'),
+    ('냄비에 물을 붓고 카레와 고춧가루를 넣는다.', ['카레', '고춧가루'], '카레·고춧가루 넣기'),
+    ('냄비에 물을 붓고 끓인다.', ['물'], '물 끓이기'),
+])
+def test_rule_title_names_the_food_not_its_part(instruction, names, expected):
+    from agent.planning.cards import rule_title
+    known = ['양파', '감자', '당근', '셀러리', '양배추', '파프리카', '카레', '고춧가루']
+    assert rule_title('PREP', instruction, names, known=known) == expected
+
+
+def test_grounded_title_must_name_this_tasks_food():
+    from agent.planning.cards import title_fits_task
+    recipe = ['양파', '당근', '감자']
+    # the source step names both, the task cuts only the carrot
+    assert not title_fits_task('양파 썰기', '당근을 3cm 길이로 썬다.', ['당근'], recipe)
+    assert title_fits_task('당근 썰기', '당근을 3cm 길이로 썬다.', ['당근'], recipe)
+    assert not title_fits_task('가운데 자르기', '양파는 가운데를 자른다.', ['양파'], recipe)
