@@ -399,6 +399,7 @@ class PrototypeFlow {
         }
         return _recognizeMenu(includePhoto: !kIsWeb);
       case 'link':
+      case 'videoAnalysis':
         final uri = findCookingVideo(data['value'] as String? ?? '');
         if (uri == null) {
           throw const FormatException('유튜브 또는 인스타그램 영상 링크를 확인해 주세요.');
@@ -409,7 +410,7 @@ class PrototypeFlow {
           _menuJob = null;
           _keys.remove('menu');
         }
-        return _recognizeMenu();
+        return _recognizeMenu(videoOnly: action == 'videoAnalysis');
       case 'playCookingVideo':
         final input = findCookingVideo(data['url'] as String? ?? '');
         final watchUrl = input == null ? null : _youtubeWatchLink(input);
@@ -882,7 +883,10 @@ class PrototypeFlow {
     }
   }
 
-  Future<_Data> _recognizeMenu({bool includePhoto = false}) async {
+  Future<_Data> _recognizeMenu({
+    bool includePhoto = false,
+    bool videoOnly = false,
+  }) async {
     final query = _menuQuery;
     if (query == null) throw const FormatException('분석할 사진이나 링크를 선택해 주세요.');
     final photo = query.kind == 'link' ? null : _menuPhoto;
@@ -911,6 +915,14 @@ class PrototypeFlow {
       _menuJob = null;
       _keys.remove('menu');
       throw FormatException(job.errorMessage ?? '분석을 완료하지 못했어요. 다시 시도해 주세요.');
+    }
+    if (videoOnly) {
+      final detected = job.dishName?.trim();
+      return {
+        'videoMenus': [if (detected != null && detected.isNotEmpty) detected],
+        'videoUrl': _youtubeWatchLink(Uri.parse(query.value))?.toString(),
+        if (job.notice case String notice) 'notice': notice,
+      };
     }
     final catalog = job.recipeIds.isEmpty
         ? <String, String>{}

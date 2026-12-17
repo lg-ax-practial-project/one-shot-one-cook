@@ -20,6 +20,7 @@ let photoReturn = 's03';
 let menuPhoto;
 let ingredients = [];
 const mainIngredientNames = new Set();
+let firstIngredientRecipe;
 let uncertain = [];
 let selected = [];
 let servings = 2;
@@ -117,6 +118,7 @@ let requestOverlay;
 
 function show(id) {
   if (!screens.has(id)) return;
+  if (id === 's03') firstIngredientRecipe = undefined;
   if (screenId === 's09' && !isCookingScreen(id)) cameraScrollPosition = null;
   if (id === 's03c') $('#s03c .page-head b').textContent = recipeRetryScreen === 's03k' ? '메뉴 추천' : '메뉴 확인';
   if (id !== screenId && isCookingScreen(screenId)) {
@@ -662,24 +664,57 @@ function submitLink(link) {
   setPhoto($('#s03i .pic'), null);
   $('#s03i .hd').textContent = '영상 속 메뉴를 찾고 있어요';
   run(async (current) => {
-    const result = await callFlutter('link', { value: link });
+    const result = await callFlutter('videoAnalysis', { value: link });
     if (!current()) return;
-    showRecipeChoices(result.items, {videoUrl: result.videoUrl, replace: true});
-    if (result.items.length && result.notice) notice(result.notice);
+    showVideoAnalysis(result);
   }, { loading: 's03i', failed: 's03' });
 }
 
-function searchMenu(name) {
+function showVideoAnalysis(result) {
+  recipeRetryScreen = 's03';
+  showPhotoRecommendation(recipeSheet, '', false);
+  recipeSheet.hidden = false;
+  chooseMenuAgain.textContent = '다른 영상 입력';
+  const names = [...new Set(result.videoMenus ?? [])];
+  const list = el('ul', 'ingredient-list');
+  list.append(...names.map((name) => el('li', '', name)));
+  recipeChoices.replaceChildren(
+    el('h1', 'hd', '영상에서 찾은 메뉴'),
+    names.length ? list : el('p', 'mu', '영상에서 메뉴를 확인하지 못했어요.'),
+    ...(result.notice ? [el('p', 'mu', result.notice)] : []),
+    ...(result.videoUrl ? [button('입력한 영상 보기', 'btn', () => run(() =>
+      callFlutter('playCookingVideo', {url: result.videoUrl, stepLabel: names.join(' · ')}),
+    {showSpinner: false}))] : []),
+  );
+  go('s03c', true);
+}
+
+function sameMenu(left, right) {
+  return left.recipe_id === right.recipe_id || left.title?.trim() === right.title?.trim();
+}
+
+function chooseMeal(recipes) {
+  if (recipes.some((recipe) => !recipe.recipe_id || !referenceSteps(recipe).length)) {
+    notice('조리 단계가 있는 메뉴를 선택해 주세요.');
+    return;
+  }
+  preferenceGuide = {menuScreen: 's03c'};
+  selected = recipes.map((recipe) => ({id: recipe.recipe_id, label: recipe.title}));
+  preferences();
+}
+
+function searchMenu(name, firstRecipe) {
   run(async (current) => {
     const result = await callFlutter('searchMenu', { query: name });
     if (!current()) return;
     if (!result.items.length) {
       if (result.message) notice(result.message);
       else if (result.sentence) notice('조건에 맞는 레시피를 찾지 못했어요. 재료나 조건을 바꿔 다시 적어 주세요.');
+      else if (firstRecipe) notice('추가할 메뉴를 찾지 못했어요. 메뉴 이름을 바꿔 다시 검색해 주세요.');
       else offerMenuPlan(name);
       return;
     }
-    showRecipeChoices(result.items);
+    showRecipeChoices(result.items, {textSearch: true, firstRecipe});
     if (result.safetyNotice) notice(result.safetyNotice);
   });
 }
@@ -838,7 +873,11 @@ on('s03k', '이 재료로 메뉴 추천받기', () => run(async (current) => {
   const selectionMode = mainIngredients.length ? 'MAIN_SELECTED' : 'ALL_AVAILABLE';
   const result = await callFlutter('recommend', { ingredients, selectionMode, mainIngredients });
   if (!current()) return;
-  if (result.items.length) showIngredientRecommendations(result.items, result);
+  if (result.items.length && (!firstIngredientRecipe || result.items.some((item) => !sameMenu(item, firstIngredientRecipe)) || result.has_more)) {
+    showIngredientRecommendations(result.items, result);
+  } else if (firstIngredientRecipe) {
+    notice('첫 메뉴와 다른 추천을 찾지 못했어요. 메인 재료를 바꿔 보세요.');
+  }
   else notice(result.status === 'REVIEW_REQUIRED' ? '선택한 재료나 필수 조건을 확인할 수 없어요. 재료나 선택을 확인해 주세요.' : '이 재료에 맞는 기준 레시피가 없어요. 재료를 더 입력해 주세요.');
 }));
 
@@ -857,8 +896,13 @@ let recipeRetryScreen = 's03';
 control(chooseMenuAgain, () => go(recipeRetryScreen, true));
 
 function showRecipeChoices(items, {
-  videoUrl, replace = false, retryScreen = 's03', dishName,
+  videoUrl, replace = false, retryScreen = 's03', dishName, textSearch = false, firstRecipe,
 } = {}) {
+  if (firstRecipe) items = items.filter((item) => !sameMenu(item, firstRecipe));
+  if (!items.length && firstRecipe) {
+    notice('첫 메뉴와 다른 레시피를 검색해 주세요.');
+    return;
+  }
   if (!items.length) {
     if (replace) go(retryScreen, true);
     notice(retryScreen === 's03k'
@@ -876,10 +920,17 @@ function showRecipeChoices(items, {
   const details = el('div', 'recommendation-content');
   recipeChoices.replaceChildren(
     ...(dishName ? [el('h1', 'hd', `사진 속 메뉴 후보 · ${dishName}`)] : []),
+    ...(firstRecipe ? [el('p', 'mu', '첫 번째 메뉴 · ' + firstRecipe.title)] : []),
     ...recommendationContent(items, 'menu-recommendation', details, (recipe) => {
       renderRecipeArtwork(recipe);
       details.replaceChildren(...recipeMatch(recipe));
-    }, (recipe) => selectReferenceRecipe(recipe, 's03c', videoUrl)),
+    }, (recipe) => firstRecipe ? chooseMeal([firstRecipe, recipe]) : selectReferenceRecipe(recipe, 's03c', videoUrl),
+    5, textSearch ? {
+      confirmLabel: firstRecipe ? '두 메뉴로 조리할게요' : undefined,
+      label: firstRecipe ? '다른 메뉴 검색' : '추가할 메뉴가 있나요?',
+      action: (recipe) => inputDialog('추가할 메뉴 검색', '메뉴 이름', '',
+        (name) => searchMenu(name, firstRecipe ?? recipe), 100),
+    } : undefined),
   );
   go('s03c', replace);
 }
@@ -901,11 +952,13 @@ function catalogRecipeLabel(recipe) {
   return parts.join(' · ');
 }
 
-function recommendationContent(items, name, details, showDetails, confirm, initialVisible = 5) {
+function recommendationContent(items, name, details, showDetails, confirm, initialVisible = 5, additional) {
   let selectedRecipe = items[0];
   showDetails(selectedRecipe);
-  const submit = button('이 메뉴로 할게요', 'btn', () => confirm(selectedRecipe));
-  if (items.length === 1) return [el('h1', 'hd recommendation-title', catalogRecipeLabel(selectedRecipe)), details, submit];
+  const submit = button(additional?.confirmLabel ?? '이 메뉴로 할게요', 'btn', () => confirm(selectedRecipe));
+  const actions = [submit];
+  if (additional?.action) actions.push(button(additional.label, 'btn g', () => additional.action(selectedRecipe)));
+  if (items.length === 1) return [el('h1', 'hd recommendation-title', catalogRecipeLabel(selectedRecipe)), details, ...actions];
 
   const options = el('fieldset', 'recommendation-options');
   options.setAttribute('aria-label', '추천 메뉴');
@@ -939,14 +992,14 @@ function recommendationContent(items, name, details, showDetails, confirm, initi
   };
 
   appendOptions(Math.max(pageSize, initialVisible));
-  if (visibleCount === items.length) return [options, details, submit];
+  if (visibleCount === items.length) return [options, details, ...actions];
 
   const more = moreRecommendationButton('더보기', () => {
     const firstAdded = appendOptions();
     more.hidden = visibleCount === items.length;
     firstAdded?.querySelector('input').focus();
   });
-  return [options, more, details, submit];
+  return [options, more, details, ...actions];
 }
 
 // D-1 editorial photos are illustrations only. IDs, quantities and steps come from the catalog.
@@ -1029,11 +1082,14 @@ function showPhotoRecommendation(section, alt, usePhoto = true) {
 }
 
 function showIngredientRecommendations(items, page = {}) {
+  const first = firstIngredientRecipe;
+  const candidates = first ? items.filter((item) => !sameMenu(item, first)) : items;
   recipeRetryScreen = 's03k';
   showPhotoRecommendation(ingredientPhotoResults, '업로드한 재료 사진');
   const details = el('div', 'recommendation-content');
   ingredientPhotoResults.replaceChildren(
-    ...recommendationContent(items, 'ingredient-recommendation', details, (recipe) => {
+    ...(first ? [el('p', 'mu', '첫 번째 메뉴 · ' + first.title)] : []),
+    ...(candidates.length ? recommendationContent(candidates, 'ingredient-recommendation', details, (recipe) => {
       details.replaceChildren(
         el('p', 'mu', `${recipe.recommendation_status === 'ESTIMATED' ? '역할·필수 여부 추정 · ' : ''}${recipe.fit_tier ?? ''}${recipe.fit_score != null ? ' · 적합도 ' + Math.round(recipe.fit_score) : ''}`),
         el('p', 'mu', (recipe.reasons ?? []).join(' · ')),
@@ -1046,7 +1102,17 @@ function showIngredientRecommendations(items, page = {}) {
           ? [recommendationIngredients(recipe, '집에 있는지 확인할 기본 양념', recipe.missing_seasonings, '')]
           : []),
       );
-    }, (recipe) => selectReferenceRecipe(recipe, 's03c'), page.loaded ?? 5),
+    }, (recipe) => first ? chooseMeal([first, recipe]) : selectReferenceRecipe(recipe, 's03c'), page.loaded ?? 5,
+    first ? {confirmLabel: '두 메뉴로 조리할게요'} : {
+      label: '한 가지 더 만들까요?',
+      action: (recipe) => {
+        firstIngredientRecipe = recipe;
+        resetIngredientSelection();
+        renderIngredients();
+        go('s03k');
+        notice('두 번째 메뉴의 메인 재료를 골라 주세요.');
+      },
+    }) : [el('p', 'mu', '첫 메뉴와 다른 후보가 아직 없어요.')]),
     ...(page.safety_notice
       ? [el('p', 'mu', `${page.safety_notice} 확인 필요 메뉴: ${(page.allergy_check_candidates ?? []).map((r) => r.menu_name).join(', ')}`)]
       : []),
@@ -1916,6 +1982,50 @@ function cookingStepDetail(task) {
     : task.label;
 }
 
+function approvedPreparationImage(ref) {
+  if (ref?.rights_status !== 'confirmed' || typeof ref.url !== 'string') return null;
+  try {
+    const url = new URL(ref.url);
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    const host = url.hostname;
+    const isCloudFront = host.endsWith('.cloudfront.net');
+    const isS3 = /(?:^|\.)s3(?:[.-][a-z0-9.-]+)?\.amazonaws\.com$/i.test(host);
+    return isCloudFront || isS3 || url.origin === location.origin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function preparationHelpArtwork(item) {
+  const localKey = ['dice', 'julienne', 'mince'].includes(item.help_id)
+    ? item.help_id : stepArtwork({title: item.title})?.[1];
+  const refs = Array.isArray(item.image_refs) ? item.image_refs : [];
+  const sources = refs.flatMap((ref) => {
+    const url = approvedPreparationImage(ref);
+    return url ? [{url, alt: ref.alt_raw?.trim?.() || item.title + ' 예시'}] : [];
+  });
+  if (!sources.length) return localKey ? illustration(localKey, item.title + ' 예시') : null;
+
+  const container = el('div', 'preparation-help-artwork');
+  const image = el('img', 'illustration');
+  image.referrerPolicy = 'no-referrer';
+  let index = 0;
+  const tryNext = () => {
+    const source = sources[index++];
+    if (!source) {
+      if (localKey) container.replaceChildren(illustration(localKey, item.title + ' 예시'));
+      else container.remove();
+      return;
+    }
+    image.alt = source.alt;
+    image.src = source.url;
+  };
+  image.addEventListener('error', tryNext);
+  container.append(image);
+  tryNext();
+  return container;
+}
+
 function preparationHelpToggle(task) {
   if (!task) return null;
   const instruction = [task.title, task.label].filter(Boolean).join(' ')
@@ -1946,16 +2056,8 @@ function preparationHelpToggle(task) {
       const helpItem = (item, collapsible) => {
         const section = el(collapsible ? 'details' : 'section', 'preparation-help-item');
         section.append(el(collapsible ? 'summary' : 'h3', '', item.title));
-        const localArtwork = {
-          dice: 'dice', julienne: 'julienne', mince: 'mince',
-        };
-        const candidates = [
-          ...(Array.isArray(item.image_refs) ? item.image_refs.map((ref) => ref?.asset_key ?? ref?.id) : []),
-          item.help_id,
-        ];
-        const key = candidates.find((candidate) => Object.hasOwn(localArtwork, candidate));
-        const artwork = key ?? stepArtwork({title: item.title})?.[1];
-        if (artwork) section.append(illustration(artwork, item.title + ' 예시'));
+        const artwork = preparationHelpArtwork(item);
+        if (artwork) section.append(artwork);
         if (item.description) section.append(el('p', '', item.description));
         const steps = (item.steps ?? []).filter(Boolean);
         if (steps.length) {
@@ -2028,9 +2130,13 @@ function renderSession(data, replace = false) {
   pageBadge.hidden = !data.reviewing || !page;
   pageBadge.textContent = shownIndex < 0 ? '' : `${shownIndex + 1}단계`;
   progress.replaceChildren(...groupTasks(data).map((recipe) => {
-    const count = recipe.tasks.filter((item) => item.state === 'done').length;
+    const viewedIndex = recipe.tasks.findIndex((item) => item.id === data.shown);
+    const completedCount = recipe.tasks.filter((item) => item.state === 'done').length;
+    const pageNumber = viewedIndex < 0 ? completedCount : viewedIndex + 1;
     const row = el('div', 'mini');
-    row.append(el('b', '', recipe.label), el('span', '', count + '/' + recipe.tasks.length), meter(count, recipe.tasks.length));
+    const position = el('span', '', pageNumber + '/' + recipe.tasks.length);
+    if (viewedIndex >= 0) position.setAttribute('aria-label', recipe.tasks.length + '단계 중 ' + pageNumber + '단계');
+    row.append(el('b', '', recipe.label), position, meter(completedCount, recipe.tasks.length));
     return row;
   }));
   $('.step', viewport).textContent = !data.reviewing && readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.title ?? task?.label ?? '현재 단계를 확인해 주세요.';
