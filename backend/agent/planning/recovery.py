@@ -35,15 +35,7 @@ def _source(original, step):
 def source_text(original, step):
     """Executable text copied from the source: listed amounts become code-owned references and any
     remaining ungrounded number is masked so the free-text quantity rule still holds."""
-    from .autogen import ORDINAL, SPAN
-    text = re.sub(r'[{}]', '', AMOUNT.sub('(계량값 참고)', _source(original, step))).strip()
-    # Time/cut-length spans and small ordinals are allowed verbatim; any other number is masked.
-    kept = []
-    def hold(m):
-        kept.append(m[0]); return chr(0xE000 + len(kept) - 1)
-    text = ORDINAL.sub(hold, SPAN.sub(hold, text))
-    text = re.sub(r'\d+(?:\.\d+)?', '(원문 수치 참고)', text)
-    text = re.sub('[\ue000-\uf8ff]', lambda m: kept[ord(m[0]) - 0xE000], text)
+    text = _mask(_source(original, step))
     return text[:500] or '원문 단계를 확인하며 진행하세요.'
 
 
@@ -68,6 +60,60 @@ def task_codes(task, original, ids, keys):
             task.estimated_min_sec and task.estimated_min_sec > task.estimated_max_sec):
         codes.add('ESTIMATE_RANGE')
     return codes
+
+
+# F07: source details the model tends to drop when it rewrites a step: a cut length (3cm) and washing.
+CUT_LENGTH = re.compile(r'\d+(?:\.\d+)?\s*(?:cm|㎝|mm|㎜|센티)')
+WASH = re.compile(r'씻|헹구|헹궈|헹군')
+CLAUSE = re.compile(r'[^.。;\n]+')
+
+
+def _mask(text):
+    """Same masking as source_text: listed amounts become references, other numbers stay only as time/length spans."""
+    from .autogen import ORDINAL, SPAN
+    text = re.sub(r'[{}]', '', AMOUNT.sub('(계량값 참고)', text)).strip()
+    kept = []
+    def hold(m):
+        kept.append(m[0]); return chr(0xE000 + len(kept) - 1)
+    text = ORDINAL.sub(hold, SPAN.sub(hold, text))
+    text = re.sub(r'\d+(?:\.\d+)?', '(원문 수치 참고)', text)
+    return re.sub('[\ue000-\uf8ff]', lambda m: kept[ord(m[0]) - 0xE000], text)
+
+
+def source_details(text):
+    """(kind, detail, clause) for each cut length and washing phrase in a source step."""
+    found = []
+    for clause in (c.strip() for c in CLAUSE.findall(text)):
+        for m in CUT_LENGTH.finditer(clause):
+            found.append(('CUT_LENGTH', re.sub(r'\s+', '', m[0]), clause))
+        if WASH.search(clause):
+            found.append(('WASH', 'WASH', clause))
+    return found
+
+
+def restore_source_details(p, original):
+    """Re-attach a dropped cut length or washing step by quoting the source clause on the task that cites it.
+    Nothing is invented: the clause is copied from the source with amounts masked."""
+    fixes = []
+    for i, step in enumerate(original.get('steps', []), 1):
+        group = [t for t in p.tasks if t.source_step == i]
+        if not group:
+            continue
+        for kind, detail, clause in source_details(step.get('instruction') or ''):
+            text = ' '.join(t.instruction for t in group)
+            if (kind == 'WASH' and WASH.search(text)) or (kind == 'CUT_LENGTH' and detail in re.sub(r'\s+', '', text)):
+                continue
+            words = set(re.findall(r'[가-힣]{2,}', clause))
+            prep = [t for t in group if t.action == 'PREP'] or group
+            target = max(prep, key=lambda t: len(words & set(re.findall(r'[가-힣]{2,}', t.instruction))))
+            quote = _mask(clause)[:120]
+            addition = f' (원문 확인: {quote})'
+            if quote in target.instruction or len(target.instruction) + len(addition) > 500:
+                continue
+            target.instruction = target.instruction.rstrip() + addition
+            fixes.append({'code': 'SOURCE_DETAIL_DROPPED', 'fix': 'SOURCE_CLAUSE_QUOTED', 'task': target.local_id,
+                          'detail': kind})
+    return fixes
 
 
 def code_fix(proposal, original):
@@ -144,6 +190,7 @@ def code_fix(proposal, original):
         if target:
             target.ingredient_keys.append(item['key']); used.add(item['key'])
             fixes.append({'code': 'INGREDIENT_COVERAGE', 'fix': 'ASSIGNED_BY_SOURCE_MENTION', 'task': target.local_id, 'key': item['key']})
+    fixes += restore_source_details(p, original)
     return p, fixes
 
 
