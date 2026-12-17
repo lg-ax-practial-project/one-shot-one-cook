@@ -147,3 +147,15 @@ Agent 쪽에 계획을 바꾸지 않는 별도 조회가 생겼습니다. API �
 | Flutter #237과의 관계 | 김아현 | 지금 앱은 `cuttingArtwork` 정규식으로 d1-dice·julienne·mince만 붙입니다. 같은 3장은 공통 그림 `common-dice/julienne/mince`로 재사용했으므로, `asset_id`/`image_url`을 받으면 정규식 대신 그걸 쓰면 됩니다. `preparation_help.image_refs[].asset_key`와는 별개(겹치면 preparation_help 우선 권장) |
 | 모바일 | 김아현 | **아직 구현 안 됨.** Streamlit Playground에서만 표시 |
 | 사람 검수 | 팀 | 23장 모두 자동 검토 PASS, 사람 검수는 안 함(`catalog.json` `human_review: NOT_REVIEWED`). 앱 노출 전 확인 필요 |
+
+## 7. 조리 지식 질문 · 손질 도움말 (12/17, PR A `claude/cooking-prep-help-agent` · PR B `claude/cooking-question-api`)
+
+자세한 내용과 요청·응답 예시는 `OneShotOneCook_Cooking_Question_Help_Report.md`.
+
+| 항목 | 담당 | 내용 |
+|---|---|---|
+| 질문 API | 김민 (리뷰) | `POST /v1/sessions/{id}/questions`가 Agent `answer_question`을 호출(PR B). 응답에 선택 필드 `intent, source, help_id, help, image_url, suggested_event, task_ids, retryable` 추가, 비어 있으면 생략(기존 앱 영향 없음). 선택 `Idempotency-Key`로 같은 탭 재전송은 저장된 답 |
+| draft 미리보기 | 김민 + 한부용 | EC2 `APP_ENV=dev`에서 `include_draft=true`가 403으로 바뀜(PR B 두 번째 커밋). 게시 전에는 앱 도움말이 비어 보임 |
+| 도움말 게시 | 팀 → 담당자 | RDS 14행 모두 draft. 자체 작성 v2와 승인 후 SQL: `docs/agent/preparation_help_review/`. 1순위 dice·mince·hand_safety |
+| Flutter | 김아현 | 출처 문구·도움말 카드·`suggested_event`는 사용자 탭 후 전송·응답 전 버튼 잠금·탭마다 새 `Idempotency-Key`. 정규식 제거는 범위 밖 |
+| STEP 6 P0와의 관계 | - | R01~R04 코드와 겹치지 않음. R04(조리 사진)는 질문 API와 별개 |
