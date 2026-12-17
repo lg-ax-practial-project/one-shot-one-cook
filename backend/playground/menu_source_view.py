@@ -10,7 +10,9 @@ DECISIONS = {
     'COMPONENT_DISHES': '복합 음식입니다. DB에 있는 구성 요리 후보를 고르세요 (웹 검색 안 함).',
     'WEB_FALLBACK': 'DB에 같은 메뉴가 없어 웹 레시피 확보 단계를 실행했습니다.',
     'NO_FALLBACK': '특정 메뉴 요청이 아니거나 추가 확인이 필요해 웹 검색을 하지 않았습니다.',
+    'VIDEO_RECIPE': '공유한 영상의 레시피를 씁니다 (웹 검색 안 함 · DB 미등록 · 사람 검수 전).',
 }
+VIDEO_KINDS = {'video_description', 'shared_video'}
 SOURCE_STATUS = {
     'FOUND': '레시피 확보 (원문 검증 통과 · 사람 검수 전)', 'INSUFFICIENT': '레시피 정보 부족 (확보 실패)',
     'NOT_FOUND': '관련 레시피를 찾지 못함', 'UNAVAILABLE': '외부 검색 사용 불가 또는 한도 도달',
@@ -33,7 +35,8 @@ def external_candidate(menu_request):
     if source.get('origin') != 'external' or source.get('status') != 'FOUND' or not planning:
         return None
     return {'recipe_id': planning['recipe_id'], 'recipe_version': planning['version'],
-            'menu_name': '[웹] ' + (planning.get('title') or source.get('menu') or ''), 'origin': 'external',
+            'menu_name': ('[영상] ' if (planning.get('source') or {}).get('kind') in VIDEO_KINDS else '[웹] ')
+                         + (planning.get('title') or source.get('menu') or ''), 'origin': 'external',
             'base_servings': planning.get('base_servings')}
 
 
@@ -70,7 +73,7 @@ def render(st, menu_request):
     st.write('웹 검색 수행: **' + ('예' if web.get('triggered') else '아니오') + '**' +
              ('' if web.get('allowed', True) else ' · 외부 검색 비활성화'))
     source = menu_request.get('menu_source') or {}
-    if decision == 'WEB_FALLBACK':
+    if decision in {'WEB_FALLBACK', 'VIDEO_RECIPE'}:
         status = source.get('status')
         (st.success if status == 'FOUND' else st.warning)(f"레시피 확보 결과: {status} · {SOURCE_STATUS.get(status, '')}")
         if source.get('issues'):
@@ -90,7 +93,11 @@ def render(st, menu_request):
                            hide_index=True)
             right.markdown('**조리 단계 (원문 그대로)**')
             right.dataframe([{'순서': x['seq'], '내용': x['instruction']} for x in planning['steps']], hide_index=True)
-            st.caption('웹 레시피는 DB에 저장하지 않으며 사람 검수 전입니다. 아래 메뉴 선택에서 [웹] 항목으로 Planning을 실행할 수 있습니다.')
+            if (planning.get('source') or {}).get('kind') in VIDEO_KINDS:
+                st.caption('영상 기준 레시피 · 분량은 영상에서 확인된 것만 표시. DB에 저장하지 않으며 사람 검수 전입니다. '
+                           '아래 메뉴 선택에서 [영상] 항목으로 Planning을 실행할 수 있습니다.')
+            else:
+                st.caption('웹 레시피는 DB에 저장하지 않으며 사람 검수 전입니다. 아래 메뉴 선택에서 [웹] 항목으로 Planning을 실행할 수 있습니다.')
         elif source.get('db_partial_titles'):
             st.caption('DB의 비슷한 이름(같은 메뉴 아님, 자동 대체 안 함): ' +
                        ', '.join(x['title'] for x in source['db_partial_titles']))

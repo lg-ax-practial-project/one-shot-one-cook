@@ -73,7 +73,9 @@ def resolve(original, request):
     reviewed = original.get("verification") in VERIFIED_STATUSES and recorded is not None
     source = original.get("source") if isinstance(original.get("source"), dict) else {}
     # External recipes: Recognition accepts servings only from a verbatim quote of the retrieved body.
-    external_quote = source.get("kind") == "external_web" and source.get("servings_origin") == "SOURCE" and recorded is not None
+    # R04: a video recipe's servings come only from what the video said or showed ("N인분" with evidence).
+    external_quote = (source.get("kind") in {"external_web", "video_description", "shared_video"}
+                      and source.get("servings_origin") == "SOURCE" and recorded is not None)
     verified = recorded is not None and (quote is not None or reviewed or external_quote)
     notes = []
 
