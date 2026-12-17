@@ -1,5 +1,6 @@
 """Pure, decimal quantity calculations; no density or ingredient-size guesses."""
 import re
+from fractions import Fraction
 from decimal import Decimal, InvalidOperation, localcontext
 
 from .schemas import Ingredient
@@ -14,7 +15,8 @@ TEMPLATE = re.compile(r"\{([^{}]+)\}")
 # Native Korean counts written as words ("한 꼬집", "두 개"). Only a fixed number word followed by a
 # known counting unit is read as a number; any other wording stays unparsed and is never guessed.
 NATIVE_NUMBERS = {"한": 1, "두": 2, "세": 3, "석": 3, "네": 4, "넉": 4, "다섯": 5}
-NATIVE_UNITS = {"꼬집", "줌", "개", "컵", "큰술", "작은술", "숟가락", "스푼", "공기", "장", "쪽", "톨", "알", "모", "마리", "대", "봉", "봉지", "캔", "토막"}
+NATIVE_UNITS = {"꼬집", "줌", "개", "컵", "큰술", "작은술", "숟가락", "스푼", "공기", "장", "쪽", "톨", "알", "모", "마리", "대", "봉", "봉지", "캔", "토막",
+                "통", "팩", "줄기", "조각", "단", "줄", "덩이", "덩어리", "잎", "송이", "뿌리", "포기", "병"}
 NATIVE = re.compile(r"^\s*(다섯|한|두|세|석|네|넉)\s*([가-힣]+)\s*$")
 
 
@@ -85,7 +87,8 @@ def display(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
 FRACTIONS = {Decimal("0.25"): "¼", Decimal("0.5"): "½", Decimal("0.75"): "¾",
              Decimal("0.125"): "⅛", Decimal("0.375"): "⅜", Decimal("0.625"): "⅝", Decimal("0.875"): "⅞"}
 THIRDS = {Decimal(1) / Decimal(3): "⅓", Decimal(2) / Decimal(3): "⅔"}
-COUNT_UNITS = {"꼬집", "톨", "토막", "스푼", "개", "큰술", "작은술", "컵", "공기", "장", "쪽", "줌", "모", "마리", "대", "알", "봉", "봉지", "캔", "숟가락", "T", "t", "Ts", "ts", "tsp", "tbsp", "cup", "Tbsp"}
+COUNT_UNITS = {"꼬집", "톨", "토막", "스푼", "개", "큰술", "작은술", "컵", "공기", "장", "쪽", "줌", "모", "마리", "대", "알", "봉", "봉지", "캔", "숟가락", "T", "t", "Ts", "ts", "tsp", "tbsp", "cup", "Tbsp",
+               "통", "팩", "줄기", "조각", "단", "줄", "덩이", "덩어리", "잎", "송이", "뿌리", "포기", "병"}
 
 
 def display_text(value: Decimal | None, unit: str | None, fallback: str = "") -> str:
@@ -99,6 +102,13 @@ def display_text(value: Decimal | None, unit: str | None, fallback: str = "") ->
         glyph = next((g for f, g in THIRDS.items() if abs(rest - f) < Decimal("0.0000001")), None)
     if (unit in COUNT_UNITS or unit is None) and rest and glyph:
         return (str(whole) if whole else "") + glyph + (unit or "")
+    if (unit in COUNT_UNITS or unit is None) and rest:
+        # F26: an exact small fraction of a counted item (¼개 for 4 servings -> 1/16개 for 1) stays exact;
+        # rounding it to "약 0.1개" changed the amount without any basis.
+        exact = Fraction(rest).limit_denominator(16)
+        if exact.denominator <= 16 and abs(Decimal(exact.numerator) / Decimal(exact.denominator) - rest) < Decimal("0.0000001"):
+            fraction = f"{exact.numerator}/{exact.denominator}"
+            return (f"{whole}과 {fraction}" if whole else fraction) + (unit or "")
     if rest and len(format(value.normalize(), "f").split(".")[-1]) > 3:
         return "약 " + format(value.quantize(Decimal("0.1")).normalize(), "f") + (unit or "")
     return format(value.normalize(), "f") + (unit or "")

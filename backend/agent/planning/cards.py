@@ -20,7 +20,7 @@ NO_AMOUNT = re.compile(r'없음|미기재|명시\s*없|분량\s*없|미상|모�
 QUALITATIVE = r'약간|적당량|적당히|조금|한\s*꼬집|두\s*꼬집|한\s*줌|취향껏|기호에\s*맞게'
 UNIT = (r'큰술|작은술|숟가락|스푼|티스푼|컵|kg|g|mL|ml|L|l|cc|개|쪽|장|줌|모|마리|대|알|봉지|봉|캔|공기|포기|뿌리|송이|'
         r'T|t|Ts|ts|tsp|tbsp|cup')
-AMOUNT = re.compile(r'\s*(?:은|는|을|를|과|와|도|만)?\s*(?:(?P<num>(?:약\s*)?\d+(?:\.\d+)?(?:\s*/\s*\d+)?\s*(?:' + UNIT + r'))'
+AMOUNT = re.compile(r'\s*(?:은|는|을|를|과|와|도|만)?\s*\(?\s*(?:(?P<num>(?:약\s*)?\d+(?:\.\d+)?(?:\s*/\s*\d+)?\s*(?:' + UNIT + r'))'
                     r'|(?P<qual>' + QUALITATIVE + r'))')
 
 FIXED_TITLES = {  # code-added tasks get code-owned titles
@@ -214,14 +214,25 @@ def amount_text(row, rendered=False):
     return text[:40]
 
 
+def step_names(row):
+    """Names a source step may use for this ingredient: the Korean display name (F05), the listed name, and the
+    Korean head of a bilingual name ("강력분 Flour(Strong)" -> "강력분"). Longest first."""
+    names = [row.get('display_name'), row.get('name'), re.split(r'\s*[A-Za-z(]', row.get('name') or '')[0]]
+    return sorted({n.strip() for n in names if n and n.strip()}, key=len, reverse=True)
+
+
 def source_amount(name, source):
-    """The amount quoted right after the ingredient name in the source step (split use), or None."""
-    if not name or not source:
+    """The amount quoted right after the ingredient name in the source step (split use), or None.
+    name: one name or the candidates of step_names(row); "물(80ml)" counts as quoted (F13)."""
+    if not source:
         return None
-    for match in re.finditer(re.escape(name), source):
-        found = AMOUNT.match(source, match.end())
-        if found:
-            return ' '.join((found['num'] or found['qual']).split())
+    for candidate in ([name] if isinstance(name, str) else name or []):
+        if not candidate:
+            continue
+        for match in re.finditer(re.escape(candidate), source):
+            found = AMOUNT.match(source, match.end())
+            if found:
+                return ' '.join((found['num'] or found['qual']).split())
     return None
 
 
@@ -245,7 +256,7 @@ def generated_card(keys, rows, source, measured, base, target, split=frozenset()
         row = rows.get(key)
         if row is None:
             continue
-        quoted = source_amount(row['name'], source)
+        quoted = source_amount(step_names(row), source)
         if quoted is not None:
             text, why = scaled_text(row['name'], quoted, base, target), 'SOURCE_STEP'
         elif key in split:
@@ -255,7 +266,10 @@ def generated_card(keys, rows, source, measured, base, target, split=frozenset()
             why = why if text is not None else 'NO_SOURCE_AMOUNT'
         else:
             text, why = None, 'REUSED'
-        items.append(StepIngredient(name=row['name'][:80], amount_text=text))
+        if text and row.get('amount_origin') == 'estimated' and why == 'INGREDIENT_LIST':
+            text = (text + ' (추정)')[:40]  # F26: an AI estimate never reads like the source amount
+            why = 'ESTIMATED'
+        items.append(StepIngredient(name=(row.get('display_name') or row['name'])[:80], amount_text=text))
         basis.append({'key': key, 'basis': why})
     return items[:30], basis
 

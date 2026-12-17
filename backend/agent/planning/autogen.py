@@ -8,12 +8,13 @@ from pathlib import Path
 import re
 import unicodedata
 
-from .autogen_models import PROMPT, ProposalBatch, ExtraIngredient
+from .autogen_models import PROMPT, SUPPLEMENT_PROMPT, ProposalBatch, SupplementedProposalBatch, ExtraIngredient
 from .dependencies import clean_name
 from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
+from .cards import step_names  # F13: split amounts quoted under a Korean or bilingual name
 from .runtime import BudgetLimits, ExternalFailure, RequestRuntime
 from .schemas import CuratedRecipe, CookingTask, Ingredient, Issue, PlanningFacts, Source, Tool
 from .scheduler import merge_tasks, schedule, topology
@@ -296,8 +297,20 @@ LATER_USE=re.compile(r'때\s*(?:쓸|사용)|쓸\s*수\s*있|사용할\s*수|위�
 def compose_recipe(original, proposal, request):
     rid=original['recipe_id']
     from .servings import resolve
-    serving=resolve(original,request);base=serving['base']
+    from .supplement import check as check_supplement
+    serving=resolve(original,request)
+    # F03/F04/F05: estimates from the same structuring call, used only where the source and the user gave nothing.
+    supplement=check_supplement(getattr(proposal,'supplement',None),original,
+                                [(f'extra-{i}',x.amount_text) for i,x in enumerate(proposal.extra_ingredients,1)],
+                                base_verified=serving['mode']=='VERIFIED',user_base=serving['origin']=='user_input')
+    if serving['mode']=='KEEP_ORIGINAL' and serving['origin']=='default' and supplement['base']:
+        serving={**serving,'mode':'ESTIMATED','base':supplement['base']['value'],'origin':'estimated',
+                 'evidence':{'kind':'AI_ESTIMATE','reason':supplement['base']['reason']}}
+    base=serving['base']
     notes=[notice(code,rid,message) for code,message in serving['notes']];issues=[];ingredients=[];rows=[];traces=[]
+    if serving['mode']=='ESTIMATED':
+        notes.append(notice('SERVINGS_ESTIMATED',rid,f"원문에 기준 인분이 없어 재료 양을 보고 {base.normalize()}인분으로 추정했어요(AI 추정"
+            +(f": {supplement['base']['reason']}" if supplement['base']['reason'] else '')+"). 환산 분량은 참고값이에요. 기준 인분을 알면 직접 입력해 주세요.",'CONDITIONAL'))
     if serving['mode']=='KEEP_ORIGINAL':
         candidate=serving['recorded_candidate']
         notes.append(notice('SERVINGS_KEPT_ORIGINAL',rid,('원문 분량 유지를 선택해 ' if serving['origin']=='user_input' else '기준 인분이 확인되지 않아 ')+'원문 분량을 그대로 안내합니다. 목표 인분으로 환산하지 않았습니다.'
@@ -326,12 +339,21 @@ def compose_recipe(original, proposal, request):
                                 'group':'원문 단계에서 확인','source_step':item.step,'quote':item.quote})
     grouped={'QUANTITY_NOT_NUMERIC':[],'QUANTITY_KEPT_TEXT':[],'SEASON_TO_TASTE':[],'LIQUID_SCALING_REFERENCE':[]}
     for raw in raw_ingredients:
+        estimate=supplement['amounts'].get(raw['key'])
+        if estimate:
+            # The source keeps its empty amount; the estimate is a separate, labelled value (never "source").
+            raw={**raw,'amount_text':estimate['amount_text']}
+            grouped.setdefault('QUANTITY_ESTIMATED',[]).append(f"{supplement['names'].get(raw['key']) or raw['name']}({estimate['amount_text']})")
         parsed=resolve_catalog_quantity(raw)
         scale='linear' if parsed['kind']=='numeric' else 'qualitative'
         item=Ingredient(key=raw['key'],name=raw['name'],amount_text=raw.get('amount_text',''),
                         quantity=parsed['quantity'],unit=parsed['unit'],scale=scale)
         ingredients.append(item);row,trace=scale_ingredient(item,base,request['servings'])
-        rows.append({**row,'recipe_id':rid});traces.append({**trace,'recipe_id':rid})
+        origin=('estimated' if estimate else 'source' if (raw.get('amount_text') or '').strip() else 'missing')
+        row={**row,'recipe_id':rid,'amount_origin':origin,'display_name':supplement['names'].get(raw['key']) or raw['name'],
+             'source_name':raw['name'],**({'estimate_reason':estimate['reason'],'source_amount_text':''} if estimate else {})}
+        rows.append(row);traces.append({**trace,'recipe_id':rid,'amount_origin':origin,
+                                        'base_origin':{'VERIFIED':'source','USER_CONFIRMED':'user','ESTIMATED':'estimated'}.get(serving['mode'])})
         # v3: an amount the source does state ("1컵 120ml") but that is not one number is kept as written;
         # only an empty amount is "missing" in the source.
         if parsed['kind'] in {'unknown','ambiguous'}:
@@ -349,13 +371,17 @@ def compose_recipe(original, proposal, request):
         notes.append(notice('QUANTITY_KEPT_TEXT',rid,f"원문 수량을 하나의 수치로 정하지 못해 원문 표기 그대로 안내하는 재료: {listed(grouped['QUANTITY_KEPT_TEXT'])}. 인분에 맞춰 환산하지 않았습니다.",'CONDITIONAL'))
     if grouped['SEASON_TO_TASTE']:
         notes.append(notice('SEASON_TO_TASTE',rid,f"{listed(grouped['SEASON_TO_TASTE'])}: 환산량은 참고값입니다. 소량씩 넣고 충분히 가열한 뒤 안전하게 간을 확인하세요."))
+    if grouped.get('QUANTITY_ESTIMATED'):
+        notes.append(notice('QUANTITY_ESTIMATED',rid,f"원문에 분량이 없어 AI가 추정한 재료: {listed(grouped['QUANTITY_ESTIMATED'])}. 참고값이니 상태를 보며 조절하세요.",'CONDITIONAL'))
+    if supplement['rejected']:
+        notes.append(notice('SUPPLEMENT_REJECTED',rid,'AI 보완값 중 검증을 통과하지 못한 값은 쓰지 않았습니다.'))
     if grouped['LIQUID_SCALING_REFERENCE']:
         notes.append(notice('LIQUID_SCALING_REFERENCE',rid,f"{listed(grouped['LIQUID_SCALING_REFERENCE'])}: 비례량은 참고값입니다. 원문 농도·증발 상태에 따라 조절하세요."))
     by_ingredient={x['key']:x for x in rows};tasks=[];details={};tool_records={}
     ordered=sorted(proposal.tasks,key=lambda t:t.source_step)
     already_measured=set()
     # G2: an ingredient the source divides with step amounts never shows its list total on an unquoted step.
-    split_keys={k for k,x in by_ingredient.items() if any(source_amount(x['name'],st.get('instruction',''))
+    split_keys={k for k,x in by_ingredient.items() if any(source_amount(step_names(x),st.get('instruction',''))
                                                           for st in original.get('steps',[]))}
     from .dependencies import task_links
     carried={}
@@ -368,6 +394,14 @@ def compose_recipe(original, proposal, request):
     for p in ordered:
         p.ingredient_keys=relink_split_keys(p.ingredient_keys,p.instruction,raw_ingredients,
                                             fallback_text=original['steps'][p.source_step-1]['instruction'])
+    # F13: a split amount quoted in a step ("물(40ml)") belongs to that step's task that names the ingredient, even
+    # when the model left the key off; otherwise the step's share is never shown and the list total looks complete.
+    for p in ordered:
+        source=original['steps'][p.source_step-1]['instruction']
+        for k in sorted(split_keys):
+            if k in p.ingredient_keys or not source_amount(step_names(by_ingredient[k]),source):continue
+            if any(k in q.ingredient_keys for q in ordered if q.source_step==p.source_step):continue
+            if any(n in p.instruction for n in step_names(by_ingredient[k])):p.ingredient_keys.append(k)
     for p in ordered:
         for key in list(p.ingredient_keys):
             name=names_of.get(key)
@@ -440,7 +474,7 @@ def compose_recipe(original, proposal, request):
         quantity_text=', '.join(item.name+' '+item.amount_text
                                 for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'} and item.amount_text)
         already_measured.update(p.ingredient_keys)
-        label=' 사용량(원문 분량, 인분 환산 안 함): ' if serving['mode']=='KEEP_ORIGINAL' else ' 사용량: '
+        label={'KEEP_ORIGINAL':' 사용량(원문 분량, 인분 환산 안 함): ','ESTIMATED':' 사용량(추정 기준 인분으로 환산): '}.get(serving['mode'],' 사용량: ')
         instruction=p.instruction+(label+quantity_text if quantity_text else '')
         # STEP 5-B B01: the proposed title if grounded, else a code-built action title; never a cut instruction.
         accepted_title=valid_title(p.title,p.instruction,source)
@@ -646,7 +680,9 @@ def compose_recipe(original, proposal, request):
         for d in details.values():
             if d.get('time') and d.get('action')=='COOK':d['time']={**d['time'],'basis':review['time_basis']}
     return recipe,rows,traces,details,notes,issues,{'value':str(base) if base else None,
-        'origin':{'VERIFIED':'SOURCE','USER_CONFIRMED':'USER_CONFIRMED'}.get(serving['mode'],'UNKNOWN'),
+        'origin':{'VERIFIED':'SOURCE','USER_CONFIRMED':'USER_CONFIRMED','ESTIMATED':'ESTIMATED'}.get(serving['mode'],'UNKNOWN'),
+        'supplement':{'base':({**supplement['base'],'value':str(supplement['base']['value'])} if supplement['base'] else None),
+                      'amounts':supplement['amounts'],'korean_names':supplement['names'],'rejected':supplement['rejected']},
         'mode':serving['mode'],'basis_origin':serving['origin'],'recorded_candidate':serving['recorded_candidate'],
         'evidence':serving['evidence'],'target_servings':request['servings'],
         'amounts_scaled':serving['mode']!='KEEP_ORIGINAL','heat_review':review,
@@ -662,6 +698,7 @@ def servings_case(serving,target,source_meta,rows):
     if mode=='KEEP_ORIGINAL':case='KEEP_ORIGINAL_BY_USER' if serving['origin']=='user_input' else 'BASE_UNVERIFIED_KEPT_ORIGINAL'
     elif policy=='FIXED':case='FIXED_SERVINGS_AS_SOURCE'
     elif mode=='USER_CONFIRMED':case='USER_CONFIRMED_SCALED' if Decimal(target)!=base else 'USER_CONFIRMED_SAME'
+    elif mode=='ESTIMATED':case='ESTIMATED_SCALED' if Decimal(target)!=base else 'ESTIMATED_SAME'
     else:case='VERIFIED_SCALED' if Decimal(target)!=base else 'VERIFIED_SAME'
     unscalable=[{'key':r['key'],'name':r['name'],'amount_text':r.get('amount_text') or '','reason':'NOT_NUMERIC'}
                 for r in rows if r.get('scale')!='linear' or r.get('adjusted_quantity') is None]
@@ -676,6 +713,18 @@ def _prepare(proposal,raw):
     return proposal,fixes,proposal_errors(proposal,raw)
 
 
+def supplement_requests(originals):
+    """What each recipe lacks (base servings, amounts, Korean names). A pure function of the recipe, so the
+    analysis cache key (recipe only) still decides reuse and a servings change never calls the model again."""
+    from .servings import resolve
+    from .supplement import request_for
+    out=[]
+    for raw in originals:
+        asked=request_for(raw,resolve(raw,{'base_servings':{}})['mode']=='VERIFIED')
+        if asked:out.append(asked)
+    return out
+
+
 def propose(runtime,originals,errors_out,recovery_out=None):
     """One proposal call (+ at most one repair) for the given recipes. Multi-menu requests call this once per
     recipe so each recipe keeps its own source validation, repair and cache identity.
@@ -684,7 +733,11 @@ def propose(runtime,originals,errors_out,recovery_out=None):
     from .recovery import RECOVERABLE, fallback
     recovery_out=recovery_out if recovery_out is not None else {}
     data={'recipes':[public_recipe(x) for x in originals]}
-    batch=ask(runtime,'recipe',PROMPT,data,ProposalBatch)
+    asked=supplement_requests(originals) if getattr(runtime.llm,'supplement_format',True) else []
+    # F03/F04/F05: filled in this same call, never a separate one. A complete recipe keeps the unchanged request.
+    system,batch_model=(SUPPLEMENT_PROMPT,SupplementedProposalBatch) if asked else (PROMPT,ProposalBatch)
+    if asked:data['supplement_request']=asked
+    batch=ask(runtime,'recipe',system,data,batch_model)
     source_map={x['recipe_id']:x for x in originals}
     if len(originals)==1 and len(batch.recipes)==1 and batch.recipes[0].recipe_id not in source_map:
         batch.recipes[0].recipe_id=originals[0]['recipe_id']  # echo slip; version is restored by code_fix
@@ -720,8 +773,8 @@ def propose(runtime,originals,errors_out,recovery_out=None):
                 targets[rid].append({'field':'completion_condition',
                     'requirement':'겉색이나 질감 등 관찰한 상태만 적고 내부 익힘이나 안전을 확정하지 마세요. 별도 안전 단계는 Python이 추가합니다.'})
         try:
-            repaired=ask(runtime,'recipe',PROMPT,{**data,'previous':ProposalBatch(recipes=list(previous.values())).model_dump(mode='json'),
-                                                   'repair_only':errors,'repair_targets':targets},ProposalBatch)
+            repaired=ask(runtime,'recipe',system,{**data,'previous':batch_model(recipes=list(previous.values())).model_dump(mode='json'),
+                                                   'repair_only':errors,'repair_targets':targets},batch_model)
         except ExternalFailure as exc:
             repaired=None
             for rid in log:
@@ -740,6 +793,8 @@ def propose(runtime,originals,errors_out,recovery_out=None):
                 candidate,fixes,candidate_errors=old,[],proposal_errors(old,raw)
             else:
                 candidate,fixes,candidate_errors=_prepare(proposed,raw)
+            if asked and getattr(candidate,'supplement',None) is None and getattr(previous[rid],'supplement',None) is not None:
+                candidate.supplement=previous[rid].supplement  # a repair answers only the flagged fields
             if len(candidate_errors)<=len(errors[rid]):
                 by_id[rid],errors[rid]=candidate,candidate_errors
                 log[rid]['code_fixes']+=fixes;log[rid]['repair']='APPLIED'
@@ -1058,8 +1113,12 @@ def validate_generated(state):
             kept=by_key.get(item.get('key'))
             if kept is None or (kept.get('source_name',kept['name'])!=item.get('name') and kept['name']!=item.get('name')):
                 fail('ORIGINAL_INGREDIENT_MISMATCH',rid)
+        # F26: an accepted estimate replaces only an empty source amount, and only with the recorded estimate.
+        estimated=((analysis.get('base_servings') or {}).get(rid) or {}).get('supplement',{}).get('amounts',{})
         for item in loaded.get('ingredients',[]):
             found=generated.get(item.get('key'))
+            if item.get('key') in estimated and found and not (item.get('amount_text') or '').strip():
+                item={**item,'amount_text':estimated[item['key']]['amount_text']}
             if not found or found.name!=item.get('name') or found.amount_text!=item.get('amount_text',''):
                 fail('ORIGINAL_INGREDIENT_MISMATCH',rid)
             else:
