@@ -136,4 +136,6 @@ def test_a_non_cooking_video_with_an_empty_menu_name_is_unconfirmed_not_a_schema
                                'visual_evidence': '무대에서 노래하는 사람', 'audio_evidence': None, 'uncertain': True})
     with pytest.raises(VideoError) as err:
         identify_shared_video(video(), Shared(model='test-model', client=object()))
-    assert err.value.code == 'VIDEO_IDENTITY_UNCONFIRMED' and err.value.api_counts['gemini_calls'] == 1 and len(calls) == 1
+    # R02: a video with no cooking gets its own "요리 영상이 아니에요" code; unreadable media stays unconfirmed.
+    expected = 'VIDEO_NOT_COOKING' if flag == 'cooking_observed' else 'VIDEO_IDENTITY_UNCONFIRMED'
+    assert err.value.code == expected and err.value.api_counts['gemini_calls'] == 1 and len(calls) == 1

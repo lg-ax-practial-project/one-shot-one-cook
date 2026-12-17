@@ -72,9 +72,27 @@ def duration_seconds(value):
     return sum(int(x or 0) * scale for x, scale in zip(match.groups(), (3600, 60, 1))) if match else 0
 
 
+YOUTUBE_LINK = re.compile(r"(?<![A-Za-z0-9.@/:=?&%+-])(?:https?://)?(?:[A-Za-z0-9-]+\.)*(?:youtube\.com|youtu\.be)(?::[0-9]*)?(?:[/?#][^\s<>\"'()]*)?",
+                          re.IGNORECASE)
+
+
+def shared_link_text(value):
+    """R02: the first YouTube link in pasted share text ("제목 … https://youtu.be/…"), or the text itself.
+    A missing scheme or http becomes https; the host is checked by video_id_from_url, not here."""
+    text = (value or "").strip()
+    match = YOUTUBE_LINK.search(text)
+    link = match.group(0) if match else text
+    if match and not re.match(r"https?://", link, re.IGNORECASE):
+        link = "https://" + link
+    return re.sub(r"^http://", "https://", link, flags=re.IGNORECASE)
+
+
 def video_id_from_url(value):
+    """Video id of a YouTube video link: watch?v=, m., youtu.be/, /shorts/, /live/, /embed/, with extra share
+    parameters (si, t, list, feature). Pasted share text, no scheme and http are accepted (R02). YouTube Music,
+    playlist-only and channel links are refused with their own code so the user is told what to paste instead."""
     from urllib.parse import urlparse, parse_qs
-    parsed = urlparse(value)
+    parsed = urlparse(shared_link_text(value))
     try:
         port = parsed.port
     except ValueError:
@@ -82,16 +100,27 @@ def video_id_from_url(value):
     if parsed.scheme != "https" or parsed.username or parsed.password or port:
         raise VideoError("INVALID_VIDEO_URL")
     host = (parsed.hostname or "").lower()
+    if host == "music.youtube.com":
+        raise VideoError("VIDEO_MUSIC_LINK")
     youtube = host in {"youtube.com", "www.youtube.com", "m.youtube.com"}
+    query = parse_qs(parsed.query)
+    if youtube and parsed.path.rstrip("/") == "/playlist" or youtube and parsed.path == "/watch" and not query.get("v") and query.get("list"):
+        raise VideoError("VIDEO_PLAYLIST_LINK")
+    if youtube and re.match(r"/(@[^/]+|channel/|c/|user/)", parsed.path):
+        raise VideoError("VIDEO_CHANNEL_LINK")
     # STEP 5-C TASK 6: app share sheets also give /shorts/<id>, /live/<id> and /embed/<id> links. They name the
     # same video id; the duration and topic filters still decide whether the video is usable.
     path = re.fullmatch(r"/(shorts|live|embed)/([^/]+)/?", parsed.path) if youtube else None
     candidate = (parsed.path.strip("/") if host == "youtu.be" else
-                 parse_qs(parsed.query).get("v", [""])[0] if youtube and parsed.path == "/watch" else
+                 query.get("v", [""])[0] if youtube and parsed.path == "/watch" else
                  path.group(2) if path else "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate):
         raise VideoError("INVALID_VIDEO_URL")
     return candidate
+
+
+def canonical_video_url(value):
+    return "https://www.youtube.com/watch?v=" + video_id_from_url(value)
 
 
 def normalized(value):

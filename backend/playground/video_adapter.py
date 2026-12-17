@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from hashlib import sha256
 import json
-from threading import Lock, Thread, BoundedSemaphore
+from threading import Event, Lock, Thread, BoundedSemaphore
 from time import monotonic
 from uuid import uuid4
 
@@ -28,22 +28,62 @@ class Job:
     error: str | None = None
     counts: dict = field(default_factory=dict)
     finished: float | None = None
+    failed_phase: str | None = None
+    shared: bool = False
+
+
+TERMINAL_FAILED = "FAILED"
+
+
+def error_code(exc):
+    """Every failure keeps a name: the VideoError code, a provider code, or the exception type."""
+    code = getattr(exc, "code", None)
+    return code if isinstance(code, str) and code else "VIDEO_JOB_FAILED · " + type(exc).__name__
 
 
 class DevelopmentVideoJobs:
+    """Background video jobs for the development Streamlit.
+
+    R02: a link the user shared runs on its own two slots, so the reference videos started on menu selection
+    never make it wait. A failed or timed-out shared job is not reused: submitting the same link again starts
+    a new job. A finished (DONE) job is reused, so the same link never calls Gemini twice. Automatic reference
+    video jobs keep the old rule (never resubmitted on a rerun), because they are submitted on every rerun."""
+
     def __init__(self, *, clock=monotonic, timeout=480, max_jobs=100):  # v3: room for a 40-min shared video
         self.clock, self.timeout, self.max_jobs = clock, timeout, max_jobs
-        self.jobs, self.lock, self.capacity = {}, Lock(), BoundedSemaphore(2)
+        self.jobs, self.lock = {}, Lock()
+        self.capacity, self.shared_capacity = BoundedSemaphore(2), BoundedSemaphore(2)
 
-    def submit(self, key, operation):
+    def _expire(self, job):
+        """Caller holds the lock. A job past the whole-job limit ends FAILED with the phase it stopped in."""
+        if job.status in {"PENDING", "RUNNING"} and self.clock() - job.created >= self.timeout:
+            job.failed_phase, job.status, job.phase, job.error = job.phase, TERMINAL_FAILED, "TIMED_OUT", "VIDEO_JOB_TIMEOUT"
+            job.finished = self.clock()
+
+    def _make_room(self):
+        """Caller holds the lock. Drop the oldest failed jobs, then the oldest finished ones; never a running one."""
+        for status in (TERMINAL_FAILED, "DONE"):
+            for old in sorted((j for j in self.jobs.values() if j.status == status), key=lambda j: j.created):
+                if len(self.jobs) < self.max_jobs:
+                    return
+                del self.jobs[old.key]
+        if len(self.jobs) >= self.max_jobs:
+            # Never evict a running job and accidentally create a duplicate remote request.
+            raise VideoError("VIDEO_JOB_CAPACITY")
+
+    def submit(self, key, operation, *, shared=False):
         with self.lock:
-            if key in self.jobs:
-                return self.jobs[key].job_id
+            existing = self.jobs.get(key)
+            if existing is not None:
+                self._expire(existing)
+                if not (shared and existing.status == TERMINAL_FAILED):
+                    return existing.job_id
+                del self.jobs[key]  # R02: a failed shared link is tried again as a new job.
             if len(self.jobs) >= self.max_jobs:
-                # Never evict a running job and accidentally create a duplicate remote request.
-                raise VideoError("VIDEO_JOB_CAPACITY")
-            job = Job(uuid4().hex, key, self.clock())
+                self._make_room()
+            job = Job(uuid4().hex, key, self.clock(), shared=shared)
             self.jobs[key] = job
+        slots = self.shared_capacity if shared else self.capacity
         def update(phase, counts=None):
             with self.lock:
                 if job.status in {"PENDING", "RUNNING"}:
@@ -51,29 +91,27 @@ class DevelopmentVideoJobs:
                     if counts is not None:
                         job.counts = dict(counts)
         def run():
-            with self.capacity:
+            with slots:
                 with self.lock:
-                    if job.status != "PENDING" or self.clock() - job.created >= self.timeout:
-                        job.status, job.error = "FAILED", "VIDEO_JOB_TIMEOUT"
-                        job.finished = self.clock()
+                    self._expire(job)
+                    if job.status != "PENDING":
                         return
                     job.status = "RUNNING"
                 try:
                     result = operation(update)
                     with self.lock:
-                        if job.status == "RUNNING" and self.clock() - job.created < self.timeout:
+                        self._expire(job)
+                        if job.status == "RUNNING":
                             job.result, job.status, job.phase = result, "DONE", "COMPLETED"
                             job.finished = self.clock()
                             job.counts = {**result.get("youtube_api_counts", {}), **result.get("api_counts", {})}
-                        elif job.status == "RUNNING":
-                            job.status, job.phase, job.error = "FAILED", "TIMED_OUT", "VIDEO_JOB_TIMEOUT"
-                            job.finished = self.clock()
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - every failure ends the job with a named code
                     with self.lock:
                         if job.status == "RUNNING":
-                            job.status, job.phase = "FAILED", "FAILED"
+                            job.failed_phase = job.phase
+                            job.status, job.phase = TERMINAL_FAILED, "FAILED"
                             job.finished = self.clock()
-                            job.error = exc.code if isinstance(exc, VideoError) else "VIDEO_JOB_FAILED"
+                            job.error = error_code(exc)
                             job.counts.update(getattr(exc, "api_counts", {}))
         Thread(target=run, daemon=True, name="development-reference-video").start()
         return job.job_id
@@ -83,11 +121,10 @@ class DevelopmentVideoJobs:
             job = self.jobs.get(key)
             if job is None:
                 return {"status": "UNAVAILABLE", "error": "VIDEO_JOB_NOT_FOUND"}
+            self._expire(job)
             elapsed = (job.finished if job.finished is not None else self.clock()) - job.created
-            if elapsed >= self.timeout and job.status in {"PENDING", "RUNNING"}:
-                job.status, job.phase, job.error = "FAILED", "TIMED_OUT", "VIDEO_JOB_TIMEOUT"
-                job.finished = self.clock()
             return {"job_id": job.job_id, "key": key, "status": job.status, "phase": job.phase,
+                    "failed_phase": job.failed_phase, "timeout_sec": self.timeout,
                     "elapsed_sec": round(elapsed, 3), "error": job.error, "api_counts": deepcopy(job.counts),
                     "result": deepcopy(job.result) if job.status == "DONE" else None}
 
@@ -189,31 +226,51 @@ def db_lookup(identity, recognize):
             "requires_user_confirmation": True}
 
 
-def shared_operation(url, model):
+def shared_operation(url, model, *, client=None, provider=None, recognize=None):
     def execute(update):
         from agent.reference_video.search import VideoCandidate
-        client = YouTubeClient()
+        youtube = client or YouTubeClient()
         update("VIDEO_METADATA")
         try:
-            video = VideoCandidate.model_validate(shared_candidate(client, url)[0])
+            video = VideoCandidate.model_validate(shared_candidate(youtube, url)[0])
         except VideoError as exc:
-            exc.api_counts = dict(client.counts)
+            exc.api_counts = dict(youtube.counts)
             raise
-        update("GEMINI_VIDEO_IDENTITY", client.counts)
+        update("GEMINI_VIDEO_IDENTITY", youtube.counts)
         try:
-            result = identify_shared_video(video, GeminiVideoProvider(model=model))
+            result = identify_shared_video(video, provider or GeminiVideoProvider(model=model))
         except VideoError as exc:
-            exc.api_counts = {**client.counts, **getattr(exc, "api_counts", {})}
+            exc.api_counts = {**youtube.counts, **getattr(exc, "api_counts", {})}
             raise
-        result["youtube_api_counts"] = dict(client.counts)
-        update("DB_MENU_CANDIDATES", {**client.counts, **result["api_counts"]})
-        try:
-            from agent.entrypoints import run_menu_recognition_detailed
-            result["db_lookup"] = db_lookup(result["identity"], run_menu_recognition_detailed)
-        except Exception:
-            result["db_lookup"] = {"status": "UNAVAILABLE", "candidates": [], "issues": ["DB_LOOKUP_UNAVAILABLE"], "statistics": {}}
+        result["youtube_api_counts"] = dict(youtube.counts)
+        update("DB_MENU_CANDIDATES", {**youtube.counts, **result["api_counts"]})
+        from agent.entrypoints import run_menu_recognition_detailed
+        result["db_lookup"] = limited_db_lookup(result["identity"], recognize or run_menu_recognition_detailed)
         return result
     return execute
+
+
+DB_LOOKUP_LIMIT_SEC = 30
+
+
+def limited_db_lookup(identity, recognize, *, limit=DB_LOOKUP_LIMIT_SEC):
+    """R02: the DB stage has its own limit. A stuck DB connection (e.g. a closed tunnel) ends as
+    UNAVAILABLE with a reason instead of keeping the video job RUNNING until the whole-job limit."""
+    unavailable = {"status": "UNAVAILABLE", "candidates": [], "statistics": {}}
+    box, done = {}, Event()
+    def work():
+        try:
+            box["value"] = db_lookup(identity, recognize)
+        except Exception as exc:  # noqa: BLE001 - shown as UNAVAILABLE with its type
+            box["error"] = type(exc).__name__
+        finally:
+            done.set()
+    Thread(target=work, daemon=True, name="development-video-db-lookup").start()
+    if not done.wait(limit):
+        return {**unavailable, "issues": ["DB_LOOKUP_TIMEOUT"]}
+    if "error" in box:
+        return {**unavailable, "issues": ["DB_LOOKUP_UNAVAILABLE", box["error"]]}
+    return box["value"]
 
 
 def applicable_result(snapshot, *, selection_token, current_token, recipe_id, version):
