@@ -354,3 +354,13 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 #app-dialog .tool-checklist-header h2 { margin: 0; }
 .tool-checklist-close { width: 44px; height: 44px; flex: none; font-size: 26px; }
 .now-img > .cooking-step-mascot { width: min(38%, 130px); height: auto; }
+
+/* Step timer (plan estimate only) and taste notes on the cooking step card. */
+.step-timer { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0; padding: 10px 12px; border: 1px solid #e6d9cb; border-radius: 12px; background: #fffaf4; }
+.step-timer-label { font-size: .8rem; color: #6b4a2e; }
+.step-timer-clock { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.step-timer small { flex-basis: 100%; }
+.step-timer.due { border-color: #a14b26; background: #fbeee4; }
+.taste-notes { margin-top: 10px; }
+.taste-notes p { margin: 4px 0; }
+.answer-help-image { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin: 6px 0; }

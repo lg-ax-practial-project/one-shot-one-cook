@@ -2073,6 +2073,47 @@ function renderStepArtwork(viewport, task) {
   }
 }
 
+// Step timer from the Agent plan estimate (time_min_sec~time_max_sec), counted from when the step started.
+// An estimate only: it never completes a step or stands for doneness or safety.
+let stepTimer = null;
+function stepTimeLabel(sec) {
+  const min = Math.round(sec / 60);
+  return min >= 1 ? `${min}분` : `${sec}초`;
+}
+function renderStepTimer(viewport, task) {
+  const low = Number.isInteger(task?.timeMinSec) ? task.timeMinSec : null;
+  const high = Number.isInteger(task?.timeMaxSec) ? task.timeMaxSec : low;
+  const started = Date.parse(task?.startedAt ?? '');
+  const key = low && !Number.isNaN(started) ? `${task.id}|${task.startedAt}` : '';
+  if (stepTimer?.key === key && stepTimer.node.isConnected) return;
+  if (stepTimer) { clearInterval(stepTimer.interval); stepTimer.node.remove(); stepTimer = null; }
+  if (!key) return;
+  const node = el('div', 'step-timer');
+  node.setAttribute('role', 'timer');
+  const clock = el('b', 'step-timer-clock', '0:00');
+  const range = low === high ? `예상 ${stepTimeLabel(low)}` : `예상 ${stepTimeLabel(low)}~${stepTimeLabel(high)}`;
+  const status = el('small', 'mu', range);
+  node.append(el('span', 'step-timer-label', '경과 시간'), clock, status);
+  $('.cooking-step-details', viewport).before(node);
+  const timer = {key, node, notified: false};
+  const tick = () => {
+    if (!node.isConnected) { clearInterval(timer.interval); return; }
+    const elapsed = Math.max(0, Math.floor((Date.now() - started) / 1000));
+    clock.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+    if (elapsed >= low && !timer.notified) {
+      timer.notified = true;
+      node.classList.add('due');
+      status.textContent = `${range} · 시간이 됐어요. 상태를 직접 확인해 주세요.`;
+      void callFlutter('timerElapsed', {taskId: task.id})
+        .then((data) => { if (data?.timerNotice && node.isConnected) notice(data.timerNotice); })
+        .catch(() => {});
+    }
+  };
+  timer.interval = setInterval(tick, 1000);
+  stepTimer = timer;
+  tick();
+}
+
 function cookingStepDetail(task) {
   if (!task?.title || task.title === task.label) return '';
   if (/확인 방법\s*[:：]\s*1\)/u.test(task.label)) {
@@ -2269,7 +2310,14 @@ function renderSession(data, replace = false) {
   helpSlot.replaceChildren(...(prepHelp ? [prepHelp] : []));
   helpSlot.hidden = !prepHelp;
   if (equipment.length) stepDetails.append(toolsList);
-  stepDetails.hidden = !detail && !ingredients.length && !equipment.length;
+  const tasteNotes = (task?.preferenceNotes ?? []).filter(Boolean);
+  if (tasteNotes.length) {
+    const notes = el('div', 'taste-notes');
+    notes.append(el('b', '', '맛 조절'), ...tasteNotes.map((text) => el('p', 'mu', text)));
+    stepDetails.append(notes);
+  }
+  stepDetails.hidden = !detail && !ingredients.length && !equipment.length && !tasteNotes.length;
+  renderStepTimer(viewport, !data.reviewing && task?.id === data.active ? task : null);
   renderStepArtwork(viewport, task);
   const chip = $('.pic .chip', viewport);
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
@@ -2669,6 +2717,39 @@ function handleVideoVoice(words) {
   return false;
 }
 
+// Extras of a cooking question answer: a reviewed help card, its image and a suggested next action.
+// The suggestion is only a button; nothing happens until the user taps it.
+function showAnswerDetails(details) {
+  const children = [el('p', '', details.answer)];
+  const help = details.help;
+  if (help?.title) {
+    const card = el('section', 'card preparation-help-item');
+    card.append(el('h3', '', help.title));
+    if (typeof details.imageUrl === 'string' && details.imageUrl.startsWith('https://')) {
+      const image = el('img', 'answer-help-image');
+      image.src = details.imageUrl;
+      image.alt = help.title;
+      image.addEventListener('error', () => image.remove(), {once: true});
+      card.append(image);
+    }
+    if (help.description) card.append(el('p', 'mu', help.description));
+    const steps = (help.steps ?? []).filter(Boolean);
+    if (steps.length) {
+      const list = el('ol');
+      list.append(...steps.map((step) => el('li', '', step)));
+      card.append(list);
+    }
+    children.push(card);
+  }
+  if (details.suggested === 'task_completed') {
+    children.push(button('다음 단계로', 'btn', () => { dialog.close(); void sessionAction('next'); }));
+  } else if (details.suggested === 'check_requested' && canCheckCookingPhoto()) {
+    children.push(button('사진으로 확인하기', 'btn', () => { dialog.close(); openCamera(); }));
+  }
+  children.push(button('닫기', 'btn g', () => dialog.close()));
+  openDialog('질문 답변', children);
+}
+
 async function handleCookingSpeech(words) {
   if (busy || !words) return;
   const screen = screens.get(screenId);
@@ -2687,6 +2768,7 @@ async function handleCookingSpeech(words) {
       if (!current()) return;
       const feedback = [data.answer, data.voiceStatus ?? data.voice].filter(Boolean).join('\n');
       showVoiceStatus(screen, feedback);
+      if (data.answerDetails) showAnswerDetails(data.answerDetails);
       if (data.progress?.confirmation) {
         askSafetyConfirmation(data.progress.confirmation);
       } else if (data.progress) {

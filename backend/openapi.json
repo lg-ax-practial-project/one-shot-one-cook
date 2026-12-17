@@ -1085,6 +1085,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Answer"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TimerElapsed"
                   }
                 ],
                 "discriminator": {
@@ -1092,7 +1095,8 @@
                   "mapping": {
                     "task_completed": "#/components/schemas/Complete",
                     "photo_result_acknowledged": "#/components/schemas/Acknowledge",
-                    "answer_submitted": "#/components/schemas/Answer"
+                    "answer_submitted": "#/components/schemas/Answer",
+                    "timer_elapsed": "#/components/schemas/TimerElapsed"
                   }
                 },
                 "title": "Body"
@@ -6907,6 +6911,37 @@
         "type": "object",
         "title": "Preference"
       },
+      "PreferenceNote": {
+        "properties": {
+          "preference": {
+            "type": "string",
+            "enum": [
+              "spicy",
+              "salt"
+            ],
+            "title": "Preference"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Value"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preference",
+          "value",
+          "text"
+        ],
+        "title": "PreferenceNote"
+      },
       "PreparationHelp": {
         "properties": {
           "help_id": {
@@ -7945,6 +7980,40 @@
               }
             ],
             "title": "Image Alt"
+          },
+          "time_min_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Min Sec"
+          },
+          "time_max_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Max Sec"
+          },
+          "preference_notes": {
+            "items": {
+              "$ref": "#/components/schemas/PreferenceNote"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Preference Notes"
           }
         },
         "additionalProperties": false,
@@ -8065,6 +8134,39 @@
           "decision_reason"
         ],
         "title": "TextRecognitionResult"
+      },
+      "TimerElapsed": {
+        "properties": {
+          "plan_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Plan Version"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid4",
+            "title": "Event Id"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "type": {
+            "type": "string",
+            "const": "timer_elapsed",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_version",
+          "event_id",
+          "task_id",
+          "type"
+        ],
+        "title": "TimerElapsed",
+        "description": "Agent Cooking sessions only: the step timer in the app reached its estimate. A reminder, never a completion."
       },
       "Tip": {
         "properties": {
