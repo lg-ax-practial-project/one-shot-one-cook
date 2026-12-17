@@ -249,6 +249,22 @@ class CookingPlanApi {
     return answer.trim();
   }
 
+  /// Asks the server to find each step's scene in the picked reference video.
+  Future<String> requestVideoLinks({
+    required String sessionId,
+    required String recipeId,
+    required String url,
+    required String requestKey,
+  }) async {
+    final data = await _post(
+      ['sessions', sessionId, 'video-links'],
+      requestKey,
+      {'recipe_id': recipeId, 'url': url},
+      const {202},
+    );
+    return data['job_id'] as String;
+  }
+
   Future<Map<String, dynamic>> _post(
     List<String> path,
     String? key,
@@ -431,6 +447,9 @@ class CookingTaskCard {
     this.ingredients = const [],
     this.imageUrl,
     this.imageAlt,
+    this.videoUrl,
+    this.videoStartSec,
+    this.videoEndSec,
   });
 
   final String? title;
@@ -439,6 +458,11 @@ class CookingTaskCard {
   /// The Agent's example picture for this step (step-images/v1), as a URL the app can load.
   final String? imageUrl;
   final String? imageAlt;
+
+  /// This step's scene in the picked reference video (server video map).
+  final String? videoUrl;
+  final int? videoStartSec;
+  final int? videoEndSec;
 
   factory CookingTaskCard.fromJson(Map<String, dynamic> task) {
     final title = _nonBlank(task['title']);
@@ -460,6 +484,18 @@ class CookingTaskCard {
       ingredients: ingredients.toList(),
       imageUrl: stepImageUri(task['image_url'])?.toString(),
       imageAlt: _nonBlank(task['image_alt']),
+      videoUrl: switch (task['video_url']) {
+        final String url when url.startsWith('https://') => url,
+        _ => null,
+      },
+      videoStartSec: switch (task['video_start_sec']) {
+        final int sec when sec >= 0 => sec,
+        _ => null,
+      },
+      videoEndSec: switch (task['video_end_sec']) {
+        final int sec when sec >= 0 => sec,
+        _ => null,
+      },
     );
   }
 

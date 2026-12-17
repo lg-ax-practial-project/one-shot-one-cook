@@ -1,0 +1,87 @@
+"""Reference video → per-step scenes for an Agent cooking session (fake YouTube/Gemini, no external call)."""
+import hashlib
+from types import SimpleNamespace
+from uuid import uuid4
+
+from agent.reference_video.analysis import reference_from_recipe
+from app.services import video_links
+from app.workers.jobs import process
+from tests.test_agent_cooking import generated, planned_session  # noqa: F401  (fixture reuse)
+from tests.test_contract import api, post  # noqa: F401  (fixture reuse)
+
+URL = "https://www.youtube.com/watch?v=abcdefghijk"
+
+
+def fake_analysis(recipe, start=30, end=95):
+    reference = reference_from_recipe(recipe)
+    return {"recipe_id": recipe["recipe_id"], "recipe_version": recipe["version"],
+            "recipe_fingerprint": hashlib.sha256(reference.model_dump_json().encode()).hexdigest(),
+            "schema_version": "reference-video-map/v1.2", "prompt_version": "x", "model": "fake", "cache_key": "k",
+            "video": {"video_id": "abcdefghijk", "url": URL},
+            "step_map": [{"recipe_step_id": "step-1", "video_start_sec": start, "video_end_sec": end, "evidence": "볶는 장면"},
+                         {"recipe_step_id": "step-2", "video_start_sec": None, "video_end_sec": None,
+                          "evidence": "대응 장면 미확인"}]}
+
+
+def submit(api, path, session, url=URL):
+    return post(api, path + "/video-links", {"recipe_id": "unit-source", "url": url})
+
+
+def test_picked_video_scene_is_attached_to_the_matching_steps_only(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    session = api.get(path).json()
+    session = post(api, path + "/start", {"plan_version": session["plan_version"]}).json()
+    monkeypatch.setattr(video_links, "analyze", lambda owner, data: fake_analysis(
+        video_links.originals(generated["plan"])[0]))
+    accepted = submit(api, path, session)
+    assert accepted.status_code == 202
+    job_id = accepted.json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["status"] == "completed" and job["result"]["status"] == "LINKED"
+    after = api.get(path).json()
+    assert after["plan_version"] == session["plan_version"]  # links never bump the plan
+    linked = {t["task_id"]: (t.get("video_start_sec"), t.get("video_end_sec")) for t in after["tasks"]
+              if t.get("video_start_sec") is not None}
+    assert linked and set(linked.values()) == {(30, 95)}
+    assert "unit-source:serve" not in linked and "unit-source:safety-core-temperature" not in linked
+    assert all(t.get("video_url") == URL for t in after["tasks"] if t["task_id"] in linked)
+
+
+def test_result_for_a_changed_plan_links_nothing(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    session = api.get(path).json()
+    session = post(api, path + "/start", {"plan_version": session["plan_version"]}).json()
+    monkeypatch.setattr(video_links, "analyze", lambda owner, data: fake_analysis(
+        video_links.originals(generated["plan"])[0]))
+    job_id = submit(api, path, session).json()["job_id"]
+    task = session["cooking"]["current_actions"][0]["task_id"]
+    post(api, path + "/events", {"type": "task_completed", "event_id": str(uuid4()), "task_id": task,
+                                 "plan_version": session["plan_version"]})
+    process.run("user_demo_01", job_id, 0)
+    assert api.get(f"/v1/jobs/{job_id}").json()["result"]["status"] == "STALE_PLAN"
+    assert all(t.get("video_start_sec") is None for t in api.get(path).json()["tasks"])
+
+
+def test_video_failure_fails_only_the_link_job(api, monkeypatch, generated):
+    from agent.reference_video.search import VideoError
+
+    path = planned_session(api, monkeypatch, generated)
+    session = api.get(path).json()
+    monkeypatch.setattr("agent.recognition.video_link.youtube_video",
+                        lambda client, url: (_ for _ in ()).throw(VideoError("VIDEO_UNAVAILABLE")))
+    monkeypatch.setattr("agent.reference_video.search.YouTubeClient", lambda timeout: SimpleNamespace())
+    job_id = submit(api, path, session).json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["status"] == "failed" and job["error"]["code"] == "VIDEO_UNAVAILABLE"
+    assert api.get(path).json()["state"] == "ready"
+
+
+def test_only_agent_sessions_and_known_recipes(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    session = api.get(path).json()
+    other = post(api, path + "/video-links", {"recipe_id": "other", "url": URL})
+    assert other.status_code == 404
+    assert post(api, path + "/video-links", {"recipe_id": "unit-source", "url": "http://x"}).status_code == 422
+    assert session["state"] == "ready"

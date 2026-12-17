@@ -14,7 +14,10 @@ Future<void> showCookingVideoSheet(
   required CookingVideoGestures gestures,
 }) async {
   final id = watchUrl.queryParameters['v']!;
+  // `start` is this step's scene from the reference-video map: it wins over
+  // the last watched position. Otherwise resume, then the link's own `t`.
   final start =
+      int.tryParse(watchUrl.queryParameters['start'] ?? '') ??
       gestures.positionFor(id) ??
       int.tryParse(watchUrl.queryParameters['t']?.replaceAll('s', '') ?? '');
   final embedUrl = Uri.https('www.youtube.com', '/embed/$id', {
