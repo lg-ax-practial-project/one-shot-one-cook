@@ -312,18 +312,12 @@ class Dialogue:
         found = next((self.help[i] for i in ids if i in self.help), None)
         if found is None:
             return self.free()
-        parts = [found.description.strip()] if found.description.strip() else []
-        steps = [s.strip() for s in found.steps if s.strip()][:4]
-        if steps:
-            parts.append('방법은 ' + ' '.join(f'{n}) {s}' for n, s in enumerate(steps, 1)))
-        if found.tips:
-            parts.append(found.tips[0].text.strip())
+        text = dictionary_answer(found)
         recipe = self.recipe_size(found.help_id)
         if recipe:
             # The recipe's own size comes first; the help's example numbers are general, not this recipe's.
-            parts.insert(0, recipe)
-        return self.reply('PREP_HELP', ' '.join(p for p in parts if p) or found.title,
-                          source='dictionary', help=found)
+            text = recipe + ' ' + text
+        return self.reply('PREP_HELP', text, source='dictionary', help=found)
 
     def recipe_size(self, help_id):
         """'지금 레시피는 ~라고 해요.' when a current (or next) step's own or source text gives a size for this cut."""
@@ -390,6 +384,33 @@ def step_details(plan):
                 if isinstance(value, dict):
                     details[key] = value
     return details
+
+
+def published_help(rows):
+    """{help_id: PrepHelp} of the published rows only (a draft is never shown or given to the model)."""
+    out = {}
+    for row in rows or []:
+        item = row if isinstance(row, PrepHelp) else PrepHelp.model_validate(row)
+        if item.status == 'published':
+            out[item.help_id] = item
+    return out
+
+
+def find_help(question, rows):
+    """The published help a what-is / how-to question asks about, or None."""
+    available = published_help(rows)
+    return next((available[i] for i in prep_terms.help_ids(question) if i in available), None)
+
+
+def dictionary_answer(item):
+    """Spoken answer from one reviewed help: description, up to four steps and the first tip."""
+    parts = [item.description.strip()] if item.description.strip() else []
+    steps = [s.strip() for s in item.steps if s.strip()][:4]
+    if steps:
+        parts.append('방법은 ' + ' '.join(f'{n}) {s}' for n, s in enumerate(steps, 1)))
+    if item.tips:
+        parts.append(item.tips[0].text.strip())
+    return ' '.join(p for p in parts if p) or item.title
 
 
 def help_view(item):
