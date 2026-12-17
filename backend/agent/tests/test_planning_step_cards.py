@@ -196,3 +196,20 @@ def test_grounded_title_must_name_this_tasks_food():
     assert not title_fits_task('양파 썰기', '당근을 3cm 길이로 썬다.', ['당근'], recipe)
     assert title_fits_task('당근 썰기', '당근을 3cm 길이로 썬다.', ['당근'], recipe)
     assert not title_fits_task('가운데 자르기', '양파는 가운데를 자른다.', ['양파'], recipe)
+
+
+def test_f06_live_titles_with_conjugated_verbs_are_kept():
+    """채소수프 MF-144-v2 and 닭고기카레튀김 MF-233-v2 live runs: correct model titles were replaced by
+    「섬유질 손질하기」 and 「간 맞추기」 because 썰기/뜨기 appear only conjugated (썬다, 포를 뜬)."""
+    from agent.planning.cards import rule_title, title_fits_task, valid_title
+    src = '샐러리는 섬유질을 벗기고 3cm 길이로 어슷하게 썬다.'
+    text = '샐러리의 섬유질을 벗기고 어슷하게 써세요.'
+    assert valid_title('샐러리 썰기', text, src) == '샐러리 썰기'
+    assert title_fits_task('샐러리 썰기', text, ['샐러리'], ['샐러리', '감자'])
+    assert '섬유질' not in rule_title('PREP', text, ['샐러리'], source=src, dish='채소수프', known=['샐러리'])
+    src = '닭고기는 부드러운 안심 부위를 선택하여 얇게 포를 뜬 다음 소금, 후춧가루 뿌려 밑간을 한다.'
+    text = '닭고기 안심을 선택해 얇게 포를 뜬다.'
+    assert valid_title('닭고기 포 뜨기', text, src) == '닭고기 포 뜨기'
+    assert rule_title('PREP', text, ['닭'], source=src, dish='닭고기카레튀김', known=['닭', '소금']) != '간 맞추기'
+    # a verb the texts do not contain is still rejected
+    assert valid_title('샐러리 튀기기', text, src) is None
