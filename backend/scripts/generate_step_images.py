@@ -28,24 +28,27 @@ ROOT = BACKEND / 'agent' / 'step_images'
 SPECS = ROOT / 'specs.json'
 CATALOG = ROOT / 'catalog.json'
 ASSETS = ROOT / 'assets'
-STYLE_REF = BACKEND.parent / 'frontend' / 'assets' / 'prototype_v7' / 'd1-dice.jpg'
 WIDTH, HEIGHT = 768, 512
 
-STYLE = ("Flat educational cooking illustration in the same style as the reference picture: warm cream background, "
-         "soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. "
-         "Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, "
-         "brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress "
-         "(no panels, no arrows). Nothing unsafe.")
+# R06 (12/17): users read the flat illustrations as cartoons. Realistic food photography, no style reference.
+# Hands and knife edges warp most often in generated pictures, so the default shot is the prepared result and the
+# ingredients on the board, with the knife lying safely aside.
+STYLE = ("Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, "
+         "top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, "
+         "not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting "
+         "board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. "
+         "No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. "
+         "One single scene of the step (no panels, no arrows). Nothing unsafe.")
 
 REVIEW_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["ingredients_match", "action_match", "tools_match", "state_match", "unsafe", "extra_items",
-                 "text_or_logo", "verdict", "notes"],
+                 "text_or_logo", "cartoon", "verdict", "notes"],
     "properties": {
         "ingredients_match": {"type": "boolean"}, "action_match": {"type": "boolean"},
         "tools_match": {"type": "boolean"}, "state_match": {"type": "boolean"},
         "unsafe": {"type": "boolean"}, "extra_items": {"type": "array", "items": {"type": "string"}},
-        "text_or_logo": {"type": "boolean"}, "verdict": {"type": "string", "enum": ["PASS", "FAIL"]},
+        "text_or_logo": {"type": "boolean"}, "cartoon": {"type": "boolean"}, "verdict": {"type": "string", "enum": ["PASS", "FAIL"]},
         "notes": {"type": "string"},
     },
 }
@@ -77,8 +80,7 @@ def fit(raw):
 
 
 def generate(client, model, spec):
-    with open(STYLE_REF, 'rb') as ref:
-        result = client.images.edit(model=model, image=[ref], prompt=prompt_for(spec), size='1536x1024', n=1)
+    result = client.images.generate(model=model, prompt=prompt_for(spec), size='1536x1024', n=1)
     return fit(base64.b64decode(result.data[0].b64_json))
 
 
@@ -89,9 +91,10 @@ def review(client, model, spec, data):
            "ingredients_match: the listed ingredients are shown and recognisable. action_match: the action is what is "
            "shown. tools_match: the listed tools are shown and no conflicting tool. state_match: the look fits the "
            "before/after description. unsafe: anything unsafe (overfilled hot oil, hands in hot oil, knife toward hand, "
-           "raw and cooked food touching, etc.). extra_items: ingredients or tools that are not listed. text_or_logo: any "
+           "raw and cooked food touching, a knife blade toward a hand, etc.). cartoon: drawn, illustrated, cartoon or 3D-render look "
+           "instead of a realistic photograph. extra_items: ingredients or tools that are not listed. text_or_logo: any "
            "letters, numbers, logo or watermark. verdict PASS only when the first four are true, unsafe and text_or_logo "
-           "are false and extra_items has nothing misleading. notes in Korean, one sentence.\n\n" + prompt_for(spec))
+           "and cartoon are false and extra_items has nothing misleading. notes in Korean, one sentence.\n\n" + prompt_for(spec))
     url = 'data:image/jpeg;base64,' + base64.b64encode(data).decode()
     result = client.chat.completions.create(model=model, messages=[{'role': 'user', 'content': [
         {'type': 'text', 'text': ask}, {'type': 'image_url', 'image_url': {'url': url}}]}],
@@ -105,13 +108,14 @@ def main(argv=None):
     parser.add_argument('--force', action='store_true', help='make the picture again even if the file exists')
     parser.add_argument('--only', action='append', default=[])
     parser.add_argument('--review-only', action='store_true', help='review existing files again, no generation')
+    parser.add_argument('--max-generations', type=int, default=40, help='hard cap on image generation calls in this run')
     args = parser.parse_args(argv)
     specs = json.loads(SPECS.read_text(encoding='utf-8'))['assets']
     old = {a['asset_id']: a for a in json.loads(CATALOG.read_text(encoding='utf-8'))['assets']} if CATALOG.exists() else {}
     image_model = os.getenv('STEP_IMAGE_MODEL', 'gpt-image-2.6-sunburst')
     review_model = os.getenv('STEP_IMAGE_REVIEW_MODEL', 'gpt-4.1-mini')
     client = None
-    out = []
+    out, generated = [], 0
     for spec in specs:
         target = ASSETS / spec['file']
         chosen = not args.only or spec['asset_id'] in args.only
@@ -126,7 +130,10 @@ def main(argv=None):
                 shutil.copyfile(BACKEND / spec['reuse_from'], target)
                 entry.update(origin='reused', origin_ref='frontend/assets/prototype_v7 (PR #237)', model=None)
             else:
+                if generated >= args.max_generations:
+                    raise SystemExit(f'generation cap {args.max_generations} reached before {spec["asset_id"]}')
                 client = client or __import__('openai').OpenAI()
+                generated += 1
                 target.write_bytes(generate(client, image_model, spec))
                 entry.update(origin='generated', model=image_model, prompt=prompt_for(spec))
             entry['made_at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
