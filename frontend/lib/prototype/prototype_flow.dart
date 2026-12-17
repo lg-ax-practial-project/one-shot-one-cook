@@ -1405,6 +1405,10 @@ class PrototypeFlow {
             'recipeId': session.taskRecipes[task.id],
             if (session.taskCards[task.id]?.title case final String title)
               'title': title,
+            if (session.taskCards[task.id]?.imageUrl case final String image)
+              'imageUrl': image,
+            if (session.taskCards[task.id]?.imageAlt case final String alt)
+              'imageAlt': alt,
             if (session.taskCards[task.id]?.ingredients case final ingredients?
                 when ingredients.isNotEmpty)
               'ingredients': [
@@ -1634,6 +1638,12 @@ class PrototypeFlow {
       case CookingVoiceCommand.next:
         if (reference) return {'command': 'next'};
         return {'progress': await _next()};
+      case CookingVoiceCommand.confirmNext:
+        return {'command': 'confirmNext'};
+      case CookingVoiceCommand.openVideo:
+        return {'command': 'openVideo'};
+      case CookingVoiceCommand.closeVideo:
+        return {'command': 'closeVideo'};
       case CookingVoiceCommand.previous:
         if (reference) return {'command': 'previous'};
         return {'progress': _previous()};

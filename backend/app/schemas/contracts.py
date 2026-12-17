@@ -85,6 +85,9 @@ class Task(Model):
     state: Literal["pending", "active", "done"] = "pending"
     extra_s: int = Field(default=0, ge=0)
     task_revision: int = 0
+    # Example picture for the step card (Agent step-images/v1): a reference only, never the user's food.
+    image_url: str | None = Field(default=None, max_length=200)
+    image_alt: str | None = Field(default=None, max_length=200)
 
 
 class Session(Version):
@@ -261,6 +264,7 @@ class CookingVoiceIntent(Model):
     intent: Literal[
         "next_step", "previous_step", "repeat_step", "photo_check",
         "open_preparation_help", "confirm_safety", "cooking_question", "no_action",
+        "confirm_next_step", "open_video", "close_video",
     ]
 
 

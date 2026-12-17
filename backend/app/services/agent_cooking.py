@@ -64,14 +64,24 @@ def startable(result, *, session_id, plan_id):
     return response["event_result"]["status"] == "ACCEPTED"
 
 
+def step_pictures(plan):
+    """{task_id: {image_url, image_alt}} from the Agent's fixed picture lookup; any failure means no pictures."""
+    from agent.step_images import step_images
+
+    return {task_id: {"image_url": picture["image_url"], "image_alt": picture["image_alt"]}
+            for task_id, picture in step_images(plan).items()}
+
+
 def prepare(session, job, result):
     """Turn a startable detailed result into a ready session that mirrors the Agent steps."""
     plan = result["plan"]
+    pictures = step_pictures(plan)
     session.update(
         state="ready", cooking_engine=ENGINE, planning_result=result,
         tasks=[{"task_id": t["task_id"], "recipe_id": t["recipe_id"], "label": t["instruction"],
                 "title": t.get("title"), "ingredients": t.get("ingredients", []),
-                "state": "pending", "extra_s": 0, "task_revision": 0} for t in plan["cooking_tasks"]],
+                "state": "pending", "extra_s": 0, "task_revision": 0,
+                **pictures.get(t["task_id"], {})} for t in plan["cooking_tasks"]],
     )
     session["_cooking"] = {"plan_id": job["job_id"], "context": context_for(agent_plan(result)), "state": None}
     session["cooking"] = None

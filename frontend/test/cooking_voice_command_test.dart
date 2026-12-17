@@ -5,6 +5,7 @@ void main() {
   test('기존 이전·다시 듣기·사진 명령은 앱에서 바로 처리한다', () async {
     const examples = {
       '이전 설명': CookingVoiceCommand.previous,
+      '이전으로': CookingVoiceCommand.previous,
       '전 단계 보여 줘': CookingVoiceCommand.previous,
       '아까 설명 다시 말해 줘': CookingVoiceCommand.repeat,
       '다시 듣기': CookingVoiceCommand.repeat,
@@ -23,7 +24,15 @@ void main() {
   });
 
   test('분명한 다음 명령은 앱에서 처리한다', () async {
-    for (final transcript in ['다음', '다음.', '다음으로 넘어가자', '다음으로 넘어가자!']) {
+    for (final transcript in [
+      '다음',
+      '다음.',
+      '다음으로',
+      '다음 단계',
+      '넘어가자',
+      '다음으로 넘어가자',
+      '다음으로 넘어가자!',
+    ]) {
       expect(
         await resolveCookingVoiceCommand(
           transcript,
@@ -45,9 +54,15 @@ void main() {
       '다음으로 넘어가자?': 'no_action',
       '다음으로 넘어가자? 아직 아니야': 'no_action',
       '인식하지 못한 응답': 'unrecognized',
+      '이제 슬슬 진행할까': 'confirm_next_step',
+      '영상 좀 틀어 줄래': 'open_video',
+      '영상 그만 볼래': 'close_video',
     };
     const expected = {
       'next_step': CookingVoiceCommand.next,
+      'confirm_next_step': CookingVoiceCommand.confirmNext,
+      'open_video': CookingVoiceCommand.openVideo,
+      'close_video': CookingVoiceCommand.closeVideo,
       'cooking_question': CookingVoiceCommand.stepQuestion,
     };
 

@@ -162,6 +162,9 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 #s03i .stir { transform-origin: 50% 70%; animation: analysis-stir 1.4s ease-in-out infinite alternate; }
 @keyframes analysis-turn { to { transform: rotate(360deg); } }
 @keyframes analysis-stir { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.now-img { position: relative; }
+.now-img .step-photo { object-fit: cover; }
+.step-photo-note { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; }
 .video-recipe-steps ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
 .link-loading .scr { justify-content: center; }
 .uns { border: 1px dashed var(--accent); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: white; }
