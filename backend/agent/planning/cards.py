@@ -52,19 +52,38 @@ def valid_title(title, *texts):
         stem = _stem(token)
         if stem in hay or (len(stem) >= 2 and stem[:-1] in hay):
             continue
+        # F06: an action verb conjugated in the text ("썬다" for 썰기, "포를 뜬" for 포 뜨기) is still grounded.
+        if any(token in verb.split() for _, _, verb in _verbs(hay)):
+            continue
         return None  # an action or ingredient the task does not mention
     return clean
 
 
+def title_fits_task(title, instruction, task_names=(), recipe_names=()):
+    """F06: a grounded title must also name this task's food. Every recipe ingredient it names must be one the
+    task uses or its own instruction names (not only the shared source step), and it never names a part of an
+    ingredient ("가운데 자르기") as if it were the food."""
+    if not title:
+        return False
+    first = title.split(' ')[0].split('·')[0]
+    if _stem(first) in PART_WORDS or first in PART_WORDS:
+        return False
+    own = {n for n in (_short(x) for x in task_names) if n}
+    for name in {n for n in (_short(x) for x in recipe_names) if n and n not in PANTRY_NAMES}:
+        if name in title and name not in (instruction or '') and not any(name in o or o in name for o in own):
+            return False
+    return True
+
+
 VERBS = [  # (pattern in the step text, title verb). Conjugated forms are listed because Korean stems change.
-    (r'튀기|튀겨|튀긴', '튀기기'), (r'볶', '볶기'), (r'끓', '끓이기'), (r'굽|구워|구운', '굽기'), (r'삶', '삶기'),
+    (r'포를?\s*(?:뜨|뜬|떠)', '포 뜨기'), (r'튀기|튀겨|튀긴', '튀기기'), (r'볶', '볶기'), (r'끓', '끓이기'), (r'굽|구워|구운', '굽기'), (r'삶', '삶기'),
     (r'데치|데쳐|데친', '데치기'), (r'졸이|졸여|졸인|조려|조린다', '졸이기'), (r'찐다|쪄|찌고|찌는', '찌기'),
     (r'녹이|녹여|녹인', '녹이기'), (r'익히|익혀|익힌', '익히기'), (r'식히|식혀|식힌', '식히기'), (r'밥을\s*짓|지은다|짓는다', '밥 짓기'),
     (r'묻히|묻혀|묻힌|입히|입혀|입힌', '옷 입히기'), (r'버무', '버무리기'), (r'재우|재워|재운|밑간', '밑간하기'),
     (r'절이|절여|절인', '절이기'), (r'불리|불려|불린', '불리기'), (r'으깨|으깬|페이스트를\s*만', '으깨기'),
     (r'풀어|푼다|풀고|푼\s', '풀기'), (r'섞|젓', '섞기'), (r'다지|다져|다진다', '다지기'), (r'썰|썬다|썬\s|썰어', '썰기'),
-    (r'자르|잘라|자른|토막', '자르기'), (r'찢', '찢기'), (r'깎|벗기|벗겨|떼어|떼고|손질', '손질하기'), (r'헹구|헹궈|씻', '씻기'),
-    (r'물기를?\s*(?:제거|빼|뺀|짜|짠|털)', '물기 빼기'), (r'간다|갈아|갈고', '갈기'), (r'거르|걸러|거른', '거르기'), (r'간을\s*(?:맞|하|한다)', '간 맞추기'),
+    (r'자르|잘라|자른|토막', '자르기'), (r'찢', '찢기'), (r'깎|벗기|벗겨|떼어|떼고|손질|도려|제거', '손질하기'), (r'헹구|헹궈|씻', '씻기'),
+    (r'물기를?\s*(?:제거|빼|뺀|짜|짠|털)', '물기 빼기'), (r'간다|갈아|갈고', '갈기'), (r'거르|걸러|거른', '거르기'), (r'(?<!밑)간을\s*(?:맞|하|한다)', '간 맞추기'),
     (r'담그|담가|담근', '담그기'), (r'말아|만다|말고', '말기'), (r'묶', '묶기'), (r'건지|건져|건진', '건지기'),
     (r'깔고|깐다|깔아', '깔기'), (r'얹|올린다|올려', '얹기'), (r'붓|부어', '붓기'), (r'뿌리|뿌려|뿌린', '뿌리기'),
     (r'냉장|냉동|보관', '보관하기'), (r'기다리|기다린|그대로\s*두', '그대로 두기'), (r'넣는다|넣어요|넣어\s*준다', '넣기'),
@@ -78,6 +97,11 @@ OBJECT = re.compile(r'((?:(?:[가-힣]+\s)?[가-힣]+(?:와|과|,)\s*)*[가-힣]
 TARGET_VERBS = {'버무리기', '옷 입히기', '풀기'}  # "찢은 쇠고기에 양념을 넣고 버무린다": the food the step works on
 BARE_VERBS = {'간 맞추기', '밥 짓기'}
 NOT_FOOD = {'물기', '불', '간', '옷', '농도', '거품', '기름', '물', '접시', '그릇', '냄비', '팬', '칼', '도마', '손', '뚜껑', '김'}
+# F06: a part or position of an ingredient ("양파는 가운데를 잘라", "밑동을 자른다") is never the step's ingredient;
+# the ingredient it belongs to is ("양파 자르기").
+PART_WORDS = {'가운데', '모서리', '밑동', '끝', '양끝', '양 끝', '꼭지', '심지', '심', '씨', '껍질', '겉껍질', '속', '겉', '겉잎',
+              '가장자리', '테두리', '중앙', '윗부분', '아랫부분', '윗동', '아랫동', '머리', '꼬리', '내장', '뿌리', '줄기', '잎',
+              '반', '절반', '한쪽', '양쪽', '표면', '단면', '힘줄', '기름기', '비계', '뼈', '물기', '섬유질', '섬유'}
 PARTICIPLE = re.compile(r'[ㄱ-ㅎ가-힣]*(?:은|는|ㄴ|던|둔|놓은|한)$')
 
 
@@ -129,7 +153,7 @@ def _food_items(phrase, shorts):
     items = []
     for raw in re.split(r'\s*(?:와|과|,)\s*', phrase.strip()):
         raw = raw.strip().split(' ')[-1]
-        if not raw or raw in NOT_FOOD or raw in PANTRY_NAMES or (len(raw) < 2 and raw not in shorts) or (_verbs(raw) and _verbs(raw)[0][0] == 0 and raw not in shorts):
+        if not raw or raw in NOT_FOOD or raw in PART_WORDS or raw in PANTRY_NAMES or (len(raw) < 2 and raw not in shorts) or (_verbs(raw) and _verbs(raw)[0][0] == 0 and raw not in shorts):
             continue
         match = next((n for n in sorted(shorts, key=len, reverse=True) if raw.endswith(n) or n.endswith(raw)), None)
         word = match or raw
@@ -147,6 +171,12 @@ def rule_title(action, instruction, names=(), *, source='', dish=None, known=())
     verbs = _verbs(sentence)
     if verbs:
         at, _, verb = _main_verb(sentence, verbs)
+        # F06/F13: "물을 붓고 카레와 고춧가루를 넣는다": the step ends by adding foods, so it is their 넣기.
+        last = [v for v in verbs if v[2] == '넣기' and v[0] >= sentence.rstrip(' .!?').rfind(' ') + 1]
+        if last and verb != '넣기':
+            obj = [m for m in OBJECT.finditer(sentence) if m.end() <= last[-1][0] and not sentence[m.end():last[-1][0]].strip()]
+            if obj and _food_items(obj[-1][1], {n for n in (_short(x) for x in list(names) + list(known)) if n}):
+                at, _, verb = last[-1]
         # Several cutting/cleaning verbs in one step ("떼어 물기를 제거하고 자른다") read as one 손질 step.
         if verb in CUT_VERBS and len({v[2] for v in verbs if v[2] in CUT_VERBS and not _modifier(sentence, v)}) >= 2:
             verb = '손질하기'
