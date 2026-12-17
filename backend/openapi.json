@@ -83,6 +83,74 @@
         }
       }
     },
+    "/v1/auth/logout": {
+      "post": {
+        "summary": "Logout",
+        "operationId": "logout_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/google/challenge": {
+      "post": {
+        "summary": "Google Challenge",
+        "operationId": "google_challenge_v1_auth_google_challenge_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/google": {
+      "post": {
+        "summary": "Google Sign In",
+        "operationId": "google_sign_in_v1_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions": {
       "post": {
         "summary": "Create",
@@ -3379,6 +3447,256 @@
         }
       }
     },
+    "/v1/preparation-help": {
+      "get": {
+        "summary": "Preparation Help Resolve",
+        "operationId": "preparation_help_resolve_v1_preparation_help_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "include_draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Draft"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpResolution"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/preparation-help/{help_id}": {
+      "get": {
+        "summary": "Preparation Help Detail",
+        "operationId": "preparation_help_detail_v1_preparation_help__help_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "help_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Help Id"
+            }
+          },
+          {
+            "name": "include_draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Draft"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparationHelp"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/v1/reference-video": {
       "get": {
         "summary": "Reference Videos",
@@ -3930,6 +4248,175 @@
           }
         }
       }
+    },
+    "/v1/auth/kakao/start": {
+      "get": {
+        "summary": "Kakao Start",
+        "operationId": "kakao_start_v1_auth_kakao_start_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/kakao/callback": {
+      "get": {
+        "summary": "Kakao Callback",
+        "operationId": "kakao_callback_v1_auth_kakao_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/google/start": {
+      "get": {
+        "summary": "Google Code Start",
+        "operationId": "google_code_start_v1_auth_google_start_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/google/callback": {
+      "get": {
+        "summary": "Google Code Callback",
+        "operationId": "google_code_callback_v1_auth_google_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/user-appliances/demo-sync": {
+      "post": {
+        "summary": "Local Thinq Demo Sync",
+        "operationId": "local_thinq_demo_sync_v1_user_appliances_demo_sync_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4404,6 +4891,11 @@
             "type": "string",
             "enum": [
               "next_step",
+              "previous_step",
+              "repeat_step",
+              "photo_check",
+              "open_preparation_help",
+              "confirm_safety",
               "cooking_question",
               "no_action"
             ],
@@ -4614,6 +5106,78 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "GoogleLoginInput": {
+        "properties": {
+          "credential": {
+            "type": "string",
+            "maxLength": 16384,
+            "minLength": 1,
+            "title": "Credential"
+          },
+          "nonce": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Nonce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "credential",
+          "nonce"
+        ],
+        "title": "GoogleLoginInput"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HelpResolution": {
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__preparation_help__Match"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreparationHelp"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "common": {
+            "items": {
+              "$ref": "#/components/schemas/PreparationHelp"
+            },
+            "type": "array",
+            "title": "Common"
+          },
+          "preview": {
+            "type": "boolean",
+            "title": "Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matches",
+          "items",
+          "common",
+          "preview"
+        ],
+        "title": "HelpResolution"
       },
       "History": {
         "properties": {
@@ -4872,56 +5436,11 @@
         "title": "Job"
       },
       "JsonValue": {},
-      "Match": {
-        "properties": {
-          "recipe_id": {
-            "type": "string",
-            "title": "Recipe Id"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "verified": {
-            "type": "boolean",
-            "title": "Verified"
-          },
-          "match_ratio": {
-            "type": "number",
-            "title": "Match Ratio"
-          },
-          "used": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Used"
-          },
-          "missing": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Missing"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "recipe_id",
-          "label",
-          "verified",
-          "match_ratio",
-          "used",
-          "missing"
-        ],
-        "title": "Match"
-      },
       "Matches": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Match"
+              "$ref": "#/components/schemas/app__schemas__contracts__Match"
             },
             "type": "array",
             "title": "Items"
@@ -4967,6 +5486,21 @@
                 "type": "null"
               }
             ]
+          },
+          "demo_appliance_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo Appliance Status"
           }
         },
         "additionalProperties": false,
@@ -5062,6 +5596,17 @@
             },
             "type": "array",
             "title": "Issues"
+          },
+          "external_recipe_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Recipe Id"
           }
         },
         "additionalProperties": true,
@@ -5244,6 +5789,32 @@
       },
       "PhotoOutput": {
         "properties": {
+          "sections": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoResultSections"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cutting",
+                  "observation",
+                  "doneness"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Kind"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -5322,6 +5893,53 @@
           "message"
         ],
         "title": "PhotoOutput"
+      },
+      "PhotoResultSections": {
+        "properties": {
+          "observation": {
+            "type": "string",
+            "title": "Observation"
+          },
+          "guidance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guidance"
+          },
+          "heat_adjustment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heat Adjustment"
+          },
+          "doneness": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doneness"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "observation"
+        ],
+        "title": "PhotoResultSections"
       },
       "PlanOutput": {
         "properties": {
@@ -5449,6 +6067,91 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Preference"
+      },
+      "PreparationHelp": {
+        "properties": {
+          "help_id": {
+            "type": "string",
+            "title": "Help Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "technique",
+              "common"
+            ],
+            "title": "Category"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "tips": {
+            "items": {
+              "$ref": "#/components/schemas/Tip"
+            },
+            "type": "array",
+            "title": "Tips"
+          },
+          "image_refs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Image Refs"
+          },
+          "source": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "help_id",
+          "version",
+          "category",
+          "title",
+          "aliases",
+          "description",
+          "steps",
+          "tips",
+          "image_refs",
+          "source",
+          "status"
+        ],
+        "title": "PreparationHelp"
       },
       "PreviewPlan": {
         "properties": {
@@ -6178,6 +6881,21 @@
               }
             ],
             "title": "Cooking"
+          },
+          "external_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Sources"
           }
         },
         "additionalProperties": false,
@@ -6300,6 +7018,17 @@
       },
       "Task": {
         "properties": {
+          "photo_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Allowed"
+          },
           "task_id": {
             "type": "string",
             "title": "Task Id"
@@ -6474,6 +7203,25 @@
         ],
         "title": "TextRecognitionResult"
       },
+      "Tip": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "const": "\uc6d0\uc0f7 TIP!",
+            "title": "Label",
+            "default": "\uc6d0\uc0f7 TIP!"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Tip"
+      },
       "UncertainIngredient": {
         "properties": {
           "name": {
@@ -6522,6 +7270,11 @@
               "status_only"
             ],
             "title": "Connection"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -6552,6 +7305,46 @@
         ],
         "title": "UserAppliances"
       },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
       "Version": {
         "properties": {
           "plan_version": {
@@ -6566,6 +7359,79 @@
           "plan_version"
         ],
         "title": "Version"
+      },
+      "app__schemas__contracts__Match": {
+        "properties": {
+          "recipe_id": {
+            "type": "string",
+            "title": "Recipe Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "match_ratio": {
+            "type": "number",
+            "title": "Match Ratio"
+          },
+          "used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "label",
+          "verified",
+          "match_ratio",
+          "used",
+          "missing"
+        ],
+        "title": "Match"
+      },
+      "app__schemas__preparation_help__Match": {
+        "properties": {
+          "help_id": {
+            "type": "string",
+            "title": "Help Id"
+          },
+          "matched_text": {
+            "type": "string",
+            "title": "Matched Text"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "help_id",
+          "matched_text",
+          "start",
+          "end"
+        ],
+        "title": "Match"
       }
     },
     "securitySchemes": {

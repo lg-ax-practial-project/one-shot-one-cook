@@ -282,3 +282,21 @@ def test_detailed_planning_hands_the_snapshot_repository_to_the_agent(monkeypatc
     with pytest.raises(RuntimeError):
         detailed_planning.run("user_a", {**detailed([rid]), "session_id": "ses_1", "job_id": "job_1", "task_id": None}, 120)
     assert seen["repository"].get_original(rid) == source
+
+
+def test_replan_keeps_the_web_recipe_and_its_source(api, monkeypatch):
+    monkeypatch.setattr(config, "DETAILED_PLANNING_ENABLED", True)
+    rid = save_for("user_demo_01", web_source())
+    run = Mock(side_effect=Failure(503, "PLANNING_DISABLED", "test stop"))
+    monkeypatch.setattr(detailed_planning, "run", run)
+    accepted = post(api, "/v1/sessions", detailed([rid])).json()
+    process.run("user_demo_01", accepted["job_id"], 0)
+    path = f"/v1/sessions/{accepted['session_id']}"
+    session = api.get(path).json()
+    assert session["state"] == "plan_failed", session
+    again = post(api, path + "/replan", {"plan_version": session["plan_version"], "servings": 3})
+    assert again.status_code == 202, again.json()
+    process.run("user_demo_01", again.json()["job_id"], 0)
+    assert run.call_count == 2 and run.call_args.args[1]["recipe_ids"] == [rid]
+    assert run.call_args.args[1]["servings"] == 3
+    assert api.get(path).json()["external_sources"][0]["recipe_id"] == rid
