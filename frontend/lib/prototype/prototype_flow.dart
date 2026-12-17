@@ -425,8 +425,40 @@ class PrototypeFlow {
           throw const FormatException('재생할 YouTube 영상 링크를 확인해 주세요.');
         }
         final label = data['stepLabel'];
-        await showVideo(watchUrl, label is String ? label.trim() : null);
+        final stepStart = data['startSec'];
+        await showVideo(
+          stepStart is int && stepStart >= 0 && stepStart < 86400
+              ? watchUrl.replace(
+                  queryParameters: {
+                    ...watchUrl.queryParameters,
+                    'start': '$stepStart',
+                  },
+                )
+              : watchUrl,
+          label is String ? label.trim() : null,
+        );
         return <String, Object?>{};
+      case 'linkVideo':
+        // Reference video picked for an Agent cooking plan: ask the server to
+        // find each step's scene. Never blocks cooking; failures are ignored.
+        final session = _session;
+        final recipeId = data['recipeId'];
+        final input = findCookingVideo(data['url'] as String? ?? '');
+        final watch = input == null ? null : _youtubeWatchLink(input);
+        if (_sessionId == null ||
+            session?.planningResult == null ||
+            recipeId is! String ||
+            watch == null) {
+          return {'linked': false};
+        }
+        final videoId = watch.queryParameters['v'];
+        await _plan.requestVideoLinks(
+          sessionId: _sessionId!,
+          recipeId: recipeId,
+          url: 'https://www.youtube.com/watch?v=$videoId',
+          requestKey: _key('video-link:$_sessionId:$recipeId:$videoId'),
+        );
+        return {'linked': true};
       case 'openVideoSearch':
         final menu = (data['menu'] as String? ?? '').trim();
         if (menu.isEmpty || menu.length > 100) {
@@ -1425,6 +1457,10 @@ class PrototypeFlow {
               'imageUrl': image,
             if (session.taskCards[task.id]?.imageAlt case final String alt)
               'imageAlt': alt,
+            if (session.taskCards[task.id] case CookingTaskCard(
+              videoUrl: final String videoUrl,
+              videoStartSec: final int start,
+            )) ...{'videoUrl': videoUrl, 'videoStartSec': start},
             if (session.taskCards[task.id]?.timeMinSec case final int low)
               'timeMinSec': low,
             if (session.taskCards[task.id]?.timeMaxSec case final int high)

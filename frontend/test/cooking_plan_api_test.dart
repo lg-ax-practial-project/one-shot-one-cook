@@ -418,4 +418,47 @@ void main() {
     });
     expect(session.planVersion, 4);
   });
+
+  test('단계 카드는 참고 영상의 이 단계 장면을 읽는다', () {
+    final card = CookingTaskCard.fromJson({
+      'video_url': 'https://www.youtube.com/watch?v=abcdefghijk',
+      'video_start_sec': 30,
+      'video_end_sec': 95,
+    });
+    expect(card.videoUrl, 'https://www.youtube.com/watch?v=abcdefghijk');
+    expect(card.videoStartSec, 30);
+    expect(card.videoEndSec, 95);
+    final bad = CookingTaskCard.fromJson({
+      'video_url': 'http://x',
+      'video_start_sec': -1,
+    });
+    expect(bad.videoUrl, isNull);
+    expect(bad.videoStartSec, isNull);
+  });
+
+  test('고른 참고 영상의 단계 장면 찾기를 요청한다', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/sessions/ses_test/video-links');
+      expect(request.headers['Idempotency-Key'], 'video-key');
+      expect(jsonDecode(request.body), {
+        'recipe_id': 'r1',
+        'url': 'https://www.youtube.com/watch?v=abcdefghijk',
+      });
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({'job_id': 'job_v', 'session_id': 'ses_test', 'plan_version': 2})),
+        202,
+      );
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    expect(
+      await api.requestVideoLinks(
+        sessionId: 'ses_test',
+        recipeId: 'r1',
+        url: 'https://www.youtube.com/watch?v=abcdefghijk',
+        requestKey: 'video-key',
+      ),
+      'job_v',
+    );
+  });
 }

@@ -12,6 +12,7 @@ from app.schemas.contracts import (
     MenuPlanPreview,
     MenuResult,
     VideoRecipePreview,
+    VideoLinkResult,
     PhotoOutput,
     PlanOutput,
     PlanningPreview,
@@ -223,7 +224,7 @@ def process(self, owner, job_id, attempt):
             status="processing",
             stage="loading_recipe" if plan else "photo_check",
             execution_id=execution_id,
-            execution_expires_at=time.time() + (305 if plan else 60),
+            execution_expires_at=time.time() + (305 if plan or job["type"] == "video_link" else 60),
         )
         put(db, "job", owner, job_id, job)
     error_message = None
@@ -236,7 +237,10 @@ def process(self, owner, job_id, attempt):
             "task_id": job["task_id"],
         }
         external_source = None
-        if job["type"] == "menu_plan":
+        if job["type"] == "video_link":
+            from app.services import video_links
+            result = video_links.analyze(owner, job["input"])
+        elif job["type"] == "menu_plan":
             result, external_source = menu_plan_preview(job["input"])
         elif job["type"] == "menu_recognition":
             if data["kind"] == "ingredients_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
@@ -292,7 +296,12 @@ def process(self, owner, job_id, attempt):
                     except Failure as exc:
                         # The preview stays readable; only starting from this snapshot is not offered.
                         logging.getLogger(__name__).warning("External recipe not stored code=%s", exc.code)
-                if job["type"] in ("menu_recognition", "menu_plan"):
+                if job["type"] == "video_link":
+                    from app.services import video_links
+                    summary = VideoLinkResult.model_validate(video_links.store(db, owner, job, result))
+                    job.update(status="completed", stage=None, result=summary.model_dump())
+                    put(db, "job", owner, job_id, job)
+                elif job["type"] in ("menu_recognition", "menu_plan"):
                     job.update(
                         status="completed", stage=None, result=result.model_dump()
                     )

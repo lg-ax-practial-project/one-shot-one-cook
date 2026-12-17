@@ -1445,6 +1445,7 @@ function requestPlan(action, payload, summary, from, guide) {
       if (videoRecipe) {
         sessionVideos.set(sessionVideoKey(result, videoRecipe), {title: '공유한 YouTube 영상', url: guide.videoUrl});
         saveSessionVideos(result);
+        linkStepVideo(result, videoRecipe.id, {url: guide.videoUrl});
       }
       renderSession(result, true);
     }
@@ -2922,6 +2923,7 @@ function renderPlanVideos(data, guide) {
       if (video) sessionVideos.set(key, video);
       else sessionVideos.delete(key);
       if (save) saveSessionVideos(data);
+      if (save && video) linkStepVideo(data, recipe.id, video);
       status.textContent = video ? '조리 중에 이 영상을 볼 수 있어요.' : '선택한 참고 영상이 없어요.';
       for (const [item, choice] of buttons) {
         choice.setAttribute('aria-pressed', String(item?.url === video?.url));
@@ -2978,6 +2980,25 @@ function renderPlanVideos(data, guide) {
   }
 }
 
+// The current step's scene in the picked video (server reference-video map), only for that same video.
+function stepVideoScene(url) {
+  const task = session?.tasks.find((item) => item.id === session.shown);
+  if (!Number.isInteger(task?.videoStartSec) || !task.videoUrl) return null;
+  const id = (value) => {
+    try {
+      const parsed = new URL(value);
+      return parsed.hostname === 'youtu.be' ? parsed.pathname.slice(1) : parsed.searchParams.get('v');
+    } catch { return null; }
+  };
+  return id(task.videoUrl) && id(task.videoUrl) === id(url) ? task.videoStartSec : null;
+}
+
+// Ask the server to map the picked video to this plan's steps; cooking never waits for it.
+function linkStepVideo(data, recipeId, video) {
+  if (!data?.sessionId || data.local || !data.detailedPlan || !video?.url) return;
+  void callFlutter('linkVideo', {recipeId, url: video.url}).catch(() => {});
+}
+
 async function openVideo(from) {
   if (cookingVideoOpen || busy) return;
   const video = sessionVideoForStep();
@@ -2991,8 +3012,10 @@ async function openVideo(from) {
     if (voicePlaying) await stopVoice();
     resumeWakeListening();
     if (screenId === from) {
-      const stepLabel = $('.step', screens.get(from)).textContent;
-      await callFlutter('playCookingVideo', {url, stepLabel});
+      const scene = stepVideoScene(url);
+      const label = $('.step', screens.get(from)).textContent;
+      const stepLabel = scene === null ? label : `${label} · 이 단계 장면 ${videoTime(scene)}부터`;
+      await callFlutter('playCookingVideo', {url, stepLabel, ...(scene === null ? {} : {startSec: scene})});
     }
   } catch (error) {
     notice(error.message);

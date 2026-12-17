@@ -261,6 +261,21 @@ class CookingPlanApi {
     return CookingAnswer.fromJson(answer.trim(), data);
   }
 
+  /// Asks the server to find each step's scene in the picked reference video.
+  Future<String> requestVideoLinks({
+    required String sessionId,
+    required String recipeId,
+    required String url,
+    required String requestKey,
+  }) async {
+    final data = await _post(
+      ['sessions', sessionId, 'video-links'],
+      requestKey,
+      {'recipe_id': recipeId, 'url': url},
+      const {202},
+    );
+    return data['job_id'] as String;
+  }
   /// The app's step timer reached the plan estimate. The Agent only records
   /// it and adds a reminder notice; the step stays active.
   Future<CookingSession> sendTimerElapsed({
@@ -495,6 +510,9 @@ class CookingTaskCard {
     this.ingredients = const [],
     this.imageUrl,
     this.imageAlt,
+    this.videoUrl,
+    this.videoStartSec,
+    this.videoEndSec,
     this.timeMinSec,
     this.timeMaxSec,
     this.preferenceNotes = const [],
@@ -507,6 +525,10 @@ class CookingTaskCard {
   final String? imageUrl;
   final String? imageAlt;
 
+  /// This step's scene in the picked reference video (server video map).
+  final String? videoUrl;
+  final int? videoStartSec;
+  final int? videoEndSec;
   /// Agent plan estimate for the step timer. An estimate, never a doneness.
   final int? timeMinSec;
   final int? timeMaxSec;
@@ -534,6 +556,18 @@ class CookingTaskCard {
       ingredients: ingredients.toList(),
       imageUrl: stepImageUri(task['image_url'])?.toString(),
       imageAlt: _nonBlank(task['image_alt']),
+      videoUrl: switch (task['video_url']) {
+        final String url when url.startsWith('https://') => url,
+        _ => null,
+      },
+      videoStartSec: switch (task['video_start_sec']) {
+        final int sec when sec >= 0 => sec,
+        _ => null,
+      },
+      videoEndSec: switch (task['video_end_sec']) {
+        final int sec when sec >= 0 => sec,
+        _ => null,
+      },
       timeMinSec: _seconds(task['time_min_sec']),
       timeMaxSec: _seconds(task['time_max_sec']),
       preferenceNotes: [

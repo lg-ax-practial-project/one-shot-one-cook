@@ -15,6 +15,7 @@ from app.repositories.db import (
     STORAGE_ERRORS, Failure, check_storage, decode, demand, ensure_owner, initialize, query, read, transaction,
 )
 from app.schemas.contracts import (
+    VideoLinkRequest,
     Accepted,
     ApplianceModels,
     Cancel,
@@ -468,6 +469,16 @@ def replan(request: Request, user: Owner, key: Key, session_id: str, body: Repla
         ),
         202,
     )
+
+
+@api.post("/v1/sessions/{session_id}/video-links", response_model=Accepted, status_code=202,
+          responses={503: {"model": ErrorResponse}})
+def video_links_submit(request: Request, user: Owner, key: Key, session_id: str, body: VideoLinkRequest):
+    """Find the scene of each step in the reference video the user picked (async; never blocks cooking)."""
+    from app.services import video_links
+
+    return mutate(request, user, key, {"session_id": session_id, **body.model_dump()}, Accepted,
+                  lambda db: video_links.submit(db, user, read(db, "session", user, session_id), body), 202)
 
 
 @app.post("/v1/guest-tokens", status_code=201, responses={403: {"model": ErrorResponse}, 429: {"model": ErrorResponse}})

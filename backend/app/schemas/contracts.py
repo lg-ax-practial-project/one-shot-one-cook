@@ -94,6 +94,10 @@ class Task(Model):
     # Example picture for the step card (Agent step-images/v1): a reference only, never the user's food.
     image_url: str | None = Field(default=None, max_length=200)
     image_alt: str | None = Field(default=None, max_length=200)
+    # Scene of the picked reference video for this step (Agent reference-video map). A reference only.
+    video_url: str | None = Field(default=None, max_length=300)
+    video_start_sec: int | None = Field(default=None, ge=0)
+    video_end_sec: int | None = Field(default=None, ge=0)
     # Agent plan estimate for the step timer (seconds). An estimate only: never a doneness or safety time.
     time_min_sec: int | None = Field(default=None, ge=0, le=86400)
     time_max_sec: int | None = Field(default=None, ge=0, le=86400)
@@ -570,18 +574,30 @@ class PhotoOutput(Model):
         return self
 
 
+class VideoLinkRequest(Model):
+    """The reference video the user picked for one recipe of an Agent cooking session."""
+    recipe_id: str = Field(min_length=1, max_length=120)
+    url: str = Field(min_length=1, max_length=300, pattern=r"^https://")
+
+
+class VideoLinkResult(Model):
+    status: Literal["LINKED", "NO_MATCH", "STALE_PLAN", "STALE_RECIPE", "FAILED"]
+    linked_tasks: int = Field(ge=0)
+    video_url: str | None = None
+
+
 class Job(Model):
     updated_at: str | None = None
     plan_version: int | None = Field(default=None, ge=0)
     job_id: str
     session_id: str | None
     task_id: str | None
-    type: Literal["plan", "photo_check", "menu_recognition", "menu_plan"]
+    type: Literal["plan", "photo_check", "menu_recognition", "menu_plan", "video_link"]
     status: Literal["queued", "processing", "completed", "waiting_input", "failed"]
     stage: str | None = None
     result: (
         PlanOutput | ReferencePlanOutput | PlanningPreview | DetailedPlanResult | PhotoOutput | MenuResult
-        | IngredientRecognitionOutput | MenuPlanPreview | None
+        | IngredientRecognitionOutput | MenuPlanPreview | VideoLinkResult | None
     ) = None
     error: Error | None = None
 

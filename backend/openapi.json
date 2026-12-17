@@ -1898,6 +1898,141 @@
         }
       }
     },
+    "/v1/sessions/{session_id}/video-links": {
+      "post": {
+        "summary": "Video Links Submit",
+        "description": "Find the scene of each step in the reference video the user picked (async; never blocks cooking).",
+        "operationId": "video_links_submit_v1_sessions__session_id__video_links_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/v1/me": {
       "get": {
         "summary": "Me",
@@ -6177,7 +6312,8 @@
               "plan",
               "photo_check",
               "menu_recognition",
-              "menu_plan"
+              "menu_plan",
+              "video_link"
             ],
             "title": "Type"
           },
@@ -6228,6 +6364,9 @@
               },
               {
                 "$ref": "#/components/schemas/MenuPlanPreview"
+              },
+              {
+                "$ref": "#/components/schemas/VideoLinkResult"
               },
               {
                 "type": "null"
@@ -7981,6 +8120,42 @@
             ],
             "title": "Image Alt"
           },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "video_start_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Start Sec"
+          },
+          "video_end_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video End Sec"
+          },
           "time_min_sec": {
             "anyOf": [
               {
@@ -8324,6 +8499,69 @@
           "plan_version"
         ],
         "title": "Version"
+      },
+      "VideoLinkRequest": {
+        "properties": {
+          "recipe_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Recipe Id"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "^https://",
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "url"
+        ],
+        "title": "VideoLinkRequest",
+        "description": "The reference video the user picked for one recipe of an Agent cooking session."
+      },
+      "VideoLinkResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "LINKED",
+              "NO_MATCH",
+              "STALE_PLAN",
+              "STALE_RECIPE",
+              "FAILED"
+            ],
+            "title": "Status"
+          },
+          "linked_tasks": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Linked Tasks"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "linked_tasks"
+        ],
+        "title": "VideoLinkResult"
       },
       "VideoRecipeIngredient": {
         "properties": {
