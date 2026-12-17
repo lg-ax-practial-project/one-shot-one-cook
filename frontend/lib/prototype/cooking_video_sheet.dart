@@ -31,100 +31,110 @@ Future<void> showCookingVideoSheet(
       useSafeArea: true,
       useRootNavigator: true,
       constraints: const BoxConstraints(maxWidth: 680),
-      builder: (context) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '참고 영상',
-                      style: Theme.of(context).textTheme.titleLarge,
+      builder: (context) {
+        gestures.dismissVideo = () {
+          if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.of(context).pop();
+          }
+        };
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '참고 영상',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    PointerInterceptor(
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close),
+                        tooltip: '영상 닫기',
+                      ),
+                    ),
+                  ],
+                ),
+                if (stepLabel != null && stepLabel.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const StatusChip('지금 단계'),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(stepLabel, style: AppText.bodyBold),
+                        ),
+                      ],
                     ),
                   ),
-                  PointerInterceptor(
-                    child: IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
-                      tooltip: '영상 닫기',
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    height: (MediaQuery.sizeOf(context).width * 9 / 16).clamp(
+                      200.0,
+                      362.0,
+                    ),
+                    child: CookingVideoView(
+                      url: embedUrl,
+                      gestures: gestures,
+                      onPosition: (seconds) =>
+                          gestures.rememberPosition(id, seconds),
                     ),
                   ),
-                ],
-              ),
-              if (stepLabel != null && stepLabel.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const StatusChip('지금 단계'),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(stepLabel, style: AppText.bodyBold)),
-                    ],
+                ),
+                const SizedBox(height: 8),
+                const Text('닫아도 조리는 그대로예요.', style: AppText.sub),
+                const SizedBox(height: 8),
+                const Text(
+                  '손동작 모드를 켰다면 손바닥을 펼면 재생하고, 주먹을 쥐면 일시정지해요. '
+                  '첫 재생이 안 되면 영상의 재생 버튼을 눌러 주세요.',
+                  style: AppText.sub,
+                ),
+                const SizedBox(height: 12),
+                PointerInterceptor(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('조리로 돌아가기'),
                   ),
                 ),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  height: (MediaQuery.sizeOf(context).width * 9 / 16).clamp(
-                    200.0,
-                    362.0,
-                  ),
-                  child: CookingVideoView(
-                    url: embedUrl,
-                    gestures: gestures,
-                    onPosition: (seconds) =>
-                        gestures.rememberPosition(id, seconds),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text('닫아도 조리는 그대로예요.', style: AppText.sub),
-              const SizedBox(height: 8),
-              const Text(
-                '손동작 모드를 켰다면 손바닥을 펼면 재생하고, 주먹을 쥐면 일시정지해요. '
-                '첫 재생이 안 되면 영상의 재생 버튼을 눌러 주세요.',
-                style: AppText.sub,
-              ),
-              const SizedBox(height: 12),
-              PointerInterceptor(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('조리로 돌아가기'),
-                ),
-              ),
-              PointerInterceptor(
-                child: TextButton(
-                  onPressed: () async {
-                    final opened = await launchUrl(
-                      watchUrl,
-                      mode: LaunchMode.externalApplication,
-                    );
-                    if (!opened && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('YouTube를 열지 못했어요.')),
+                PointerInterceptor(
+                  child: TextButton(
+                    onPressed: () async {
+                      final opened = await launchUrl(
+                        watchUrl,
+                        mode: LaunchMode.externalApplication,
                       );
-                    }
-                  },
-                  child: const Text('YouTube에서 열기'),
+                      if (!opened && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('YouTube를 열지 못했어요.')),
+                        );
+                      }
+                    },
+                    child: const Text('YouTube에서 열기'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   } finally {
+    gestures.dismissVideo = null;
     gestures.videoOpen = false;
   }
 }

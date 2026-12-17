@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 
 class CookingVideoGestures extends ChangeNotifier {
   bool videoOpen = false;
+  VoidCallback? dismissVideo;
+
+  void closeVideo() => dismissVideo?.call();
   bool _shouldPlay = false;
   final _videoPositions = <String, int>{};
 

@@ -37,6 +37,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
   final _videoGestures = CookingVideoGestures();
   late final _flow = PrototypeFlow(
     captureTaskPhoto: () => CookingPhotoPage.capture(context),
+    closeCookingVideo: _videoGestures.closeVideo,
     showCookingVideo: (url, step) => showCookingVideoSheet(
       context,
       url,
