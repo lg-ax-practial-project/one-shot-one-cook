@@ -1489,12 +1489,17 @@ function detailedPlanSummary({plan}) {
   const servingsLabel = plan.target_servings
     ? originalAmounts ? '요청 ' + plan.target_servings + '인분 · 재료량은 원본 기준' : plan.target_servings + '인분'
     : '';
-  const ingredients = (plan.ingredients ?? []).filter((item) => item.name).map((item) => ({
-    name: item.name,
-    amount_text: item.calculable && !item.reference_only && (item.display_text || item.adjusted_quantity != null)
+  // F05: the Korean display name the plan made for a foreign source name ("강력분" for "강력분 Flour(Strong)");
+  // the source name stays in plan.ingredients[].source_name. F04: an AI-estimated amount is marked as such.
+  const ingredients = (plan.ingredients ?? []).filter((item) => item.display_name || item.name).map((item) => {
+    const amount = item.calculable && !item.reference_only && (item.display_text || item.adjusted_quantity != null)
       ? item.display_text || String(item.adjusted_quantity) + (item.unit ?? '')
-      : item.amount_text ? item.amount_text + ' (원본)' : '분량 정보 없음',
-  }));
+      : item.amount_text ? item.amount_text + ' (원본)' : '분량 정보 없음';
+    return {
+      name: item.display_name || item.name,
+      amount_text: item.amount_origin === 'estimated' && !amount.includes('(추정)') ? amount + ' (추정)' : amount,
+    };
+  });
   const steps = (plan.cooking_tasks ?? []).filter((task) => task.instruction);
   const stepsById = new Map(steps.map((task) => [task.task_id, task]));
   const orderedIds = new Set((plan.stages ?? []).flatMap((stage) => stage.task_ids ?? []));

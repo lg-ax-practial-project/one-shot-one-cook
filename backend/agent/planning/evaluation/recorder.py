@@ -88,6 +88,11 @@ class ReplayProvider:
                     continue
                 self.exact.setdefault(record["key"], record)
                 self.loose.setdefault(record["loose_key"], record)
+        # Replay the request format the recordings were made with: recordings older than the planning
+        # supplement (F03/F04/F05) hold no supplement request, so asking one would only miss.
+        from agent.planning.autogen_models import SUPPLEMENT_PROMPT
+        supplement_sha = hashlib.sha256(SUPPLEMENT_PROMPT.encode()).hexdigest()
+        self.supplement_format = any(r.get("system_sha256") == supplement_sha for r in self.exact.values())
         self.events = []
 
     def ready(self):

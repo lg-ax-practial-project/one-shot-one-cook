@@ -66,7 +66,9 @@ def validate_calculations(recipes, rows, target):
         for ingredient in recipe.planning.ingredients:
             row, _ = scale_ingredient(ingredient, recipe.planning.base_servings, target)
             expected.append({**row, "recipe_id": recipe.recipe_id})
-    if rows != expected:
+    # Rows may carry display and provenance fields (amount_origin, display_name, ...); every calculated field
+    # must still equal an independent recalculation.
+    if len(rows) != len(expected) or any({k: row.get(k) for k in want} != want for row, want in zip(rows, expected)):
         issues.append(Issue(code="CALCULATION_MISMATCH", location="ingredients", reason="재계산 결과 또는 원문 보존 불일치", severity="error"))
     return issues
 
