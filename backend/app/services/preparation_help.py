@@ -1,49 +1,21 @@
-"""Deterministic preparation help selection; no model calls or cooking-state writes."""
-import re
-import unicodedata
+"""Deterministic preparation help selection; no model calls or cooking-state writes.
 
+Term detection is shared with the Cooking Agent (agent.cooking.prep_terms), so the help button and the
+cooking question answer read the same cutting words.
+"""
+from agent.cooking.prep_terms import COMMON, PATTERNS, detect  # noqa: F401  (PATTERNS kept for callers)
 from app.core import config
 from app.repositories import preparation_help as repository
 from app.repositories.db import Failure
 
-# Specific forms are matched before generic slicing; no substring matches inside a technique.
-PATTERNS = [
-    ("dice", r"깍[둑뚝]\s*(?:썰|썬|썰기|모양)|깍[둑뚝](?=으로|하게)"),
-    ("julienne", r"(?<![가-힣])채\s*(?:썰|썬)"),
-    ("round", r"송송\s*(?:썰|썬)"),
-    ("mince", r"다지|다져|다진다|다진\s*(?:후|뒤)|다질"),
-    ("diagonal", r"어슷\s*(?:썰|썬)|어슷하게\s*(?:썰|썬)"),
-    ("thin_slice", r"(?<![가-힣])편\s*(?:썰|썬)|편으로\s*(?:썰|썬)"),
-    ("flat_square", r"나박\s*(?:썰|썬)|나박하게\s*(?:썰|썬)"),
-    ("half_moon", r"반달\s*(?:썰|썬|모양)"),
-    ("rotary_peel", r"돌려\s*깎|돌려\s*깍"),
-]
-COMMON = ("hand_safety", "knife_parts", "thin_cut_tips", "knife_cautions")
 
-
-def detect(text):
-    text = unicodedata.normalize("NFC", text)
-    hits = []
-    for help_id, pattern in PATTERNS:
-        for match in re.finditer(pattern, text):
-            # Do not recommend an explicitly forbidden operation in the same clause.
-            tail = re.split(r"[,.;\n]|대신", text[match.end():], maxsplit=1)[0]
-            if re.search(r"지\s*(?:말|마|않)|하지\s*마", tail):
-                continue
-            hits.append({"help_id": help_id, "matched_text": match.group(),
-                         "start": match.start(), "end": match.end()})
-    hits.sort(key=lambda hit: (hit["start"], hit["end"]))
-    # A generic '썰기' must never override or accompany a more specific technique.
-    if not hits:
-        match = re.search(r"썰|썬", text)
-        if match and not re.search(r"지\s*(?:말|마|않)", text):
-            hits.append({"help_id": "slice", "matched_text": match.group(),
-                         "start": match.start(), "end": match.end()})
-    return hits
+# Draft (unreviewed) help is a developer preview only. The shared EC2 server runs APP_ENV=dev and serves the
+# mobile demo, so 'dev' no longer shows drafts; the app falls back to published help on this 403.
+PREVIEW_ENVS = {"local", "test"}
 
 
 def preview_allowed(include_draft):
-    if include_draft and config.ENV not in {"local", "test", "dev", "development"}:
+    if include_draft and config.ENV not in PREVIEW_ENVS:
         raise Failure(403, "PREPARATION_PREVIEW_DISABLED", "검토용 도움말은 개발 환경에서만 확인할 수 있어요.")
 
 

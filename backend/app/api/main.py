@@ -295,11 +295,38 @@ def session(user: Owner, session_id: str):
         return public(Session, read(db, "session", user, session_id))
 
 
-@api.post("/v1/sessions/{session_id}/questions", response_model=CookingAnswer)
-def cooking_question(user: Owner, session_id: str, body: CookingQuestion):
+@api.post("/v1/sessions/{session_id}/questions", response_model=CookingAnswer,
+          response_model_exclude_none=True)
+def cooking_question(
+    request: Request, user: Owner, session_id: str, body: CookingQuestion,
+    key: Annotated[UUID4 | None, Header(alias="Idempotency-Key")] = None,
+):
+    """Read-only answer. A sync route runs in the worker thread pool, so a model call never blocks the loop.
+
+    The optional Idempotency-Key reuses the receipts store: the same tap sent again returns the stored answer
+    without another model call. The session is read once and never written.
+    """
+    scope = ("question " + request.url.path, str(key)) if key else None
+    digest = hashlib.sha256(json.dumps(body.model_dump(mode="json"), sort_keys=True,
+                                       ensure_ascii=False).encode()).hexdigest()
     with transaction(False) as db:
-        current = read(db, "session", user, session_id)
-    return sessions.answer_step_question(current, body)
+        current = read(db, "session", user, session_id)  # Owner check first: no answer for another user's session.
+        if scope:
+            row = query(db, "SELECT * FROM receipts WHERE owner=? AND scope=? AND key=?",
+                        (user, *scope)).fetchone()
+            if row and row["created"] > time.time() - 86400:
+                demand(row["digest"] == digest, "KEY_CONFLICT", "같은 키로 다른 요청을 보냈어요.")
+                return JSONResponse(json.loads(row["body"]), status_code=row["code"])
+    response = public(CookingAnswer, sessions.answer_step_question(current, body))
+    response = {k: v for k, v in response.items() if v is not None}
+    if scope:
+        with transaction(owner=user) as db:
+            ensure_owner(db, user)
+            query(db, """INSERT INTO receipts VALUES (?,?,?,?,?,?,?)
+                         ON CONFLICT(owner, scope, key) DO UPDATE SET digest=excluded.digest,
+                         code=excluded.code, body=excluded.body, created=excluded.created""",
+                  (user, *scope, digest, 200, json.dumps(response, ensure_ascii=False), time.time()))
+    return response
 
 
 @api.post("/v1/sessions/{session_id}/voice-intent", response_model=CookingVoiceIntent)

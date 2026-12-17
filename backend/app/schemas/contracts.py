@@ -201,9 +201,26 @@ class CookingQuestion(Model):
     task_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
+class CookingHelp(Model):
+    help_id: str
+    title: str
+    description: str
+    steps: list[str] = []
+    tips: list[str] = []
+
+
 class CookingAnswer(Model):
+    """Fields after state_changed are optional and left out when empty, so older clients see no change."""
     answer: str
     state_changed: Literal[False] = False
+    intent: str | None = None
+    source: Literal["dictionary", "recipe", "llm", "safety"] | None = None
+    help_id: str | None = None
+    help: CookingHelp | None = None
+    image_url: str | None = None
+    suggested_event: dict | None = None  # A suggestion only; the client sends the real event after the user taps.
+    task_ids: list[str] | None = None
+    retryable: bool | None = None
 
 
 class CookingVoiceInput(Model):
