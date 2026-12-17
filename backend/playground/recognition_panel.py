@@ -261,7 +261,8 @@ def candidate_rows(candidates, details):
                      '사용 재료': ', '.join(c.get('matched_ingredients') or d.get('matched_ingredients') or []),
                      '부족 재료': ', '.join(c.get('missing_ingredients') or d.get('missing_ingredients') or c.get('additional_ingredients') or []),
                      '기본 조미료(보유 미확인)': ', '.join(c.get('missing_seasonings') or d.get('missing_basic_seasonings') or []),
-                     '추천 이유': ' · '.join(c.get('reasons') or []) or d.get('reason') or '-',
+                     '추천 이유': c.get('explanation') or d.get('explanation') or ' · '.join(c.get('reasons') or []) or d.get('reason') or '-',
+                     '점수 근거': ' · '.join(c.get('reasons') or []) or d.get('reason') or '-',
                      '레시피 출처': f"DB {c['recipe_id']} v{c.get('recipe_version')} · {c.get('retrieval_method') or d.get('candidate_source') or '-'}",
                      '검수': c.get('review_status', '-'),
                      '인기도': c.get('popularity_status') or d.get('popularity_status') or NOT_MEASURED})
