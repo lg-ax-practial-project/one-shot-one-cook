@@ -924,8 +924,8 @@ def test_menu_plan_preview_is_read_only_and_off_by_default(api, monkeypatch):
                "plan_status": "READY", "executable": False, "issues": [],
                "tasks": [{"task_id": "t1", "label": "PREP", "instruction": "손질", "depends_on": []}],
                "external_source": {"url": "https://example.com/r", "human_reviewed": False}}
-    import agent.entrypoints
-    monkeypatch.setattr(agent.entrypoints, "run_menu_plan_preview", lambda data: {**preview, "menu": data["menu"]})
+    from app.workers import jobs
+    monkeypatch.setattr(jobs, "run_menu_plan", lambda data: ({**preview, "menu": data["menu"]}, None))
     accepted = post(api, "/v1/menu-plans", body)
     assert accepted.status_code == 202 and accepted.json()["session_id"] is None
     job_id = accepted.json()["job_id"]
@@ -933,7 +933,7 @@ def test_menu_plan_preview_is_read_only_and_off_by_default(api, monkeypatch):
     job = api.get(f"/v1/jobs/{job_id}").json()
     assert job["type"] == "menu_plan" and job["status"] == "completed"
     assert job["result"]["executable"] is False and job["result"]["tasks"][0]["task_id"] == "t1"
-    monkeypatch.setattr(agent.entrypoints, "run_menu_plan_preview", lambda data: {**preview, "executable": True})
+    monkeypatch.setattr(jobs, "run_menu_plan", lambda data: ({**preview, "executable": True}, None))
     job_id = post(api, "/v1/menu-plans", body).json()["job_id"]
     process.run("user_demo_01", job_id, 0)
     assert api.get(f"/v1/jobs/{job_id}").json()["error"]["code"] == "AGENT_CONTRACT_ERROR"

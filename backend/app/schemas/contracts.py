@@ -421,6 +421,8 @@ class MenuPlanPreview(Model):
     executable: Literal[False]
     tasks: list[dict]
     issues: list[dict]
+    # Set by the Backend when a web recipe was found: the user's stored snapshot (ext-...), never a catalog id.
+    external_recipe_id: str | None = None
 
 
 class DetailedPlanPayload(PreviewPlan):

@@ -107,3 +107,86 @@ def test_video_origin_is_reserved_for_the_video_snapshot(db):
     source = web_source()
     source["source"]["kind"] = "external_video"
     assert external_recipes.save(db, "user_a", source)["origin"] == "video"
+
+
+# --- Worker: /v1/menu-plans keeps the web recipe the user saw (REVIEW-R03 step 2) ---
+from app.workers import jobs  # noqa: E402
+from app.workers.jobs import process  # noqa: E402
+from tests.test_contract import api, post  # noqa: E402,F401  (fixture reuse)
+
+PREVIEW = {"schema_version": "menu-plan-preview/v1", "menu": "치킨 가라아게", "origin": "external",
+           "plan_status": "READY", "executable": False, "issues": [],
+           "tasks": [{"task_id": "t1", "label": "PREP", "instruction": "손질", "depends_on": []}],
+           "external_source": {"url": "https://example.com/karaage", "human_reviewed": False}}
+
+
+def preview_job(api, monkeypatch, preview, source):
+    monkeypatch.setattr(config, "AGENT_MENU_PLANNING", True)
+    monkeypatch.setattr(jobs, "run_menu_plan", lambda data: (dict(preview), deepcopy(source)))
+    job_id = post(api, "/v1/menu-plans", {"menu": "치킨 가라아게", "servings": 2, "allow_external": True}).json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    return api.get(f"/v1/jobs/{job_id}").json()
+
+
+def stored(owner):
+    with transaction(False) as conn:
+        return [json_row["id"] for json_row in query(
+            conn, "SELECT id FROM records WHERE kind='external_recipe' AND owner=?", (owner,)).fetchall()]
+
+
+def test_web_recipe_preview_is_stored_for_the_user(api, monkeypatch):
+    source = web_source()
+    job = preview_job(api, monkeypatch, PREVIEW, source)
+    assert job["status"] == "completed" and job["result"]["executable"] is False
+    assert job["result"]["external_recipe_id"] == source["recipe_id"]
+    assert stored("user_demo_01") == [source["recipe_id"]] and stored("user_demo_02") == []
+    with transaction(False) as conn:
+        assert external_recipes.get(conn, "user_demo_01", source["recipe_id"])["planning_source"] == source
+
+
+def test_same_web_recipe_twice_stays_one_snapshot(api, monkeypatch):
+    source = web_source()
+    first = preview_job(api, monkeypatch, PREVIEW, source)
+    second = preview_job(api, monkeypatch, PREVIEW, source)
+    assert first["result"]["external_recipe_id"] == second["result"]["external_recipe_id"]
+    assert len(stored("user_demo_01")) == 1
+
+
+def test_db_recipe_preview_stores_nothing(api, monkeypatch):
+    db_preview = {**PREVIEW, "origin": "db", "external_source": None}
+    job = preview_job(api, monkeypatch, db_preview, {"recipe_id": "MF-8-v1", "version": 1})
+    assert job["status"] == "completed" and job["result"]["external_recipe_id"] is None
+    assert stored("user_demo_01") == []
+
+
+def test_invalid_web_snapshot_keeps_the_preview_without_an_id(api, monkeypatch):
+    source = web_source()
+    source["steps"] = []
+    job = preview_job(api, monkeypatch, PREVIEW, source)
+    assert job["status"] == "completed" and job["result"]["external_recipe_id"] is None
+    assert job["result"]["tasks"][0]["task_id"] == "t1" and stored("user_demo_01") == []
+
+
+def test_worker_preview_matches_the_agent_entrypoint(monkeypatch):
+    import agent.entrypoints as entrypoints
+    import agent.recognition.menu_plan as menu_plan
+
+    source = web_source()
+    out = {"menu_source": {"origin": "external", "status": "FOUND", "recipe_id": source["recipe_id"],
+                           "recipe_version": 1, "title": source["title"]},
+           "planning_source": source,
+           "planning": {"plan_status": "LIMITED", "plan": {"cooking_tasks": [], "validation_issues": []}}}
+    calls = []
+
+    def fake(menu, servings, **options):
+        calls.append((menu, servings, options))
+        return deepcopy(out)
+
+    monkeypatch.setattr(menu_plan, "plan_menu", fake)
+    data = {"menu": "치킨 가라아게", "servings": 3, "allow_external": True}
+    preview, returned = jobs.run_menu_plan(data)
+    assert preview == entrypoints.run_menu_plan_preview(data)
+    assert returned == source
+    # The entrypoint spells out the defaults (None); the worker relies on them.
+    assert calls[0] == ("치킨 가라아게", 3, {"allow_external": True})
+    assert calls[1][:2] == calls[0][:2] and {k: v for k, v in calls[1][2].items() if v is not None} == calls[0][2]

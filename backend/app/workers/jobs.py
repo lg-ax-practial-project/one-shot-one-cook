@@ -3,6 +3,7 @@ import time
 from importlib import import_module
 
 from app.core import config
+from app.repositories import external_recipes
 from app.repositories.db import Failure, put, read, task_for, transaction, uid, write_session
 from app.schemas.contracts import (
     AgentPhotoInput,
@@ -128,12 +129,22 @@ def recognize_link(data):
     )
 
 
-def menu_plan_preview(data):
-    from agent.entrypoints import run_menu_plan_preview
+def run_menu_plan(data):
+    """Agent menu-plan-preview/v1 (same steps as agent.entrypoints.run_menu_plan_preview), also returning
+    the resolved recipe source so an external snapshot can be kept for the user (REVIEW-R03)."""
+    from agent.recognition.app_planning import MenuPlanRequest as AgentMenuPlanRequest, summarize
+    from agent.recognition.menu_plan import plan_menu
 
+    request = AgentMenuPlanRequest.model_validate(data)
+    out = plan_menu(request.menu, request.servings, allow_external=request.allow_external)
+    return summarize(request.menu, request.servings, out), out.get("planning_source")
+
+
+def menu_plan_preview(data):
     if not config.AGENT_MENU_PLANNING:
         raise Failure(503, "FEATURE_DISABLED", "메뉴 조리 계획 미리보기가 꺼져 있어요.")
-    return MenuPlanPreview.model_validate(run_menu_plan_preview(data))
+    preview, source = run_menu_plan(data)
+    return MenuPlanPreview.model_validate(preview), source
 
 
 def reference_plan(recipe_id):
@@ -197,8 +208,9 @@ def process(self, owner, job_id, attempt):
             "job_id": job_id,
             "task_id": job["task_id"],
         }
+        external_source = None
         if job["type"] == "menu_plan":
-            result = menu_plan_preview(job["input"])
+            result, external_source = menu_plan_preview(job["input"])
         elif job["type"] == "menu_recognition":
             if data["kind"] == "ingredients_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_ingredients(data)
@@ -244,6 +256,14 @@ def process(self, owner, job_id, attempt):
             if job:
                 job.pop("execution_id", None)
                 job.pop("execution_expires_at", None)
+                if job["type"] == "menu_plan" and result.origin == "external" and external_source:
+                    # The web recipe the user saw, kept as their own snapshot (never in the catalog).
+                    try:
+                        saved = external_recipes.save(db, owner, external_source)
+                        result = result.model_copy(update={"external_recipe_id": saved["recipe_id"]})
+                    except Failure as exc:
+                        # The preview stays readable; only starting from this snapshot is not offered.
+                        logging.getLogger(__name__).warning("External recipe not stored code=%s", exc.code)
                 if job["type"] in ("menu_recognition", "menu_plan"):
                     job.update(
                         status="completed", stage=None, result=result.model_dump()
