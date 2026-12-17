@@ -128,7 +128,7 @@ def test_user_choice_to_keep_original_amounts_wins_over_an_estimate():
 
 @pytest.mark.parametrize('amount,reason', [('5000g', 'OUT_OF_RANGE'), ('180℃에서', 'NOT_AN_AMOUNT'),
                                            ('10분간', 'NOT_AN_AMOUNT'), ('듬뿍', 'NOT_NUMERIC'),
-                                           ('3덩이', 'UNKNOWN_UNIT')])
+                                           ('3자밤', 'UNKNOWN_UNIT')])
 def test_implausible_or_forbidden_estimates_are_rejected(amount, reason):
     plan, base, analysis = plan_for(soup(), Provider([supplemented(amounts=(('potato', amount),))]), servings=2)
     potato = next(r for r in plan.ingredients if r['key'] == 'potato')
@@ -160,3 +160,22 @@ def test_complete_recipe_sends_the_unchanged_request():
     plan_for(full, Spy(), servings=2)
     system, data, schema = seen[0]
     assert system == PROMPT and 'supplement_request' not in data and 'supplement' not in str(schema)
+
+
+@pytest.mark.parametrize('text,quantity,unit', [('1/2통', '0.5', '통'), ('1팩', '1', '팩'), ('2줄기', '2', '줄기'),
+                                                ('2조각', '2', '조각'), ('한 줄기', '1', '줄기')])
+def test_f04_korean_count_units_from_the_live_run_are_accepted(text, quantity, unit):
+    """송어샐러드 MF-498-v2: these four estimates were dropped as UNKNOWN_UNIT."""
+    from agent.planning.supplement import _amount_ok
+    parsed, reason = _amount_ok(text)
+    assert reason is None and parsed['quantity'] == Decimal(quantity) and parsed['unit'] == unit
+
+
+def test_f26_small_count_fraction_stays_exact_instead_of_rounded():
+    """양파 1/4개 for 4 servings at 1 serving was shown as "약 0.1개"."""
+    from agent.planning.quantity import display_text
+    assert display_text(Decimal('0.25') / 4, '개') == '1/16개'
+    assert display_text(Decimal('0.25') / 2, '개') == '⅛개'
+    assert display_text(Decimal('0.5') / 2, '통') == '¼통'
+    assert display_text(Decimal('1.0625'), '개') == '1과 1/16개'
+    assert display_text(Decimal(1) / 3, '개') == '⅓개'

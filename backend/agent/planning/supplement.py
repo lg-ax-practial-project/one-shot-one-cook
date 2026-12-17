@@ -22,7 +22,11 @@ MAX_BY_UNIT = {'g': Decimal(3000), 'kg': Decimal(3), 'mL': Decimal(3000), 'L': D
                '작은술': Decimal(20), '컵': Decimal(8), '개': Decimal(24), '쪽': Decimal(30), '장': Decimal(30),
                '줌': Decimal(6), '꼬집': Decimal(6), '모': Decimal(3), '마리': Decimal(4), '대': Decimal(6),
                '알': Decimal(30), '송이': Decimal(10), '뿌리': Decimal(10), '봉지': Decimal(4), '캔': Decimal(4),
-               '공기': Decimal(8), '포기': Decimal(2), '숟가락': Decimal(20), '스푼': Decimal(20)}
+               '공기': Decimal(8), '포기': Decimal(2), '숟가락': Decimal(20), '스푼': Decimal(20),
+               # F04: Korean recipe count units the live run returned (1/2통, 1팩, 2줄기, 2조각) and their kin.
+               '통': Decimal(4), '팩': Decimal(4), '줄기': Decimal(20), '조각': Decimal(30), '단': Decimal(3),
+               '줄': Decimal(10), '덩이': Decimal(10), '덩어리': Decimal(10), '잎': Decimal(30), '톨': Decimal(30),
+               '토막': Decimal(20), '봉': Decimal(4), '병': Decimal(2)}
 FORBIDDEN_WORDS = re.compile(r'℃|°|도\s*에서|분\s*간|초\s*간|시간|불|중심|온도|압력|익을|알레르기')
 LATIN = re.compile(r'[A-Za-z]{2,}')
 UNIT_TOKEN = re.compile(r'\d+(?:[./]\d+)?\s*(?:kg|g|ml|mL|L|l|cm|mm|cc|oz|lb|T|t|tsp|tbsp)\b|\b(?:kg|g|ml|mL|cm|mm|cc|oz|lb|tsp|tbsp)\b')

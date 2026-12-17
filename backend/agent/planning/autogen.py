@@ -10,7 +10,7 @@ import unicodedata
 
 from .autogen_models import PROMPT, SUPPLEMENT_PROMPT, ProposalBatch, SupplementedProposalBatch, ExtraIngredient
 from .dependencies import clean_name
-from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, valid_title
+from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, step_names, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
@@ -380,7 +380,7 @@ def compose_recipe(original, proposal, request):
     ordered=sorted(proposal.tasks,key=lambda t:t.source_step)
     already_measured=set()
     # G2: an ingredient the source divides with step amounts never shows its list total on an unquoted step.
-    split_keys={k for k,x in by_ingredient.items() if any(source_amount(x['name'],st.get('instruction',''))
+    split_keys={k for k,x in by_ingredient.items() if any(source_amount(step_names(x),st.get('instruction',''))
                                                           for st in original.get('steps',[]))}
     from .dependencies import task_links
     carried={}
@@ -393,6 +393,14 @@ def compose_recipe(original, proposal, request):
     for p in ordered:
         p.ingredient_keys=relink_split_keys(p.ingredient_keys,p.instruction,raw_ingredients,
                                             fallback_text=original['steps'][p.source_step-1]['instruction'])
+    # F13: a split amount quoted in a step ("물(40ml)") belongs to that step's task that names the ingredient, even
+    # when the model left the key off; otherwise the step's share is never shown and the list total looks complete.
+    for p in ordered:
+        source=original['steps'][p.source_step-1]['instruction']
+        for k in sorted(split_keys):
+            if k in p.ingredient_keys or not source_amount(step_names(by_ingredient[k]),source):continue
+            if any(k in q.ingredient_keys for q in ordered if q.source_step==p.source_step):continue
+            if any(n in p.instruction for n in step_names(by_ingredient[k])):p.ingredient_keys.append(k)
     for p in ordered:
         for key in list(p.ingredient_keys):
             name=names_of.get(key)
