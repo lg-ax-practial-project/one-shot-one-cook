@@ -518,3 +518,36 @@ class Job(Model):
         | IngredientRecognitionOutput | MenuPlanPreview | None
     ) = None
     error: Error | None = None
+
+
+class ExternalRecipeSummary(Model):
+    """A web/video recipe the user saved from a preview (REVIEW-R03). Not reviewed, not in the catalog."""
+    recipe_id: str
+    origin: Literal["web", "video"]
+    title: str
+    source_url: str
+    source_title: str | None = None
+    retrieved_at: str
+    saved_at: str
+    human_reviewed: Literal[False]
+
+
+class ExternalRecipes(Model):
+    items: list[ExternalRecipeSummary]
+
+
+class ExternalRecipeIngredient(Model):
+    name: str
+    amount_text: str | None = None
+
+
+class ExternalRecipeDetail(ExternalRecipeSummary):
+    base_servings: float | None = None
+    ingredients: list[ExternalRecipeIngredient]
+    steps: list[str]
+
+
+class ExternalRecipeDeleted(Model):
+    recipe_id: str
+    deleted: Literal[True]
+

@@ -82,6 +82,8 @@ Agent 소스가 있는 이 폴더에서 개발 환경에 `requirements.txt`와 `
 3. `POST /v1/sessions`에 `{"guide_mode":"detailed","auto_generate":true,"recipe_ids":["ext-…"],"servings":2,"appliance_ids":[]}`를 보낸다. 기준 인분이 원문에 없으면 `base_servings`로 사용자가 확인한 인분을 넣는다. DB 레시피 id와 함께 두 메뉴로 보낼 수도 있다.
 4. 세션 조회 결과의 `external_sources`에 출처 URL·수집 시각·`human_reviewed: false`가 있다. 앱은 이 값을 출처로 표시한다.
 
+저장한 웹 레시피는 사용자 계정에 남는다. `GET /v1/external-recipes`(최신순 목록), `GET /v1/external-recipes/{id}`(재료·순서), `DELETE /v1/external-recipes/{id}`(Idempotency-Key 필요)로 사용자가 직접 보고 지운다. 계획 중·조리 중인 세션이 쓰는 레시피는 409 `EXTERNAL_RECIPE_IN_USE`로 지우지 않는다. 지운 뒤에도 끝난 세션의 `external_sources`(출처 URL·제목·수집 시각)는 남는다.
+
 다른 사용자의 `ext-` id는 404, 참고 안내(`guide_mode: "reference"`)나 기본 모드는 422다. 같은 id에 다른 내용이 저장되지 않고(409), 저장된 내용이 바뀌었으면 쓰지 않는다(409).
 
 ### EC2 연동 배포

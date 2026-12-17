@@ -99,3 +99,41 @@ def get(db, owner, recipe_id):
 
 def is_external(recipe_id):
     return isinstance(recipe_id, str) and recipe_id.startswith("ext-")
+
+
+SUMMARY = ("recipe_id", "origin", "title", "source_url", "source_title", "retrieved_at", "saved_at", "human_reviewed")
+ACTIVE = ("planning", "ready", "cooking", "plan_failed")
+
+
+def summary(record):
+    return {key: record.get(key) for key in SUMMARY}
+
+
+def detail(record):
+    source = record["planning_source"]
+    return {**summary(record), "base_servings": source.get("base_servings"),
+            "ingredients": [{"name": i["name"], "amount_text": i.get("amount_text") or None} for i in source["ingredients"]],
+            "steps": [s["instruction"] for s in source["steps"]]}
+
+
+def listing(db, owner):
+    """The user's saved web/video recipes, newest first."""
+    from app.repositories.db import decode, query
+
+    rows = query(db, "SELECT data FROM records WHERE kind=? AND owner=?", (KIND, owner)).fetchall()
+    records = [decode(row["data"]) for row in rows]
+    return sorted(records, key=lambda r: (r.get("saved_at") or "", r["recipe_id"]), reverse=True)
+
+
+def delete(db, owner, recipe_id):
+    """The user removes a saved web/video recipe. Finished sessions keep only the source facts they recorded
+    (URL, title, retrieved time); a session still planning or cooking from it keeps it until it ends."""
+    from app.repositories.db import decode, query
+
+    get(db, owner, recipe_id)
+    rows = query(db, "SELECT data FROM records WHERE kind='session' AND owner=?", (owner,)).fetchall()
+    in_use = any(s.get("state") in ACTIVE and recipe_id in s.get("recipe_ids", []) for s in map(decode, (r["data"] for r in rows)))
+    if in_use:
+        raise Failure(409, "EXTERNAL_RECIPE_IN_USE", "이 레시피로 진행 중인 조리가 있어요. 조리를 끝내거나 취소한 뒤 지워 주세요.")
+    query(db, "DELETE FROM records WHERE kind=? AND owner=? AND id=?", (KIND, owner, recipe_id))
+    return {"recipe_id": recipe_id, "deleted": True}

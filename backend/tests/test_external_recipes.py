@@ -300,3 +300,60 @@ def test_replan_keeps_the_web_recipe_and_its_source(api, monkeypatch):
     assert run.call_count == 2 and run.call_args.args[1]["recipe_ids"] == [rid]
     assert run.call_args.args[1]["servings"] == 3
     assert api.get(path).json()["external_sources"][0]["recipe_id"] == rid
+
+
+# --- The user's saved web recipes: list, read, delete ---
+def test_user_lists_reads_and_deletes_their_saved_web_recipe(api):
+    source = web_source()
+    rid = save_for("user_demo_01", source)
+    items = api.get("/v1/external-recipes").json()["items"]
+    assert [(i["recipe_id"], i["origin"], i["title"], i["human_reviewed"]) for i in items] == [
+        (rid, "web", "치킨 가라아게", False)]
+    shown = api.get(f"/v1/external-recipes/{rid}").json()
+    assert shown["source_url"] == "https://example.com/karaage" and shown["base_servings"] == 2
+    assert shown["ingredients"][0] == {"name": "닭다리살", "amount_text": "300g"}
+    assert shown["steps"] == ["닭을 한입 크기로 썬다.", "170도 기름에 튀긴다."]
+    key = str(__import__("uuid").uuid4())
+    deleted = api.delete(f"/v1/external-recipes/{rid}", headers={"Idempotency-Key": key})
+    assert deleted.status_code == 200 and deleted.json() == {"recipe_id": rid, "deleted": True}
+    again = api.delete(f"/v1/external-recipes/{rid}", headers={"Idempotency-Key": key})
+    assert again.status_code == 200 and again.json() == deleted.json()  # same request, same answer
+    assert api.get("/v1/external-recipes").json()["items"] == []
+    assert api.get(f"/v1/external-recipes/{rid}").status_code == 404
+    fresh = api.delete(f"/v1/external-recipes/{rid}", headers={"Idempotency-Key": str(__import__("uuid").uuid4())})
+    assert fresh.status_code == 404
+
+
+def test_another_user_cannot_see_or_delete_my_web_recipe(api):
+    rid = save_for("user_demo_02", web_source())
+    assert api.get("/v1/external-recipes").json()["items"] == []
+    assert api.get(f"/v1/external-recipes/{rid}").status_code == 404
+    assert api.delete(f"/v1/external-recipes/{rid}",
+                      headers={"Idempotency-Key": str(__import__("uuid").uuid4())}).status_code == 404
+    assert stored("user_demo_02") == [rid]
+
+
+def test_web_recipe_in_an_unfinished_session_is_kept_and_an_ended_session_keeps_its_source(api, monkeypatch):
+    monkeypatch.setattr(config, "DETAILED_PLANNING_ENABLED", True)
+    rid = save_for("user_demo_01", web_source())
+    monkeypatch.setattr(detailed_planning, "run", Mock(side_effect=Failure(503, "PLANNING_DISABLED", "stop")))
+    accepted = post(api, "/v1/sessions", detailed([rid])).json()
+    process.run("user_demo_01", accepted["job_id"], 0)
+    path = f"/v1/sessions/{accepted['session_id']}"
+    blocked = api.delete(f"/v1/external-recipes/{rid}", headers={"Idempotency-Key": str(__import__("uuid").uuid4())})
+    assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "EXTERNAL_RECIPE_IN_USE"
+    session = api.get(path).json()
+    assert post(api, path + "/cancel", {"plan_version": session["plan_version"], "reason": "user_stop"}).status_code == 200
+    removed = api.delete(f"/v1/external-recipes/{rid}", headers={"Idempotency-Key": str(__import__("uuid").uuid4())})
+    assert removed.status_code == 200
+    assert api.get(path).json()["external_sources"][0]["source_url"] == "https://example.com/karaage"
+
+
+def test_web_recipe_list_is_newest_first(db, monkeypatch):
+    first = web_source()
+    second = web_source(body="다른 본문 닭 200g")
+    monkeypatch.setattr(external_recipes, "now", lambda: "2026-01-01T00:00:00+00:00")
+    external_recipes.save(db, "user_a", first)
+    monkeypatch.setattr(external_recipes, "now", lambda: "2026-12-17T00:00:00+00:00")
+    external_recipes.save(db, "user_a", second)
+    assert [r["recipe_id"] for r in external_recipes.listing(db, "user_a")] == [second["recipe_id"], first["recipe_id"]]
