@@ -538,8 +538,8 @@ class CookingTaskCard {
       timeMaxSec: _seconds(task['time_max_sec']),
       preferenceNotes: [
         for (final note in task['preference_notes'] as List? ?? const [])
-          if (note is Map && _nonBlank(note['text']) case final String text)
-            text,
+          if (note is Map)
+            if (_nonBlank(note['text']) case final String text) text,
       ],
     );
   }
