@@ -170,3 +170,46 @@ def test_list_total_is_not_shown_where_the_source_later_splits_the_ingredient():
     cook = next(t for t in plan.cooking_tasks if t.task_id.endswith(':cook'))
     # STEP 5-B B08: nothing on this step has its own amount, so there is no amount suffix to repeat the total
     assert '사용량' not in cook.instruction
+
+
+# F06: positions and parts of an ingredient are never the title's food; the step's final 넣기 names what is added.
+@pytest.mark.parametrize('instruction,names,expected', [
+    ('양파는 껍질을 벗기고 가운데를 잘라 낸다.', ['양파'], '양파 손질하기'),
+    ('양파의 밑동을 잘라 낸다.', ['양파'], '양파 자르기'),
+    ('양파는 가운데를 썬다', [], '양파 썰기'),
+    ('양배추의 심지를 도려낸다.', ['양배추'], '양배추 손질하기'),
+    ('파프리카의 꼭지와 씨를 제거한다.', ['파프리카'], '파프리카 손질하기'),
+    ('셀러리는 양 끝을 잘라 3cm 길이로 썬다.', ['셀러리'], '셀러리 손질하기'),
+    ('냄비에 물을 붓고 카레와 고춧가루를 넣는다.', ['카레', '고춧가루'], '카레·고춧가루 넣기'),
+    ('냄비에 물을 붓고 끓인다.', ['물'], '물 끓이기'),
+])
+def test_rule_title_names_the_food_not_its_part(instruction, names, expected):
+    from agent.planning.cards import rule_title
+    known = ['양파', '감자', '당근', '셀러리', '양배추', '파프리카', '카레', '고춧가루']
+    assert rule_title('PREP', instruction, names, known=known) == expected
+
+
+def test_grounded_title_must_name_this_tasks_food():
+    from agent.planning.cards import title_fits_task
+    recipe = ['양파', '당근', '감자']
+    # the source step names both, the task cuts only the carrot
+    assert not title_fits_task('양파 썰기', '당근을 3cm 길이로 썬다.', ['당근'], recipe)
+    assert title_fits_task('당근 썰기', '당근을 3cm 길이로 썬다.', ['당근'], recipe)
+    assert not title_fits_task('가운데 자르기', '양파는 가운데를 자른다.', ['양파'], recipe)
+
+
+def test_f06_live_titles_with_conjugated_verbs_are_kept():
+    """채소수프 MF-144-v2 and 닭고기카레튀김 MF-233-v2 live runs: correct model titles were replaced by
+    「섬유질 손질하기」 and 「간 맞추기」 because 썰기/뜨기 appear only conjugated (썬다, 포를 뜬)."""
+    from agent.planning.cards import rule_title, title_fits_task, valid_title
+    src = '샐러리는 섬유질을 벗기고 3cm 길이로 어슷하게 썬다.'
+    text = '샐러리의 섬유질을 벗기고 어슷하게 써세요.'
+    assert valid_title('샐러리 썰기', text, src) == '샐러리 썰기'
+    assert title_fits_task('샐러리 썰기', text, ['샐러리'], ['샐러리', '감자'])
+    assert '섬유질' not in rule_title('PREP', text, ['샐러리'], source=src, dish='채소수프', known=['샐러리'])
+    src = '닭고기는 부드러운 안심 부위를 선택하여 얇게 포를 뜬 다음 소금, 후춧가루 뿌려 밑간을 한다.'
+    text = '닭고기 안심을 선택해 얇게 포를 뜬다.'
+    assert valid_title('닭고기 포 뜨기', text, src) == '닭고기 포 뜨기'
+    assert rule_title('PREP', text, ['닭'], source=src, dish='닭고기카레튀김', known=['닭', '소금']) != '간 맞추기'
+    # a verb the texts do not contain is still rejected
+    assert valid_title('샐러리 튀기기', text, src) is None

@@ -10,7 +10,7 @@ import unicodedata
 
 from .autogen_models import PROMPT, SUPPLEMENT_PROMPT, ProposalBatch, SupplementedProposalBatch, ExtraIngredient
 from .dependencies import clean_name
-from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, valid_title
+from .cards import fixed_title, generated_card, rule_title, sentence_title, source_amount, title_fits_task, valid_title
 from .llm.provider import ask
 from .llm.recipe_parser import public_recipe
 from .quantity import resolve_catalog_quantity, scale_ingredient
@@ -478,6 +478,10 @@ def compose_recipe(original, proposal, request):
         instruction=p.instruction+(label+quantity_text if quantity_text else '')
         # STEP 5-B B01: the proposed title if grounded, else a code-built action title; never a cut instruction.
         accepted_title=valid_title(p.title,p.instruction,source)
+        if accepted_title and not title_fits_task(accepted_title,p.instruction,
+                                                  [by_ingredient[k]['name'] for k in p.ingredient_keys if k in by_ingredient],
+                                                  [x['name'] for x in rows]):
+            accepted_title=None  # F06: grounded in the shared source step but not this task's food
         title=accepted_title or rule_title(p.action,p.instruction,[by_ingredient[k]['name'] for k in p.ingredient_keys if k in by_ingredient],
                                            source=source,dish=original.get('title'),known=[x['name'] for x in rows])
         tasks.append(CookingTask(task_id=p.local_id,recipe_id=rid,seq=index+1,label=p.action,instruction=instruction,
