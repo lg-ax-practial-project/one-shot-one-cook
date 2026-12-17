@@ -78,6 +78,7 @@ class OpenAIVisionProvider:
         self.model = os.getenv("RECOGNITION_VISION_MODEL", DEFAULT_MODEL).strip()
         self.client = client
         self.observation = None
+        self.last_usage = None  # F11: usage of the latest call ({'reported': False} when the response had none)
 
     def ready(self):
         require_openai(self.model, self.client)
@@ -108,7 +109,8 @@ class OpenAIVisionProvider:
             raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID") from None
 
     def observe(self, image, prompt, schema, *, timeout):
+        self.last_usage = usage = {}
         return generate_structured(
             self.model, prompt, schema.model_json_schema(), image=image,
-            timeout=timeout, client=self.client,
+            timeout=timeout, client=self.client, usage=usage,
         )
