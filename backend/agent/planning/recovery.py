@@ -64,6 +64,8 @@ def task_codes(task, original, ids, keys):
 
 # F07: source details the model tends to drop when it rewrites a step: a cut length (3cm) and washing.
 CUT_LENGTH = re.compile(r'\d+(?:\.\d+)?\s*(?:cm|㎝|mm|㎜|센티)')
+# F07: an oven or oil temperature written in the source (220°C). Copied only, never estimated.
+TEMPERATURE = re.compile(r'\d+(?:\.\d+)?\s*(?:℃|°C|°F|℉)')
 WASH = re.compile(r'씻|헹구|헹궈|헹군')
 CLAUSE = re.compile(r'[^.。;\n]+')
 
@@ -80,14 +82,37 @@ def _mask(text):
     return re.sub('[\ue000-\uf8ff]', lambda m: kept[ord(m[0]) - 0xE000], text)
 
 
+STOP = re.compile(r'(?:에서|으로|로|에)$')
+
+
+def _fragment(clause, start, end, before=0, after=2):
+    """The words around a detail: `before` words ahead of it, its own word, and the following words up to the
+    first one ending in a place/means particle (at most two). Only this short span is quoted, so a restored detail
+    never brings other ingredient names into the task text."""
+    head = clause[:start].split()
+    tail = clause[end:]
+    words = [w for w in re.split(r'(\s+)', tail, maxsplit=1)[0:1] if w]  # rest of the detail's own word
+    rest = tail[len(words[0]) if words else 0:].split()
+    taken = []
+    for word in rest[:after]:
+        taken.append(word)
+        if STOP.search(word):
+            break
+    text = ' '.join(head[len(head) - before:] if before and head else []) + (' ' if before and head else '')
+    return (text + clause[start:end] + (words[0] if words else '') + (' ' + ' '.join(taken) if taken else '')).strip()
+
+
 def source_details(text):
-    """(kind, detail, clause) for each cut length and washing phrase in a source step."""
+    """(kind, detail, clause, fragment) for each cut length, temperature and washing phrase in a source step."""
     found = []
     for clause in (c.strip() for c in CLAUSE.findall(text)):
         for m in CUT_LENGTH.finditer(clause):
-            found.append(('CUT_LENGTH', re.sub(r'\s+', '', m[0]), clause))
-        if WASH.search(clause):
-            found.append(('WASH', 'WASH', clause))
+            found.append(('CUT_LENGTH', re.sub(r'\s+', '', m[0]), clause, _fragment(clause, m.start(), m.end())))
+        for m in TEMPERATURE.finditer(clause):
+            found.append(('TEMPERATURE', re.sub(r'\s+', '', m[0]), clause, _fragment(clause, m.start(), m.end(), before=1)))
+        for m in WASH.finditer(clause):
+            found.append(('WASH', 'WASH', clause, _fragment(clause, m.start(), m.end(), before=1, after=1)))
+            break
     return found
 
 
@@ -99,14 +124,15 @@ def restore_source_details(p, original):
         group = [t for t in p.tasks if t.source_step == i]
         if not group:
             continue
-        for kind, detail, clause in source_details(step.get('instruction') or ''):
+        for kind, detail, clause, fragment in source_details(step.get('instruction') or ''):
             text = ' '.join(t.instruction for t in group)
-            if (kind == 'WASH' and WASH.search(text)) or (kind == 'CUT_LENGTH' and detail in re.sub(r'\s+', '', text)):
+            if (kind == 'WASH' and WASH.search(text)) or (kind != 'WASH' and detail in re.sub(r'\s+', '', text)):
                 continue
             words = set(re.findall(r'[가-힣]{2,}', clause))
-            prep = [t for t in group if t.action == 'PREP'] or group
+            # A temperature belongs to the heating task; lengths and washing to the preparation.
+            prep = [t for t in group if t.action == ('COOK' if kind == 'TEMPERATURE' else 'PREP')] or group
             target = max(prep, key=lambda t: len(words & set(re.findall(r'[가-힣]{2,}', t.instruction))))
-            quote = _mask(clause)[:120]
+            quote = _mask(fragment)[:120]
             addition = f' (원문 확인: {quote})'
             if quote in target.instruction or len(target.instruction) + len(addition) > 500:
                 continue
