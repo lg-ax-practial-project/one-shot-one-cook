@@ -11,6 +11,7 @@ from app.schemas.contracts import (
     IngredientRecognitionOutput,
     MenuPlanPreview,
     MenuResult,
+    VideoRecipePreview,
     PhotoOutput,
     PlanOutput,
     PlanningPreview,
@@ -111,7 +112,8 @@ def recognize_link(data):
     from agent.recognition.video_link import VideoLinkError
 
     try:
-        found = run_video_link_recognition({"url": data["url"]})
+        # R04: the same single Gemini call also extracts the video's own recipe.
+        found = run_video_link_recognition({"url": data["url"]}, extract_recipe=True)
     except VideoLinkError as exc:
         logging.getLogger(__name__).warning("Video link recognition failed code=%s calls=%s", exc.code, exc.api_counts)
         message = "유튜브 요리 영상 링크만 분석할 수 있어요." if exc.code in {
@@ -121,11 +123,36 @@ def recognize_link(data):
     candidates = [{"recipe_id": c["recipe_id"], "title": c.get("menu_name"), "menu_name": c.get("menu_name"),
                    "recipe_version": c.get("recipe_version")}
                   for c in lookup.get("candidates", []) if c.get("recipe_id")][:10]
+    recipe = found.get("video_recipe") or {}
+    source = recipe.get("planning_source")
     return MenuResult(
         source="gemini-video", detected_ingredients=[], recipe_ids=[c["recipe_id"] for c in candidates],
-        next_action="confirm_menu" if candidates else "search_by_name", dish_name=found["identity"]["menu_name"],
+        next_action="confirm_menu" if candidates or source else "search_by_name",
+        dish_name=found["identity"]["menu_name"],
         candidates=candidates, lookup_basis=lookup.get("lookup_basis") if candidates else None,
-        notice=found["notice"],
+        notice=found["notice"], video_recipe=video_recipe_preview(recipe) if "video_recipe" in found else None,
+    ), source
+
+
+def video_recipe_preview(recipe):
+    """What the app shows of the video's own recipe (R04). No amount is added: an empty amount_text means
+    the video did not state it."""
+    source = recipe.get("planning_source")
+    issues = [str(i) for i in (recipe.get("report") or {}).get("issues") or []][:10]
+    if not source:
+        return VideoRecipePreview(found=False, issues=issues)
+    meta = source.get("source") or {}
+    times = {t.get("seq"): t for t in meta.get("step_times") or []}
+    return VideoRecipePreview(
+        origin=recipe.get("origin"), found=True, title=source.get("title"), base_servings=source.get("base_servings"),
+        source_url=meta.get("url"), source_title=meta.get("page_title"),
+        ingredients=[{"name": i["name"], "amount_text": i.get("amount_text") or ""}
+                     for i in source.get("ingredients") or [] if i.get("name")],
+        steps=[{"seq": st["seq"], "instruction": st["instruction"],
+                "video_start_sec": (times.get(st["seq"]) or {}).get("video_start_sec"),
+                "video_end_sec": (times.get(st["seq"]) or {}).get("video_end_sec")}
+               for st in source.get("steps") or [] if st.get("instruction")],
+        issues=issues,
     )
 
 
@@ -217,7 +244,7 @@ def process(self, owner, job_id, attempt):
             elif data["kind"] == "dish_photo" and config.INGREDIENT_RECOGNITION_ENABLED:
                 result = recognize_dish(data)
             elif data["kind"] == "link" and config.VIDEO_LINK_RECOGNITION_ENABLED:
-                result = recognize_link(data)
+                result, external_source = recognize_link(data)
             else:
                 result = MenuResult.model_validate(agent.run_menu_recognition(data))
         elif plan and data.get("guide_mode") == "reference":
@@ -256,8 +283,9 @@ def process(self, owner, job_id, attempt):
             if job:
                 job.pop("execution_id", None)
                 job.pop("execution_expires_at", None)
-                if job["type"] == "menu_plan" and result.origin == "external" and external_source:
-                    # The web recipe the user saw, kept as their own snapshot (never in the catalog).
+                if external_source and (job["type"] == "menu_recognition"
+                                        or (job["type"] == "menu_plan" and result.origin == "external")):
+                    # The web or video recipe the user saw, kept as their own snapshot (never in the catalog).
                     try:
                         saved = external_recipes.save(db, owner, external_source)
                         result = result.model_copy(update={"external_recipe_id": saved["recipe_id"]})

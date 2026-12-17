@@ -904,6 +904,30 @@ class PrototypeFlow {
     }
   }
 
+  Future<_Data?> _videoRecipe(
+    MenuRecognitionApi api,
+    String jobId,
+    String? detected,
+  ) async {
+    try {
+      final result = (await api.getJobData(jobId))['result'];
+      if (result is! _Data) return null;
+      final preview = result['video_recipe'];
+      if (preview is! _Data || preview['found'] != true) return null;
+      final id = result['external_recipe_id'];
+      final title = preview['title'];
+      final label = title is String && title.trim().isNotEmpty
+          ? title.trim()
+          : (detected ?? '영상 레시피');
+      final startable =
+          id is String && id.startsWith('ext-') && id.length <= 80;
+      if (startable) _referenceTitles[id] = label;
+      return {...preview, 'title': label, if (startable) 'recipeId': id};
+    } on Object {
+      return null;
+    }
+  }
+
   Future<_Data> _recognizeMenu({
     bool includePhoto = false,
     bool videoOnly = false,
@@ -939,10 +963,14 @@ class PrototypeFlow {
     }
     if (videoOnly) {
       final detected = job.dishName?.trim();
+      // R04: the worker keeps the video's own recipe on the user's account
+      // (external_recipe_id) and returns a short preview to show here.
+      final videoRecipe = await _videoRecipe(api, _menuJob!, detected);
       return {
         'videoMenus': [if (detected != null && detected.isNotEmpty) detected],
         'videoUrl': _youtubeWatchLink(Uri.parse(query.value))?.toString(),
         if (job.notice case String notice) 'notice': notice,
+        'videoRecipe': ?videoRecipe,
       };
     }
     final catalog = job.recipeIds.isEmpty

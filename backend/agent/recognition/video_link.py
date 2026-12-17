@@ -63,8 +63,34 @@ def youtube_video(client, url):
     return VideoCandidate.model_validate(candidate.model_dump())
 
 
-def recognize_video_link(url, *, client=None, provider=None, recognize=None, model=None):
-    """Return {identity, video, db_lookup, notice, api_counts}. Raises VideoLinkError without retrying."""
+def shared_video_recipe(video, result, in_description, runtime=None):
+    """R04 (same order as playground/video_adapter.video_recipe): {origin, planning_source, report}.
+    The description recipe first, else the recipe Gemini extracted in the same identity call, else none.
+    origin is 'video_description', 'shared_video' or None; a failure never hides the identity result."""
+    from agent.reference_video.video_recipe import description_recipe_source, video_recipe_source
+
+    name = result["identity"]["menu_name"]
+    source, report, described = None, {}, None
+    try:
+        if in_description:
+            source, described = description_recipe_source(video, name, runtime=runtime)
+        if source is None:
+            source, report = video_recipe_source(result.get("video_recipe_raw"), video, name)
+        else:
+            report = described
+    except Exception as exc:  # noqa: BLE001
+        source, report = None, {"issues": ["VIDEO_RECIPE_FAILED · " + type(exc).__name__]}
+    if described is not None and source is not None and source["source"]["kind"] == "shared_video":
+        report = {**report, "description_issues": described.get("issues")}
+    return {"origin": source["source"]["kind"] if source else None, "planning_source": source, "report": report}
+
+
+def recognize_video_link(url, *, client=None, provider=None, recognize=None, model=None, extract_recipe=False,
+                         description_runtime=None):
+    """Return {identity, video, db_lookup, notice, api_counts}. Raises VideoLinkError without retrying.
+
+    extract_recipe=True (R04) asks the same single Gemini call for the video's own recipe and adds
+    ``video_recipe`` = shared_video_recipe(...). Off by default, so the existing result is unchanged."""
     from agent.reference_video.analysis import GeminiVideoProvider, identify_shared_video
     from agent.reference_video.search import VideoError, YouTubeClient
 
@@ -73,7 +99,12 @@ def recognize_video_link(url, *, client=None, provider=None, recognize=None, mod
     try:
         video = youtube_video(client, url)
         counts.update(getattr(client, "counts", {}))
-        result = identify_shared_video(video, provider or GeminiVideoProvider(model=model))
+        in_description = False
+        if extract_recipe:
+            from agent.reference_video.video_recipe import description_has_recipe
+            in_description = description_has_recipe(video.description)
+        result = identify_shared_video(video, provider or GeminiVideoProvider(model=model),
+                                       extract_recipe=extract_recipe)
     except VideoLinkError as exc:
         exc.api_counts = {**counts, **dict(getattr(client, "counts", {}))}
         raise
@@ -88,7 +119,9 @@ def recognize_video_link(url, *, client=None, provider=None, recognize=None, mod
         lookup = db_lookup(result["identity"], recognize)
     except RecognitionPermanentError:
         lookup = {"status": "UNAVAILABLE", "candidates": [], "issues": ["DB_LOOKUP_UNAVAILABLE"]}
+    recipe = shared_video_recipe(video, result, in_description, description_runtime) if extract_recipe else None
     return {"schema_version": "video-link-recognition/v1", "identity": result["identity"],
+            **({"video_recipe": recipe} if recipe is not None else {}),
             "video": {k: result["video"].get(k) for k in ("video_id", "url", "title", "channel", "duration_sec") if k in result["video"]},
             "model": result.get("model"), "db_lookup": lookup, "notice": NOTICE,
             "api_counts": {**dict(getattr(client, "counts", {})), **result.get("api_counts", {})},

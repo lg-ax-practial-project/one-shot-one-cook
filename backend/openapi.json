@@ -644,6 +644,7 @@
     "/v1/sessions/{session_id}/questions": {
       "post": {
         "summary": "Cooking Question",
+        "description": "Read-only answer. A sync route runs in the worker thread pool, so a model call never blocks the loop.\n\nThe optional Idempotency-Key reuses the receipts store: the same tap sent again returns the stored answer\nwithout another model call. The session is read once and never written.",
         "operationId": "cooking_question_v1_sessions__session_id__questions_post",
         "security": [
           {
@@ -658,6 +659,23 @@
             "schema": {
               "type": "string",
               "title": "Session Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid4"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -5153,6 +5171,103 @@
             "const": false,
             "title": "State Changed",
             "default": false
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dictionary",
+                  "recipe",
+                  "llm",
+                  "safety"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "help_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help Id"
+          },
+          "help": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CookingHelp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "suggested_event": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Event"
+          },
+          "task_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Ids"
+          },
+          "retryable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryable"
           }
         },
         "additionalProperties": false,
@@ -5160,7 +5275,48 @@
         "required": [
           "answer"
         ],
-        "title": "CookingAnswer"
+        "title": "CookingAnswer",
+        "description": "Fields after state_changed are optional and left out when empty, so older clients see no change."
+      },
+      "CookingHelp": {
+        "properties": {
+          "help_id": {
+            "type": "string",
+            "title": "Help Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps",
+            "default": []
+          },
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tips",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "help_id",
+          "title",
+          "description"
+        ],
+        "title": "CookingHelp"
       },
       "CookingQuestion": {
         "properties": {
@@ -6325,6 +6481,27 @@
               }
             ],
             "title": "Notice"
+          },
+          "video_recipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoRecipePreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_recipe_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Recipe Id"
           }
         },
         "additionalProperties": false,
@@ -7909,6 +8086,161 @@
           "plan_version"
         ],
         "title": "Version"
+      },
+      "VideoRecipeIngredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "VideoRecipeIngredient"
+      },
+      "VideoRecipePreview": {
+        "properties": {
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "video_description",
+                  "shared_video"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "found": {
+            "type": "boolean",
+            "title": "Found"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "base_servings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Servings"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Title"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/VideoRecipeIngredient"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/VideoRecipeStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "title": "VideoRecipePreview",
+        "description": "Read-only view of the extracted recipe. Amounts appear only where the video stated them."
+      },
+      "VideoRecipeStep": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "instruction": {
+            "type": "string",
+            "title": "Instruction"
+          },
+          "video_start_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Start Sec"
+          },
+          "video_end_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video End Sec"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seq",
+          "instruction"
+        ],
+        "title": "VideoRecipeStep"
       },
       "app__schemas__contracts__Match": {
         "properties": {

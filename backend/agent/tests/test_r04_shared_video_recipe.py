@@ -230,3 +230,18 @@ def test_video_recipes_plan_through_the_existing_external_planning_path(kind):
         assert not rows['감자전분'].get('display_text') and not rows['감자전분'].get('amount_text')  # never filled in
     else:
         assert Decimal(str(rows['닭다리살']['adjusted_quantity'])) == Decimal(300)  # stated 2인분 -> 2인분
+
+
+def test_service_path_returns_the_video_recipe_only_when_asked():
+    """recognize_video_link (the worker's path) carries the same R04 recipe; off by default."""
+    from agent.recognition.video_link import recognize_video_link
+
+    recognize = lambda request: {'status': 'NO_MATCH', 'candidates': [], 'statistics': {}}
+    plain = recognize_video_link(URL, client=YouTube(''), provider=Gemini(identity()), recognize=recognize)
+    assert 'video_recipe' not in plain
+    gemini = Gemini(identity(video_recipe()))
+    found = recognize_video_link(URL, client=YouTube(''), provider=gemini, recognize=recognize, extract_recipe=True)
+    assert len(gemini.bodies) == 1
+    recipe = found['video_recipe']
+    assert recipe['origin'] == 'shared_video' and found['identity']['menu_name'] == '치킨 가라아게'
+    assert recipe['planning_source']['source']['step_times'][0] == {'seq': 1, 'video_start_sec': 10, 'video_end_sec': 40}

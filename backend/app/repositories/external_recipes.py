@@ -13,9 +13,9 @@ import json
 from app.repositories.db import Failure, find, now, put
 
 KIND = "external_recipe"
-# Agent source kinds (external_recipe.planning_source_from_external) → stored origin.
-# 'external_video' is reserved for the planned video-recipe extraction.
-ORIGINS = {"external_web": "web", "external_video": "video"}
+# Agent source kinds → stored origin. Web: external_recipe.planning_source_from_external. Shared video (R04,
+# agent/reference_video/video_recipe.py): the description recipe or the recipe Gemini extracted from the video.
+ORIGINS = {"external_web": "web", "external_video": "video", "video_description": "video", "shared_video": "video"}
 
 
 def snapshot_digest(source):
