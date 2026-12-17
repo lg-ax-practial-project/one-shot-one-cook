@@ -223,3 +223,37 @@ def test_agent_photo_observation_and_retake_leave_step_active(api, monkeypatch, 
     assert ack.status_code == 200, ack.json()
     assert ack.json()["cooking"]["current_actions"][0]["task_id"] == task_id
     assert parent not in ack.json()["active_jobs"]
+
+
+def test_step_cards_carry_plan_time_estimate_and_taste_notes():
+    plan = {"cooking_tasks": [{"task_id": "r:cook", "duration_sec": 600}, {"task_id": "r:boil", "duration_sec": None},
+                              {"task_id": "r:serve"}],
+            "recipe_analysis": [{"tasks": {
+                "r:boil": {"time": {"min_sec": 300, "max_sec": 180},
+                           "preference_notes": [{"preference": "spicy", "value": "low", "text": "고춧가루를 줄이세요."},
+                                                {"preference": "sweet", "value": "x", "text": "무시"}]}}}]}
+    details = agent_cooking.step_details(plan)
+    assert details["r:cook"] == {"time_min_sec": 600, "time_max_sec": 600}
+    assert details["r:boil"] == {"time_min_sec": 180, "time_max_sec": 300, "preference_notes": [
+        {"preference": "spicy", "value": "low", "text": "고춧가루를 줄이세요."}]}
+    assert "r:serve" not in details
+    assert agent_cooking.step_details({"cooking_tasks": "broken"}) == {}
+
+
+def test_timer_elapsed_reaches_the_agent_once_and_never_completes(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    session = api.get(path).json()
+    session = post(api, path + "/start", {"plan_version": session["plan_version"]}).json()
+    task = session["cooking"]["current_actions"][0]["task_id"]
+
+    def timer():
+        return post(api, path + "/events", {"type": "timer_elapsed", "event_id": str(uuid4()), "task_id": task,
+                                            "plan_version": api.get(path).json()["plan_version"]})
+
+    first = timer()
+    assert first.status_code == 200
+    body = first.json()
+    assert any("타이머" in n for n in body["cooking"]["notices"])
+    assert body["cooking"]["current_actions"][0]["task_id"] == task
+    assert next(t for t in body["tasks"] if t["task_id"] == task)["state"] == "active"
+    assert timer().status_code == 200

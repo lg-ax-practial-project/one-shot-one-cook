@@ -345,4 +345,77 @@ void main() {
     expect(session.tasks.single.id, 'task_test');
     expect(session.tasks.single.state, 'active');
   });
+
+  test('단계 카드는 예상 시간과 맛 조절 메모를 읽는다', () {
+    final card = CookingTaskCard.fromJson({
+      'time_min_sec': 180,
+      'time_max_sec': 300,
+      'preference_notes': [
+        {'preference': 'spicy', 'value': 'low', 'text': '고춧가루를 줄이세요.'},
+        {'preference': 'salt', 'value': 'low', 'text': ' '},
+      ],
+    });
+    expect(card.timeMinSec, 180);
+    expect(card.timeMaxSec, 300);
+    expect(card.preferenceNotes, ['고춧가루를 줄이세요.']);
+    final empty = CookingTaskCard.fromJson({'time_min_sec': 0, 'time_max_sec': 'x'});
+    expect(empty.timeMinSec, isNull);
+    expect(empty.timeMaxSec, isNull);
+    expect(empty.preferenceNotes, isEmpty);
+  });
+
+  test('조리 질문 답변의 도움말·그림·제안 동작을 읽는다', () {
+    final answer = CookingAnswer.fromJson('깍둑썰기는 이렇게 해요.', {
+      'help': {'help_id': 'dice', 'title': '깍둑썰기', 'description': '설명'},
+      'image_url': 'https://example.com/dice.jpg',
+      'suggested_event': {'type': 'task_completed', 'task_id': 't'},
+    });
+    expect(answer.help?['title'], '깍둑썰기');
+    expect(answer.imageUrl, 'https://example.com/dice.jpg');
+    expect(answer.suggestedEvent, 'task_completed');
+    final plain = CookingAnswer.fromJson('답', {
+      'image_url': 'http://example.com/x.jpg',
+      'suggested_event': {'type': 'abort'},
+    });
+    expect(plain.help, isNull);
+    expect(plain.imageUrl, isNull);
+    expect(plain.suggestedEvent, isNull);
+  });
+
+  test('단계 타이머 도달을 이벤트로 보낸다', () async {
+    late Map<String, dynamic> sent;
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/sessions/ses_test/events');
+      expect(request.headers['Idempotency-Key'], 'timer-key');
+      sent = jsonDecode(request.body) as Map<String, dynamic>;
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({
+          'session_id': 'ses_test',
+          'state': 'cooking',
+          'plan_version': 4,
+          'recipe_ids': ['r'],
+          'tasks': [
+            {'task_id': 'task_test', 'recipe_id': 'r', 'label': '볶기', 'state': 'active'},
+          ],
+        })),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    final session = await api.sendTimerElapsed(
+      sessionId: 'ses_test',
+      planVersion: 3,
+      taskId: 'task_test',
+      eventId: 'event-1',
+      requestKey: 'timer-key',
+    );
+    expect(sent, {
+      'type': 'timer_elapsed',
+      'plan_version': 3,
+      'task_id': 'task_test',
+      'event_id': 'event-1',
+    });
+    expect(session.planVersion, 4);
+  });
 }

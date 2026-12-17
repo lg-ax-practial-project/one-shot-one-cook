@@ -72,16 +72,53 @@ def step_pictures(plan):
             for task_id, picture in step_images(plan).items()}
 
 
+def _seconds(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 86400 else None
+
+
+def step_details(plan):
+    """{task_id: {time_min_sec, time_max_sec, preference_notes}} from the Agent plan; bad pieces are skipped."""
+    out = {}
+    try:
+        analysis = {}
+        for item in plan.get("recipe_analysis") or []:
+            for task_id, info in ((item or {}).get("tasks") or {}).items():
+                if isinstance(info, dict):
+                    analysis[task_id] = info
+        for task in plan.get("cooking_tasks") or []:
+            info = analysis.get(task.get("task_id"), {})
+            time = info.get("time") if isinstance(info.get("time"), dict) else {}
+            low, high = _seconds(time.get("min_sec")), _seconds(time.get("max_sec"))
+            planned = _seconds(task.get("duration_sec"))
+            if low is None and high is None and planned:
+                low = high = planned
+            if low is not None and high is not None and low > high:
+                low, high = high, low
+            notes = [{"preference": n["preference"], "value": str(n.get("value", ""))[:20], "text": n["text"][:300]}
+                     for n in info.get("preference_notes") or []
+                     if isinstance(n, dict) and n.get("preference") in {"spicy", "salt"}
+                     and isinstance(n.get("text"), str) and n["text"].strip()][:6]
+            detail = {k: v for k, v in (("time_min_sec", low), ("time_max_sec", high)) if v}
+            if notes:
+                detail["preference_notes"] = notes
+            if detail:
+                out[task["task_id"]] = detail
+    except (AttributeError, KeyError, TypeError):
+        return {}
+    return out
+
+
 def prepare(session, job, result):
     """Turn a startable detailed result into a ready session that mirrors the Agent steps."""
     plan = result["plan"]
     pictures = step_pictures(plan)
+    details = step_details(plan)
     session.update(
         state="ready", cooking_engine=ENGINE, planning_result=result,
         tasks=[{"task_id": t["task_id"], "recipe_id": t["recipe_id"], "label": t["instruction"],
                 "title": t.get("title"), "ingredients": t.get("ingredients", []),
                 "state": "pending", "extra_s": 0, "task_revision": 0,
-                **pictures.get(t["task_id"], {})} for t in plan["cooking_tasks"]],
+                **pictures.get(t["task_id"], {}), **details.get(t["task_id"], {})} for t in plan["cooking_tasks"]],
     )
     session["_cooking"] = {"plan_id": job["job_id"], "context": context_for(agent_plan(result)), "state": None}
     session["cooking"] = None
@@ -210,6 +247,18 @@ def complete(session, body):
     response = _call(session, cooking, {"type": "task_completed", "task_id": body.task_id,
                                         "payload": {"user_confirmed": True}})
     _sync(session, _start_next(session, response))
+    return session
+
+
+def timer_elapsed(session, body):
+    """The app's step timer reached the plan estimate: tell the Agent (it records it and adds a reminder notice)."""
+    cooking = session["_cooking"]
+    demand(session["state"] == "cooking")
+    progress = next((t for t in cooking["state"]["tasks"] if t["task_id"] == body.task_id), None)
+    demand(progress is not None and progress["state"] == "active")
+    if progress.get("timer_notified"):
+        return session
+    _sync(session, _call(session, cooking, {"type": "timer_elapsed", "task_id": body.task_id}))
     return session
 
 
