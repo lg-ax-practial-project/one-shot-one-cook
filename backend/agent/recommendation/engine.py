@@ -418,6 +418,11 @@ def _last(items, limit=4):
     return '개' if len(items) > limit else items[-1]  # "외 2개" ends the list
 
 
+def _display_name(name):
+    """A source group label glued to the name ("[절임용 소금물] 소금") is not part of the ingredient name."""
+    return re.sub(r'^\s*\[[^\]]*\]\s*', '', str(name or '')).strip() or str(name or '')
+
+
 def explain(row):
     """F10: the user-facing reason, built only from the row's own score data (no model call).
     F09: a missing main ingredient (the dish needs it) is told apart from other missing ingredients and from
@@ -438,9 +443,15 @@ def explain(row):
         parts.append(f'추가로 {_names(others)}{_josa(_last(others), ("이", "가"))} 필요해요.')
     if not mains and not others and owned:
         parts.append('가진 재료로 주요 재료를 모두 갖출 수 있어요.')
-    seasonings = row.get('missing_seasonings') or []
-    if seasonings:
-        parts.append(f'기본 양념 {_names(seasonings, 5)}{_josa(_last(seasonings, 5), ("은", "는"))} 집에 있는지 확인해 주세요.')
+    # F10: only the pantry list (policy pantry_seasonings + basic_seasonings) is a "기본 양념" the user may already
+    # have. Other seasoning-role items (다시마, 멸치, 월계수잎, 미소) are named as ingredients to prepare.
+    seasonings = list(dict.fromkeys(_display_name(x) for x in row.get('missing_seasonings') or []))
+    basic = [x for x in seasonings if is_pantry(x)]
+    extra = [x for x in seasonings if x not in basic and x not in mains and x not in others]
+    if extra:
+        parts.append(f'양념·부재료 {_names(extra, 5)}도 준비해야 해요.')
+    if basic:
+        parts.append(f'기본 양념 {_names(basic, 5)}{_josa(_last(basic, 5), ("은", "는"))} 집에 있는지 확인해 주세요.')
     if row.get('role_basis') == 'HEURISTIC' and (mains or others):
         parts.append('주재료 구분은 레시피 재료 목록으로 추정했어요.')
     return ' '.join(parts) or None

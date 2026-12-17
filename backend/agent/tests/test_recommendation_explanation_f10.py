@@ -37,3 +37,18 @@ def test_every_ranked_row_explains_its_own_missing_ingredients():
             assert name in text
         for name in row['missing_seasonings']:
             assert name in text
+
+
+def test_f10_non_pantry_seasonings_are_not_called_basic_seasonings():
+    """Live evaluation: 다시마·멸치·쌈장 (오므라이스) and 월계수잎 (채소수프) were listed as 기본 양념."""
+    from agent.recommendation.engine import explain
+    row = {'owned_ingredients': ['양파', '당근', '달걀'], 'used_owned_ingredients': ['양파', '당근', '달걀'],
+           'missing_main_ingredients': ['밥'], 'missing_ingredients': ['밥', '전분'],
+           'missing_seasonings': ['물', '쌈장', '후춧가루', '소금', '멸치', '다시마', '물', '[절임용 소금물] 소금'],
+           'role_basis': 'HEURISTIC'}
+    text = explain(row)
+    basic = text.split('기본 양념 ')[1]
+    assert '물' in basic and '소금' in basic and '후춧가루' in basic
+    assert not any(x in basic for x in ('쌈장', '멸치', '다시마'))
+    assert '양념·부재료 쌈장, 멸치, 다시마도 준비해야 해요.' in text
+    assert '[' not in text and text.count('물,') + text.count('물은') == 1
