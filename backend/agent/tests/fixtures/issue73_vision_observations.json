@@ -1,0 +1,19 @@
+{
+  "_source": "Issue #73 (2026-12-07, gemini-3.5-flash-lite). nonfood_lamp is the captured response verbatim; blurry_hand_with_ingredients abbreviates the ingredient lists in the issue ([3개], [1개]) and is filled with the ingredients the issue names; nonfood_unidentifiable is the same non-food answer with UNIDENTIFIABLE added, the third accepted combination.",
+  "nonfood_lamp": {
+    "quality_issues": ["NOT_INGREDIENT"], "analysis_possible": true, "has_ingredients": false,
+    "ingredients": [], "uncertain_ingredients": [], "proposed_status": "NOT_INGREDIENT", "retake": null
+  },
+  "nonfood_unidentifiable": {
+    "quality_issues": ["NOT_INGREDIENT", "UNIDENTIFIABLE"], "analysis_possible": false, "has_ingredients": false,
+    "ingredients": [], "uncertain_ingredients": [], "proposed_status": "NOT_INGREDIENT",
+    "retake": {"reason_code": "UNIDENTIFIABLE", "reason": "식재료로 보이는 물체가 없습니다.", "guidance": "식재료를 올려 다시 촬영해 주세요."}
+  },
+  "blurry_hand_with_ingredients": {
+    "quality_issues": ["BLUR", "OCCLUDED", "LOW_LIGHT"], "analysis_possible": true, "has_ingredients": true,
+    "ingredients": [{"name": "당근"}, {"name": "대파"}, {"name": "양파"}],
+    "uncertain_ingredients": [{"name": "버섯", "reason": "앞쪽 손이 흔들려 일부가 가려짐"}],
+    "proposed_status": "RETAKE_REQUIRED",
+    "retake": {"reason_code": "BLUR", "reason": "앞쪽 손이 흔들려 찍혔습니다.", "guidance": "카메라를 고정하고 다시 촬영해 주세요."}
+  }
+}

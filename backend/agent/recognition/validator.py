@@ -34,30 +34,59 @@ def readable_result(observation):
     return IngredientRecognitionOutput(status="SUCCESS", ingredients=confirmed, uncertain_ingredients=uncertain, retake=None)
 
 
+NOT_INGREDIENT_RETAKE = {"reason_code": "NOT_INGREDIENT", "reason": "식재료를 찾지 못했습니다.",
+                        "guidance": "요리할 재료를 도마나 접시 위에 올리고 화면 가운데에 맞춰 다시 촬영해 주세요."}
+# Codes that describe how the photo was taken. UNIDENTIFIABLE and NOT_INGREDIENT describe what is (not) in it.
+PHOTO_QUALITY_CODES = frozenset({"BLUR", "LOW_LIGHT", "OCCLUDED", "TOO_FAR", "GLARE"})
+
+
+def _invalid():
+    raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID")
+
+
 def finalize_observation(raw):
+    """Turn one Vision observation into the finite ingredient-recognition/v1 state.
+
+    The schema lets the model report NOT_INGREDIENT and UNIDENTIFIABLE both as a quality code and as a
+    proposed status, and lets it suggest a retake while still naming the ingredients it saw (Issue #73).
+    Those are legitimate combinations and are mapped here; only contradictions (ingredients next to
+    "no ingredients", overlapping confirmed/uncertain names, a retake without a reason) stay invalid.
+    """
     observation = VisionObservation.model_validate(raw)
-    if 'NOT_INGREDIENT' in observation.quality_issues:
-        raise RecognitionPermanentError('PROVIDER_RESPONSE_INVALID')
-    # The model proposes; Python checks consistency and fixes the finite state.
+    nonfood_signal = "NOT_INGREDIENT" in observation.quality_issues or observation.proposed_status == "NOT_INGREDIENT" or (
+        observation.retake is not None and observation.retake.reason_code == "NOT_INGREDIENT")
+    photo_issues = [code for code in observation.quality_issues if code in PHOTO_QUALITY_CODES]
     if observation.ingredients:
-        if not observation.has_ingredients or not observation.analysis_possible or observation.proposed_status != "SUCCESS" or observation.retake:
-            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID")
+        # Something was named: "nothing edible here" or "no ingredients" contradicts that.
+        if nonfood_signal or not observation.has_ingredients or not observation.analysis_possible:
+            _invalid()
         if {x.name.casefold() for x in observation.ingredients} & {x.name.casefold() for x in observation.uncertain_ingredients}:
-            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID")
+            _invalid()
+        if observation.proposed_status == "SUCCESS" and observation.retake:
+            _invalid()
+        if observation.proposed_status == "RETAKE_REQUIRED" and not (observation.retake or photo_issues):
+            _invalid()
+        # SUCCESS, or "some ingredients plus a retake suggestion": Python decides from what was observed.
         return readable_result(observation)
-    elif observation.analysis_possible and not observation.has_ingredients and not observation.quality_issues:
-        if observation.proposed_status != "NOT_INGREDIENT" or observation.uncertain_ingredients or (observation.retake and observation.retake.reason_code != 'NOT_INGREDIENT'):
-            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID")
-        status = "NOT_INGREDIENT"
-        retake = {"reason_code": "NOT_INGREDIENT", "reason": "식재료를 찾지 못했습니다.",
-                  "guidance": "식재료가 잘 보이도록 다시 촬영해 주세요."}
-    else:
-        if observation.proposed_status != "RETAKE_REQUIRED" or not observation.retake:
-            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID")
-        if observation.retake.reason_code == "NOT_INGREDIENT" or (
-            observation.retake.reason_code not in observation.quality_issues and observation.retake.reason_code != "UNIDENTIFIABLE"
-        ):
-            raise RecognitionPermanentError("PROVIDER_RESPONSE_INVALID")
-        status, retake = "RETAKE_REQUIRED", observation.retake
-    return IngredientRecognitionOutput(status=status, ingredients=observation.ingredients if status == "SUCCESS" else [],
-        uncertain_ingredients=observation.uncertain_ingredients if status == "SUCCESS" else [], retake=retake)
+    if observation.has_ingredients and observation.proposed_status == "SUCCESS":
+        _invalid()  # claims success with nothing named
+    if nonfood_signal and not observation.uncertain_ingredients:
+        # A non-food photo is not a photo-quality problem, unless the model also could not read the photo.
+        if photo_issues and not observation.analysis_possible:
+            code = photo_issues[0]
+            return IngredientRecognitionOutput(status="RETAKE_REQUIRED", retake={
+                "reason_code": code, "reason": "사진 품질 때문에 재료가 있는지 확인할 수 없습니다.",
+                "guidance": RETAKE_GUIDANCE[code]})
+        return IngredientRecognitionOutput(status="NOT_INGREDIENT", retake=NOT_INGREDIENT_RETAKE)
+    if nonfood_signal:
+        _invalid()  # "no food" next to candidate ingredients
+    if observation.analysis_possible and not observation.has_ingredients and not observation.quality_issues:
+        if observation.proposed_status != "NOT_INGREDIENT" or observation.uncertain_ingredients:
+            _invalid()
+        return IngredientRecognitionOutput(status="NOT_INGREDIENT", retake=NOT_INGREDIENT_RETAKE)
+    if observation.proposed_status != "RETAKE_REQUIRED" or not observation.retake:
+        _invalid()
+    code = observation.retake.reason_code
+    if code not in observation.quality_issues and code != "UNIDENTIFIABLE":
+        _invalid()
+    return IngredientRecognitionOutput(status="RETAKE_REQUIRED", retake=observation.retake)
