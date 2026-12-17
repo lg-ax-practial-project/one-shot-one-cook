@@ -156,6 +156,34 @@ class MenuResult(Model):
     candidates: list[dict] = Field(default_factory=list, max_length=10)
     lookup_basis: Literal["EXACT_MENU", "COMPONENT_DISHES"] | None = None
     notice: str | None = None
+    # Shared video link (R04): the video's own recipe, saved to the user's account as an ext- snapshot.
+    video_recipe: VideoRecipePreview | None = None
+    external_recipe_id: str | None = None
+
+
+class VideoRecipeIngredient(Model):
+    name: str
+    amount_text: str = ""
+
+
+class VideoRecipeStep(Model):
+    seq: int
+    instruction: str
+    video_start_sec: int | None = None
+    video_end_sec: int | None = None
+
+
+class VideoRecipePreview(Model):
+    """Read-only view of the extracted recipe. Amounts appear only where the video stated them."""
+    origin: Literal["video_description", "shared_video"] | None = None
+    found: bool
+    title: str | None = None
+    base_servings: int | None = None
+    source_url: str | None = None
+    source_title: str | None = None
+    ingredients: list[VideoRecipeIngredient] = Field(default_factory=list)
+    steps: list[VideoRecipeStep] = Field(default_factory=list)
+    issues: list[str] = Field(default_factory=list)
 
 
 class Recipe(Model):
@@ -471,6 +499,7 @@ class DetailedPlanResult(Model):
 
 
 Session.model_rebuild()
+MenuResult.model_rebuild()
 
 
 class Question(Model):

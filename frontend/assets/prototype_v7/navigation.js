@@ -682,12 +682,40 @@ function showVideoAnalysis(result) {
   recipeChoices.replaceChildren(
     el('h1', 'hd', '영상에서 찾은 메뉴'),
     names.length ? list : el('p', 'mu', '영상에서 메뉴를 확인하지 못했어요.'),
+    ...videoRecipeSection(result.videoRecipe, result.videoUrl),
     ...(result.notice ? [el('p', 'mu', result.notice)] : []),
-    ...(result.videoUrl ? [button('입력한 영상 보기', 'btn', () => run(() =>
+    ...(result.videoUrl ? [button('입력한 영상 보기', result.videoRecipe ? 'btn t' : 'btn', () => run(() =>
       callFlutter('playCookingVideo', {url: result.videoUrl, stepLabel: names.join(' · ')}),
     {showSpinner: false}))] : []),
   );
   go('s03c', true);
+}
+
+function videoTime(sec) {
+  return Number.isInteger(sec) ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '';
+}
+
+// R04: the recipe read from the shared video (description or the video itself), not the catalog.
+function videoRecipeSection(recipe, videoUrl) {
+  if (!recipe) return [];
+  const children = [el('b', '', recipe.origin === 'video_description' ? '영상 설명란 레시피' : '영상 속 레시피')];
+  const ingredients = (recipe.ingredients ?? []).filter((item) => item.name);
+  if (ingredients.length) {
+    children.push(el('b', '', '재료'), el('div', 'mu',
+      ingredients.map((item) => item.amount_text ? `${item.name} ${item.amount_text}` : item.name).join(', ')));
+  }
+  const steps = el('ol', 'plan-preview-steps');
+  for (const step of recipe.steps ?? []) {
+    const at = videoTime(step.video_start_sec);
+    steps.append(el('li', 'mu', at ? `${step.instruction} (${at})` : step.instruction));
+  }
+  if (steps.children.length) children.push(el('b', '', `조리 순서 ${steps.children.length}단계`), steps);
+  children.push(el('p', 'mu', '영상에서 읽은 레시피라 검수되지 않았어요. 분량이 영상과 다를 수 있어요.'));
+  if (typeof recipe.recipeId === 'string' && recipe.recipeId.startsWith('ext-')) {
+    children.push(button('이 영상 레시피로 조리 시작', 'btn', () =>
+      openReferencePreferences({id: recipe.recipeId, label: recipe.title}, 's03c', null, videoUrl)));
+  }
+  return children;
 }
 
 function sameMenu(left, right) {
