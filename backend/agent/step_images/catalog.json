@@ -9,16 +9,25 @@
    "alt": "깍둑썰기 모양 예시",
    "human_review": "NOT_REVIEWED",
    "usable": true,
-   "origin": "reused",
+   "origin": "generated",
    "origin_ref": "frontend/assets/prototype_v7 (PR #237)",
-   "model": null,
-   "made_at": "2026-12-16T14:43:34+00:00",
+   "model": "gpt-image-2.6-sunburst",
+   "made_at": "2026-12-17T04:30:08+00:00",
+   "sha256": "96b9a1054a106b3c88947bdc4d10825efa7648b1eacd13af6bcaf90e45e43d6a",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 채소를 주사위 모양으로 깍둑썰기\n- Ingredients: 감자, 당근\n- Tools: 칼, 도마\n- Before: 껍질을 벗긴 감자와 당근\n- Expected look after: 도마 위에 고르게 깍둑썬 감자·당근 조각\n- Recipe step text (context only, never write it in the picture): 감자와 당근을 도톰하게 깍둑썬다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
    "auto_review": {
-    "model": null,
+    "model": "gpt-4.1-mini",
+    "ingredients_match": true,
+    "action_match": true,
+    "tools_match": true,
+    "state_match": true,
+    "unsafe": false,
+    "extra_items": [],
+    "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "기존 Flutter 고정 그림 재사용(동작 모양 예시)"
-   },
-   "sha256": "ea38dd8bd9624ae897b7076854b9cea26dda631d9a30d82c65636872661c1bdf"
+    "notes": "칼과 도마 위에 감자와 당근이 깍둑썰기 되어 깔끔하게 정돈되어 있습니다."
+   }
   },
   {
    "asset_id": "common-julienne",
@@ -28,16 +37,25 @@
    "alt": "채썰기 모양 예시",
    "human_review": "NOT_REVIEWED",
    "usable": true,
-   "origin": "reused",
+   "origin": "generated",
    "origin_ref": "frontend/assets/prototype_v7 (PR #237)",
-   "model": null,
-   "made_at": "2026-12-16T14:43:35+00:00",
+   "model": "gpt-image-2.6-sunburst",
+   "made_at": "2026-12-17T04:30:43+00:00",
+   "sha256": "2146a20b264feecdee31f856e72895b3ed0e2328b304321e4425978721deb75f",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 채소를 가늘고 길게 채썰기\n- Ingredients: 당근\n- Tools: 칼, 도마\n- Before: 껍질을 벗긴 당근\n- Expected look after: 도마 위에 가늘고 길게 채썬 당근\n- Recipe step text (context only, never write it in the picture): 당근을 가늘게 채썬다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
    "auto_review": {
-    "model": null,
+    "model": "gpt-4.1-mini",
+    "ingredients_match": true,
+    "action_match": true,
+    "tools_match": true,
+    "state_match": true,
+    "unsafe": false,
+    "extra_items": [],
+    "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "기존 Flutter 고정 그림 재사용(동작 모양 예시)"
-   },
-   "sha256": "1bd9dcab443004e666b21357809f8875d2dd1860489716d1520ef55c36fad32f"
+    "notes": "도마 위에 껍질 벗긴 당근과 가늘고 길게 채썬 당근, 칼이 잘 보임."
+   }
   },
   {
    "asset_id": "common-mince",
@@ -47,16 +65,25 @@
    "alt": "다지기 모양 예시",
    "human_review": "NOT_REVIEWED",
    "usable": true,
-   "origin": "reused",
+   "origin": "generated",
    "origin_ref": "frontend/assets/prototype_v7 (PR #237)",
-   "model": null,
-   "made_at": "2026-12-16T14:43:35+00:00",
+   "model": "gpt-image-2.6-sunburst",
+   "made_at": "2026-12-17T04:31:22+00:00",
+   "sha256": "f0b22c3703204b3c626ab331cc1504868cbd8a0a987b5dcec198bf97dc386d86",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 마늘과 생강을 잘게 다지기\n- Ingredients: 마늘, 생강\n- Tools: 칼, 도마\n- Before: 껍질을 벗긴 마늘과 생강\n- Expected look after: 도마 위에 잘게 다진 마늘과 생강\n- Recipe step text (context only, never write it in the picture): 마늘과 생강을 잘게 다진다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
    "auto_review": {
-    "model": null,
+    "model": "gpt-4.1-mini",
+    "ingredients_match": true,
+    "action_match": true,
+    "tools_match": true,
+    "state_match": true,
+    "unsafe": false,
+    "extra_items": [],
+    "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "기존 Flutter 고정 그림 재사용(동작 모양 예시)"
-   },
-   "sha256": "2eada634bee61b0e63285c758b4cf96c4652f3bcb079754a6ebf54f1de1c3453"
+    "notes": "사진이 마늘과 생강을 잘게 다지는 단계와 정확히 일치하며 안전하고 깔끔하게 촬영되었습니다."
+   }
   },
   {
    "asset_id": "common-slice",
@@ -68,8 +95,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 칼로 채소를 일정한 두께로 썰기\n- Ingredients: 연한 색의 채소(특정 채소로 보이지 않게)\n- Tools: 칼, 도마\n- Before: 도마 위 손질한 채소\n- Expected look after: 같은 두께로 썬 조각들\n- Recipe step text (context only, never write it in the picture): 재료를 칼로 일정한 두께로 썬다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:43:50+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 칼로 채소를 일정한 두께로 썰기\n- Ingredients: 연한 색의 채소(특정 채소로 보이지 않게)\n- Tools: 칼, 도마\n- Before: 도마 위 손질한 채소\n- Expected look after: 같은 두께로 썬 조각들\n- Recipe step text (context only, never write it in the picture): 재료를 칼로 일정한 두께로 썬다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:31:54+00:00",
+   "sha256": "07cad381e371cb4756a94a07c71e40fecab36b0e60cfe57cf3b6da665c116404",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -79,10 +107,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "채소가 일정한 두께로 안전하게 썰리고 있어 요구사항에 잘 맞습니다."
-   },
-   "sha256": "bd7e641dc01db298f754941fea8598b7b44ec0448c5b63d7a39d57e41a024d05"
+    "notes": "손질한 채소가 일정한 두께로 잘 썰린 모습입니다."
+   }
   },
   {
    "asset_id": "common-wash",
@@ -94,8 +122,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 담은 잎채소를 흐르는 물에 씻기\n- Ingredients: 잎채소\n- Tools: 볼, 수도꼭지, 체\n- Before: 볼에 담긴 잎채소\n- Expected look after: 물기를 뺀 깨끗한 채소\n- Recipe step text (context only, never write it in the picture): 채소를 흐르는 물에 씻는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:44:11+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 담은 잎채소를 흐르는 물에 씻기\n- Ingredients: 잎채소\n- Tools: 볼, 수도꼭지, 체\n- Before: 볼에 담긴 잎채소\n- Expected look after: 물기를 뺀 깨끗한 채소\n- Recipe step text (context only, never write it in the picture): 채소를 흐르는 물에 씻는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:32:32+00:00",
+   "sha256": "383284a56283853d38663179cf66eb4952af2a3c9c437e7a209b55fc436ab46e",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -105,10 +134,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "사진이 조리 단계와 잘 일치하며 필요한 도구와 재료만 포함되어 있습니다."
-   },
-   "sha256": "8f90f60e4a0ca264564c0a5d76dda5257da9dbef416923b6eb652861640fac1b"
+    "notes": "볼에 담긴 잎채소를 수도꼭지 물로 씻는 과정이 자연스럽게 잘 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "common-peel",
@@ -120,8 +149,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 필러로 감자 껍질 벗기기\n- Ingredients: 감자\n- Tools: 필러\n- Before: 껍질 있는 감자\n- Expected look after: 껍질을 벗긴 감자와 벗겨진 껍질\n- Recipe step text (context only, never write it in the picture): 감자 껍질을 벗긴다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:44:31+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 필러로 감자 껍질 벗기기\n- Ingredients: 감자\n- Tools: 필러\n- Before: 껍질 있는 감자\n- Expected look after: 껍질을 벗긴 감자와 벗겨진 껍질\n- Recipe step text (context only, never write it in the picture): 감자 껍질을 벗긴다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:33:08+00:00",
+   "sha256": "162efc8eb177cc6ffe8b2961d82088e1391e34bf560080a35ca55b80d8209049",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -131,10 +161,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "감자를 필러로 껍질 벗기는 장면이 명확하게 잘 표현되었습니다."
-   },
-   "sha256": "4e1e31d824ad6de32386f5d93bd903b7b6d3af432d315149f79bff9a5776781d"
+    "notes": "필러로 감자의 껍질을 벗긴 모습이 잘 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "common-cut-meat",
@@ -146,8 +176,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 생고기 전용 도마에서 칼로 닭다리살을 한입 크기로 자르기\n- Ingredients: 생 닭다리살\n- Tools: 칼, 도마\n- Before: 통 닭다리살\n- Expected look after: 한입 크기 조각\n- Recipe step text (context only, never write it in the picture): 닭다리살을 손질해 한입 크기로 자른다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:44:56+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 생고기 전용 도마에서 칼로 닭다리살을 한입 크기로 자르기\n- Ingredients: 생 닭다리살\n- Tools: 칼, 도마\n- Before: 통 닭다리살\n- Expected look after: 한입 크기 조각\n- Recipe step text (context only, never write it in the picture): 닭다리살을 손질해 한입 크기로 자른다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:33:44+00:00",
+   "sha256": "f318b2cef752f4a4b59db728c29a380a454293409b11d5c029300a19fa993c2d",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -157,10 +188,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "도마 위에 생 닭다리살을 한입 크기로 자르는 모습이 잘 나타나 있습니다."
-   },
-   "sha256": "de7dd7bfc17b216af14fcf1cf7dfed45514ad920df12d91e230b8f60ceb4401b"
+    "notes": "생닭다리살과 칼, 도마가 적절하게 표현되어 있으며, 한입 크기로 자른 모습이 잘 보입니다."
+   }
   },
   {
    "asset_id": "common-beat-egg",
@@ -172,8 +203,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 깬 달걀을 젓가락으로 고루 풀기\n- Ingredients: 달걀\n- Tools: 볼, 젓가락\n- Before: 볼에 깨 넣은 달걀\n- Expected look after: 노른자와 흰자가 고루 섞인 달걀물\n- Recipe step text (context only, never write it in the picture): 달걀을 그릇에 깨 넣고 풀어요.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:45:14+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 깬 달걀을 젓가락으로 고루 풀기\n- Ingredients: 달걀\n- Tools: 볼, 젓가락\n- Before: 볼에 깨 넣은 달걀\n- Expected look after: 노른자와 흰자가 고루 섞인 달걀물\n- Recipe step text (context only, never write it in the picture): 달걀을 그릇에 깨 넣고 풀어요.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:34:14+00:00",
+   "sha256": "9d9b7974795fd73d6bc7401d0e9435a90421a7cca2bcb176782c1c90810ccf68",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -181,12 +213,14 @@
     "tools_match": true,
     "state_match": true,
     "unsafe": false,
-    "extra_items": [],
+    "extra_items": [
+     "달걀 3개 (추가)"
+    ],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "달걀을 그릇에 깨어 젓가락으로 고르게 푸는 동작이 잘 표현되었습니다."
-   },
-   "sha256": "7a7d5e11a897f6e65fb67c9317bce6a9b6552fcf5373713970a144b9669f9d28"
+    "notes": "달걀이 잘 풀린 모습과 젓가락, 볼이 적절하게 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "common-mix",
@@ -198,8 +232,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 담은 재료를 숟가락으로 고루 섞기\n- Ingredients: 여러 재료(특정 재료로 보이지 않게)\n- Tools: 볼, 숟가락\n- Before: 볼에 따로 담긴 재료\n- Expected look after: 고루 섞인 재료\n- Recipe step text (context only, never write it in the picture): 재료를 볼에 넣고 고루 섞는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:45:33+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 담은 재료를 숟가락으로 고루 섞기\n- Ingredients: 여러 재료(특정 재료로 보이지 않게)\n- Tools: 볼, 숟가락\n- Before: 볼에 따로 담긴 재료\n- Expected look after: 고루 섞인 재료\n- Recipe step text (context only, never write it in the picture): 재료를 볼에 넣고 고루 섞는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:34:55+00:00",
+   "sha256": "d7c7b81f6ab043dc5b8ed1e2e8d813fabf7d7df88b3fce583563277f85803104",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -209,10 +244,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "재료와 도구가 일치하며, 안전하고 글자나 로고가 없어 적합한 그림입니다."
-   },
-   "sha256": "1e032b6df33f22ad80d3a2c6562c86bdbc6aa97133523409d43a2624cfa22191"
+    "notes": "사진이 재료와 도구를 명확히 보여주며, 섞는 동작과 상태가 적절하게 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "common-marinate",
@@ -224,8 +259,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에서 고기 조각을 양념과 함께 버무려 두기\n- Ingredients: 한입 크기 생고기 조각, 갈색 양념\n- Tools: 볼, 숟가락\n- Before: 고기와 양념\n- Expected look after: 양념이 고루 묻은 고기\n- Recipe step text (context only, never write it in the picture): 고기를 양념에 버무려 잠시 둔다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:45:55+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에서 고기 조각을 양념과 함께 버무려 두기\n- Ingredients: 한입 크기 생고기 조각, 갈색 양념\n- Tools: 볼, 숟가락\n- Before: 고기와 양념\n- Expected look after: 양념이 고루 묻은 고기\n- Recipe step text (context only, never write it in the picture): 고기를 양념에 버무려 잠시 둔다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:35:35+00:00",
+   "sha256": "6d2b80b601f677dc2b714f1f67c4ebe35f9d76065f9db4f73259b133b2ea247e",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -235,10 +271,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "볼 속 고기와 갈색 양념이 섞여 있으며 숟가락으로 버무리는 모습이 적절하게 표현되어 있습니다."
-   },
-   "sha256": "89eabfd76c0df6ced700f51b7f3671ab8157789bc057a1236e96a6a13c65620b"
+    "notes": "재료와 도구가 모두 적절히 표시되어 있고 안전한 상태입니다."
+   }
   },
   {
    "asset_id": "common-coat",
@@ -250,8 +286,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 밑간한 고기 조각에 흰 가루를 고루 묻히기\n- Ingredients: 밑간한 고기 조각, 흰 가루(밀가루·전분)\n- Tools: 볼, 젓가락\n- Before: 가루를 묻히기 전 고기\n- Expected look after: 가루가 고루 묻은 고기\n- Recipe step text (context only, never write it in the picture): 섞어 놓은 가루를 고기에 고루 입힌다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:46:13+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 밑간한 고기 조각에 흰 가루를 고루 묻히기\n- Ingredients: 밑간한 고기 조각, 흰 가루(밀가루·전분)\n- Tools: 볼, 젓가락\n- Before: 가루를 묻히기 전 고기\n- Expected look after: 가루가 고루 묻은 고기\n- Recipe step text (context only, never write it in the picture): 섞어 놓은 가루를 고기에 고루 입힌다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:36:14+00:00",
+   "sha256": "13d01a15d3631da4ec7d0d9eba3cfaf5f26ab4e1c6860fe706c2b80eb8bf482a",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -261,10 +298,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "고기에 흰 가루가 고루 묻혀져 있어 단계 설명과 잘 맞습니다."
-   },
-   "sha256": "3e7083fd1889b5cd9fed3db11601d586aa1b35758d3d4909985b83e297e89681"
+    "notes": "밑간한 고기에 흰 가루를 고루 묻힌 상태가 잘 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "common-stir-fry",
@@ -276,8 +313,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 팬에 재료를 넣고 주걱으로 저으며 볶기\n- Ingredients: 썬 채소와 고기(특정 메뉴로 보이지 않게)\n- Tools: 팬, 나무 주걱, 가스레인지 또는 인덕션\n- Before: 팬에 넣은 재료\n- Expected look after: 고루 볶이는 재료\n- Recipe step text (context only, never write it in the picture): 팬에 재료를 넣고 볶는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:46:32+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 팬에 재료를 넣고 주걱으로 저으며 볶기\n- Ingredients: 썬 채소와 고기(특정 메뉴로 보이지 않게)\n- Tools: 팬, 나무 주걱, 가스레인지 또는 인덕션\n- Before: 팬에 넣은 재료\n- Expected look after: 고루 볶이는 재료\n- Recipe step text (context only, never write it in the picture): 팬에 재료를 넣고 볶는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:36:53+00:00",
+   "sha256": "29e80fdf8288495c8494a7bd76f8a1409b3873b1b02b16da6a4fc6fa4c511928",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -287,23 +325,23 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "재료와 도구가 잘 표현되었고, 동작과 상태가 적절하게 묘사되었습니다."
-   },
-   "sha256": "869f1bd1c40930cf01227d5301a6bd8615c6f8f97efb834e734f2fc779ec22ce"
+    "notes": "사진에 재료와 도구가 명확히 보여지며, 조리 동작과 상태가 적절하게 표현되어 있습니다."
+   }
   },
   {
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 냄비에 재료와 물을 넣고 끓이기\n- Ingredients: 국물과 건더기(특정 메뉴로 보이지 않게)\n- Tools: 냄비, 국자, 가스레인지 또는 인덕션\n- Before: 물과 재료를 넣은 냄비\n- Expected look after: 보글보글 끓는 국물\n- Recipe step text (context only, never write it in the picture): 냄비에 재료를 넣고 끓인다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:43:28+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 냄비에 재료와 물을 넣고 끓이기\n- Ingredients: 국물과 건더기(특정 메뉴로 보이지 않게)\n- Tools: 냄비, 국자, 가스레인지 또는 인덕션\n- Before: 물과 재료를 넣은 냄비\n- Expected look after: 보글보글 끓는 국물\n- Recipe step text (context only, never write it in the picture): 냄비에 재료를 넣고 끓인다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:37:29+00:00",
    "asset_id": "common-boil",
    "kind": "common",
    "action": "boil",
    "file": "common/boil.jpg",
    "alt": "냄비에서 끓이기 예시",
    "human_review": "NOT_REVIEWED",
-   "sha256": "b5bfe606fc764adff07b7970cad13e7bf770f4e24733276027464f04e2fc9b58",
+   "sha256": "f7694d007a7f147adfc18049646a3b5028d03eb3d0212235f1ef9bc914dbe6c6",
    "usable": true,
    "auto_review": {
     "model": "gpt-4.1-mini",
@@ -314,8 +352,9 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "국물이 보글보글 끓고 재료와 도구가 잘 표현되어 있습니다."
+    "notes": "냄비에 재료와 물이 들어가 끓고 있는 모습이 잘 표현되었습니다."
    }
   },
   {
@@ -328,8 +367,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 기름 두른 팬에 납작한 반죽(전)을 올려 노릇하게 지지고 뒤집개로 뒤집기\n- Ingredients: 납작한 전 반죽\n- Tools: 팬, 뒤집개\n- Before: 팬에 올린 반죽\n- Expected look after: 한 면이 노릇하게 익은 전\n- Recipe step text (context only, never write it in the picture): 팬에 기름을 두르고 반죽을 올려 노릇하게 지진다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:46:51+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 기름 두른 팬에 납작한 반죽(전)을 올려 노릇하게 지지고 뒤집개로 뒤집기\n- Ingredients: 납작한 전 반죽\n- Tools: 팬, 뒤집개\n- Before: 팬에 올린 반죽\n- Expected look after: 한 면이 노릇하게 익은 전\n- Recipe step text (context only, never write it in the picture): 팬에 기름을 두르고 반죽을 올려 노릇하게 지진다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:38:06+00:00",
+   "sha256": "b41c77512a408d357108aac059f4d061a43b980d8d0da6946b9b77f01787d454",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -339,10 +379,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "전 반죽과 팬, 뒤집개가 정확히 표현되어 있고, 조리 상태도 적절하게 표현되었습니다."
-   },
-   "sha256": "1b983d8bd3715a58db8d5affe1060b679f8a2c8a9032428f882f0f36ce842577"
+    "notes": "기름 두른 팬에 전 반죽을 올려 익히고 뒤집개로 뒤집는 과정이 잘 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "common-deep-fry",
@@ -354,8 +394,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 냄비 속 기름에 가루 입힌 재료를 넣어 튀기고 집게나 건지개로 건지기\n- Ingredients: 가루 입힌 재료 조각, 튀김 기름\n- Tools: 깊은 냄비, 집게 또는 건지개, 기름 받침 망\n- Before: 기름에 넣은 조각\n- Expected look after: 겉이 노릇한 튀김\n- Recipe step text (context only, never write it in the picture): 냄비에 기름을 달군 뒤 재료를 넣어 겉이 노릇해질 때까지 튀긴다.\n- Safety in the picture: 기름은 냄비의 절반 이하, 조각은 겹치지 않게 적당량, 손은 기름에서 멀리, 물기 없음\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:47:18+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 냄비 속 기름에 가루 입힌 재료를 넣어 튀기고 집게나 건지개로 건지기\n- Ingredients: 가루 입힌 재료 조각, 튀김 기름\n- Tools: 깊은 냄비, 집게 또는 건지개, 기름 받침 망\n- Before: 기름에 넣은 조각\n- Expected look after: 겉이 노릇한 튀김\n- Recipe step text (context only, never write it in the picture): 냄비에 기름을 달군 뒤 재료를 넣어 겉이 노릇해질 때까지 튀긴다.\n- Safety in the picture: 기름은 냄비의 절반 이하, 조각은 겹치지 않게 적당량, 손은 기름에서 멀리, 물기 없음\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:38:38+00:00",
+   "sha256": "799ffea3dcbec1cf27d6ed65701bca52005ffe1fb44f861c06ce78317168ea09",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -365,10 +406,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "재료와 도구가 정확히 일치하며 안전한 튀김 과정이 잘 표현되어 있습니다."
-   },
-   "sha256": "ddb132e18cf2dfca85d10d34468e517a021f5b078e5fafb00eedb94565dff347"
+    "notes": "튀김 조각과 준비된 가루 입힌 재료, 냄비와 건지개 및 기름 받침 망이 모두 잘 보여 안전하고 적절한 튀김 과정입니다."
+   }
   },
   {
    "asset_id": "common-bake",
@@ -380,8 +421,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 반죽을 올린 오븐 팬을 오븐에 넣어 굽기\n- Ingredients: 빵 반죽(특정 메뉴로 보이지 않게)\n- Tools: 오븐, 오븐 팬, 오븐 장갑\n- Before: 오븐 팬 위 반죽\n- Expected look after: 오븐 안에서 부풀어 구워지는 반죽\n- Recipe step text (context only, never write it in the picture): 반죽을 오븐에 넣어 굽는다.\n- Safety in the picture: 뜨거운 팬은 오븐 장갑을 끼고 다룸\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:47:41+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 반죽을 올린 오븐 팬을 오븐에 넣어 굽기\n- Ingredients: 빵 반죽(특정 메뉴로 보이지 않게)\n- Tools: 오븐, 오븐 팬, 오븐 장갑\n- Before: 오븐 팬 위 반죽\n- Expected look after: 오븐 안에서 부풀어 구워지는 반죽\n- Recipe step text (context only, never write it in the picture): 반죽을 오븐에 넣어 굽는다.\n- Safety in the picture: 뜨거운 팬은 오븐 장갑을 끼고 다룸\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:39:10+00:00",
+   "sha256": "b89c2e29b2ee8069f5f3a4dee07c0e866e4325d992eff763422d9abec3259dbe",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -391,10 +433,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "오븐에 빵 반죽을 넣어 굽는 동작과 도구, 상태가 적절하게 표현되어 있습니다."
-   },
-   "sha256": "e3c2a2733142dfaad4a1b17dacb85d5339aa43daf06f46af21424e2b8c00f345"
+    "notes": "반죽과 도구들이 적절히 표현되어 안전하게 오븐에 넣는 동작이 잘 나타나 있습니다."
+   }
   },
   {
    "asset_id": "common-knead",
@@ -406,8 +448,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 밀가루를 뿌린 작업대에서 손바닥으로 반죽을 밀고 접으며 치대기\n- Ingredients: 밀가루 반죽\n- Tools: 작업대 또는 도마\n- Before: 뭉친 반죽\n- Expected look after: 매끈한 반죽\n- Recipe step text (context only, never write it in the picture): 반죽이 매끈해질 때까지 치댄다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:48:02+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 밀가루를 뿌린 작업대에서 손바닥으로 반죽을 밀고 접으며 치대기\n- Ingredients: 밀가루 반죽\n- Tools: 작업대 또는 도마\n- Before: 뭉친 반죽\n- Expected look after: 매끈한 반죽\n- Recipe step text (context only, never write it in the picture): 반죽이 매끈해질 때까지 치댄다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:39:48+00:00",
+   "sha256": "857da628685bfaff96dc0ebaef8702362ce737986cf4e64fe31105680f5e5312",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -417,10 +460,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "반죽을 밀가루 뿌린 도마 위에서 손바닥으로 밀고 접는 동작이 적절하게 표현되었습니다."
-   },
-   "sha256": "412f6d70bebe1dde2f0419e39d8e08d7b50987fe1de7ccf0e970820137762ca9"
+    "notes": "반죽의 뭉친 상태와 매끈한 상태가 작업대 위에서 잘 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "menu-MF-8-v3-s1-stir-fry",
@@ -435,8 +478,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 냄비에 버터를 녹이고 깍둑썬 쇠고기·감자·양파·당근을 주걱으로 볶기\n- Ingredients: 깍둑썬 쇠고기, 깍둑썬 감자, 깍둑썬 양파, 깍둑썬 당근, 버터\n- Tools: 냄비, 나무 주걱\n- Before: 버터가 녹은 냄비에 넣은 재료\n- Expected look after: 겉면이 고루 볶이는 재료\n- Recipe step text (context only, never write it in the picture): 쇠고기와 채소는 도톰하게 깍뚝썰기하여 버터에 볶는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:48:23+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 냄비에 버터를 녹이고 깍둑썬 쇠고기·감자·양파·당근을 주걱으로 볶기\n- Ingredients: 깍둑썬 쇠고기, 깍둑썬 감자, 깍둑썬 양파, 깍둑썬 당근, 버터\n- Tools: 냄비, 나무 주걱\n- Before: 버터가 녹은 냄비에 넣은 재료\n- Expected look after: 겉면이 고루 볶이는 재료\n- Recipe step text (context only, never write it in the picture): 쇠고기와 채소는 도톰하게 깍뚝썰기하여 버터에 볶는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:26:16+00:00",
+   "sha256": "d65fe1d8de2b68070c6ffa00e05740906b52a8c4a164562e5b9401a643a97805",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -446,10 +490,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "요리 재료와 도구가 적절하게 표현되었고, 볶는 동작과 상태가 잘 나타나 있습니다."
-   },
-   "sha256": "700d5983d12601e0cc0aa132acb5a6d3b0db19e8a0808d956cec7c1bc15e4948"
+    "notes": "재료와 도구가 정확하게 일치하며, 볶는 동작과 상태가 잘 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "menu-MF-8-v3-s2-dissolve",
@@ -464,8 +508,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 그릇에 담은 카레 가루에 찬물을 조금씩 부으며 숟가락으로 풀기\n- Ingredients: 노란 카레 가루, 찬물\n- Tools: 그릇, 숟가락, 물컵\n- Before: 그릇에 담긴 카레 가루\n- Expected look after: 덩어리 없이 풀린 카레 물\n- Recipe step text (context only, never write it in the picture): 카레는 찬물 2컵에 물을 조금씩 넣어가며 풀어놓는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:48:41+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 그릇에 담은 카레 가루에 찬물을 조금씩 부으며 숟가락으로 풀기\n- Ingredients: 노란 카레 가루, 찬물\n- Tools: 그릇, 숟가락, 물컵\n- Before: 그릇에 담긴 카레 가루\n- Expected look after: 덩어리 없이 풀린 카레 물\n- Recipe step text (context only, never write it in the picture): 카레는 찬물 2컵에 물을 조금씩 넣어가며 풀어놓는다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:26:52+00:00",
+   "sha256": "ad783e6bc99475772f5b5be48cad2ae456a986df209226bc0d307ca1209e255c",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -475,10 +520,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "카레 가루와 찬물이 그릇에 있고 숟가락과 물컵을 사용해 잘 푸는 모습이 정확히 표현되었습니다."
-   },
-   "sha256": "5d894ab99dc052c061670f58f367ebd0f7330e64641c642b5f28ff454bd2eb45"
+    "notes": "카레 가루와 찬물이 잘 보이고 숟가락으로 잘 풀어진 상태가 정확하게 표현되어 있습니다."
+   }
   },
   {
    "asset_id": "menu-MF-8-v3-s3-pour-curry",
@@ -496,8 +541,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 쇠고기·채소·완두가 끓는 냄비에 그릇의 풀어 둔 카레 물을 붓고 더 끓이기\n- Ingredients: 냄비 속 쇠고기·감자·당근·양파·완두와 국물, 풀어 둔 카레 물\n- Tools: 냄비, 그릇, 나무 주걱\n- Before: 맑은 국물에 재료가 끓는 냄비\n- Expected look after: 노란 카레 국물로 끓는 냄비\n- Recipe step text (context only, never write it in the picture): ①의 냄비에 완두를 넣고 물을 자작하게 붓고 끓이다가 ②를 붓고 더 끓인다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:49:04+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 쇠고기·채소·완두가 끓는 냄비에 그릇의 풀어 둔 카레 물을 붓고 더 끓이기\n- Ingredients: 냄비 속 쇠고기·감자·당근·양파·완두와 국물, 풀어 둔 카레 물\n- Tools: 냄비, 그릇, 나무 주걱\n- Before: 맑은 국물에 재료가 끓는 냄비\n- Expected look after: 노란 카레 국물로 끓는 냄비\n- Recipe step text (context only, never write it in the picture): ①의 냄비에 완두를 넣고 물을 자작하게 붓고 끓이다가 ②를 붓고 더 끓인다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:27:28+00:00",
+   "sha256": "9f84cdade8949d3cabe7e2dff1f04943d468e7483348bc9aa56297a93254466f",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -507,10 +553,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "카레물이 냄비에 부어지고 재료들이 잘 표현되어 있습니다."
-   },
-   "sha256": "98958ec3163c103070af4706d9e86471b8dfa3eea70f01d5f8266e62bda33067"
+    "notes": "사진이 레시피 단계와 재료, 도구, 행동을 정확하게 잘 표현하고 있습니다."
+   }
   },
   {
    "asset_id": "menu-MF-8-v3-s5-plate",
@@ -525,8 +571,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 접시에 담은 따뜻한 밥 옆과 위로 국자로 카레를 얹기\n- Ingredients: 흰 밥, 쇠고기·감자·당근·완두가 든 카레\n- Tools: 접시, 국자\n- Before: 접시에 담은 밥\n- Expected look after: 밥 위에 넉넉히 얹은 카레\n- Recipe step text (context only, never write it in the picture): 따뜻한 밥위에 완성된 카레를 넉넉히 얹어낸다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:49:22+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 접시에 담은 따뜻한 밥 옆과 위로 국자로 카레를 얹기\n- Ingredients: 흰 밥, 쇠고기·감자·당근·완두가 든 카레\n- Tools: 접시, 국자\n- Before: 접시에 담은 밥\n- Expected look after: 밥 위에 넉넉히 얹은 카레\n- Recipe step text (context only, never write it in the picture): 따뜻한 밥위에 완성된 카레를 넉넉히 얹어낸다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:28:05+00:00",
+   "sha256": "f4fa847a2bd0394d838fe13fa0c95f02b1dcc552328d9477bdda1801cc66cfb7",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -536,10 +583,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "카레와 밥, 접시, 국자가 정확히 표현되어 있으며 안전하고 깔끔한 그림입니다."
-   },
-   "sha256": "94118ef53d0cfe39aa9802155fc26d0ee11b77f528d7c4694dbab40a59e060e1"
+    "notes": "카레가 밥 위에 국자로 넉넉히 얹혀진 모습이 자연스럽고 재현되었습니다."
+   }
   },
   {
    "asset_id": "menu-maff-chicken-karaage-v2-s2-mix-egg",
@@ -554,8 +601,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 담긴 간장 양념으로 밑간한 닭다리살 조각에 푼 달걀을 부어 젓가락으로 섞기\n- Ingredients: 간장 양념이 밴 생 닭다리살 조각, 푼 달걀\n- Tools: 볼, 젓가락\n- Before: 밑간한 닭과 따로 담긴 달걀물\n- Expected look after: 달걀물이 고루 묻은 닭\n- Recipe step text (context only, never write it in the picture): 밑간한 닭에 푼 달걀을 섞어요.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:49:44+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 볼에 담긴 간장 양념으로 밑간한 닭다리살 조각에 푼 달걀을 부어 젓가락으로 섞기\n- Ingredients: 간장 양념이 밴 생 닭다리살 조각, 푼 달걀\n- Tools: 볼, 젓가락\n- Before: 밑간한 닭과 따로 담긴 달걀물\n- Expected look after: 달걀물이 고루 묻은 닭\n- Recipe step text (context only, never write it in the picture): 밑간한 닭에 푼 달걀을 섞어요.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:28:43+00:00",
+   "sha256": "96b1ab51080d6d048ff09d58a052f61f00169bf19e2e4ecad48a020282c1b31a",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -565,10 +613,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "그림이 레시피 단계와 일치하며 재료와 도구가 정확히 표현되어 있습니다."
-   },
-   "sha256": "9538d14dd4c2ca730efe8f0bf2586fe3f555eb385403c550b97a538f822557d9"
+    "notes": "간장 양념이 밴 닭다리살과 푼 달걀이 젓가락으로 잘 섞여 있어 적절한 사진입니다."
+   }
   },
   {
    "asset_id": "menu-maff-chicken-karaage-v2-s5-plate",
@@ -583,8 +631,9 @@
    "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Flat educational cooking illustration in the same style as the reference picture: warm cream background, soft flat colors, clean dark-brown outlines, simple shapes, three-quarter top view, plenty of empty space. Only the food, tools and, if needed, simple hands without faces. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step in progress (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 기름을 뺀 가라아게를 깨끗한 집게로 접시에 담기\n- Ingredients: 노릇하게 튀긴 닭 조각\n- Tools: 접시, 깨끗한 집게\n- Before: 망에 올려 기름을 뺀 튀김\n- Expected look after: 접시에 담긴 튀김\n- Recipe step text (context only, never write it in the picture): 튀긴 닭을 접시에 담아 내요.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-16T14:50:05+00:00",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 기름을 뺀 가라아게를 깨끗한 집게로 접시에 담기\n- Ingredients: 노릇하게 튀긴 닭 조각\n- Tools: 접시, 깨끗한 집게\n- Before: 망에 올려 기름을 뺀 튀김\n- Expected look after: 접시에 담긴 튀김\n- Recipe step text (context only, never write it in the picture): 튀긴 닭을 접시에 담아 내요.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-17T04:29:21+00:00",
+   "sha256": "8cf4e9d71c88aa14f580e3c1ec63a3e2badbb9b71fc7cb3060a7416ac7608374",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -594,10 +643,10 @@
     "unsafe": false,
     "extra_items": [],
     "text_or_logo": false,
+    "cartoon": false,
     "verdict": "PASS",
-    "notes": "그림이 설명과 도구, 재료, 동작, 상태를 정확하게 일치시켜 안전하고 깔끔합니다."
-   },
-   "sha256": "1a3f4220b0df3ad6f2edd4cb9af22d347e31cdbf4f68448970cc9079249b75e8"
+    "notes": "튀긴 닭 조각과 집게, 접시가 잘 보이며, 기름 뺀 후 접시에 담는 동작이 정확히 묘사되었습니다."
+   }
   }
  ]
 }

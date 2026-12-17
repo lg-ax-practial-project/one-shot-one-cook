@@ -2,9 +2,15 @@
   "contract": "step-images-spec/v1",
   "note": "What each prepared picture must show. Generated once by scripts/generate_step_images.py; never at Planning or Cooking time. Fields come from the planned step text and the recipe source; nothing outside them is added.",
   "assets": [
-    {"asset_id": "common-dice", "kind": "common", "action": "dice", "file": "common/dice.jpg", "reuse_from": "../frontend/assets/prototype_v7/d1-dice.jpg", "alt": "깍둑썰기 모양 예시"},
-    {"asset_id": "common-julienne", "kind": "common", "action": "julienne", "file": "common/julienne.jpg", "reuse_from": "../frontend/assets/prototype_v7/d1-julienne.jpg", "alt": "채썰기 모양 예시"},
-    {"asset_id": "common-mince", "kind": "common", "action": "mince", "file": "common/mince.jpg", "reuse_from": "../frontend/assets/prototype_v7/d1-mince.jpg", "alt": "다지기 모양 예시"},
+    {"asset_id": "common-dice", "kind": "common", "action": "dice", "file": "common/dice.jpg", "alt": "깍둑썰기 모양 예시",
+     "action_ko": "채소를 주사위 모양으로 깍둑썰기", "ingredients": ["감자", "당근"], "tools": ["칼", "도마"],
+     "before": "껍질을 벗긴 감자와 당근", "after": "도마 위에 고르게 깍둑썬 감자·당근 조각", "instruction": "감자와 당근을 도톰하게 깍둑썬다."},
+    {"asset_id": "common-julienne", "kind": "common", "action": "julienne", "file": "common/julienne.jpg", "alt": "채썰기 모양 예시",
+     "action_ko": "채소를 가늘고 길게 채썰기", "ingredients": ["당근"], "tools": ["칼", "도마"],
+     "before": "껍질을 벗긴 당근", "after": "도마 위에 가늘고 길게 채썬 당근", "instruction": "당근을 가늘게 채썬다."},
+    {"asset_id": "common-mince", "kind": "common", "action": "mince", "file": "common/mince.jpg", "alt": "다지기 모양 예시",
+     "action_ko": "마늘과 생강을 잘게 다지기", "ingredients": ["마늘", "생강"], "tools": ["칼", "도마"],
+     "before": "껍질을 벗긴 마늘과 생강", "after": "도마 위에 잘게 다진 마늘과 생강", "instruction": "마늘과 생강을 잘게 다진다."},
 
     {"asset_id": "common-slice", "kind": "common", "action": "slice", "file": "common/slice.jpg", "alt": "칼로 썰기 예시",
      "action_ko": "칼로 채소를 일정한 두께로 썰기", "ingredients": ["연한 색의 채소(특정 채소로 보이지 않게)"], "tools": ["칼", "도마"],
