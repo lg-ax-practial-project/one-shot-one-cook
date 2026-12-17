@@ -111,7 +111,8 @@ def approved_similar_rules(path=None):
         if (approval.get('status') == 'APPROVED' and approval.get('approved_by') and approval.get('approved_on')
                 and isinstance(low, int) and isinstance(high, int) and low <= high and rule.get('pattern')
                 and rule.get('start_setting') is None):
-            out.append({**rule, 'compiled': re.compile(rule['pattern'])})
+            out.append({**rule, 'compiled': re.compile(rule['pattern']),
+                        'excluded': re.compile(rule['exclude_pattern']) if rule.get('exclude_pattern') else None})
     return tuple(out)
 
 
@@ -120,6 +121,7 @@ def similar_phase(instruction, guide, rules=None):
     rules = approved_similar_rules() if rules is None else rules
     rows = {row['category_id']: row for row in guide['usage_guide']}
     hits = [r for r in rules if set(r['models']) & set(guide['models']) and r['compiled'].search(instruction)
+            and not (r.get('excluded') and r['excluded'].search(instruction))
             and r['official_category'] in rows and 'level_min' in rows[r['official_category']]]
     if len({r['official_category'] for r in hits}) != 1:
         return None  # none, or rules that disagree: keep manual guidance
