@@ -377,6 +377,12 @@ def render_user_plan(st, output, user=None, *, start_check=None):
                 st.warning(md('안전 확인 · ' + task['safety']))
             if task['status'] != 'OK':
                 st.warning(md(f"{TASK_STATUS.get(task['status'], task['status'])} · {reason_text(task['reasons'])}"))
+    # TASK 4 (12/18): every task's reference-video scene (or why there is none), with a play button per scene.
+    from playground.video_timeline import render_planning_timeline
+    try:
+        render_planning_timeline(st, output['plan'], {t['task_id']: t['title'] for t in data['tasks']})
+    except Exception as exc:  # noqa: BLE001 - a video problem never blocks the plan or cooking
+        st.caption(f'참고 영상 타임라인을 표시하지 못했어요({type(exc).__name__}). 조리는 계속할 수 있어요.')
     if data['issues']:
         with st.expander('검증 이슈'):
             st.dataframe(data['issues'], hide_index=True)
