@@ -20,7 +20,7 @@ from agent.recognition.errors import RecognitionPermanentError, RecognitionTempo
 from agent.openai_structured import DEFAULT_MODEL, generate_structured, require_openai
 from . import prep_terms
 from .clock import server_now
-from .engine import compute_actions, tasks_by_id, code_message
+from .engine import compute_actions, tasks_by_id, code_message, session_clock
 from .schemas import Model, StartInput, CookingState
 from .validator import CookingContractError, CookingRejected, validate_plan, validate_state
 
@@ -230,7 +230,7 @@ class Dialogue:
              else f"'{self.defs[r['task_id']].label}' 단계는 시작한 지 {duration(r['elapsed_sec'])} 지났어요.")
             for r in self.targets
         ]
-        parts.append(f'전체 조리는 {duration((self.now - self.state.started_at).total_seconds())} 지났어요.')
+        parts.append(f"전체 조리는 {duration(session_clock(self.state, self.now)['session_elapsed_sec'])} 지났어요.")
         return self.reply('ELAPSED', ' '.join(parts))
 
     def remaining(self):
