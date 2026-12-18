@@ -239,6 +239,7 @@ function askSafetyConfirmation({kind, instruction}) {
       dialog.close();
       sessionAction('next', {safetyConfirmed: true});
     })]);
+    speakSafetyNotice();
     return;
   }
   const field = (label, max, step) => {
@@ -264,6 +265,7 @@ function askSafetyConfirmation({kind, instruction}) {
     dialog.close();
     sessionAction('next', {measurement: {temperatureC, heldSec}});
   })]);
+  speakSafetyNotice();
 }
 
 function openDialog(title, children) {
@@ -2007,6 +2009,7 @@ function showReferenceRecipe(recipe, back, {canStart = true} = {}) {
 }
 
 function renderCompletion({title, elapsedMinutes, completedSteps, saveNote, needsHistoryConsent}, replace) {
+  $('#completion-previous').disabled = !session.tasks.length;
   $('#s11 .hd').replaceChildren(
     document.createTextNode(title),
     el('br'),
@@ -2339,7 +2342,7 @@ function renderSession(data, replace = false) {
     go('s06', replace);
     return;
   }
-  if (data.state === 'finished' || data.state === 'saved') {
+  if (!data.completionReview && (data.state === 'finished' || data.state === 'saved')) {
     renderCompletion({
       title: data.recipes.map((recipe) => recipe.label).join(' · '),
       elapsedMinutes: data.elapsedMinutes,
@@ -2350,7 +2353,7 @@ function renderSession(data, replace = false) {
     }, replace);
     return;
   }
-  if (data.state !== 'cooking') { notice('현재 조리 상태를 다시 확인해 주세요.'); return; }
+  if (data.state !== 'cooking' && !data.completionReview) { notice('현재 조리 상태를 다시 확인해 주세요.'); return; }
   const task = data.tasks.find((item) => item.id === data.shown);
   if (!data.active && gestureEnabled) void stopGestureMode();
   const readyToFinish = !data.active && data.tasks.length && data.tasks.every((item) => item.state === 'done');
@@ -2405,7 +2408,8 @@ function renderSession(data, replace = false) {
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
   const previous = $('.ctl button:first-child', viewport);
   previous.disabled = data.tasks.findIndex((item) => item.id === data.shown) <= 0;
-  $('.ctl button:last-child', viewport).textContent = !data.reviewing && readyToFinish ? '조리 완료' : '다음';
+  $('.ctl button:last-child', viewport).textContent = data.completionReview && shownIndex === data.tasks.length - 1
+    ? '완료 화면' : !data.reviewing && readyToFinish ? '조리 완료' : '다음';
   $('.dock-camera', viewport).setAttribute('aria-disabled', String(!canCheckCookingPhoto()));
   const planSummary = data.detailedPlan && task ? detailedPlanSummary(data.detailedPlan) : null;
   const guidance = planSummary?.rowsByTask.get(task.id) ?? new Set();
@@ -2422,11 +2426,23 @@ function renderSession(data, replace = false) {
   renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
   go(cookingScreen, replace);
   if (previousStep !== data.shown) $('.scr', viewport).scrollTop = 0;
-  if (task && !showCookingTutorial() && narrationSetting.checked && data.shown !== previousStep) void speak();
+  if (task && !data.completionReview && !showCookingTutorial() && narrationSetting.checked && data.shown !== previousStep) void speak();
   activateCookingModes();
 }
 
+function returnToCompletion() {
+  session = {...session, completionReview: false, reviewing: false};
+  go('s11');
+}
+
 function sessionAction(action, payload = {}) {
+  if (session?.completionReview && ['previous', 'next'].includes(action)) {
+    const index = session.tasks.findIndex((task) => task.id === session.shown);
+    const target = index + (action === 'next' ? 1 : -1);
+    if (target === session.tasks.length) returnToCompletion();
+    else if (target >= 0) renderSession({...session, shown: session.tasks[target].id});
+    return;
+  }
   if (session?.local && ['start', 'previous', 'next', 'finish'].includes(action)) {
     if (!busy) renderSession(applyCombinedAction(session, action));
     return;
@@ -2564,7 +2580,18 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-async function speak() {
+function speakSafetyNotice() {
+  if (!narrationSetting.checked || !isCookingScreen(screenId) || document.hidden) return;
+  void speak(true);
+  const runId = voiceRun;
+  dialog.addEventListener('close', () => {
+    if (voicePlaying && voiceRun === runId) {
+      void stopVoice().catch(() => {}).finally(resumeWakeListening);
+    }
+  }, {once: true});
+}
+
+async function speak(safety = false) {
   if (!isCookingScreen(screenId) || document.hidden) return;
   const screen = screens.get(cookingScreen);
   const runId = ++voiceRun;
@@ -2575,7 +2602,7 @@ async function speak() {
     if (voiceRun !== runId) return;
     const task = session?.local && session.tasks.find((item) => item.id === session.shown);
     if (session?.local && !task) { showVoiceStatus(screen); return; }
-    const data = task
+    const data = safety ? await callFlutter('speakSafetyNotice') : task
       ? await callFlutter('speakReference', {recipeId: task.recipeId, stepIndex: task.stepIndex})
       : await callFlutter('speak');
     if (voiceRun === runId) showVoiceStatus(screen, data.voice);
@@ -3290,6 +3317,12 @@ function answerPhoto(answer) {
   });
 }
 
+control($('#completion-previous'), () => {
+  const task = session?.tasks.at(-1);
+  if (task && !busy) {
+    renderSession({...session, active: null, shown: task.id, reviewing: true, completionReview: true});
+  }
+});
 on('s11', '홈으로', () => { setPhoto($('#s11 .pic'), null); go('s03'); });
 photoControl(textButton('s11', '완성 사진 남기기'), 'camera', (photo) => {
   if (photo.preview) { setPhoto($('#s11 .pic'), photo.preview); return; }
@@ -3398,14 +3431,14 @@ const backTargets = {
   s07: () => 's03',
   s12: () => 'profile',
   s12e: () => 'profile',
-  s11: () => 's03',
 
 };
 for (const [id, target] of Object.entries(backTargets)) {
   const screen = screens.get(id);
   const back = button('', 'screen-back', () => {
     if (busy) return;
-    if (isCookingScreen(id)) confirmLeaveCooking(() => go(target(), true));
+    if (isCookingScreen(id) && session?.completionReview) returnToCompletion();
+    else if (isCookingScreen(id)) confirmLeaveCooking(() => go(target(), true));
     else go(target(), true);
   });
   back.innerHTML = '<svg aria-hidden="true"><use href="#d1-back"/></svg>';
