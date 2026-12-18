@@ -9,6 +9,7 @@ from playground.cooking_photo import render_photo_check,render_provider_settings
 from playground.step_image_view import render_step_image
 from playground.prep_help_view import SOURCE_LABELS, fetch_help, render_help_item, render_task_help
 from playground.video_panel import render_task_video
+from playground.plan_view import task_appliance_line
 
 
 FLOW_SOURCE='선택 사용자 조리 계획 (조리 계획 탭)'
@@ -213,6 +214,8 @@ def render_cooking(st):
                 st.write(key+' · '+row['instruction'])
                 render_step_image(st,case['plan']['plan'],key)
                 render_task_help(st,case['plan']['plan'],key,row['instruction'])
+                line=task_appliance_line(case['plan']['plan'],key,row['instruction'])
+                if line:st.caption('가전 · '+line)
                 st.write({'task_revision':row['task_revision'],'경과 초':row['elapsed_sec'],'유형':row['task_type']})
                 show_feedback(key)
                 if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
@@ -251,9 +254,12 @@ def render_cooking(st):
                     if unfinished:todo='먼저 끝낼 단계: '+', '.join(unfinished)+'.'
                     st.caption('지금 시작할 수 없는 이유: '+problem+' '+todo)
                 if row.get('manual_guidance'):st.info('수동 조리: '+row['manual_guidance'])
+                line=task_appliance_line(case['plan']['plan'],key,row['instruction'])
+                if line:st.caption('가전 · '+line)
                 pending=next((p for p in view['pending_approvals'] if p['task_id']==key),None)
                 if pending:
-                    st.json(pending)
+                    st.info('승인하면 위 권장 시작값을 Mock으로만 전달합니다. 실제 가전은 작동하지 않으며 가열은 직접 시작합니다. 거절하면 수동 안내로 진행합니다.')
+                    with st.expander('승인 요청 원본 (개발자)'):st.json(pending)
                     if st.button('가전 설정 승인 (Mock 요청)',key='cooking_approve_'+key):action('appliance_approved',key);st.rerun()
                     if st.button('가전 설정 거절',key='cooking_reject_'+key):action('appliance_rejected',key);st.rerun()
                 if progress['appliance'] and progress['appliance']['settings_status']=='requested':
