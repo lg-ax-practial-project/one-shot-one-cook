@@ -66,7 +66,7 @@ def test_ready_to_eat_products_are_not_raw_meat_or_fish():
 
 
 def test_raw_and_blanched_meat_or_fish_keep_the_heating_rule():
-    for name, amount in [('연어', ''), ('생연어', ''), ('연어', '200g'), ('데친 새우', ''), ('닭가슴살', ''), ('참치', '100g')]:
+    for name, amount in [('연어', ''), ('생연어', ''), ('훈제용 연어', ''), ('구이용 삼치', ''), ('연어', '200g'), ('데친 새우', ''), ('닭가슴살', ''), ('참치', '100g')]:
         assert raw_risk_name(name, amount), name
         assert risk_rule({'ingredients': [{'name': name, 'amount_text': amount}]}) is not None, name
     # A smoked product next to raw meat still needs the raw meat cooked.
