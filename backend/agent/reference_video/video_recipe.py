@@ -113,8 +113,8 @@ def video_recipe_source(recipe, video, menu_name, *, retrieved_at=None):
             if not kept:
                 report['dropped_amounts'].append(item.name)
             amount = kept
-        ingredients.append({'key': f'ing-{i}', 'name': item.name, 'amount_text': amount or '',
-                            'group': '영상 재료' + (' · ' + item.note if item.note else '')})
+        from agent.recognition.external_recipe import ingredient_row
+        ingredients.append(ingredient_row(i, item.name, amount or '', '영상 재료' + (' · ' + item.note if item.note else '')))
     steps, times, previous = [], [], -1
     for seq, step in enumerate(recipe.steps, 1):
         if not 0 <= step.start_sec < step.end_sec <= duration or step.start_sec < previous:

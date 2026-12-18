@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation, localcontext
 
 from .schemas import Ingredient
 
-UNITS = {"g": "g", "kg": "kg", "ml": "mL", "l": "L", "큰술": "큰술", "작은술": "작은술", "개": "개"}
+UNITS = {"g": "g", "kg": "kg", "ml": "mL", "l": "L", "큰술": "큰술", "작은술": "작은술", "개": "개", "컵": "컵"}
 FRACTION_CHARS = {"¼": (1, 4), "½": (1, 2), "¾": (3, 4), "⅓": (1, 3), "⅔": (2, 3)}
 PATTERN = re.compile(
     r"^\s*(?:약\s*)?(?:(?:(\d+)\s*[과와]\s*)?(\d+(?:\.\d+)?)(?:\s*/\s*(\d+))?"
@@ -30,6 +30,8 @@ def parse_quantity(text: str) -> dict:
         return {**result, "kind": "qualitative"}
     if text.strip().startswith("각"):
         return {**result, "kind": "ambiguous"}
+    from .units import normalize_amount
+    text = normalize_amount(text) or text  # 12/18: "1/2 TSP" -> "1/2작은술", "6 OZ (170 g)" -> "170g" (one amount)
     native = NATIVE.fullmatch(text)
     if native and native[2] in NATIVE_UNITS:
         return {**result, "quantity": Decimal(NATIVE_NUMBERS[native[1]]), "unit": UNITS.get(native[2], native[2]), "kind": "numeric"}
@@ -110,7 +112,14 @@ def display_text(value: Decimal | None, unit: str | None, fallback: str = "") ->
             fraction = f"{exact.numerator}/{exact.denominator}"
             return (f"{whole}과 {fraction}" if whole else fraction) + (unit or "")
     if rest and len(format(value.normalize(), "f").split(".")[-1]) > 3:
-        return "약 " + format(value.quantize(Decimal("0.1")).normalize(), "f") + (unit or "")
+        rounded = value.quantize(Decimal("0.1"))
+        if value > 0 and rounded == 0:
+            # 12/18: a positive amount never reads as 0 ("소금 약 0작은술"): a counted spoon/cup below ⅛ says so,
+            # anything else keeps two significant digits.
+            if unit in COUNT_UNITS and value < Decimal("0.125"):
+                return "⅛" + (unit or "") + " 미만"
+            return "약 " + format(value.quantize(Decimal("0.01")) or value.quantize(Decimal("0.001")), "f").rstrip("0") + (unit or "")
+        return "약 " + format(rounded.normalize(), "f") + (unit or "")
     return format(value.normalize(), "f") + (unit or "")
 
 
