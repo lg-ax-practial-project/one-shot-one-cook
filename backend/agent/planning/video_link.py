@@ -41,6 +41,10 @@ def task_facts(task, detail, plan):
     from agent.step_images.match import CODE_TASK, targets
     if task.get('task_type') == 'CHECK' or CODE_TASK.search(task.get('task_id') or ''):
         return {'action': None, 'targets': []}
+    # P0 12/18 TASK 2: a hands-free wait ("재운 닭을 그대로 두세요") or a safety check shows no cooking action of its
+    # own. Its text still names the earlier action, so it was linked to that action's scene (the mixing clip).
+    if task.get('task_type') == 'PASSIVE' or detail.get('action') in {'WAIT', 'SAFETY', 'CHECK'}:
+        return {'action': None, 'targets': []}
     action = task_action(task, detail.get('source_instruction'))
     return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else []}
 

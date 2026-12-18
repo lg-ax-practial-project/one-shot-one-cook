@@ -84,3 +84,20 @@ def test_two_tasks_share_only_a_scene_that_shows_both_actions():
 def test_schema_records_scene_facts_and_new_version():
     assert PROMPT_VERSION == 'reference-video/1.3' and SCHEMA_VERSION == 'reference-video-map/v1.3'
     assert {'ingredients', 'actions', 'confidence', 'start_timestamp', 'end_timestamp'} <= set(VideoStep.model_fields)
+
+
+def test_hands_free_wait_or_safety_task_gets_no_scene():
+    """P0 12/18 TASK 2: "양념한 닭을 그대로 두세요" was linked to the mixing clip of the step before it."""
+    from agent.planning.video_link import task_facts
+    plan = {'ingredients': [{'name': '닭고기', 'recipe_id': 'r'}]}
+    rest = {'task_id': 'r:t2-rest', 'recipe_id': 'r', 'task_type': 'PASSIVE', 'instruction': '양념에 버무린 닭고기를 30분 두세요.',
+            'ingredients': [{'name': '닭고기'}]}
+    assert task_facts(rest, {'action': 'WAIT', 'source_instruction': '양념에 버무려 30분 재운다.'}, plan) == \
+        {'action': None, 'targets': []}
+    safety = {**rest, 'task_id': 'r:safety-x', 'task_type': 'ACTIVE', 'instruction': '닭고기가 속까지 익었는지 확인하세요.'}
+    assert task_facts(safety, {'action': 'SAFETY'}, plan)['action'] is None
+    mix = {**rest, 'task_id': 'r:t2', 'task_type': 'ACTIVE', 'instruction': '닭고기를 양념에 버무리세요.'}
+    assert task_facts(mix, {'action': 'PREP', 'source_instruction': '양념에 버무린다.'}, plan)['action'] is not None
+    rows = by_id(match_tasks(KARAAGE, [task('rest', 's2', None, []), task('marinate', 's2', 'marinate', ['닭고기', '간장'])]))
+    assert rows['rest']['video_start_sec'] is None and rows['rest']['unmatched_reason'] == 'NO_VISIBLE_ACTION'
+    assert rows['marinate']['video_start_sec'] == 40
