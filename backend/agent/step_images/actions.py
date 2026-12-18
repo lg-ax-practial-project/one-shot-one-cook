@@ -75,11 +75,27 @@ def classify(text):
     return action
 
 
+DONENESS = re.compile(r'속까지[^.。]{0,20}?익었는지|익었는지[^.。]{0,20}?확인')
+
+
+def check_action(task):
+    """Final G04 (12/18): the two check tasks every plan has get a picture of what to do, not of a verdict.
+    prepare-tools -> the tools laid out; the doneness check -> the thickest piece cut open (method, never a "safe" sign).
+    Any other check stays text only."""
+    task_id = task.get('task_id') or ''
+    if task_id.endswith(':prepare-tools'):
+        return 'prepare_tools'
+    if re.search(r':safety-core-temperature$', task_id) or (task.get('task_type') == 'CHECK'
+                                                            and DONENESS.search(task.get('instruction') or '')):
+        return 'check_doneness'
+    return None
+
+
 def task_action(task, source_instruction=None):
     """Action of a planned task. A resting task shows marinating only when it rests in seasoning."""
     text = task.get('instruction') or ''
     if task.get('task_type') == 'CHECK':
-        return None
+        return check_action(task)
     if task.get('task_type') == 'PASSIVE':
         return 'marinate' if REST.search(text) and re.search(r'양념|재우|재워|밑간|버무', text) else None
     action = classify(text)

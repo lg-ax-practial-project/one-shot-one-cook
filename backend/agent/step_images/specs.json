@@ -119,6 +119,14 @@
     {"asset_id": "menu-maff-chicken-karaage-v2-s5-plate", "kind": "menu", "action": "plate", "recipe_id": "maff-chicken-karaage-v2", "recipe_version": 2, "source_step": 5,
      "file": "menu/maff-chicken-karaage-v2-s5-plate.jpg", "alt": "튀긴 닭을 접시에 담아 내는 예시", "ingredient_tags": ["닭"], "category_tags": ["meat"],
      "action_ko": "기름을 뺀 가라아게를 깨끗한 집게로 접시에 담기", "ingredients": ["노릇하게 튀긴 닭 조각"], "tools": ["접시", "깨끗한 집게"],
-     "before": "망에 올려 기름을 뺀 튀김", "after": "접시에 담긴 튀김", "instruction": "튀긴 닭을 접시에 담아 내요."}
+     "before": "망에 올려 기름을 뺀 튀김", "after": "접시에 담긴 튀김", "instruction": "튀긴 닭을 접시에 담아 내요."},
+    {"asset_id": "common-prepare-tools", "kind": "common", "action": "prepare_tools", "file": "common/prepare-tools.jpg", "alt": "조리 도구 준비 예시", "ingredient_tags": [], "category_tags": [], "ingredient_neutral": true,
+     "action_ko": "조리 시작 전 깨끗한 조리 도구를 조리대 위에 가지런히 꺼내 두기 (식재료 없음)", "ingredients": [], "tools": ["칼", "도마 2개(생고기용·채소용)", "빈 용기 여러 개", "집게", "젓가락", "냄비"], "before": "정리된 조리대", "after": "사용할 도구가 한눈에 보이게 놓인 조리대", "instruction": "조리 전 필요한 도구를 확인하고 준비하세요."},
+    {"asset_id": "common-check-doneness-beef", "kind": "common", "action": "check_doneness", "file": "common/check-doneness-beef.jpg", "alt": "익힌 쇠고기 조각을 잘라 속을 확인하는 예시", "ingredient_tags": ["쇠고기"], "category_tags": ["meat"],
+     "action_ko": "카레에서 건진 가장 큰 쇠고기 조각을 작은 접시 위에서 반으로 갈라 속을 보여 주기", "ingredients": ["카레 소스가 묻은 익힌 쇠고기 깍둑 조각"], "tools": ["작은 접시", "깨끗한 칼(접시 옆에 눕혀 둠)"], "before": "카레 속 쇠고기 조각", "after": "반으로 갈라 속까지 갈색으로 고르게 익은 단면이 보이는 쇠고기 조각", "instruction": "쇠고기 속까지 충분히 익었는지 가장 두꺼운 부분을 잘라 확인하세요."},
+    {"asset_id": "common-check-doneness-chicken", "kind": "common", "action": "check_doneness", "file": "common/check-doneness-chicken.jpg", "alt": "튀긴 닭 조각을 잘라 속을 확인하는 예시", "ingredient_tags": ["닭고기"], "category_tags": ["meat"],
+     "action_ko": "가장 큰 튀긴 닭다리살 조각을 접시 위에서 반으로 갈라 속을 보여 주기", "ingredients": ["노릇하게 튀긴 닭다리살 조각(가라아게)"], "tools": ["작은 접시", "깨끗한 칼(접시 옆에 눕혀 둠)"], "before": "튀긴 닭 조각", "after": "반으로 갈라 속이 불투명한 흰색으로 익고 육즙이 맑은 단면", "instruction": "닭다리살 속까지 충분히 익었는지 가장 두꺼운 부분을 잘라 확인하세요."},
+    {"asset_id": "menu-MF-8-v3-s4-reduce-milk", "kind": "menu", "action": "boil", "recipe_id": "MF-8-v3", "recipe_version": 3, "source_step": 4, "ingredients_any": ["우유"], "file": "menu/MF-8-v3-s4-reduce-milk.jpg", "alt": "졸인 카레에 우유를 붓고 끓이는 예시", "ingredient_tags": ["카레", "우유", "쇠고기", "감자", "양파", "당근", "완두콩"], "category_tags": ["meat", "vegetable"],
+     "action_ko": "되직하게 졸인 카레가 냄비에서 약하게 끓고, 그 위에 흰 우유가 부어져 섞이는 모습, 옆에 소금과 통후추 그라인더", "ingredients": ["되직하게 졸인 카레(쇠고기·감자·양파·당근·완두콩)", "우유", "소금", "통후추"], "tools": ["냄비", "나무 주걱", "작은 컵", "후추 그라인더"], "before": "묽은 카레 국물", "after": "걸쭉하게 졸아든 카레 위에 우유가 부어져 끓는 모습", "instruction": "국물을 되직해질 때까지 졸인 뒤 우유를 붓고 소금과 통후추로 간을 맞춘다.", "expected_ingredients": ["카레", "우유", "쇠고기", "감자", "양파", "당근", "완두콩"]}
   ]
 }

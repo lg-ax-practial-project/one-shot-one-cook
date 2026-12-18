@@ -74,7 +74,8 @@ def test_action_comes_from_the_step_text(text, action):
 def test_resting_task_shows_marinating_only_in_seasoning():
     assert task_action({'instruction': '양념에 버무린 닭다리살을 잠시 둬요.', 'task_type': 'PASSIVE'}) == 'marinate'
     assert task_action({'instruction': '반죽을 냉장고에 30분 둔다.', 'task_type': 'PASSIVE'}) is None
-    assert task_action({'instruction': '속까지 익었는지 확인하세요. 1) 갈라 보세요.', 'task_type': 'CHECK'}) is None
+    assert task_action({'instruction': '속까지 익었는지 확인하세요. 1) 갈라 보세요.', 'task_type': 'CHECK'}) == 'check_doneness'
+    assert task_action({'instruction': '재료가 모두 있는지 확인하세요.', 'task_type': 'CHECK'}) is None
 
 
 def test_generic_prep_reads_only_a_cutting_word_from_the_source_step():
@@ -119,7 +120,9 @@ def test_priority_menu_then_ingredient_then_neutral_then_none(tmp_path):
     pic, _ = image_for_task(plan['cooking_tasks'][1], plan, assets, tmp_path)
     assert pic['match'] == 'ingredient' and pic['task_targets'] == ['감자', '당근', '양파']
     _, why = image_for_task(plan['cooking_tasks'][0], plan, assets, tmp_path)
-    assert why == 'CHECK_OR_SAFETY_TEXT_ONLY'
+    assert why == 'NO_MATCHING_ASSET'  # final G04: the tools check has its own picture; none in these fake assets
+    _, why = image_for_task(plan['cooking_tasks'][3], plan, assets, tmp_path)
+    assert why == 'CHECK_OR_SAFETY_TEXT_ONLY'  # wash check: text only
     _, why = image_for_task(plan['cooking_tasks'][8], plan, assets, tmp_path)
     assert why == 'NO_PICTURED_ACTION'
 
@@ -354,10 +357,10 @@ def _replayed(rid, live_id, version):
     return plan
 
 
-@pytest.mark.parametrize('rid,live_id,version,count', [('MF-8-v1', 'MF-8-v3', 3, 9),
-                                                         ('maff-chicken-karaage-v1', 'maff-chicken-karaage-v2', 2, 10)])
+@pytest.mark.parametrize('rid,live_id,version,count', [('MF-8-v1', 'MF-8-v3', 3, 11),
+                                                         ('maff-chicken-karaage-v1', 'maff-chicken-karaage-v2', 2, 12)])
 def test_every_pictured_step_of_the_representative_menus_has_one_fitting_picture(rid, live_id, version, count):
-    """TASK 1 completion: curry 9 and karaage 10 pictured steps, each with one checked picture of its own food."""
+    """Final G04: every task of curry (11) and karaage (12), the tools and doneness checks included, has one checked picture."""
     from agent.step_images.match import image_report
     plan = _replayed(rid, live_id, version)
     rows = [r for r in image_report(plan) if r['action']]
@@ -377,3 +380,19 @@ def test_dissolving_roux_in_a_bowl_shows_the_dissolve_picture_not_plating():
     t3['instruction'] = '그릇에 카레를 담고 찬물을 조금씩 넣어가며 풀어 놓는다. 사용량: 카레 35g, 찬물 1컵'
     got = step_images(plan)['MF-8-v3:t3']
     assert (got['action'], got['asset_id']) == ('dissolve', 'menu-MF-8-v3-s2-dissolve')
+
+
+def test_check_pictures_are_common_and_show_the_same_meat(tmp_path):
+    # Final G04: the doneness check shows the cut-open piece of the task's own meat; the tools check a neutral picture.
+    plan = curry_plan()
+    assets = fake_assets(tmp_path,
+                         {'asset_id': 'tools', 'file': 'c/tools.jpg', 'kind': 'common', 'action': 'prepare_tools', 'ingredient_neutral': True,
+                          'depicted_ingredients': []},
+                         {'asset_id': 'done-chicken', 'file': 'c/dc.jpg', 'kind': 'common', 'action': 'check_doneness',
+                          'depicted_ingredients': ['닭고기']},
+                         {'asset_id': 'done-beef', 'file': 'c/db.jpg', 'kind': 'common', 'action': 'check_doneness',
+                          'depicted_ingredients': ['쇠고기']})
+    got = ids(plan, assets, tmp_path)
+    assert got['MF-8-v3:prepare-tools'] == 'tools'
+    assert got['MF-8-v3:safety-core-temperature'] == 'done-beef'
+    assert 'MF-8-v3:wash-t1' not in got
