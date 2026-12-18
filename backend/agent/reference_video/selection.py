@@ -27,12 +27,12 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 
 # v2 (P0 12/18): a Korean search with no usable candidate also widens to other languages, so v1 records that
 # settled on NO_CANDIDATES after the Korean search alone are not reused.
-SELECTION_VERSION = "reference-video-selection/v3"
+SELECTION_VERSION = "reference-video-selection/v4"
 MATCH_RATE_THRESHOLD = 0.30  # TASK 5.5: initial threshold, checked against the live comparison (report §8).
 GEMINI_CALL_CAP = 2
 # P0 12/18 TASK 3: when no Korean video fits, the search widens to English, then the dish's own language. Each wider
 # language gets one YouTube search and one video analysis; the request never exceeds these totals.
-LANGUAGE_GEMINI_CAP = 1
+LANGUAGE_GEMINI_CAP = 2  # per wider language: its best candidate, then the next one when the first is not fit
 MAX_SEARCHES = 3
 MIN_SECONDS_FOR_ANOTHER_LANGUAGE = 60
 MAX_CORE_INGREDIENTS = 2
@@ -566,15 +566,25 @@ def _wider_languages(recipe, query, languages, result, counts, cap, started, dea
         if not ranked:
             continue
         cap["gemini"] += LANGUAGE_GEMINI_CAP
-        candidate = VideoCandidate.model_validate({k: v for k, v in ranked[0].items()
-                                                   if k in VideoCandidate.model_fields}).model_dump()
-        seen.add(candidate["video_id"])
-        analysis, entry = analyze(candidate, "SEARCH_" + lang.language.upper(), LANGUAGE_GEMINI_CAP)
-        entry["language"] = lang.language
-        tried.append((analysis, entry, candidate))
-        if analysis is not None and entry["fit"]:
-            return [(analysis, entry, candidate)]
-        if entry.get("stop"):
+        stop = False
+        # Prod 12/18: the first video of a language often failed analysis (menu unconfirmed) while 5-6 others had
+        # passed the filters; the next one is now watched too, one call each, within this language's cap.
+        for index, raw in enumerate(ranked[:LANGUAGE_GEMINI_CAP]):
+            if index and deadline_sec - (monotonic() - started) < MIN_SECONDS_FOR_ANOTHER_LANGUAGE:
+                break
+            candidate = VideoCandidate.model_validate({k: v for k, v in raw.items()
+                                                       if k in VideoCandidate.model_fields}).model_dump()
+            seen.add(candidate["video_id"])
+            analysis, entry = analyze(candidate, "SEARCH_" + lang.language.upper(), 1)
+            entry["language"] = lang.language
+            tried.append((analysis, entry, candidate))
+            if analysis is not None and entry["fit"]:
+                return [(analysis, entry, candidate)]
+            if entry.get("stop") or entry.get("error") in {"PROVIDER_QUOTA_EXHAUSTED", "PROVIDER_AUTHENTICATION",
+                                                           "PROVIDER_MODEL_INVALID"}:
+                stop = True
+                break
+        if stop:
             break
     return []
 
