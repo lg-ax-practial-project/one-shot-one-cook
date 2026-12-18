@@ -68,9 +68,37 @@ def submit(db, owner, session, body):
     return {"job_id": job["job_id"], "session_id": session["session_id"], "plan_version": session["plan_version"]}
 
 
-def analyze(owner, data, *, client=None, provider=None):
-    """Reuse shared-video scenes, analyze a picked video, or select one for the recipe."""
-    from agent.planning.video_link import analysis_from_video_recipe
+ANALYSIS_CACHE = "video_analysis"    # Gemini scene analysis per (video, recipe content, model, prompt version)
+SELECTION_CACHE = "video_selection"  # settled selection per (recipe, plan tasks, query)
+CHOSEN_VIDEO = "recipe_video"        # video a selection settled on per recipe fingerprint, reused next time
+
+
+def _caches():
+    from app.repositories.shared_cache import RecordCache
+
+    return RecordCache(ANALYSIS_CACHE), RecordCache(SELECTION_CACHE), RecordCache(CHOSEN_VIDEO)
+
+
+def preferred_video(recipe, chosen=None):
+    """(url, info) for the recipe's verified video, else the video an earlier selection settled on."""
+    from agent.planning.video_link import recipe_fingerprint
+    from agent.reference_video.verified import for_recipe
+
+    entry = for_recipe(recipe)
+    if entry:
+        return entry["url"], entry
+    remembered = chosen.get(recipe_fingerprint(recipe)) if chosen is not None else None
+    if isinstance(remembered, dict) and remembered.get("url"):
+        return remembered["url"], remembered
+    return None, None
+
+
+def analyze(owner, data, *, client=None, provider=None, caches=None):
+    """Reuse shared-video scenes, analyze a picked video, or select one for the recipe.
+
+    Scene analyses are kept server-wide (shared records), so the same video for the same recipe is analysed once;
+    the per-task timeline is mapped again from the stored scenes for whatever plan is current when it is stored."""
+    from agent.planning.video_link import analysis_from_video_recipe, recipe_fingerprint
     from agent.recognition.video_link import VideoLinkError, youtube_video
     from agent.reference_video.analysis import GeminiVideoProvider, analyze_candidates, reference_from_recipe
     from agent.reference_video.search import VideoError, YouTubeClient, video_id_from_url
@@ -83,63 +111,100 @@ def analyze(owner, data, *, client=None, provider=None):
     recipe = next((r for r in originals(_plan(session)) if r.get("recipe_id") == data["recipe_id"]), None)
     if recipe is None:
         raise Failure(409, "STALE_PLAN", "조리 계획이 바뀌었어요. 영상은 처음부터 볼 수 있어요.")
+    analysis_cache, selection_cache, chosen = caches or _caches()
     try:
         url = data.get("url")
         if url is None:
+            verified_url, info = preferred_video(recipe, chosen)
             selection = select_reference_video(
                 recipe, provider or GeminiVideoProvider(), plan=_plan(session),
                 client_factory=lambda: client or YouTubeClient(timeout=8),
+                cache=analysis_cache, selection_cache=selection_cache,
+                verified_url=verified_url, verified_info=info,
             )
+            picked = selection.get("selected_video") or {}
+            if selection.get("status") == "SELECTED" and picked.get("origin") == "SEARCH":
+                chosen.put(recipe_fingerprint(recipe), {k: picked.get(k) for k in
+                                                        ("video_id", "url", "title", "channel", "duration_sec")})
+            log.info("Reference video selection recipe=%s status=%s origin=%s video=%s cache_hit=%s gemini=%s",
+                     recipe.get("recipe_id"), selection.get("status"), picked.get("origin"), picked.get("video_id"),
+                     selection.get("cache_hit"), (selection.get("api_counts") or {}).get("gemini_calls"))
             return selection["analysis"]
         shared_analysis = analysis_from_video_recipe(recipe)
         if shared_analysis and video_id_from_url(url) == shared_analysis["video"]["video_id"]:
             return shared_analysis
         video = youtube_video(client or YouTubeClient(timeout=8), url)
-        return analyze_candidates([video.model_dump()], reference_from_recipe(recipe), provider or GeminiVideoProvider())
+        return analyze_candidates([video.model_dump()], reference_from_recipe(recipe), provider or GeminiVideoProvider(),
+                                  cache=analysis_cache)
     except (VideoLinkError, VideoError) as exc:
         log.warning("Reference video segments unavailable code=%s", getattr(exc, "code", type(exc).__name__))
         raise Failure(422, getattr(exc, "code", "VIDEO_UNAVAILABLE"),
                       "영상에서 단계별 장면을 찾지 못했어요. 영상은 처음부터 볼 수 있어요.") from None
 
 
-def store(db, owner, job, analysis):
-    """Attach only the latest request for this recipe, and only to the same plan."""
+def _link(session, recipe_id, analysis):
+    """Map stored scenes onto the session's current plan. Returns the Agent link outcome and the recipe's task ids.
+
+    The scene analysis belongs to the video and the recipe content; the task mapping belongs to the plan. So the
+    snapshot is taken from the session as it is now, not from when the job started: starting cooking or moving
+    between steps (which bump plan_version) no longer throws the analysis away, and after a real replan the
+    changed steps are matched again against the same scenes. A different recipe content is still refused
+    (STALE_RECIPE) because its scenes were never checked against it."""
     from agent.planning.video_link import link_result
 
+    fresh = snapshot(session)
+    outcome = link_result(fresh, analysis, current_state(session))
+    task_ids = {task_id for task_id, task in fresh["tasks"].items() if task["recipe_id"] == recipe_id}
+    return outcome, task_ids
+
+
+def _apply(session, recipe_id, outcome, task_ids):
+    session["video_links"] = [link for link in session.get("video_links", [])
+                              if link["task_id"] not in task_ids] + outcome["links"]
+    by_task = {link["task_id"]: link for link in outcome["links"] if link.get("start_sec") is not None}
+    for task in session["tasks"]:
+        if task.get("recipe_id") != recipe_id:
+            continue
+        link = by_task.get(task["task_id"])
+        task.update(video_url=link["url"] if link else None,
+                    video_start_sec=int(link["start_sec"]) if link else None,
+                    video_end_sec=int(link["end_sec"]) if link else None)
+    return len(by_task)
+
+
+def store(db, owner, job, analysis):
+    """Attach only the latest request for this recipe, mapped onto the plan as it is now."""
     data = job["input"]
     recipe_id = data["recipe_id"]
     session = read(db, "session", owner, data["session_id"])
     latest = (session.get("latest_video_jobs") or {}).get(recipe_id)
     if session["state"] not in {"ready", "cooking"} or (latest and latest != job["job_id"]):
         return {"status": "STALE_PLAN", "linked_tasks": 0}
-
-    current = current_state(session)
-    saved_snapshot = data["snapshot"]
-    if data.get("url") is None:
-        # Starting or advancing cooking can bump the version without changing
-        # the recipe or steps. The fingerprint checks still reject a replan.
-        saved_snapshot = {**saved_snapshot, "plan_version": current["plan_version"]}
+    if recipe_id not in {r.get("recipe_id") for r in originals(_plan(session))}:
+        return {"status": "STALE_PLAN", "linked_tasks": 0}
     if analysis is None:
-        status = "NO_MATCH" if saved_snapshot["plan_fingerprint"] == current["plan_fingerprint"] else "STALE_PLAN"
-        return {"status": status, "linked_tasks": 0}
+        return {"status": "NO_MATCH", "linked_tasks": 0}
 
-    outcome = link_result(saved_snapshot, analysis, current)
+    outcome, task_ids = _link(session, recipe_id, analysis)
     if outcome["status"] not in {"LINKED", "NO_MATCH"}:
         return {"status": outcome["status"], "linked_tasks": 0}
-
-    recipe_task_ids = {task_id for task_id, task in saved_snapshot["tasks"].items()
-                       if task["recipe_id"] == recipe_id}
-    session["video_links"] = [link for link in session.get("video_links", [])
-                              if link["task_id"] not in recipe_task_ids] + outcome["links"]
-    by_task = {link["task_id"]: link for link in outcome["links"] if link.get("start_sec") is not None}
-    for task in session["tasks"]:
-        if task["task_id"] not in recipe_task_ids:
-            continue
-        link = by_task.get(task["task_id"])
-        task.update(video_url=link["url"] if link else None,
-                    video_start_sec=int(link["start_sec"]) if link else None,
-                    video_end_sec=int(link["end_sec"]) if link else None)
+    linked = _apply(session, recipe_id, outcome, task_ids)
+    # Kept with the session so a later replan of the same recipe is mapped again without a new video call.
+    session.setdefault("video_analyses", {})[recipe_id] = analysis
     write_session(db, owner, session, bump=False)
     video = analysis["video"]
-    return {"status": outcome["status"], "linked_tasks": len(by_task),
+    return {"status": outcome["status"], "linked_tasks": linked,
             "video_url": video["url"], "video_title": video.get("title")}
+
+
+def relink(session):
+    """After a new plan is stored (replan), map each kept analysis onto the new tasks. Never raises."""
+    for recipe_id, analysis in list((session.get("video_analyses") or {}).items()):
+        try:
+            if recipe_id not in {r.get("recipe_id") for r in originals(_plan(session))}:
+                continue
+            outcome, task_ids = _link(session, recipe_id, analysis)
+            if outcome["status"] in {"LINKED", "NO_MATCH"}:
+                _apply(session, recipe_id, outcome, task_ids)
+        except Exception as exc:  # noqa: BLE001 - a video problem never blocks the plan
+            log.warning("Video relink skipped recipe=%s error=%s", recipe_id, type(exc).__name__)

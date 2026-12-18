@@ -271,9 +271,11 @@ def selection_key(recipe, plan_tasks, model, query_text, shared_url):
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def _source_url(recipe, shared_url):
+def _source_url(recipe, shared_url, verified_url=None):
     if shared_url:
         return shared_url, "SHARED"
+    if verified_url:
+        return verified_url, "VERIFIED"
     source = recipe.get("source") or {}
     for field in ("url", "video_url"):
         try:
@@ -285,7 +287,8 @@ def _source_url(recipe, shared_url):
 
 
 def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_url=None, client_factory=YouTubeClient,
-                           cache=None, selection_cache=None, search_cache=None, config=None, synonyms=None, deadline_sec=180):
+                           cache=None, selection_cache=None, search_cache=None, config=None, synonyms=None, deadline_sec=180,
+                           verified_url=None, verified_info=None):
     """One request: returns the selection record (never raises for a video problem; cooking never waits on it).
 
     `analysis` in the result is the unchanged `analyze_candidates` output of the selected video, so
@@ -303,8 +306,8 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
     counts = {"youtube_search_calls": 0, "youtube_details_calls": 0, "gemini_calls": 0, "schema_recoveries": 0}
     query = build_query(recipe, roles)
     model = getattr(provider, "model", None)
-    source_url, origin = _source_url(recipe, shared_url)
-    key = selection_key(recipe, tasks, model, query["text"], shared_url)
+    source_url, origin = _source_url(recipe, shared_url, verified_url)
+    key = selection_key(recipe, tasks, model, query["text"], shared_url or ("verified:" + verified_url if verified_url else None))
     if selection_cache is not None:
         stored = selection_cache.get(key)
         if stored and stored.get("recipe_id") == recipe["recipe_id"] and stored.get("selection_key") == key:
@@ -358,6 +361,20 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
                                                     "main_cooking_tasks", "main_cooking_matched", "fit")},
                       status="SELECTED")
 
+    def keep_without_scenes(candidate, entry, record=False):
+        """A verified video whose analysis is unavailable: offered with no step segments (pictures guide instead).
+        Not cached as settled, so a later request analyses it again."""
+        empty = {"schema_version": "verified-video-without-scenes/v1", "recipe_id": recipe["recipe_id"],
+                 "recipe_version": recipe.get("version"), "recipe_fingerprint": recipe_fingerprint(recipe),
+                 "video": {k: candidate.get(k) for k in ("video_id", "url", "title", "duration_sec")},
+                 "step_map": [], "observation": {}, "model": None, "prompt_version": None, "cache_key": None}
+        rows = task_matches(empty, tasks)
+        entry = {**entry, **judge(rows), "task_matches": rows}
+        if record:
+            result["analyzed"].append(entry)
+        choose(empty, entry, candidate, "VERIFIED")
+        result["scenes_unavailable"] = True
+
     # 1. A shared video recipe already carries its scenes (no second video call).
     linked = analysis_from_video_recipe(recipe)
     if linked is not None:
@@ -382,15 +399,20 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
             if candidate is None:
                 raise VideoError(reason)
             candidate = candidate.model_dump()
-            relevant = origin == "SHARED" or bool(menu_title_match(query["menu"], candidate["title"],
+            keep = origin in {"SHARED", "VERIFIED"}
+            relevant = keep or bool(menu_title_match(query["menu"], candidate["title"],
                                                                    candidate.get("description", ""), synonyms))
             result["source_video"] = {"url": candidate["url"], "origin": origin, "title": candidate["title"],
                                       "menu_relevant": relevant}
             if relevant:
                 # A source link (not the user's own share) keeps one call for a searched candidate.
-                analysis, entry = analyze(candidate, origin, GEMINI_CALL_CAP if origin == "SHARED" else 1)
-                if analysis is not None and (origin == "SHARED" or entry["fit"]):
+                analysis, entry = analyze(candidate, origin, GEMINI_CALL_CAP if keep else 1)
+                if analysis is not None and (keep or entry["fit"]):
                     choose(analysis, entry, candidate, origin)
+                    usage(client)
+                    return _finish(result, counts, started, selection_cache, key)
+                if origin == "VERIFIED":  # verified video kept; only steps with a validated scene get a segment
+                    keep_without_scenes(candidate, entry)
                     usage(client)
                     return _finish(result, counts, started, selection_cache, key)
             if origin == "SHARED":  # the user's own video is never replaced by a searched one
@@ -400,6 +422,12 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         except VideoError as exc:
             result["errors"].append(exc.code)
             result["source_video"] = result["source_video"] or {"url": source_url, "origin": origin, "error": exc.code}
+            if origin == "VERIFIED" and verified_info:
+                # YouTube metadata unavailable (quota, network): the verified video is still the one offered.
+                keep_without_scenes({k: verified_info.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec")},
+                                    {"video_id": verified_info.get("video_id"), "origin": origin, "error": exc.code}, record=True)
+                usage(client)
+                return _finish(result, counts, started, selection_cache, key)
             if origin == "SHARED":
                 result["unselected_reason"] = "SHARED_VIDEO_UNUSABLE"
                 usage(client)
@@ -462,7 +490,8 @@ def _finish(result, counts, started, selection_cache, key):
     if counts["gemini_calls"] > GEMINI_CALL_CAP or counts["youtube_search_calls"] > 1:
         raise AssertionError("reference video request budget exceeded")  # programming error, never expected
     # Only settled outcomes are kept; a failure (quota, network, budget) is retried by a later request.
-    settled = result["status"] == "SELECTED" or result["unselected_reason"] in {"NO_FIT_VIDEO", "NO_CANDIDATES"}
+    settled = (result["status"] == "SELECTED" and not result.get("scenes_unavailable")) or \
+        result["unselected_reason"] in {"NO_FIT_VIDEO", "NO_CANDIDATES"}
     if selection_cache is not None and settled:
         selection_cache.put(key, {k: v for k, v in result.items() if k not in {"api_counts", "request_elapsed_sec"}})
     return result

@@ -146,9 +146,11 @@ def recipe_operation(recipe_id, version, model, *, shared_url=None, search_cache
         # Cache lookup happens before Search so a warm analysis incurs no search call.
         local = LocalVideoCache()
         candidates = []
-        if shared_url:
+        from agent.reference_video.verified import for_recipe
+        verified = None if shared_url else for_recipe(raw)  # P0 TASK 1: same verified video as the app
+        if shared_url or verified:
             try:
-                candidates = shared_candidate(client, shared_url)
+                candidates = shared_candidate(client, shared_url or verified["url"])
             except VideoError as exc:
                 exc.api_counts = dict(client.counts)
                 raise
@@ -175,7 +177,7 @@ def recipe_operation(recipe_id, version, model, *, shared_url=None, search_cache
             exc.api_counts = {**client.counts, **getattr(exc, "api_counts", {})}
             raise
         result["youtube_api_counts"] = dict(client.counts)
-        if not shared_url:
+        if not shared_url and not verified:
             local.put(index_key, {"cache_key": index_key, "analysis_key": result["cache_key"]})
         return result
     return execute
