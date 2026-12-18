@@ -702,6 +702,330 @@
    "menu_specific": true,
    "notes": "넓은 그릇의 흰 가루 두 종류를 젓가락으로 섞는 모습. 고기 없음.",
    "previous_tags": null
+  },
+  "common-prepare-tools": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "893fb5af4b04e6e100ea5b84ebe7e863ed9c2f2f2062e6b01e6909630845abd1",
+   "action": "prepare_tools",
+   "depicted_ingredients": [],
+   "ingredient_neutral": true,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "조리대 위에 유리 볼 3개, 흰 그릇·사각 접시, 빈 스테인리스 냄비, 빨강·초록 도마 2개, 칼(눕혀 둠), 집게, 젓가락. 식재료·글자 없음.",
+   "previous_tags": null
+  },
+  "common-check-doneness-beef": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "6b76c99dd126e06906146d2950c3037e7712ad23dfd0339fe3682d59a112938d",
+   "action": "check_doneness",
+   "depicted_ingredients": [
+    "쇠고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "접시 위 카레 소스가 묻은 쇠고기 조각을 반으로 가른 단면(속까지 갈색, 분홍빛 없음), 옆에 카레 냄비와 칼(눕혀 둠).",
+   "previous_tags": null
+  },
+  "common-check-doneness-chicken": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "225528dc611ffd62429a95afa2ee5b7c9d4ded3e76d858bc64898af8adf9a55b",
+   "action": "check_doneness",
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "접시 위 겉이 노릇하게 익은 닭다리살 조각을 반으로 가른 단면(속 불투명한 흰색, 분홍빛 없음), 칼은 옆에 눕혀 둠. 튀김옷·소스 없음.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s4-reduce-milk": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "7f35dc98350fefef54caaa3b63c8fec5f051df4b8547ccf95a1da34bb7b29f0f",
+   "action": "boil",
+   "depicted_ingredients": [
+    "카레",
+    "우유",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "되직한 카레(쇠고기·감자·양파·당근·완두콩)에 우유를 붓는 모습, 나무 주걱, 옆에 소금 그릇과 통후추 그라인더.",
+   "previous_tags": null
+  },
+  "common-peel-onion": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "d168edf67aa1e55f4c22f8d825606e8056643bd50041e294373fd3e03144e81f",
+   "action": "peel",
+   "depicted_ingredients": [
+    "양파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 껍질 있는 양파 1개, 껍질 벗긴 양파 반쪽 2개, 벗겨 낸 갈색 껍질, 칼은 도마 옆에 눕혀 둠.",
+   "previous_tags": null
+  },
+  "common-peel-carrot": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "b0ee1f46d3b8e31161d76c5152843a5907e0d7f4a733f4f40a1640e4f5532228",
+   "action": "peel",
+   "depicted_ingredients": [
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 껍질 있는 당근, 껍질 벗긴 당근, 벗겨진 당근 껍질, 필러.",
+   "previous_tags": null
+  },
+  "common-grate-ginger": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "165da7279fb946332fb37bfe5df3b229131fd35f9084e306cb3f67c5bf506cfc",
+   "action": "grate",
+   "depicted_ingredients": [
+    "생강"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "강판 위 간 생강, 유리 그릇에 모은 간 생강, 껍질 벗긴 생강 한 조각. 생강 조각은 매끈해 감자처럼 보일 여지가 있으나 간 생강 섬유질로 생강임을 알 수 있음.",
+   "previous_tags": null
+  },
+  "common-mince-garlic": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "7f8f7ef2c98f8c283b2db2f314b2c5421534ac8c1aa14f7324a11746e2e3807a",
+   "action": "mince",
+   "depicted_ingredients": [
+    "마늘"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 깐 마늘 두 쪽과 잘게 다진 마늘, 칼은 옆에 눕혀 둠. 생강 없음.",
+   "previous_tags": null
+  },
+  "common-cut-apple": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "2e32f8aaf6f71130d8652b6226ff6b094b2f56d09195e3f63d67a307e31e46a7",
+   "action": "cut",
+   "depicted_ingredients": [
+    "사과"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 통사과 1개와 씨를 뺀 사과 조각들, 칼은 도마 옆에 눕혀 둠.",
+   "previous_tags": null
+  },
+  "common-grate-apple": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "3cd4fe87ba06687f003b39ede556edd08d883696e7cd7289e129441abe58e74e",
+   "action": "grate",
+   "depicted_ingredients": [
+    "사과"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "강판(간 흔적), 유리 그릇에 간 사과, 도마 위 껍질 벗긴 사과 조각.",
+   "previous_tags": null
+  },
+  "common-season-chicken": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "65df31fe87b20af4a326853755ebbc737cb7c9abc84fc05c261528afde08f4ae",
+   "action": "season",
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "생고기용 빨간 도마 위 한 입 크기 생 닭다리살에 소금·후추가 뿌려진 모습(익히기 전 생고기, 익은 것으로 보이지 않음), 소금·후추 그릇과 그라인더. 1차 생성본은 자동 검수 FAIL(도구 목록 불일치)로 명세의 도구를 보완해 1회 재생성.",
+   "previous_tags": null
+  },
+  "common-stir-fry-onion": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "c9479dd24aa4f023bd9ff36a7907f3b6f46d6b04956bddf555f785f88fd11790",
+   "action": "stir_fry",
+   "depicted_ingredients": [
+    "양파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "가스레인지 위 냄비에서 노릇하게 볶아진 양파와 나무 주걱, 옆에 생 양파 그릇과 식용유 그릇.",
+   "previous_tags": null
+  },
+  "common-turn-off-heat": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "8a25c3544d93ca2a15b1f77d9981fcf5f8579639d97bbad10a1cd09621e72ac7",
+   "action": "turn_off_heat",
+   "depicted_ingredients": [],
+   "ingredient_neutral": true,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "가스레인지 화구 위 뚜껑 덮은 스테인리스 냄비, 불꽃 없음, 조절 손잡이. 식재료가 보이지 않음.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s9-prep-ready": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "6ac05815ccb7edaf31edd138ede45549b67184ca1b997e77335f26441e786c6f",
+   "action": "prep_ready",
+   "depicted_ingredients": [
+    "마늘",
+    "생강",
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "인덕션 위 빈 냄비 옆에 다진 마늘 그릇, 간 생강 그릇, 소금·후추로 밑간한 생 닭다리살 그릇. 가열 전 상태.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s9-stir-fry": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "3b6357d689509613ff1928ff457a26ed7a3f00d57643bbac8f17085606bac105",
+   "action": "stir_fry",
+   "depicted_ingredients": [
+    "닭고기",
+    "마늘",
+    "생강",
+    "양파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "무쇠 냄비에서 볶은 양파와 닭다리살 조각, 다진 마늘·생강 알갱이를 나무 주걱으로 볶는 모습. 마늘과 생강 알갱이는 화면에서 서로 구분하기 어려움.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s10-boil-stock": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "8878983b0d4260baf28f22da6d7dc68dcde03bb1abd403f37e086fca9f5c2a5a",
+   "action": "boil",
+   "depicted_ingredients": [
+    "닭고기",
+    "양파",
+    "치킨스톡",
+    "사과",
+    "케첩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "닭고기·양파가 든 냄비 국물에 간 사과와 케첩이 올라가 끓는 모습, 옆에 치킨 스톡·간 사과·케첩·꿀·간장 그릇.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s11-boil-vegetables": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "7c6e263e9cf8a7ce888565b0b13b67f818dea6ca889e79329dc3e0ebc6c9ab86",
+   "action": "boil",
+   "depicted_ingredients": [
+    "감자",
+    "당근",
+    "닭고기",
+    "양파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "맑은 국물에 큼직한 감자·당근, 닭고기, 양파가 보글보글 끓는 무쇠 냄비. 카레 루 넣기 전.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s12-dissolve-roux": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "fa0adc3bca3c4962d178384b7c2d3cd8ca21ee5c990775a05b2212756b9ff76d",
+   "action": "dissolve",
+   "depicted_ingredients": [
+    "카레 루",
+    "감자",
+    "당근",
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "도마 위 고형 카레 루 블록 3개, 국물(감자·당근·닭고기) 속 국자 안에서 녹아 풀리는 카레 루, 나무 주걱. 양파는 뚜렷하지 않음.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s12-simmer": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "1c4e3d09aa95e3bbe11d1a5cd86c374a8e87ab1265286d1171f5073b236301de",
+   "action": "boil",
+   "depicted_ingredients": [
+    "카레 루",
+    "감자",
+    "당근",
+    "닭고기",
+    "양파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "걸쭉한 갈색 카레에 감자·당근·닭고기·양파가 보이며 보글보글 끓는 무쇠 냄비, 나무 주걱.",
+   "previous_tags": null
+  },
+  "menu-ext-c83ecdc01d8b575e-s12-season": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "ea313fd80bdf1f49278d6681f8863a4864d3c4fdd7d20a9e94d5a682b21981c7",
+   "action": "season",
+   "depicted_ingredients": [
+    "카레 루",
+    "감자",
+    "당근",
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "걸쭉한 치킨 카레 냄비를 나무 주걱으로 젓는 모습, 옆에 소금 그릇과 계량스푼.",
+   "previous_tags": null
   }
  }
 }
