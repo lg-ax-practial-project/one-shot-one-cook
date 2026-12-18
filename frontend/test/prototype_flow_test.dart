@@ -663,7 +663,7 @@ void main() {
           'task_id': 'cook',
           'label': '소스를 끓여요.',
           'state': 'active',
-          'photo_allowed': true,
+          'photo_allowed': false,
         },
         {'task_id': 'serve', 'label': '밥에 소스를 얹어요.', 'state': 'pending'},
       ],

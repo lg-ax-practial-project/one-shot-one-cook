@@ -8,7 +8,6 @@ from app.services.jobs import abandon, enqueue, schedule
 from app.services.photos import save_photo
 from app.services import agent_cooking
 from app.services.planning_preview import SAMPLE_RECIPE_ID
-from app.services.reference_photo import supports_photo
 
 RECIPES = {"rcp_curry_v1": "카레", "rcp_karaage_v1": "치킨 가라아게"}
 APPLIANCES = {"app_ind_01", "app_oven_01"}
@@ -160,11 +159,7 @@ def replan(db, owner, s, body):
 
 def photo(db, owner, s, version_value, task_id, parent, data, scenario):
     version(s, version_value)
-    demand(s.get("cooking_engine") != agent_cooking.ENGINE or agent_cooking.photo_allowed(s, task_id), "PHOTO_CHECK_UNAVAILABLE",
-           "이 조리 계획에는 아직 사진 확인을 연결하지 않았어요. 직접 확인한 뒤 진행해 주세요.")
     task = task_for(s, task_id)
-    demand(s.get("guide_mode") != "reference" or supports_photo(task["label"]), "PHOTO_CHECK_UNAVAILABLE",
-           "이 단계에서는 사진으로 상태를 확인할 수 없어요.")
     demand(
         s["state"] == "cooking" and task["state"] == "active" and s["hold"] == "none"
     )

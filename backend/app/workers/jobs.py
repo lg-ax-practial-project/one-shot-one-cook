@@ -21,7 +21,7 @@ from app.schemas.contracts import (
 )
 from app.services import detailed_planning, planning_preview
 from app.services.jobs import apply, fail_job
-from app.services.reference_photo import check_reference_photo, step_action_for, supports_photo
+from app.services.reference_photo import check_reference_photo, step_action_for
 from app.workers.broker import queue
 from billiard.exceptions import SoftTimeLimitExceeded
 
@@ -195,7 +195,7 @@ def reference_plan(recipe_id):
     return ReferencePlanOutput(
         recipe_title=recipe["title"],
         task_drafts=[Task(task_id=uid("task"), recipe_id=recipe_id, label=instruction,
-                          photo_allowed=supports_photo(instruction))
+                          photo_allowed=True)
                      for _, instruction in steps],
     )
 
