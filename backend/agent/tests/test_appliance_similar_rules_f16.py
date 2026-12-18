@@ -24,16 +24,21 @@ def approved(tmp_path, **changes):
     return approved_similar_rules(str(path))
 
 
-def test_bundled_table_is_pending_and_changes_nothing():
+def test_bundled_table_approves_only_the_thick_simmer_rule():
+    """12/18 김민 approved induction-thick-simmer for the curry demo; the other rules stay pending."""
     approved_similar_rules.cache_clear()
-    assert approved_similar_rules() == ()
+    assert [rule['rule_id'] for rule in approved_similar_rules()] == ['induction-thick-simmer']
     raw = json.loads(SIMILAR_RULES.read_text(encoding='utf-8'))
     fields = {'rule_id', 'models', 'source_action', 'official_category', 'supported_range', 'start_setting',
               'evidence', 'exclusions', 'verification_status', 'approval'}
     for rule in raw['rules']:
-        assert fields <= set(rule) and rule['start_setting'] is None and rule['approval']['status'] == 'PENDING'
-    result = stovetop_guidance(CURRY, induction(), CURRY)
-    assert result['heat']['status'] == 'MANUAL_GUIDANCE' and not result['heat']['phases']
+        assert fields <= set(rule) and rule['start_setting'] is None
+        expected = 'APPROVED' if rule['rule_id'] == 'induction-thick-simmer' else 'PENDING'
+        assert rule['approval']['status'] == expected
+    [phase] = stovetop_guidance(CURRY, induction(), CURRY)['heat']['phases']
+    assert (phase['rule_id'], phase['level_min'], phase['level_max']) == ('induction-thick-simmer', 4, 7)
+    soup = '멸치 육수를 끓인다.'
+    assert stovetop_guidance(soup, induction(), soup)['heat']['status'] == 'MANUAL_GUIDANCE'
 
 
 def test_approved_rule_gives_the_official_category_range_not_a_value(tmp_path):

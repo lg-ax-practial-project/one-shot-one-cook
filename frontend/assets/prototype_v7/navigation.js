@@ -321,22 +321,16 @@ function inputDialog(title, label, value, submit, limit) {
   openDialog(title, [input, button('확인', 'btn', apply)]);
 }
 
-on('login', 'Google로 로그인', () => {
-  if (nativeHost) {
-    notice('구글 로그인은 웹에서 이용해 주세요.');
-    return;
-  }
-  return run(async (current) => {
-    const result = await callFlutter('googleLogin');
-    if (!current()) return;
-    session = null;
-    ingredients = [];
-    selected = [];
-    if (result.consented) showKitchen(result);
-    go(result.consented ? 's03' : 's01');
-    if (result.consented) void loadKitchen();
-  });
-});
+on('login', 'Google로 로그인', () => run(async (current) => {
+  const result = await callFlutter('googleLogin');
+  if (!current()) return;
+  session = null;
+  ingredients = [];
+  selected = [];
+  if (result.consented) showKitchen(result);
+  go(result.consented ? 's03' : 's01');
+  if (result.consented) void loadKitchen();
+}));
 
 on('login', '카카오로 로그인', () => run(async (current) => {
   const result = await callFlutter('kakaoLogin');
@@ -615,6 +609,64 @@ function openDockCamera() {
 }
 
 control($('#profile-history'), () => openHistory());
+control($('#profile-external-recipes'), () => run(async (current) => {
+  const {items} = await callFlutter('externalRecipes');
+  if (!current()) return;
+  renderExternalRecipes(items);
+  go('external-recipes', true);
+}));
+
+function renderExternalRecipes(items) {
+  $('#external-recipes-list').replaceChildren(
+    ...(items.length ? items.map((recipe) => {
+      const choice = button('', 'card hist history-choice', () => run(async (current) => {
+        const detail = await callFlutter('externalRecipe', {recipeId: recipe.recipe_id});
+        if (!current()) return;
+        renderExternalRecipe(detail, items);
+        go('external-recipe', true);
+      }));
+      choice.append(el('b', '', recipe.title),
+        el('span', 'mu', recipe.origin === 'video' ? '영상 레시피' : '웹 레시피'));
+      return choice;
+    }) : [el('p', 'mu', '보관된 웹·영상 레시피가 없어요.')]),
+  );
+}
+
+function renderExternalRecipe(recipe, items) {
+  const ingredients = el('section', 'card recommendation-ingredients');
+  const ingredientList = el('ul', '');
+  for (const item of recipe.ingredients) {
+    ingredientList.append(el('li', '', [item.name, item.amount_text].filter(Boolean).join(' ')));
+  }
+  ingredients.append(el('h2', '', '필요한 재료'),
+    ingredientList.childElementCount ? ingredientList : el('p', 'mu', '재료 정보가 없어요.'));
+  const steps = el('section', 'card recommendation-ingredients');
+  const stepList = el('ol', '');
+  for (const step of recipe.steps) stepList.append(el('li', '', step));
+  steps.append(el('h2', '', '조리 순서'),
+    stepList.childElementCount ? stepList : el('p', 'mu', '조리 순서 정보가 없어요.'));
+
+  const remove = button('레시피 삭제', 'btn t', () => {
+    if (busy) return;
+    openDialog('레시피를 삭제할까요?', [
+      el('p', 'mu', '보관함에서 삭제하면 되돌릴 수 없어요.'),
+      button('삭제하기', 'btn', () => {
+        dialog.close();
+        run(async (current) => {
+          await callFlutter('deleteExternalRecipe', {recipeId: recipe.recipe_id});
+          if (!current()) return;
+          renderExternalRecipes(items.filter((item) => item.recipe_id !== recipe.recipe_id));
+          $('#external-recipe-detail').replaceChildren();
+          go('external-recipes', true);
+        });
+      }),
+    ]);
+  });
+
+  $('#external-recipe-detail').replaceChildren(
+    el('h1', '', recipe.title), externalSourceCard(recipe), ingredients, steps, remove,
+  );
+}
 
 const cookingModeSettings = [
   ['profile-wake', 'onecook-cooking-wake'],
@@ -627,6 +679,7 @@ window.oneCookApplySettings = (settings) => {
   cookingModeSettings.forEach(([id], index) => {
     $('#' + id).checked = settings[index] === '1';
   });
+  clearDisabledNarration();
 };
 for (const [id, key] of cookingModeSettings) {
   const input = $('#' + id);
@@ -636,6 +689,7 @@ for (const [id, key] of cookingModeSettings) {
     if (value !== null) input.checked = value === 'on';
   } catch (_) {}
   input.addEventListener('change', () => {
+    if (input === narrationSetting) clearDisabledNarration();
     try { localStorage.setItem(key, input.checked ? 'on' : 'off'); } catch (_) {}
     const settings = cookingModeSettings.map(([id]) => $('#' + id).checked ? '1' : '0').join('');
     void callFlutter('save', {settings}, undefined, 'oneCookCookingSettings')
@@ -1154,7 +1208,9 @@ function showIngredientRecommendations(items, page = {}) {
     ...(candidates.length ? recommendationContent(candidates, 'ingredient-recommendation', details, (recipe) => {
       details.replaceChildren(
         el('p', 'mu', `${recipe.recommendation_status === 'ESTIMATED' ? '역할·필수 여부 추정 · ' : ''}${recipe.fit_tier ?? ''}${recipe.fit_score != null ? ' · 적합도 ' + Math.round(recipe.fit_score) : ''}`),
-        el('p', 'mu', (recipe.reasons ?? []).join(' · ')),
+        ...(typeof recipe.match_reason === 'string' && recipe.match_reason.trim()
+          ? [el('p', '', recipe.match_reason.trim())]
+          : (recipe.reasons?.length ? [el('p', 'mu', recipe.reasons.join(' · '))] : [])),
         ...(recipe.constraint_check
           ? [el('p', 'mu', `제외·매운맛 조건 확인 필요: ${(recipe.constraint_check.unknown ?? []).map((x) => x.split(':').pop()).join(', ')}`)]
           : []),
@@ -1949,7 +2005,8 @@ function applyCombinedAction(data, action) {
   const tasks = data.tasks;
   const active = tasks.findIndex((task) => task.id === data.active);
   if (action === 'previous') {
-    const shown = tasks.findIndex((task) => task.id === data.shown);
+    const shown = data.shown == null && tasks.every((task) => task.state === 'done')
+      ? tasks.length : tasks.findIndex((task) => task.id === data.shown);
     return shown <= 0 ? data : {...data, shown: tasks[shown - 1].id, reviewing: true};
   }
   if (action === 'finish' && tasks.every((task) => task.state === 'done')) {
@@ -1958,6 +2015,7 @@ function applyCombinedAction(data, action) {
   if (action !== 'start' && action !== 'next') return data;
   if (action === 'start' && data.state !== 'ready') return data;
   if (action === 'next' && data.reviewing) {
+    const shown = tasks.findIndex((task) => task.id === data.shown);
     const next = tasks[shown + 1]?.id;
     return {...data, shown: next ?? data.active, reviewing: Boolean(next && next !== data.active)};
   }
@@ -2359,6 +2417,10 @@ function renderSession(data, replace = false) {
   const readyToFinish = !data.active && data.tasks.length && data.tasks.every((item) => item.state === 'done');
   const shownIndex = data.tasks.findIndex((item) => item.id === data.shown);
   const viewport = screens.get(cookingScreen);
+  if (data.shown !== previousStep || (!data.reviewing && readyToFinish)) {
+    const voiceStatus = $('.voice-status', viewport);
+    if (voiceStatus) voiceStatus.textContent = '';
+  }
   const progress = $('.prg', viewport);
   const page = shownIndex < 0 ? '' : `${shownIndex + 1} / ${data.tasks.length}단계`;
   $('.cooking-count', viewport).textContent = page || '조리 진행';
@@ -2407,7 +2469,7 @@ function renderSession(data, replace = false) {
   const chip = $('.pic .chip', viewport);
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
   const previous = $('.ctl button:first-child', viewport);
-  previous.disabled = data.tasks.findIndex((item) => item.id === data.shown) <= 0;
+  previous.disabled = readyToFinish && !data.reviewing ? false : shownIndex <= 0;
   $('.ctl button:last-child', viewport).textContent = data.completionReview && shownIndex === data.tasks.length - 1
     ? '완료 화면' : !data.reviewing && readyToFinish ? '조리 완료' : '다음';
   $('.dock-camera', viewport).setAttribute('aria-disabled', String(!canCheckCookingPhoto()));
@@ -2558,6 +2620,13 @@ function hideVoiceOverlay(source) {
   voiceOverlay = undefined;
 }
 
+function clearDisabledNarration() {
+  if (narrationSetting.checked) return;
+  const status = $('.voice-status', screens.get(cookingScreen));
+  if (status) status.textContent = '';
+  if (voicePlaying) void stopVoice().catch(() => {}).finally(resumeWakeListening);
+}
+
 async function stopVoice(force = false) {
   if (!force && !voicePlaying) return;
   voiceRun++;
@@ -2592,7 +2661,7 @@ function speakSafetyNotice() {
 }
 
 async function speak(safety = false) {
-  if (!isCookingScreen(screenId) || document.hidden) return;
+  if (!narrationSetting.checked || !isCookingScreen(screenId) || document.hidden) return;
   const screen = screens.get(cookingScreen);
   const runId = ++voiceRun;
   voicePlaying = true;
@@ -2873,9 +2942,9 @@ async function handleCookingSpeech(words) {
         await controlWake('pause');
       }
       await stopVoice();
-      const data = await callFlutter('wakeCommand', {text: words, reference: session?.local === true});
+      const data = await callFlutter('wakeCommand', {text: words, reference: session?.local === true, narrationEnabled: narrationSetting.checked});
       if (!current()) return;
-      const feedback = [data.answer, data.voiceStatus ?? data.voice].filter(Boolean).join('\n');
+      const feedback = [data.answer, (narrationSetting.checked ? data.voiceStatus : null) ?? data.voice].filter(Boolean).join('\n');
       showVoiceStatus(screen, feedback);
       if (data.answerDetails) showAnswerDetails(data.answerDetails);
       if (data.progress?.confirmation) {
@@ -3431,6 +3500,8 @@ const backTargets = {
   s07: () => 's03',
   s12: () => 'profile',
   s12e: () => 'profile',
+  'external-recipes': () => 'profile',
+  'external-recipe': () => 'external-recipes',
 
 };
 for (const [id, target] of Object.entries(backTargets)) {
@@ -3451,6 +3522,7 @@ for (const [id, target] of Object.entries(backTargets)) {
   const title = el('b', '', ({
     s01: '동의·권한', s02: '우리 집 가전', s03i: '분석 중', s03r: '다시 촬영',
     s03k: '재료 확인', s03c: '메뉴 확인', s04: '취향 설정',
+    'external-recipes': '웹·영상 레시피', 'external-recipe': '레시피 상세',
     s05: '계획 생성', s06: '맞춤 레시피', s12: '조리 이력', s12e: '조리 이력',
   })[id] ?? '');
   heading.append(back, title);

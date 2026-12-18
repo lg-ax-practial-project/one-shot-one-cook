@@ -37,6 +37,8 @@ void main() {
       's09',
       's11',
       'profile',
+      'external-recipes',
+      'external-recipe',
       's12',
       's12e',
     ]);

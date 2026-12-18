@@ -10,7 +10,8 @@ GUIDE = load_guides()['BEF3WBQT']
 
 
 def guide_for(instruction, source=None):
-    found = stovetop_guidance(instruction, GUIDE, instruction if source is None else source)
+    # Display wording without approved similar-cooking rules (F16 rules are covered in their own test).
+    found = stovetop_guidance(instruction, GUIDE, instruction if source is None else source, similar_rules=())
     if found:
         found['model_code'] = 'BEF3WBQT'
     return found

@@ -345,8 +345,7 @@ def planning_source_from_external(parts, *, url, page_title, body, retrieved_at)
         'version': 1,
         'title': parts['title'],
         'base_servings': parts['servings'],
-        'ingredients': [{'key': f'ing-{i}', 'name': x.name, 'amount_text': x.amount_text or '',
-                         'group': '외부 원문 재료' + (' · ' + x.group if x.group else '')}
+        'ingredients': [ingredient_row(i, x.name, x.amount_text, '외부 원문 재료' + (' · ' + x.group if x.group else ''))
                         for i, x in enumerate(parts['ingredients'], 1)],
         'steps': [{'seq': i, 'instruction': text} for i, text in enumerate(parts['steps'], 1)],
         'source': {'kind': 'external_web', 'schema_version': SCHEMA_VERSION, 'url': url, 'page_title': page_title,
@@ -594,3 +593,14 @@ def failure_reasons(candidates):
         for reason in reasons:
             counts[reason] = counts.get(reason, 0) + 1
     return counts
+
+
+def ingredient_row(index, name, amount_text, group):
+    """12/18: one snapshot ingredient with the amount split off an English name and written in Korean units
+    ("APPLE 6 OZ (170 g)" -> APPLE / 170g, "1/2 TSP" -> 1/2작은술). The page's own text stays in source_*."""
+    from agent.planning.units import clean_ingredient
+    clean, amount, changed = clean_ingredient(name, amount_text or '')
+    row = {'key': f'ing-{index}', 'name': clean, 'amount_text': amount, 'group': group}
+    if changed:
+        row.update(source_name=name, source_amount_text=amount_text or '')
+    return row

@@ -27,6 +27,32 @@ class GuestAuthApi {
     }
   }
 
+  /// Browser login opened by the Android app: null while the user is still
+  /// signing in, otherwise the member token and profile.
+  Future<Map<String, dynamic>?> collectAppLogin(String handoff) async {
+    final response = await client
+        .post(
+          _uri(['auth', 'app-login']),
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'handoff': handoff}),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode == 202) return null;
+    if (response.statusCode != 200) {
+      throw const GuestAuthException('로그인 결과를 받지 못했어. 다시 시도해줘.');
+    }
+    final data =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final token = data['token'];
+    if (token is! String || token.isEmpty) {
+      throw const GuestAuthException('로그인 결과를 받지 못했어. 다시 시도해줘.');
+    }
+    return data;
+  }
+
   Future<String> issueToken() async {
     final response = await client
         .post(_uri(['guest-tokens']), headers: {'Accept': 'application/json'})

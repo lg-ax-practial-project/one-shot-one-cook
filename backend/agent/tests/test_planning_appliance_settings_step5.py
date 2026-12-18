@@ -18,6 +18,9 @@ SALMON, BREAD, CURRY, KARAAGE = 'FS-571-v1', 'FS-3184-v1', 'MF-8-v1', 'maff-chic
 
 @pytest.fixture(autouse=True)
 def environment(monkeypatch):
+    # These recorded plans pin the official-guide-only settings; approved F16 similar rules are tested separately.
+    from agent.planning.appliance import guidance
+    monkeypatch.setattr(guidance, 'approved_similar_rules', lambda path=None: ())
     monkeypatch.setenv('APP_ENV', 'test')
     monkeypatch.setenv('COOKING_ENGINE', 'graph')
     ANALYSIS_CACHE.clear()

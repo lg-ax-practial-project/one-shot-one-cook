@@ -293,6 +293,7 @@ def squash(text):
 PHOTO_ACTIONS={'PREP','COOK'}
 QUALITATIVE_ONLY=re.compile(r'적당량|약간|조금|기호에|취향')
 COOKED_BEFORE=re.compile(r'(?:익힌|구운|튀긴|삶은|볶은|찐|조린|익은)\s*$')
+RAW_CUT_TOOL_POLICY='생고기·생선을 손질한 칼·도마는 세척 확인 전까지 오염된 것으로 봅니다. 다른 식재료 손질을 먼저 하거나 다른 칼·도마를 쓰세요.'
 LATER_USE=re.compile(r'때\s*(?:쓸|사용)|쓸\s*수\s*있|사용할\s*수|위해\s*남|용으로\s*남')
 
 
@@ -539,27 +540,22 @@ def compose_recipe(original, proposal, request):
     risk=risk_rule(original,[x.name for x in proposal.extra_ingredients])
     if risk:
         _,rule=risk;cut_ids=[key for key in tool_records if key in {'ut-knife','ut-board'}]
-        if cut_ids:
-            initial='hygiene-initial'
-            tasks.insert(0,CookingTask(task_id=initial,recipe_id=rid,seq=0,label='SAFETY',
-                instruction='조리 전 손을 씻고 칼·도마를 세척·소독하세요. 날음식과 조리된 음식의 용기·도구를 구분하세요.',tool_ids=cut_ids,task_type='CHECK'))
-            for task in tasks[1:]:task.depends_on=list(dict.fromkeys(task.depends_on+[initial]))
-            for tid in cut_ids:
-                tool_records[tid].cleaning_required=True;tool_records[tid].cleaning_tasks=[initial]
-                tool_records[tid].cleaning_instruction=SAFETY['cross_contamination']
+        # Final hygiene simplification (12/18): no start-of-cooking hygiene check, no hand-wash and no tool-wash tasks.
+        # The protection they stood for stays in the order: clean preparation that needs the knife/board goes before
+        # the raw meat/fish handling, and only a task that must reuse a raw-used knife/board (no safe order exists)
+        # carries the one needed action in its own instruction. The knife/board stays cleaning_required: nothing in
+        # the plan marks it clean, and no hidden task is completed on the user's behalf.
+        for tid in cut_ids:
+            tool_records[tid].cleaning_required=True;tool_records[tid].cleaning_tasks=[]
+            tool_records[tid].cleaning_instruction=RAW_CUT_TOOL_POLICY
         raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name','')}]})}
-        # STEP 5-B B03: washing follows contamination, not every use of a knife. A task contaminates hands (and its
-        # knife/board) when it handles raw meat/fish: a listed raw ingredient, or (before any heating) a task that
-        # names it ("손질한 닭을 양념에 버무려요"). Consecutive raw handling with nothing else in between is one
-        # contamination stretch; one wash closes it (knife/board + hands if a knife/board was used, else hands).
-        # Preparing other food with a clean knife needs no wash: the knife only becomes dirty from raw food.
+        # A task contaminates its knife/board when it handles raw meat/fish: a listed raw ingredient, or (before any
+        # heating) a task that names it ("손질한 닭을 양념에 버무려요"). Preparing other food with a clean knife is safe.
         terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
         raw_word=re.compile(r'(?<![가-힣])(?:'+'|'.join(map(re.escape,sorted(terms,key=len,reverse=True)))+r')(?!소스|가루|액젓|젓|분말|스톡|육수|려|러|리)')
         def action(t):return details.get(rid+':'+t.task_id,{}).get('action')
         work=sorted((t for t in tasks if t.task_type!='CHECK'),key=lambda t:t.seq)
         def contaminates(t):
-            # Heating steps are not split into a hand wash (a wash can only follow a finished task, and waiting for the
-            # whole heating would block other work); the same as before STEP 5-B.
             return action(t) in {'PREP','OTHER'} and touches_raw(t)
         def touches_raw(t):
             keys=set(details.get(rid+':'+t.task_id,{}).get('ingredient_keys',[]))
@@ -570,9 +566,13 @@ def compose_recipe(original, proposal, request):
             named=any(m and not LATER_USE.search(part) and not COOKED_BEFORE.search(part[:m.start()])
                       for part in parts for m in [raw_word.search(part)])
             return bool(raw_keys&keys) or named
-        human=[t for t in work if t.task_type!='PASSIVE']
-        by_task={t.task_id:t for t in tasks}
         from .utensils import is_ancestor
+        by_task={t.task_id:t for t in tasks}
+        # Consecutive raw handling with nothing else in between is one stretch. Other hand work is kept out of a
+        # stretch, and clean preparation that needs nothing from the raw food may move to an earlier gap where the
+        # raw food rests hands-free (it overlaps the rest); everything else keeps its source position. (Formerly the
+        # wash tasks were these anchors; the stretch ends are now the anchors themselves.)
+        human=[t for t in work if t.task_type!='PASSIVE']
         passive=[t for t in work if t.task_type=='PASSIVE']
         def split(sequence):
             found=[];current=[]
@@ -585,8 +585,6 @@ def compose_recipe(original, proposal, request):
             low=stretches[j-1][-1].seq if j>0 else -1;high=stretches[j][0].seq if j<len(stretches) else 10**6
             return any(low<=t.seq<high for t in passive)
         def placement(stretches,task):
-            # Clean hands-on preparation that needs nothing from the raw food may move to an earlier gap where the raw
-            # food rests hands-free (it overlaps the rest); everything else keeps its source position.
             natural=sum(1 for st in stretches if st[-1].seq<task.seq)
             if action(task) in {'PREP','OTHER'} and task.task_type=='ACTIVE' and not gap_has_rest(stretches,natural):
                 j=natural
@@ -594,39 +592,50 @@ def compose_recipe(original, proposal, request):
                     j-=1
                     if gap_has_rest(stretches,j):return natural,j
             return natural,natural
-        stretches=split(human)
-        moved=set()
-        for task in human:
-            if not contaminates(task) and placement(stretches,task)[1]<placement(stretches,task)[0]:moved.add(task.task_id)
-        if moved:
-            # Moved preparation no longer sits between raw-handling steps: those become one stretch with one wash.
-            stretches=split([t for t in human if t.task_id not in moved])
         def link(child,parent):
             if child.task_id!=parent and not is_ancestor(parent,child.task_id,by_task) and not is_ancestor(child.task_id,parent,by_task):
                 child.depends_on=list(dict.fromkeys(child.depends_on+[parent]))
-        washes=[]
-        for stretch in stretches:
-            end=stretch[-1]
-            dirty=sorted({x for t in stretch for x in t.tool_ids if x in cut_ids})
-            clean_id=('wash-' if dirty else 'handwash-')+end.task_id
-            text=('재료를 구분된 용기에 옮긴 뒤 사용한 칼·도마를 세척·소독하고 손을 씻으세요. 생고기·생선과 다른 식재료의 접촉을 막으세요.' if dirty
-                  else '생고기·생선을 만진 손을 비누로 씻은 뒤 다음 작업을 하세요. 다른 식재료와 도구에 옮기지 않게 합니다.')
-            clean=CookingTask(task_id=clean_id,recipe_id=rid,seq=end.seq,label='SAFETY',task_type='CHECK',tool_ids=dirty,
-                depends_on=[end.task_id],instruction=text)
-            for later in tasks:
-                if end.task_id in later.depends_on:later.depends_on=[clean_id if x==end.task_id else x for x in later.depends_on]
-            tasks.append(clean);by_task[clean_id]=clean;washes.append(clean)
-            details[rid+':'+clean_id]={'action':'SAFETY','safety_requirements':[],'vision_observation':None,
-                'hygiene':{'covers':[rid+':'+t.task_id for t in stretch],'tools':dirty,'reason':'RAW_HANDLING_STRETCH_END'}}
-        # Other hand work never happens inside a raw-handling stretch: each such task is placed in a gap between
-        # stretches (after the earlier wash, before the next raw handling).
+        stretches=split(human)
+        moved={t.task_id for t in human if not contaminates(t) and placement(stretches,t)[1]<placement(stretches,t)[0]}
+        if moved:stretches=split([t for t in human if t.task_id not in moved])
         members={t.task_id for st in stretches for t in st}
         for task in human:
             if task.task_id in members:continue
             natural,gap=placement(stretches,task)
             for k,st in enumerate(stretches):
-                if k<gap:link(task,washes[k].task_id)
+                if k<gap:link(task,st[-1].task_id)
                 else:link(st[0],task.task_id)
+        raw_cut=[t for t in work if t.task_type!='PASSIVE' and contaminates(t) and set(t.tool_ids)&set(cut_ids)]
+        for t in raw_cut:
+            details.setdefault(rid+':'+t.task_id,{}).setdefault('hygiene',{}).update(
+                {'contaminates_tools':sorted(set(t.tool_ids)&set(cut_ids)),'reason':'RAW_HANDLING_CUT_TOOLS'})
+        def swap_before(task,raw):
+            # raw -> task (an order edge only: task prepares other food) becomes task -> raw; task's dependents keep
+            # waiting for both, so nothing else moves.
+            for later in tasks:
+                if later is not task and task.task_id in later.depends_on:
+                    later.depends_on=list(dict.fromkeys(raw.task_id if x==task.task_id else x for x in later.depends_on))
+            task.depends_on=[x for x in raw.depends_on if x!=task.task_id]
+            raw.depends_on=list(dict.fromkeys(raw.depends_on+[task.task_id]))
+        for task in [t for t in work if t.task_type!='PASSIVE' and t not in raw_cut]:
+            shared=set(task.tool_ids)&set(cut_ids)
+            if not shared or action(task) not in {'PREP','OTHER'}:continue
+            for _ in range(len(tasks)):
+                parent=[by_task[x] for x in task.depends_on if x in by_task]
+                if len(parent)==1 and parent[0] in raw_cut and set(parent[0].tool_ids)&shared:swap_before(task,parent[0])
+                else:break
+            before=[r for r in raw_cut if set(r.tool_ids)&shared and is_ancestor(r.task_id,task.task_id,by_task)]
+            for r in raw_cut:
+                # Clean preparation that does not wait for the raw handling goes first.
+                if r not in before and set(r.tool_ids)&shared and not is_ancestor(task.task_id,r.task_id,by_task):
+                    r.depends_on=list(dict.fromkeys(r.depends_on+[task.task_id]))
+            if before:
+                names=', '.join(dict.fromkeys(tool_records[x].name for x in sorted(shared) if x in tool_records))
+                task.instruction=task.instruction.rstrip()+f' 앞에서 생고기·생선을 손질한 {names}는 세척·소독한 뒤 쓰거나 다른 {names}를 쓰세요.'
+                details.setdefault(rid+':'+task.task_id,{}).setdefault('hygiene',{}).update(
+                    {'reason':'RAW_CUT_TOOL_REUSE','after':[rid+':'+r.task_id for r in before],'tools':sorted(shared)})
+                notes.append(notice('RAW_CUT_TOOL_REUSE',rid+':'+task.task_id,
+                    f'생고기·생선 손질 뒤에만 할 수 있는 작업이라 {names}를 세척하거나 바꿔 쓰도록 이 단계에서 안내합니다.','INFO'))
         heating=[t.task_id for t in tasks if details.get(rid+':'+t.task_id,{}).get('action')=='COOK']
         if not heating:issues.append(Issue(code='RAW_FOOD_WITHOUT_HEAT',location=rid,reason='육류·어패류 가열 작업을 확인하지 못했습니다.',severity='error'))
         else:
@@ -1146,8 +1155,8 @@ def validate_generated(state):
                 if not tid.startswith(prefix) or tid not in tasks:continue
                 if d.get('action')=='COOK' and not is_ancestor(tid,gate,tasks):fail('SAFETY_AFTER_HEATING',rid)
                 if d.get('action')=='SERVE' and not is_ancestor(gate,tid,tasks):fail('SERVE_BEFORE_SAFETY',rid)
-        # STEP 5-B B03: a knife/board that cut raw meat/fish is washed before any other food uses it. Consecutive raw
-        # handling may share one wash; preparing other food with a clean knife needs none.
+        # A knife/board that cut raw meat/fish is not used for other food afterwards, unless that task itself tells the
+        # user to wash or swap it (the only case where no safe order exists). No wash task is required any more.
         raw_keys={k for k,x in generated.items() if risk_rule({'ingredients':[{'name':x.name}]})}
         def is_raw_prep(tid):
             d=details.get(tid,{})
@@ -1156,9 +1165,8 @@ def validate_generated(state):
             if not tid.startswith(prefix) or tid not in tasks or not is_raw_prep(tid):continue
             cut={key for key in tasks[tid].tool_ids if key.endswith(('ut-knife','ut-board'))}
             if not cut:continue
-            washes=[w for w in tasks if w.startswith(prefix+'wash-') and is_ancestor(tid,w,tasks)]
-            if not washes:fail('CROSS_CONTAMINATION_WASH_MISSING',rid);continue
             later=[t.task_id for t in tasks.values() if t.recipe_id==rid and t.task_id!=tid and t.label!='SAFETY'
-                   and t.seq>tasks[tid].seq and set(t.tool_ids)&cut and not is_raw_prep(t.task_id)]
-            if not any(all(is_ancestor(w,x,tasks) for x in later) for w in washes):fail('CROSS_CONTAMINATION_ORDER',rid)
+                   and set(t.tool_ids)&cut and not is_raw_prep(t.task_id) and is_ancestor(tid,t.task_id,tasks)]
+            if any((details.get(x,{}).get('hygiene') or {}).get('reason') not in {'RAW_CUT_TOOL_REUSE','RAW_HANDLING_CUT_TOOLS'} for x in later):
+                fail('CROSS_CONTAMINATION_ORDER',rid)
     return errors

@@ -82,26 +82,29 @@ def by_id(plan):
 
 # --- hygiene -------------------------------------------------------------------------------------------------
 
-def test_soaking_raw_beef_by_hand_is_followed_by_a_hand_wash_before_the_radish_is_cut():
+def test_soaking_raw_beef_by_hand_adds_no_hand_wash_task():
+    # Final hygiene simplification: no hand-wash / tool-wash tasks. The beef never touches the knife/board, so the
+    # radish is cut with a clean knife and no note is needed.
     plan = planned([BEEF_SOUP])
     tasks = by_id(plan)
-    hand = BEEF_SOUP + ':handwash-t1'
-    assert hand in tasks and tasks[hand].label == 'SAFETY' and tasks[hand].task_type == 'CHECK'
-    assert '손' in tasks[hand].instruction
-    assert is_ancestor(hand, BEEF_SOUP + ':t3', tasks)  # radish cutting runs only after the hand wash
+    assert not any(t.split(':')[1].startswith(('handwash-', 'wash-', 'hygiene-')) for t in tasks)
+    assert 'ut-knife' in ' '.join(tasks[BEEF_SOUP + ':t3'].tool_ids)
+    assert '세척' not in tasks[BEEF_SOUP + ':t3'].instruction
     assert plan.plan_status == 'READY'
 
 
-def test_mixing_raw_chicken_by_hand_needs_a_hand_wash_even_without_an_ingredient_key():
+def test_karaage_cuts_ginger_and_garlic_before_the_raw_chicken_instead_of_a_wash():
     plan = planned([KARAAGE])
     tasks = by_id(plan)
-    # t4 "손질한 닭을 준비한 양념에 버무려요" names the chicken but carries no ingredient key.
-    for local in ['t4', 't9']:
-        assert KARAAGE + ':handwash-' + local in tasks
-    # STEP 5-B B03: the flour mix (t8) is done before the egg mixing, so t7 and t9 handle the chicken back to back.
-    assert KARAAGE + ':handwash-t7' not in tasks
-    assert is_ancestor(KARAAGE + ':handwash-t4', KARAAGE + ':t6', tasks)  # egg cracked with clean hands
-    assert not any(':handwash-' in t for t in tasks if t.endswith(('t1', 't2')))  # knife/board wash covers these
+    details = plan.recipe_analysis[0]['tasks']
+    assert not any(t.split(':')[1].startswith(('handwash-', 'wash-', 'hygiene-')) for t in tasks)
+    # t2 (생강·마늘 다지기) and t1 (닭다리살 손질) share the knife/board: the clean cutting goes first.
+    assert is_ancestor(KARAAGE + ':t2', KARAAGE + ':t1', tasks)
+    assert details[KARAAGE + ':t1']['hygiene']['reason'] == 'RAW_HANDLING_CUT_TOOLS'
+    assert not any((details.get(t) or {}).get('hygiene', {}).get('reason') == 'RAW_CUT_TOOL_REUSE' for t in tasks)
+    knife = next(t for t in plan.required_tools if t.tool_id.endswith('ut-knife'))
+    assert knife.cleaning_required and knife.cleaning_tasks == []
+    assert plan.plan_status == 'READY'
 
 
 def test_a_recipe_without_raw_meat_or_fish_gets_no_hand_wash_task():

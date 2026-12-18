@@ -49,18 +49,21 @@ def test_caesar_titles_are_whole_short_titles(caesar):
     assert by_id['t1'] == '상추 손질하기' and by_id['t12'] == '도미살 튀기기'
 
 
-def test_caesar_has_one_knife_wash_after_the_raw_fish_and_no_salt_pepper_step(caesar):
+def test_caesar_has_no_wash_task_the_raw_fish_is_cut_last_and_no_salt_pepper_step(caesar):
     _, plan, analysis = caesar
     ids = [local(t['task_id']) for t in plan['cooking_tasks']]
-    assert [i for i in ids if i.startswith(('wash-', 'handwash-'))] == ['wash-t11']
-    assert analysis['tasks'][CAESAR + ':wash-t11']['hygiene']['covers'] == [CAESAR + ':t10', CAESAR + ':t11']
+    assert [i for i in ids if i.startswith(('wash-', 'handwash-', 'hygiene-'))] == []
+    assert analysis['tasks'][CAESAR + ':t10']['hygiene']['reason'] == 'RAW_HANDLING_CUT_TOOLS'
     assert not any('원문에 지정된 형태' in t['instruction'] for t in plan['cooking_tasks'])
     assert 't10-veg' not in ids  # only salt and pepper were "other food": they stay with the fish
     tasks = {t['task_id']: CookingTask.model_validate(t) for t in plan['cooking_tasks']}
-    # The lettuce, croutons and dressing are done before the raw fish; the wash comes before anything else by hand.
-    for before in ['t1', 't4', 't9']:
+    # The lettuce, croutons and dressing are done before the raw fish, so the knife/board never goes back to clean food.
+    for before in ['t1', 't3', 't4', 't9']:
         assert is_ancestor(CAESAR + ':' + before, CAESAR + ':t10', tasks)
-    assert is_ancestor(CAESAR + ':wash-t11', CAESAR + ':t13', tasks)
+    after = [t for t in tasks.values() if is_ancestor(CAESAR + ':t10', t.task_id, tasks)]
+    assert not any(set(t.tool_ids) & {CAESAR + ':ut-knife', CAESAR + ':ut-board'} for t in after)
+    # The plate that held the raw fish for coating is the only exception note, on the serving step itself.
+    assert analysis['tasks'][CAESAR + ':t13']['hygiene']['reason'] == 'RAW_TOOL_REUSED_FOR_COOKED_FOOD'
     assert result_ready(plan)
 
 
@@ -78,7 +81,7 @@ def test_caesar_shows_direct_prerequisites_in_plan_order(caesar):
         assert len(parents) <= 3, (tid, parents)
         assert all(position[p] < position[tid] for p in parents)
     # Crouton making does not wait for the lettuce (no source reason); the dressing+lettuce step does.
-    assert view['direct'][CAESAR + ':t3'] == [CAESAR + ':hygiene-initial']
+    assert view['direct'][CAESAR + ':t3'] == [CAESAR + ':prepare-tools']
     tasks = analysis['tasks']
     assert tasks[CAESAR + ':t8']['dependency_reasons'][CAESAR + ':t7'] == 'SOURCE_REFERENCE'
     assert tasks[CAESAR + ':t9']['dependency_reasons'][CAESAR + ':t2'] == 'INGREDIENT'
@@ -123,12 +126,13 @@ def test_rule_titles_use_the_main_verb_and_never_cut_text():
     assert sentence_title('페이스트에 달걀노른자와 레몬주스를 넣고 섞는다. 사용량: 달걀노른자 5g') == '페이스트에 달걀노른자와 레몬주스를 넣고 섞는다.'
 
 
-def test_validator_still_requires_a_wash_after_raw_cutting():
+def test_validator_rejects_clean_food_on_a_raw_used_knife_without_a_note():
     from agent.tests.test_autogen import generated_state
     from agent.planning.autogen import validate_generated
     state = generated_state()
-    state['cooking_tasks'] = [t for t in state['cooking_tasks'] if ':wash-' not in t.task_id]
-    assert any(i.code == 'CROSS_CONTAMINATION_WASH_MISSING' for i in validate_generated(state))
+    serve = next(t for t in state['cooking_tasks'] if t.task_id.endswith(':serve'))
+    serve.tool_ids = serve.tool_ids + ['unit-source:ut-board']
+    assert any(i.code == 'CROSS_CONTAMINATION_ORDER' for i in validate_generated(state))
 
 
 def test_rule_titles_follow_the_main_verb_and_its_object_across_recipes():

@@ -30,7 +30,9 @@ def prepare_tools(recipes, tasks):
             actual = [t.task_id for t in tasks if t.recipe_id == recipe.recipe_id and tool.tool_id in t.tool_ids]
             if Counter(item.used_by) != Counter(actual):
                 issues.append(Issue(code="TOOL_USAGE_MISMATCH", location=item.tool_id, reason="도구 사용 단계와 역참조 불일치", severity="error"))
-            if tool.cleaning_required and not item.cleaning_tasks:
+            # A generated plan keeps a raw-used knife/board cleaning_required with an order policy instead of a wash
+            # task (cleaning_instruction); a curated recipe that requires cleaning still needs its cleaning task.
+            if tool.cleaning_required and not item.cleaning_tasks and not tool.cleaning_instruction:
                 issues.append(Issue(code="MISSING_CLEANING", location=item.tool_id, reason="필수 세척 단계 누락", severity="error"))
             for key in item.used_by + item.cleaning_tasks:
                 if key not in by_id:

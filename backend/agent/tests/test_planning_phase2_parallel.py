@@ -118,9 +118,8 @@ def cooking(plan, capacities=None):
 def test_cooking_engine_runs_the_wait_and_the_egg_prep_at_the_same_time():
     plan, _ = plan_for(KARAAGE, karaage_proposal(), capacities={'tool:bowl': 2})
     send, finish = cooking(plan, {'tool:bowl': 2})
-    # handwash-t4: hands touched the raw chicken while mixing it with the marinade (no knife wash covers it).
-    # STEP 5-B B03: no wash after the garlic/ginger (clean knife, no raw food since wash-t1).
-    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 't3', 't4', 'handwash-t4']:
+    # Final hygiene simplification: no hand-wash / tool-wash tasks; the garlic/ginger is cut before the raw chicken.
+    for local in ['prepare-tools', 't2', 't1', 't3', 't4']:
         finish(KARAAGE + ':' + local)
     assert send('task_started', KARAAGE + ':t5')['status'] == 'ACCEPTED'
     assert send('task_started', KARAAGE + ':t6')['status'] == 'ACCEPTED'  # both active
@@ -194,7 +193,7 @@ def soak_proposal(raw):
         task('serve', 5, 'SERVE', '그릇에 담으세요.', [], ['그릇'], ['fry'])]}
 
 
-def test_cutting_vegetables_while_raw_meat_marinates_keeps_the_wash_first():
+def test_cutting_vegetables_while_raw_meat_marinates_tells_to_wash_or_swap_the_knife():
     raw = soak_recipe('냉장고에서 20분간 재워 둔다.')
     plan, analysis = plan_for(raw['recipe_id'], soak_proposal(raw), repository=OneRecipe(raw))
     rid = raw['recipe_id']
@@ -203,10 +202,13 @@ def test_cutting_vegetables_while_raw_meat_marinates_keeps_the_wash_first():
     assert window['applied'] is True and window['concurrent_task_ids'] == [rid + ':onion']
     assert window['source_time_sec'] == 1200
     by_id = {t.task_id: t for t in plan.cooking_tasks}
-    # Knife and board are washed after the raw pork before the onion is cut: no cross-contamination edge lost.
-    # STEP 5-B B03: cutting and mixing the raw pork is one handling stretch, closed by one wash (wash-mix).
-    assert rid + ':wash-cut' not in by_id
-    assert is_ancestor(rid + ':wash-mix', rid + ':onion', by_id)
+    # The onion waits for the rest in the source, so it cannot be cut before the raw pork: there is no wash task,
+    # and the onion step itself tells the user to wash or swap the knife/board (the only allowed exception).
+    assert not any(t.split(':')[1].startswith(('wash-', 'handwash-', 'hygiene-')) for t in by_id)
+    assert is_ancestor(rid + ':cut', rid + ':onion', by_id)
+    assert analysis['tasks'][rid + ':onion']['hygiene']['reason'] == 'RAW_CUT_TOOL_REUSE'
+    assert '세척·소독한 뒤 쓰거나 다른' in by_id[rid + ':onion'].instruction
+    assert any(n['code'] == 'RAW_CUT_TOOL_REUSE' for n in analysis['notices'])
     assert is_ancestor(rid + ':rest', rid + ':fry', by_id)
     assert summary['conflicts'] == [] and plan.plan_status == 'READY'
 
@@ -249,28 +251,22 @@ def test_three_confirmed_bowls_run_egg_and_flour_prep_while_the_chicken_rests():
     for later, before in [('t7', 't5'), ('t7', 't6'), ('t9', 't8'), ('t9', 't7'), ('t10', 't9'),
                           ('safety-core-temperature', 't10'), ('t11', 'safety-core-temperature')]:
         assert ancestors_ok(plan, KARAAGE + ':' + before, KARAAGE + ':' + later), (before, later)
-    # Egg and flour prep start after the hand wash that followed the raw-chicken marinade.
-    assert ancestors_ok(plan, KARAAGE + ':handwash-t4', KARAAGE + ':t6')
-    assert ancestors_ok(plan, KARAAGE + ':handwash-t4', KARAAGE + ':t8')
+    # Egg and flour prep start after the raw-chicken marinade (no hand-wash task any more).
+    assert ancestors_ok(plan, KARAAGE + ':t4', KARAAGE + ':t6')
+    assert ancestors_ok(plan, KARAAGE + ':t4', KARAAGE + ':t8')
     assert analysis['in_recipe_parallel']['conflicts'] == [] and plan.plan_status == 'READY'
 
 
-def test_hand_wash_between_two_raw_chicken_steps_is_merged_not_dropped():
+def test_no_hand_wash_tasks_and_the_raw_chicken_steps_stay_back_to_back():
     plan, analysis = plan_for(KARAAGE, karaage_proposal(), capacities={'tool:bowl': 3})
     ids = {t.task_id for t in plan.cooking_tasks}
-    # Egg mixing (t7) and coating (t9) handle the same raw chicken back to back: one wash after the coating.
-    assert KARAAGE + ':handwash-t7' not in ids and KARAAGE + ':handwash-t9' in ids
-    # STEP 5-B B03: the two steps are one raw-handling stretch from the start, so no wash is created and merged later.
-    assert analysis['tasks'][KARAAGE + ':handwash-t9']['hygiene']['covers'] == [KARAAGE + ':t7', KARAAGE + ':t9']
-    assert ancestors_ok(plan, KARAAGE + ':handwash-t9', KARAAGE + ':t10')
-    # The knife/board washes and the first hand wash stay.
-    assert {KARAAGE + ':wash-t1', KARAAGE + ':handwash-t4', KARAAGE + ':hygiene-initial'} <= ids
-    # STEP 5-B B03: without the extra bowls the flour mix still needs nothing from the chicken, so it is done before
-    # the egg mixing (after the rest), and the two raw-chicken steps stay back to back with one hand wash.
-    serial, serial_analysis = plan_for(KARAAGE, karaage_proposal())
-    serial_ids = {t.task_id for t in serial.cooking_tasks}
-    assert KARAAGE + ':handwash-t7' not in serial_ids and KARAAGE + ':handwash-t9' in serial_ids
+    assert not any(t.split(':')[1].startswith(('wash-', 'handwash-', 'hygiene-')) for t in ids)
+    assert ancestors_ok(plan, KARAAGE + ':t9', KARAAGE + ':t10')
+    # Without the extra bowls the flour mix still needs nothing from the chicken, so it is done before the egg
+    # mixing (after the rest), and the two raw-chicken steps stay back to back.
+    serial, _ = plan_for(KARAAGE, karaage_proposal())
     assert ancestors_ok(serial, KARAAGE + ':t5', KARAAGE + ':t8') and ancestors_ok(serial, KARAAGE + ':t8', KARAAGE + ':t7')
+    assert serial.plan_status == 'READY'
 
 
 def test_user_answer_in_request_context_is_the_same_as_confirmed_capacities():
@@ -287,13 +283,13 @@ def test_user_answer_in_request_context_is_the_same_as_confirmed_capacities():
 def test_cooking_runs_two_preparations_during_one_wait_with_the_confirmed_bowls():
     plan, analysis = plan_for(KARAAGE, karaage_proposal(), capacities={'tool:bowl': 3})
     send, finish = cooking(plan, analysis['in_recipe_parallel']['confirmed_capacities'])
-    # STEP 5-B B03: no wash after the garlic/ginger (clean knife, no raw food since wash-t1).
-    for local in ['prepare-tools', 'hygiene-initial', 't1', 'wash-t1', 't2', 't3', 't4', 'handwash-t4']:
+    # Final hygiene simplification: no hand-wash / tool-wash tasks; the garlic/ginger is cut before the raw chicken.
+    for local in ['prepare-tools', 't2', 't1', 't3', 't4']:
         finish(KARAAGE + ':' + local)
     assert send('task_started', KARAAGE + ':t5')['status'] == 'ACCEPTED'
     finish(KARAAGE + ':t6')  # beaten egg while the chicken rests
     finish(KARAAGE + ':t8')  # flour mix while the chicken still rests
     assert send('task_started', KARAAGE + ':t7')['code'] == 'DEPENDENCY_UNMET'  # rest not confirmed yet
     finish.complete(KARAAGE + ':t5')  # the user confirms the rest is done
-    for local in ['t7', 't9', 'handwash-t9']:
+    for local in ['t7', 't9']:
         finish(KARAAGE + ':' + local)
