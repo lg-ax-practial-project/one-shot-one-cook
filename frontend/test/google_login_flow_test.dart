@@ -174,4 +174,47 @@ void main() {
     expect(polls, 2);
     expect(stored, 'test-app-jwt');
   });
+
+  test('휴대폰 웹이 서버 로그인에서 돌아오면 저장한 handoff로 한 번 로그인한다', () async {
+    var taken = false;
+    String? stored;
+    final flow = PrototypeFlow(
+      client: MockClient((request) async {
+        if (request.url.path == '/v1/auth/app-login') {
+          expect((jsonDecode(request.body) as Map)['handoff'], 'h' * 43);
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({'token': 'test-app-jwt', 'provider': 'google'}),
+            ),
+            200,
+          );
+        }
+        expect(request.url.path, '/v1/me');
+        return http.Response(jsonEncode({'user_id': 'user_google_test'}), 200);
+      }),
+      useProxy: false,
+      writeGuestToken: (value) => stored = value,
+      takePendingLogin: () {
+        if (taken) return null;
+        taken = true;
+        return (provider: 'google', handoff: 'h' * 43);
+      },
+    );
+    addTearDown(flow.dispose);
+    Future<Map<String, dynamic>> resume() async => jsonDecode(
+      (await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': 1,
+          'action': 'resumeLogin',
+          'data': <String, Object?>{},
+        }),
+      ))!,
+    ) as Map<String, dynamic>;
+    final first = await resume();
+    expect(first['error'], isNull);
+    expect(first['data']['loggedIn'], isTrue);
+    expect(stored, 'test-app-jwt');
+    expect((await resume())['data'], {'loggedIn': false});
+  });
 }

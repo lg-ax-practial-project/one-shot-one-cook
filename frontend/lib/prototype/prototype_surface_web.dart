@@ -41,6 +41,8 @@ class PrototypeSurface extends StatefulWidget {
 class _PrototypeSurfaceState extends State<PrototypeSurface> {
   static const _memberKey = 'oneshotcook.memberProfile';
   static const _guestKey = 'oneshotcook.guest';
+  // Written by web/social-login-redirect.js before the page leaves for the server login.
+  static const _loginHandoffKey = 'oneshotcook.loginHandoff';
   static const _videoSelectionKey = 'oneshotcook.videoSelection';
   static const _cookingTutorialKey = 'oneshotcook.cookingTutorial.v1';
   late final bool _showCookingTutorial = _shouldShowCookingTutorial();
@@ -91,6 +93,25 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       } catch (_) {
         return null;
       }
+    },
+    takePendingLogin: () {
+      try {
+        final raw = web.window.sessionStorage.getItem(_loginHandoffKey);
+        if (raw == null) return null;
+        web.window.sessionStorage.removeItem(_loginHandoffKey);
+        final data = jsonDecode(raw);
+        if (data
+            case {
+              'provider': final String provider,
+              'handoff': final String handoff,
+            }
+            when (provider == 'kakao' || provider == 'google')) {
+          return (provider: provider, handoff: handoff);
+        }
+      } catch (_) {
+        // A broken record is dropped; the user signs in again.
+      }
+      return null;
     },
     writeGuestToken: (value) {
       try {

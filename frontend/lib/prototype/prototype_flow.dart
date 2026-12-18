@@ -98,6 +98,7 @@ class PrototypeFlow {
     this.readVideoSelection,
     this.writeVideoSelection,
     this.openLoginBrowser,
+    this.takePendingLogin,
   }) : _client = client ?? http.Client(),
        _ownsClient = client == null,
        _useProxy =
@@ -120,6 +121,10 @@ class PrototypeFlow {
 
   /// Opens the Google or Kakao login page outside the app WebView.
   final Future<bool> Function(Uri)? openLoginBrowser;
+
+  /// A phone web login that left this page for the server login and came
+  /// back: its provider and handoff, removed from storage once read.
+  final ({String provider, String handoff})? Function()? takePendingLogin;
   final bool _ownsClient;
   final bool _useProxy;
   final _keys = <String, String>{};
@@ -364,6 +369,18 @@ class PrototypeFlow {
         action == 'kakaoLogin' ? 'kakao' : 'google',
       );
       return _dispatch('googleToken', profile, updateVoice, updateProgress);
+    }
+    if (action == 'resumeLogin') {
+      final pending = takePendingLogin?.call();
+      if (pending == null) return {'loggedIn': false};
+      final profile = await _collectLogin(pending.provider, pending.handoff);
+      final result = await _dispatch(
+        'googleToken',
+        profile,
+        updateVoice,
+        updateProgress,
+      ) as _Data;
+      return {'loggedIn': true, ...result};
     }
     if (action == 'googleToken') {
       final token = data['token'];
@@ -917,14 +934,7 @@ class PrototypeFlow {
         if (_closed) break;
         try {
           final result = await api.collectAppLogin(handoff);
-          if (result != null) {
-            return {
-              'token': result['token'],
-              if (result['display_name'] is String)
-                'displayName': result['display_name'],
-              'provider': result['provider'] == 'kakao' ? 'kakao' : 'google',
-            };
-          }
+          if (result != null) return _loginProfile(result);
         } on GuestAuthException {
           rethrow;
         } catch (_) {
@@ -939,6 +949,32 @@ class PrototypeFlow {
     } finally {
       _loginWake = null;
       _loginGiveUpAt = null;
+    }
+    throw FormatException(
+      '${provider == 'kakao' ? '카카오' : '구글'} 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
+    );
+  }
+
+  static _Data _loginProfile(Map<String, dynamic> result) => {
+    'token': result['token'],
+    if (result['display_name'] is String) 'displayName': result['display_name'],
+    'provider': result['provider'] == 'kakao' ? 'kakao' : 'google',
+  };
+
+  // The web page came back from the server login: the result is saved before
+  // the redirect, so a few quick tries cover a slow first connection.
+  Future<_Data> _collectLogin(String provider, String handoff) async {
+    final api = GuestAuthApi(client: _client);
+    for (var attempt = 0; attempt < 3 && !_closed; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(const Duration(seconds: 1));
+      try {
+        final result = await api.collectAppLogin(handoff);
+        if (result != null) return _loginProfile(result);
+      } on GuestAuthException {
+        rethrow;
+      } catch (_) {
+        // Try again.
+      }
     }
     throw FormatException(
       '${provider == 'kakao' ? '카카오' : '구글'} 로그인을 완료하지 못했어요. 다시 시도해 주세요.',

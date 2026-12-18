@@ -1,6 +1,9 @@
-window.oneCookKakaoLogin = () => new Promise((resolve, reject) => {
+window.oneCookKakaoLogin = () => window.oneCookLoginRedirect.mobile()
+  ? window.oneCookLoginRedirect.start('kakao')
+  : new Promise((resolve, reject) => {
   const popup = window.open('/v1/auth/kakao/start', 'onecook-kakao', 'width=500,height=720');
-  if (!popup) { reject(new Error('팝업을 허용해 주세요.')); return; }
+  // A blocked popup: sign in on this page instead.
+  if (!popup) { window.oneCookLoginRedirect.start('kakao'); return; }
   let timer;
   const cleanup = () => { clearInterval(timer); window.removeEventListener('message', receive); };
   const receive = event => {
