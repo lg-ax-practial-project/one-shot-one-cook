@@ -8,6 +8,7 @@ function callFlutter(action, data = {}, onProgress, channel = 'oneCookRequest') 
     return Promise.reject(new Error('Flutter 앱에서 화면을 열어 주세요.'));
   }
   const timeoutMs = action === 'photoTask' ? 420000
+    : action === 'menuPlanPreview' ? 330000
     : ['googleLogin', 'kakaoLogin'].includes(action) ? 315000
     : 125000;
   return new Promise((resolve, reject) => {
