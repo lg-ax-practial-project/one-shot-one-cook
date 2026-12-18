@@ -23,6 +23,11 @@ def configured_model():
     return st.session_state.get("reference_video_model", os.getenv("REFERENCE_VIDEO_MODEL", "")).strip()
 
 
+def is_new_result(results, key, result):
+    """The job store hands back a fresh copy on every poll, so compare by value: an identity check reran forever."""
+    return results.get(key) != result
+
+
 @st.fragment(run_every=1)
 def poll_recipe(key, recipe_id, version, scope, token):
     snapshot = video_jobs().snapshot(key)
@@ -36,7 +41,7 @@ def poll_recipe(key, recipe_id, version, scope, token):
         st.info(snapshot["error"] + " · 영상 없이 조리를 계속할 수 있습니다.")
     result = applicable_result(snapshot, selection_token=token, current_token=current, recipe_id=recipe_id, version=version)
     if result:
-        fresh = st.session_state.setdefault("video_results", {}).get((recipe_id, version)) is not result
+        fresh = is_new_result(st.session_state.setdefault("video_results", {}), (recipe_id, version), result)
         st.session_state["video_results"][(recipe_id, version)] = result
         st.write(result["video"]["title"])
         st.link_button("전체 참고 영상", result["video"]["url"])

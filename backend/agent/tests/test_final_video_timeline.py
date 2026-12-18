@@ -102,3 +102,16 @@ def test_shared_video_recipe_uses_its_own_step_times_without_a_second_call():
                                     'evidence': '영상 레시피를 추출할 때 같은 호출에서 확인한 이 단계의 장면'}
     assert found['step_map'][1]['video_start_sec'] is None
     assert analysis_from_video_recipe({**raw, 'source': {'kind': 'catalog'}}) is None
+
+
+def test_poll_reruns_only_when_the_video_result_changes():
+    import copy
+
+    from playground.video_panel import is_new_result
+
+    result = {"video": {"title": "v", "url": "https://www.youtube.com/watch?v=abcdefghijk"}, "mapping": []}
+    results = {}
+    assert is_new_result(results, ("r", 1), result)
+    results[("r", 1)] = result
+    assert not is_new_result(results, ("r", 1), copy.deepcopy(result))
+    assert is_new_result(results, ("r", 1), {**result, "mapping": [{"seq": 1}]})
