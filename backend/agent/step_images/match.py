@@ -25,7 +25,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .actions import CUTS, clean, task_action
+from .actions import CUTS, check_action, clean, task_action
 
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / 'catalog.json'
@@ -173,10 +173,19 @@ def image_for_task(task, plan, assets=None, asset_dir=ASSET_DIR):
     assets = catalog() if assets is None else assets
     assets = [a for a in assets if _checked(a)]
     task_id = task.get('task_id') or ''
-    if task.get('task_type') == 'CHECK' or CODE_TASK.search(task_id):
-        return None, 'CHECK_OR_SAFETY_TEXT_ONLY'
+    check = task.get('task_type') == 'CHECK' or bool(CODE_TASK.search(task_id))
     info = _analysis(plan).get(task_id) or {}
-    action = task_action(task, info.get('source_instruction'))
+    action = check_action(task) if check else task_action(task, info.get('source_instruction'))
+    if check and action is None:
+        return None, 'CHECK_OR_SAFETY_TEXT_ONLY'
+    if check:  # never menu specific: the common tools picture, or the cut-open piece of the very same meat
+        wanted = targets(task, plan, action)
+        fitting = [(level, a) for a in assets for level in [_common_fits(a, wanted, action, _words(task))] if level]
+        for level, a in sorted(fitting, key=lambda r: r[0] != 'ingredient'):
+            picture, why = _picture(a, action, asset_dir, level, wanted)
+            if picture:
+                return picture, why
+        return None, 'ASSET_FILE_MISSING' if fitting else 'NO_MATCHING_ASSET'
     if action is None:
         return None, 'NO_PICTURED_ACTION'
     recipe_id = task.get('recipe_id') or task_id.split(':', 1)[0]
@@ -230,7 +239,8 @@ def image_report(plan, assets=None, asset_dir=ASSET_DIR):
     rows = []
     for task in plan.get('cooking_tasks') or []:
         info = _analysis(plan).get(task.get('task_id')) or {}
-        action = None if task.get('task_type') == 'CHECK' else task_action(task, info.get('source_instruction'))
+        check = task.get('task_type') == 'CHECK' or bool(CODE_TASK.search(task.get('task_id') or ''))
+        action = check_action(task) if check else task_action(task, info.get('source_instruction'))
         picture, why = image_for_task(task, plan, assets, asset_dir)
         rows.append({'task_id': task.get('task_id'), 'title': task.get('title'), 'action': action,
                      'targets': sorted(targets(task, plan, action)) if action else [],
