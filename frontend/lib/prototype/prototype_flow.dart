@@ -672,8 +672,6 @@ class PrototypeFlow {
         return _progress();
       case 'previous':
         return _previous();
-      case 'timerElapsed':
-        return _timerElapsed(data['taskId']);
       case 'next':
         return _next(data);
       case 'finish':
@@ -1530,20 +1528,6 @@ class PrototypeFlow {
     }
   }
 
-  /// When the Agent started this step (ISO time), for the step timer.
-  String? _actionStartedAt(CookingSession session, String taskId) {
-    final actions = session.cooking?['current_actions'] as List? ?? const [];
-    for (final action in actions) {
-      if (action is Map && action['task_id'] == taskId) {
-        final started = action['started_at'];
-        return started is String && DateTime.tryParse(started) != null
-            ? started
-            : null;
-      }
-    }
-    return null;
-  }
-
   bool _allowsDetailedStart(_Data? result) =>
       result?['plan_status'] == 'READY' && result?['start_allowed'] == true;
 
@@ -1607,12 +1591,6 @@ class PrototypeFlow {
                   when end > start)
                 'videoEndSec': end,
             },
-            if (session.taskCards[task.id]?.timeMinSec case final int low)
-              'timeMinSec': low,
-            if (session.taskCards[task.id]?.timeMaxSec case final int high)
-              'timeMaxSec': high,
-            if (_actionStartedAt(session, task.id) case final String started)
-              'startedAt': started,
             if (session.taskCards[task.id]?.preferenceNotes case final notes?
                 when notes.isNotEmpty)
               'preferenceNotes': notes,
@@ -1715,36 +1693,6 @@ class PrototypeFlow {
       ),
     );
     return _progress();
-  }
-
-  /// Tells the Agent once that the step timer reached its estimate. Only an
-  /// Agent cooking session with this step still active sends it.
-  Future<_Data> _timerElapsed(Object? taskId) async {
-    final session = _requireSession();
-    final task = _active;
-    if (session.cooking == null ||
-        session.state != 'cooking' ||
-        task == null ||
-        task.id != taskId) {
-      return _progress();
-    }
-    final scope = '$_sessionId:${task.id}';
-    _session = await _versioned(
-      () => _plan.sendTimerElapsed(
-        sessionId: _sessionId!,
-        planVersion: session.planVersion,
-        taskId: task.id,
-        eventId: _key('timer-event:$scope'),
-        requestKey: _key('timer:$scope:${session.planVersion}'),
-      ),
-    );
-    final notices = (_session!.cooking?['notices'] as List? ?? const [])
-        .whereType<String>()
-        .toList();
-    return {
-      ..._progress(),
-      if (notices.isNotEmpty) 'timerNotice': notices.last,
-    };
   }
 
   Future<_Data> _speak() async {

@@ -283,7 +283,6 @@ def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_
                     recovery = True
                     continue
                 raise VideoAnalysisFailed(exc.code, calls, recoveries) from None
-            break
     raise VideoAnalysisFailed(errors[-1] if errors else "VIDEO_CANDIDATES_UNAVAILABLE", calls, recoveries)
 
 

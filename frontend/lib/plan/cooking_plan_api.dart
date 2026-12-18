@@ -311,28 +311,6 @@ class CookingPlanApi {
     return data['job_id'] as String;
   }
 
-  /// The app's step timer reached the plan estimate. The Agent only records
-  /// it and adds a reminder notice; the step stays active.
-  Future<CookingSession> sendTimerElapsed({
-    required String sessionId,
-    required int planVersion,
-    required String taskId,
-    required String eventId,
-    required String requestKey,
-  }) async => CookingSession.fromJson(
-    await _post(
-      ['sessions', sessionId, 'events'],
-      requestKey,
-      {
-        'type': 'timer_elapsed',
-        'plan_version': planVersion,
-        'task_id': taskId,
-        'event_id': eventId,
-      },
-      const {200},
-    ),
-  );
-
   Future<Map<String, dynamic>> _post(
     List<String> path,
     String? key,
@@ -551,8 +529,6 @@ class CookingTaskCard {
     this.videoUrl,
     this.videoStartSec,
     this.videoEndSec,
-    this.timeMinSec,
-    this.timeMaxSec,
     this.preferenceNotes = const [],
   });
 
@@ -567,10 +543,6 @@ class CookingTaskCard {
   final String? videoUrl;
   final int? videoStartSec;
   final int? videoEndSec;
-
-  /// Agent plan estimate for the step timer. An estimate, never a doneness.
-  final int? timeMinSec;
-  final int? timeMaxSec;
 
   /// Agent taste notes (spicy/salt) for this step.
   final List<String> preferenceNotes;
@@ -607,8 +579,6 @@ class CookingTaskCard {
         final int sec when sec >= 0 => sec,
         _ => null,
       },
-      timeMinSec: _seconds(task['time_min_sec']),
-      timeMaxSec: _seconds(task['time_max_sec']),
       preferenceNotes: [
         for (final note in task['preference_notes'] as List? ?? const [])
           if (note is Map)
@@ -616,9 +586,6 @@ class CookingTaskCard {
       ],
     );
   }
-
-  static int? _seconds(Object? value) =>
-      value is int && value > 0 && value <= 86400 ? value : null;
 
   /// "step-images/common/boil.jpg" -> /v1/step-images/common/boil.jpg on the API host.
   static Uri? stepImageUri(Object? value) {
