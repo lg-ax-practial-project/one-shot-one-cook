@@ -26,7 +26,7 @@
         return await GestureRecognizer.createFromOptions(vision, {
           baseOptions: {modelAssetPath: modelPath},
           runningMode: 'VIDEO',
-          numHands: 1,
+          numHands: 2,
         });
       } catch (error) {
         recognizer = undefined;
@@ -72,6 +72,35 @@
     };
   }
 
+  function isOpenPalm(points) {
+    if (!points || points.length < 21) return false;
+    const distance = (left, right) => Math.hypot(left.x - right.x, left.y - right.y);
+    const wrist = points[0];
+    // Finger extension depends on distances, so handedness and mirroring do not affect it.
+    return [5, 9, 13, 17].every((base) => {
+      const [root, joint, end, tip] = points.slice(base, base + 4);
+      const length = distance(root, joint) + distance(joint, end) + distance(end, tip);
+      return length > 0 &&
+        distance(root, tip) >= length * .83 &&
+        distance(wrist, tip) > distance(wrist, joint) * 1.12;
+    });
+  }
+
+  function recognizedAction(result) {
+    const actions = {Thumb_Up: 'next', Thumb_Down: 'previous', Closed_Fist: 'pauseVideo', Open_Palm: 'playVideo'};
+    let best, score = 0;
+    for (const [gesture] of result.gestures) {
+      if (!gesture) continue;
+      const action = actions[gesture.categoryName];
+      const threshold = action === 'playVideo' ? .60 : .75;
+      if (action && gesture.score >= threshold && gesture.score > score) {
+        best = action;
+        score = gesture.score;
+      }
+    }
+    return best ?? (result.landmarks.some(isOpenPalm) ? 'playVideo' : null);
+  }
+
   function watchFrames(engine, id) {
     const gestureGate = createGestureGate();
     let lastSample = -Infinity;
@@ -82,13 +111,7 @@
         if (now - lastSample >= 100 && preview.readyState >= 2 && preview.currentTime !== lastVideoTime) {
           lastSample = now;
           lastVideoTime = preview.currentTime;
-          const gesture = engine.recognizeForVideo(preview, now).gestures[0]?.[0];
-          const action = gesture?.score >= .75 && (
-            gesture.categoryName === 'Thumb_Up' ? 'next' :
-              gesture.categoryName === 'Thumb_Down' ? 'previous' :
-                gesture.categoryName === 'Open_Palm' ? 'playVideo' :
-                  gesture.categoryName === 'Closed_Fist' ? 'pauseVideo' : null
-          );
+          const action = recognizedAction(engine.recognizeForVideo(preview, now));
           if (gestureGate(action, now)) {
             emit(action, '');
           }

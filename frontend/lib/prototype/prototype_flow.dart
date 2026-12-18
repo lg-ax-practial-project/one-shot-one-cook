@@ -755,6 +755,28 @@ class PrototypeFlow {
         return _history();
       case 'history':
         return _history();
+      case 'deleteHistory':
+        final id = data['sessionId'];
+        if (id is! String || id.trim().isEmpty) {
+          throw const FormatException('삭제할 요리를 선택해 주세요.');
+        }
+        final scope = 'deleteHistory:$id';
+        try {
+          await _plan.deleteSavedSession(id, _key(scope));
+        } on CookingPlanException catch (error) {
+          if (error.statusCode == 404) {
+            throw const FormatException('저장한 요리를 찾지 못했어요. 목록을 다시 열어 확인해 주세요.');
+          }
+          if (error.code == 'SESSION_JOB_ACTIVE') {
+            throw const FormatException('아직 처리 중인 작업이 있어요. 잠시 후 다시 삭제해 주세요.');
+          }
+          if (error.code == 'SESSION_NOT_SAVED') {
+            throw const FormatException('저장한 요리만 삭제할 수 있어요.');
+          }
+          rethrow;
+        }
+        _keys.remove(scope);
+        return {'sessionId': id, 'deleted': true};
       default:
         throw const FormatException('이 동작은 아직 연결되지 않았어요.');
     }
@@ -1931,6 +1953,7 @@ class PrototypeFlow {
       'items': [
         for (var index = 0; index < items.length; index++)
           {
+            'sessionId': items[index]['session_id'],
             'savedAt': items[index]['saved_at'],
             'reference': details[index].reference,
             'recipes': _recipeList({

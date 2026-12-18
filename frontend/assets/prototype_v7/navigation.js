@@ -3326,24 +3326,46 @@ function openHistory(save = false, acceptHistory = false) {
     const result = await callFlutter(save ? 'save' : 'history', {acceptHistory});
     if (!current()) return;
     historyItems = result.items;
-    if (!historyItems.length) { go('s12e'); return; }
     historyIndex = 0;
-    $('.chip.ok', historyScreen).textContent = save ? '방금 저장했어요' : `저장한 요리 ${historyItems.length}개`;
-    historyContainer.replaceChildren(...historyItems.map((item, index) => {
-      const choice = button('', 'card hist history-choice', () => {
-        historyIndex = index;
-        updateHistorySelection();
-      });
-      const key = dishImage(item.recipes[0]?.label);
-      if (key) choice.append(illustration(key));
-      choice.append(el('b', '', item.recipes.map((recipe) => recipe.label).join(' · ') || '저장한 조리'),
-        el('span', 'mu', new Date(item.savedAt).toLocaleDateString('ko-KR')));
-      return choice;
-    }));
-    updateHistorySelection();
-    go('s12');
+    renderHistory(save);
   });
 }
+
+function renderHistory(saved = false) {
+  if (!historyItems.length) { go('s12e', true); return; }
+  historyIndex = Math.min(historyIndex, historyItems.length - 1);
+  $('.chip.ok', historyScreen).textContent = saved ? '방금 저장했어요' : `저장한 요리 ${historyItems.length}개`;
+  historyContainer.replaceChildren(...historyItems.map((item, index) => {
+    const choice = button('', 'card hist history-choice', () => {
+      historyIndex = index;
+      updateHistorySelection();
+    });
+    const key = dishImage(item.recipes[0]?.label);
+    if (key) choice.append(illustration(key));
+    choice.append(el('b', '', item.recipes.map((recipe) => recipe.label).join(' · ') || '저장한 조리'),
+      el('span', 'mu', new Date(item.savedAt).toLocaleDateString('ko-KR')));
+    return choice;
+  }));
+  updateHistorySelection();
+  go('s12');
+}
+
+control($('#delete-history'), () => {
+  const item = historyItems[historyIndex];
+  if (!item?.sessionId || busy) return;
+  const title = item.recipes.map((recipe) => recipe.label).join(' · ') || '저장한 요리';
+  openDialog(`${title} 기록을 삭제할까요?`, [
+    el('p', 'mu', '삭제하면 되돌릴 수 없어요.'),
+    button('삭제하기', 'btn', () => {
+      dialog.close();
+      run(async (current) => {
+        const result = await callFlutter('deleteHistory', {sessionId: item.sessionId});
+        historyItems = historyItems.filter((entry) => entry.sessionId !== result.sessionId);
+        if (current()) renderHistory();
+      });
+    }),
+  ]);
+});
 
 function updateHistorySelection() {
   const item = historyItems[historyIndex];
