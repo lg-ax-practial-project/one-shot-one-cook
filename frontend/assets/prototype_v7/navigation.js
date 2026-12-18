@@ -877,8 +877,49 @@ function setPhoto(container, src) {
   container.prepend(img);
 }
 
-photoControl(textButton('s03rs', '지금 다시 찍기'), 'camera', analyzePhoto);
-photoControl(textButton('s03rs', '앨범에서 고르기'), 'gallery', analyzePhoto);
+let pickingIngredientPhoto = false;
+async function reviewMenuPhoto(file) {
+  if (screenId !== 's03rs' || busy || dialog.open || pickingIngredientPhoto) return;
+  if (photoKind !== 'ingredients_photo') return analyzePhoto(file);
+
+  const revision = screenRevision;
+  if (nativeHost) {
+    pickingIngredientPhoto = true;
+    try {
+      const result = await callFlutter('pickIngredientPhoto', {source: file.source});
+      if (result.cancelled) return;
+      if (revision !== screenRevision || dialog.open) {
+        await callFlutter('discardIngredientPhoto');
+        return;
+      }
+      file = {...file, preview: result.photo, confirmedNativePhoto: true};
+    } catch (error) {
+      if (revision === screenRevision) notice(error.message);
+      return;
+    } finally {
+      pickingIngredientPhoto = false;
+    }
+  }
+  const preview = el('div', 'ingredient-photo-review');
+  setPhoto(preview, file.preview);
+  let confirmed = false;
+  openDialog('이 사진으로 재료를 찾을까요?', [
+    preview,
+    button('이 사진으로 분석하기', 'btn', () => {
+      confirmed = true;
+      dialog.close();
+      void analyzePhoto(file);
+    }),
+  ], '다른 사진 고르기');
+  if (nativeHost) {
+    dialog.addEventListener('close', () => {
+      if (!confirmed) void callFlutter('discardIngredientPhoto').catch(() => {});
+    }, {once: true});
+  }
+}
+
+photoControl(textButton('s03rs', '지금 다시 찍기'), 'camera', reviewMenuPhoto);
+photoControl(textButton('s03rs', '앨범에서 고르기'), 'gallery', reviewMenuPhoto);
 on('s03rs', '취소', () => go(photoReturn, true));
 on('s03i', '다른 사진으로 바꾸기', () => {
   if (busy) { notice('지금 사진을 분석하고 있어요.'); return; }
@@ -905,7 +946,10 @@ async function analyzePhoto(file) {
   $('#s03i .hd').textContent = photoKind === 'dish_photo' ? '사진 속 메뉴를 찾고 있어요' : '사진 속 재료를 찾고 있어요';
   analysisSteps('사진 올리기', photoKind === 'dish_photo' ? '메뉴 찾는 중' : '재료 찾는 중');
   run(async (current) => {
-    const result = await callFlutter('photoMenu', { kind: photoKind, source: file.source, bytes: file.bytes, name: file.name });
+    const result = await callFlutter('photoMenu', {
+      kind: photoKind, source: file.source, bytes: file.bytes, name: file.name,
+      confirmedNativePhoto: file.confirmedNativePhoto,
+    });
     if (!current()) return;
     if (result.cancelled) { go('s03rs', true); return; }
     menuPhoto = result.photo ?? file.preview;
