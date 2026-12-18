@@ -64,6 +64,8 @@ def test_ready_generated_plan_cooks_through_session_endpoints(api, monkeypatch, 
     assert session["state"] == "cooking"
     assert [t["state"] for t in session["tasks"]].count("active") == 1
     assert session["cooking"]["current_actions"][0]["task_id"] == "unit-source:prepare-tools"
+    started = session["cooking"]["started_at"]
+    assert started and session["cooking"]["ended_at"] is None
     seen = []
     while session["cooking"]["current_actions"]:
         action = session["cooking"]["current_actions"][0]
@@ -82,8 +84,10 @@ def test_ready_generated_plan_cooks_through_session_endpoints(api, monkeypatch, 
         session = response.json()
     assert seen[-1] == "unit-source:serve" and seen.index(CORE) < seen.index("unit-source:serve")
     assert all(t["state"] == "done" for t in session["tasks"]) and session["cooking"]["session_status"] == "finished"
+    # The app shows the total cooking time from these server times.
+    assert session["cooking"]["started_at"] == started and session["cooking"]["ended_at"] >= started
     session = post(api, path + "/finish", {"plan_version": session["plan_version"]}).json()
-    assert session["state"] == "finished"
+    assert session["state"] == "finished" and session["cooking"]["ended_at"]
 
 
 def test_detailed_plan_stays_view_only_when_agent_cooking_is_off(api, monkeypatch, generated):

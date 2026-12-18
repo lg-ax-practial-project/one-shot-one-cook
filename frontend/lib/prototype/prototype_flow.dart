@@ -1627,11 +1627,23 @@ class PrototypeFlow {
               ],
           },
       ],
-      'elapsedMinutes': _startedAt == null
-          ? null
-          : DateTime.now().difference(_startedAt!).inMinutes,
+      'elapsedSeconds': _elapsedSeconds(session),
       'canSave': _historyAllowed,
     };
+  }
+
+  /// Total cooking time: the server's start and end of Agent cooking (kept
+  /// across a resumed session), else the time this app saw cooking start.
+  int? _elapsedSeconds(CookingSession session) {
+    final cooking = session.cooking;
+    final started = DateTime.tryParse('${cooking?['started_at'] ?? ''}');
+    if (started != null) {
+      final ended = DateTime.tryParse('${cooking?['ended_at'] ?? ''}');
+      final seconds = (ended ?? DateTime.now()).difference(started).inSeconds;
+      return seconds < 0 ? 0 : seconds;
+    }
+    final local = _startedAt;
+    return local == null ? null : DateTime.now().difference(local).inSeconds;
   }
 
   _Data _previous() {
