@@ -161,7 +161,7 @@ def photo(db, owner, s, version_value, task_id, parent, data, scenario):
     version(s, version_value)
     task = task_for(s, task_id)
     demand(
-        s["state"] == "cooking" and task["state"] == "active" and s["hold"] == "none"
+        s["state"] == "cooking" and task["state"] in {"active", "done"} and s["hold"] == "none"
     )
     previous = None
     for key in list(s["active_jobs"]):
@@ -228,7 +228,10 @@ def event(db, owner, s, body):
         write_session(db, owner, s)
         return s
     task = task_for(s, body.task_id)
-    demand(task["state"] == "active")
+    demand(
+        task["state"] == "active"
+        or (body.type == "photo_result_acknowledged" and task["state"] == "done")
+    )
     if body.type == "task_completed":
         demand(s["hold"] == "none")
         for key in list(s["active_jobs"]):

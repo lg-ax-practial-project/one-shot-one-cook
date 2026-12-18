@@ -1805,7 +1805,7 @@ class PrototypeFlow {
       'active': _active?.id,
       'shown': _current?.id,
       'reviewing': _reviewId != null,
-      'photoAllowed': _photoAllowed(session, _active?.id),
+      'photoAllowed': _photoAllowed(session, _current?.id),
       'recipes': [
         for (final id in _meal)
           {
@@ -2111,8 +2111,7 @@ class PrototypeFlow {
         return {'voiceStatus': result['voice']};
       case CookingVoiceCommand.photoCheck:
         if (reference) return {'command': 'photo'};
-        if (!_photoAllowed(_requireSession(), _active?.id) ||
-            _reviewId != null) {
+        if (!_photoAllowed(_requireSession(), _current?.id)) {
           return {'voice': '이 단계에서는 사진으로 상태를 확인할 수 없어요.'};
         }
         return {'camera': true};
@@ -2155,11 +2154,11 @@ class PrototypeFlow {
     void Function(String) updateProgress,
   ) async {
     final session = _requireSession();
-    final task = _active;
+    final task = _current;
     if (session.state != 'cooking' || task == null) {
       throw const FormatException('먼저 조리를 시작해 주세요.');
     }
-    if (!_photoAllowed(session, task.id) || _reviewId != null) {
+    if (!_photoAllowed(session, task.id)) {
       throw const FormatException('이 단계는 사진으로 확인할 수 없어요.');
     }
     if (_photoTask != task.id) _retakeOf = null;
@@ -2253,6 +2252,8 @@ class PrototypeFlow {
   Future<_Data> _closePhotoResult() async {
     final id = _photoJob;
     final action = _photoResult?['next_action'];
+    final advance = action == 'GO_NEXT' &&
+        _reviewId == null && _photoTask == _active?.id;
     if (id != null && action != null) {
       _session = await _plan.photoEvent(
         sessionId: _sessionId!,
@@ -2265,7 +2266,7 @@ class PrototypeFlow {
       _photoJob = null;
       _photoResult = null;
     }
-    return action == 'GO_NEXT' ? _next() : _progress();
+    return advance ? _next() : _progress();
   }
 
   Future<_Data> _history() async {
