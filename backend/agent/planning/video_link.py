@@ -10,6 +10,7 @@ model or a video API, and Planning never waits for video. Integrity rules:
 """
 import hashlib
 import json
+import re
 
 LINK_VERSION = 'planning-video-link/v1'
 
@@ -93,7 +94,7 @@ def link_result(job, analysis_result, current):
             if current.get('tasks', {}).get(task_id) != entry['task_version']:
                 continue  # this task changed after the job started: no link
             mapping = by_step.get(entry['step_key'])
-            matched = bool(mapping and mapping.get('video_start_sec') is not None and mapping.get('video_end_sec') is not None)
+            matched = valid_segment(video, mapping)
             same_step = sum(1 for e in job['tasks'].values() if e['recipe_id'] == rid and e['step_key'] == entry['step_key'])
             links.append({
                 'link_id': link_id(job['session_id'], job['plan_version'], task_id, entry['task_version'], video.get('video_id')),
@@ -112,6 +113,50 @@ def link_result(job, analysis_result, current):
                 'links': links, 'blocking': False, 'tasks_considered': shared}
     except Exception as exc:  # a video problem never blocks cooking
         return {'status': 'FAILED', 'links': [], 'blocking': False, 'error': type(exc).__name__}
+
+
+YOUTUBE_ID = re.compile(r'^[\w-]{11}$')
+
+
+def valid_segment(video, mapping):
+    """TASK 3.3: a usable scene has a valid YouTube id/URL, 0 <= start < end and ends inside the video."""
+    if not mapping or mapping.get('video_start_sec') is None or mapping.get('video_end_sec') is None:
+        return False
+    video_id, url = str(video.get('video_id') or ''), str(video.get('url') or '')
+    if not YOUTUBE_ID.match(video_id) or video_id not in url or not url.startswith('https://'):
+        return False
+    start, end, duration = mapping['video_start_sec'], mapping['video_end_sec'], video.get('duration_sec')
+    if not (isinstance(start, (int, float)) and isinstance(end, (int, float)) and 0 <= start < end):
+        return False
+    return not (isinstance(duration, (int, float)) and duration > 0 and end > duration)
+
+
+def analysis_from_video_recipe(raw):
+    """Path A (shared video): the video's own recipe already carries each step's scene from the one Gemini call
+    that extracted it (`source.step_times`, validated in `video_recipe_source`). This turns it into the same
+    analysis shape `link_result` reads, so no second video call is made. None when the recipe is not a shared
+    video recipe or has no step times."""
+    source = (raw or {}).get('source') or {}
+    if source.get('kind') != 'shared_video' or not source.get('step_times'):
+        return None
+    from agent.reference_video.search import video_id_from_url
+    try:
+        video_id = video_id_from_url(source.get('url') or '')
+    except Exception:  # noqa: BLE001 - not a usable video link: no segments
+        return None
+    keys = {}
+    for index, step in enumerate(raw.get('steps') or [], start=1):
+        keys[step.get('seq') or index] = step.get('step_key') or f"step-{step.get('seq') or index}"
+    step_map = [{'recipe_step_id': keys[t['seq']], 'video_start_sec': t.get('video_start_sec'),
+                 'video_end_sec': t.get('video_end_sec'),
+                 'evidence': '영상 레시피를 추출할 때 같은 호출에서 확인한 이 단계의 장면'
+                             if t.get('video_start_sec') is not None else '대응 장면 미확인'}
+                for t in source['step_times'] if t.get('seq') in keys]
+    return {'schema_version': 'shared-video-recipe-steps/v1', 'recipe_id': raw['recipe_id'],
+            'recipe_version': raw.get('version'), 'recipe_fingerprint': recipe_fingerprint(raw),
+            'video': {'video_id': video_id, 'url': source.get('url'), 'title': source.get('page_title'),
+                      'duration_sec': source.get('video_duration_sec')},
+            'step_map': step_map, 'model': None, 'prompt_version': None, 'cache_key': None}
 
 
 def merge_links(stored, incoming):

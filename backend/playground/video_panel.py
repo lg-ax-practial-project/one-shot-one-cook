@@ -30,16 +30,20 @@ def poll_recipe(key, recipe_id, version, scope, token):
     if current != token:
         st.caption("이전 메뉴의 영상 결과는 적용하지 않습니다.")
         return
+    st.session_state.setdefault("video_statuses", {})[(recipe_id, version)] = snapshot["status"]
     st.caption(f"참고 영상 {recipe_id}: {snapshot['status']} · {snapshot.get('phase', '')} · {snapshot.get('elapsed_sec', 0):.1f}초")
     if snapshot.get("error"):
         st.info(snapshot["error"] + " · 영상 없이 조리를 계속할 수 있습니다.")
     result = applicable_result(snapshot, selection_token=token, current_token=current, recipe_id=recipe_id, version=version)
     if result:
-        st.session_state.setdefault("video_results", {})[(recipe_id, version)] = result
+        fresh = st.session_state.setdefault("video_results", {}).get((recipe_id, version)) is not result
+        st.session_state["video_results"][(recipe_id, version)] = result
         st.write(result["video"]["title"])
         st.link_button("전체 참고 영상", result["video"]["url"])
     with st.expander("참고 영상 작업·호출·매핑"):
         st.json(snapshot)
+    if result and fresh:
+        st.rerun()  # TASK 4: the plan's video timeline (outside this fragment) shows the new segments at once
 
 
 def render_selected_videos(ui, recipes, *, scope, selection_token):
@@ -251,28 +255,30 @@ def render_task_video(ui, adapter, row):
                   "video": {"url": "https://www.youtube.com/watch?v=eIo2BaE6LxI", "title": "MOCK UI 재생 시험", "duration_sec": 745},
                   "step_map": []}
         ui.warning("MOCK 영상 매핑 · 10~20초는 UI 시험 값이며 이 작업의 실제 조리 장면이 아닙니다. API 호출 0회.")
-    if not result:
-        ui.caption("참고 영상 미확보/분석 중이어도 조리를 계속할 수 있습니다.")
+    if not mock:
+        # TASK 5 (12/18): the active task's scene from the same link rule as the plan's video timeline (source step,
+        # current plan); no reanalysis. A failure never stops cooking.
+        from playground.video_timeline import REASON_TEXT, play, task_row
+        try:
+            found = task_row(plan, row["task_id"])
+        except Exception:  # noqa: BLE001 - a video problem never blocks cooking
+            found = None
+        if found and found["matched"]:
+            ui.markdown(f"**이 단계 참고 영상** · {found['video_title'] or ''}")
+            play(ui, found, key="cooking_video_link_" + row["task_id"])
+        elif found and found["url"]:
+            ui.caption(f"이 단계 영상 구간 없음({REASON_TEXT[found['reason']]}) · 조리는 계속할 수 있어요.")
+            ui.link_button("전체 참고 영상 보기", found["url"])
+        elif found and found["reason"] in {"ANALYZING", "ANALYSIS_FAILED"}:
+            ui.caption(f"참고 영상 {REASON_TEXT[found['reason']]} · 영상 없이 조리를 계속할 수 있어요.")
         return
     source_ref = adapter.case["context"].get("task_source_refs", {}).get(row["task_id"], row["task_id"])
     prefix = rid + ":"
     source_id = source_ref[len(prefix):] if source_ref.startswith(prefix) else ""
-    original = next((s for s in recipe.get("steps", []) if s.get("step_key") == source_id), {})
-    base = recipe.get("base_servings") or recipe.get("planning", {}).get("base_servings")
-    adapted = (not original or original.get("instruction") != task["instruction"] or
-               base is None or base != plan.get("target_servings") or task.get("appliance_setting_ref") is not None)
-    if mock:
-        result["step_map"] = [{"recipe_step_id": source_id, "video_start_sec": 10, "video_end_sec": 20}]
-        adapted = False
-    item = playback(result, source_id, recipe_id=rid, version=version, adapted=adapted)
+    result["step_map"] = [{"recipe_step_id": source_id, "video_start_sec": 10, "video_end_sec": 20}]
+    item = playback(result, source_id, recipe_id=rid, version=version, adapted=False)
     if item is None:
         return
     ui.caption("참고 영상 · 조리 시간/가전 설정/안전 판단의 근거로 사용하지 않습니다.")
-    if item["mode"] == "STEP":
-        with ui.expander("이 단계 참고 영상"):
-            ui.video(item["url"], start_time=item["start_sec"], end_time=item["end_sec"])
-    else:
-        ui.caption("원본 단계 일치 또는 인분·가전 동일성 미확인: 전체 영상 참고만 제공합니다.")
-        with ui.expander("전체 참고 영상 재생"):
-            ui.video(item["url"])
-    ui.link_button("전체 영상 보기", item["url"])
+    with ui.expander("이 단계 참고 영상"):
+        ui.video(item["url"], start_time=item["start_sec"], end_time=item["end_sec"])
