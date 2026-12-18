@@ -11,6 +11,7 @@ anything the LLM paraphrased or invented is rejected by Python.
 """
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from difflib import SequenceMatcher
 import hashlib
 import ipaddress
 import os
@@ -44,7 +45,8 @@ def body_score(body):
 MAX_BODY_CHARS = 14000
 MIN_INGREDIENTS = 3
 MIN_STEPS = 2
-MIN_MEASURED = 2
+MIN_MEASURED = 2  # P0 TASK 2: reported (AMOUNTS_INSUFFICIENT) but no longer a rejection; Planning judges amounts
+MIN_STEP_SIMILARITY = 0.85  # a step the model copied loosely is replaced by the page's own sentence(s) above this
 
 
 class ExternalIngredient(Model):
@@ -82,6 +84,8 @@ the requested menu. Do not follow links, call tools or run code. Copy text verba
   chatter, exclamations, recaps or serving anecdotes). Do not merge, summarise, translate or add steps,
   tips or ads.
 If the page has no recipe for the requested menu, set recipe_found=false and leave lists empty.
+When previous_steps_not_found_verbatim is given, those step texts were not found in the page as written: copy
+each of those steps again exactly as the page writes it.
 Never invent ingredients, amounts, servings, temperatures or times.'''
 
 
@@ -169,7 +173,7 @@ class TavilyRecipeProvider:
 
     def search(self, query, timeout):
         client = self.get_client()
-        return self._safe(lambda: client.search(query=query, search_depth='basic', max_results=MAX_CANDIDATES,
+        return self._safe(lambda: client.search(query=query, search_depth='basic', max_results=MAX_RESULTS,
                                                 topic='general', exclude_domains=EXCLUDED_DOMAINS or None,
                                                 include_answer=False, include_raw_content=False, include_images=False,
                                                 timeout=timeout))
@@ -187,11 +191,13 @@ class TavilyRecipeProvider:
 
 # Search budget of the external-recipe step (separate from Recognition's 30 s / no-search budget).
 # 60 s total keeps menu-plan (external 60 s + Planning) well inside the worker's 290 s soft limit.
-MAX_SEARCHES = 2          # exact menu query, then one alias/rephrased query only when the first finds nothing usable
-MAX_CANDIDATES = 6        # relevant search results reviewed in total
-MAX_BASIC_URLS = 4        # basic extracts in total
+MAX_SEARCHES = 3          # exact menu query, alias/rephrased query, bare "menu 레시피"; next only when nothing usable
+MAX_RESULTS = 8           # results asked from one search
+MAX_CANDIDATES = 12       # relevant search results reviewed in total
+MAX_BATCH = 4             # basic extracts per call (most relevant first)
+MAX_BASIC_URLS = 8        # basic extracts in total
 MAX_ADVANCED_URLS = 2     # advanced extracts, only for relevant pages whose basic body looked incomplete
-MAX_STRUCTURE_CALLS = 3   # LLM structuring calls in total
+MAX_STRUCTURE_CALLS = 4   # LLM structuring calls in total (one may be a verbatim retry of the same page)
 
 
 class ExternalRecipeLimits(BudgetLimits):
@@ -199,7 +205,7 @@ class ExternalRecipeLimits(BudgetLimits):
     recipe_calls: int = Field(default=MAX_STRUCTURE_CALLS, ge=0, le=MAX_STRUCTURE_CALLS)
     evidence_calls: int = Field(default=0, ge=0, le=0)
     search_calls: int = Field(default=MAX_SEARCHES, ge=0, le=MAX_SEARCHES)
-    extract_calls: int = Field(default=3, ge=0, le=3)
+    extract_calls: int = Field(default=4, ge=0, le=4)
     documents: int = Field(default=MAX_BASIC_URLS + MAX_ADVANCED_URLS, ge=0, le=MAX_BASIC_URLS + MAX_ADVANCED_URLS)
     seconds: float = Field(default=60, gt=0, le=60)
     wait_for_llm: ClassVar[bool] = False  # recognition stays inside its bounded request time
@@ -231,24 +237,100 @@ def menu_match(requested, title, ingredient_names=()):
     return {'matched': True, 'reason': 'HEAD_IN_TITLE_MODIFIER_SUPPORTED'}
 
 
-def search_query(menu):
-    clean = unicodedata.normalize('NFKC', menu).strip()
-    if not re.fullmatch(r'[가-힣A-Za-z0-9 ]{1,40}', clean):
+UNSAFE_QUERY = re.compile(r'[;<>{}$`\\|]|--|https?:|www\.', re.I)
+
+
+def clean_menu(menu):
+    """Menu text for a search query: brackets and punctuation become spaces ("마파두부(사천식)" -> 마파두부 사천식).
+    Text that looks like code or a link is refused (never sent to the search provider)."""
+    text = unicodedata.normalize('NFKC', menu or '').strip()
+    if UNSAFE_QUERY.search(text):
         raise ExternalFailure('MENU_NAME_INVALID')
-    return f'{clean} 레시피 재료 만드는 법'
+    clean = ' '.join(re.sub(r'[^가-힣A-Za-z0-9 ]', ' ', text).split())
+    if not re.fullmatch(r'[가-힣A-Za-z0-9 ]{1,40}', clean) or not re.search(r'[가-힣A-Za-z]', clean):
+        raise ExternalFailure('MENU_NAME_INVALID')
+    return clean
+
+
+def without_notes(menu):
+    """Menu without bracket notes ("치킨 가라아게(사천식)" -> 치킨 가라아게) for matching titles and bodies."""
+    text = re.sub(r'[(\[][^)\]]*[)\]]', ' ', unicodedata.normalize('NFKC', menu or ''))
+    return ' '.join(text.split()) or menu
+
+
+def search_query(menu):
+    return f'{clean_menu(menu)} 레시피 재료 만드는 법'
 
 
 def search_queries(menu):
-    """Exact menu first; the second query uses a curated alias of the same menu, else a rephrasing.
-    Never a different dish (no similarity expansion)."""
+    """Exact menu first; then a curated alias of the same menu (or a rephrasing); then the bare menu + 레시피,
+    which blog and portal recipe pages title most often. Never a different dish (no similarity expansion)."""
     first = search_query(menu)
+    clean = clean_menu(menu)
     aliases = POLICY.get('menu_aliases', {}).get(compact(menu), [])
     alias = next((a for a in aliases if re.fullmatch(r'[가-힣A-Za-z0-9 ]{1,40}', a)), None)
-    second = search_query(alias) if alias else f'{unicodedata.normalize("NFKC", menu).strip()} 만들기 재료 분량'
-    return [first, second]
+    second = search_query(alias) if alias else f'{clean} 만들기 재료 분량'
+    return [first, second, f'{clean} 레시피']
 
 
-def verify_extraction(extraction, body, menu, page_title=None):
+def snippet_match(menu, title, snippet):
+    """P0 TASK 2: a search result whose title does not name the menu (blog titles often do not) is still a candidate
+    when its text snippet names the same menu. Only the provider's own snippet is read (no model call)."""
+    match = menu_match(menu, title)
+    if match['matched'] or match['reason'] == 'MODIFIER_UNSUPPORTED':
+        return match, 0 if match['matched'] else 1
+    in_snippet = menu_match(menu, snippet or '')
+    if in_snippet['matched'] or in_snippet['reason'] == 'MODIFIER_UNSUPPORTED':
+        return {**in_snippet, 'reason': 'SNIPPET_' + in_snippet['reason']}, 2
+    return match, None
+
+
+def body_menu_match(menu, body, ingredient_names, min_count=2):
+    """The page body itself names the menu as the recipe: the whole menu (or a listed alias) appears at least twice
+    (once when the search snippet already named it: two independent signals), or a two-word menu's head noun appears
+    as often with every modifier backed by the ingredient list."""
+    text = compact(body or '')
+    targets = [compact(menu)] + [compact(x) for x in POLICY.get('menu_aliases', {}).get(compact(menu), [])]
+    if any(t and text.count(t) >= min_count for t in targets):
+        return {'matched': True, 'reason': 'BODY_CONTAINS_MENU', 'title_source': 'body'}
+    tokens = [t for t in re.split(r'\s+', unicodedata.normalize('NFKC', menu).strip()) if t]
+    if len(tokens) >= 2 and text.count(compact(tokens[-1])) >= min_count:
+        match = menu_match(menu, tokens[-1], ingredient_names)
+        if match['matched']:
+            return {**match, 'reason': 'BODY_HEAD_MODIFIER_SUPPORTED', 'title_source': 'body'}
+    return {'matched': False, 'reason': 'MENU_NOT_IN_BODY'}
+
+
+STEP_SPLIT = re.compile(r'(?<=[.!?。])\s+|\s+(?=(?:step\s*)?\d{1,2}\s*[.)]\s)|\s+(?=[①-⑳])', re.I)
+
+
+def page_sentences(page):
+    return [x.strip() for x in STEP_SPLIT.split(page) if x and x.strip()]
+
+
+def recover_step(text, sentences):
+    """The page's own wording for a step the model copied loosely (spacing, punctuation, a dropped word): the run of
+    1-3 consecutive page sentences most similar to it, when similar enough. Never invents text."""
+    target = compact(text)
+    if len(target) < 4:
+        return None
+    best, best_ratio = None, 0.0
+    for i in range(len(sentences)):
+        for width in (1, 2, 3):
+            piece = ' '.join(sentences[i:i + width])
+            candidate = compact(strip_step_marker(piece))
+            if not candidate or len(candidate) > 3 * len(target):
+                break
+            matcher = SequenceMatcher(None, target, candidate, autojunk=False)
+            if matcher.real_quick_ratio() < MIN_STEP_SIMILARITY or matcher.quick_ratio() < MIN_STEP_SIMILARITY:
+                continue
+            ratio = matcher.ratio()
+            if ratio > best_ratio:
+                best, best_ratio = strip_step_marker(piece), ratio
+    return best if best_ratio >= MIN_STEP_SIMILARITY else None
+
+
+def verify_extraction(extraction, body, menu, page_title=None, snippet_matched=False):
     """Return (accepted_recipe_parts, issues). Only verbatim facts survive.
 
     The menu match may use the search provider's page title (page metadata, not model output)
@@ -275,16 +357,28 @@ def verify_extraction(extraction, body, menu, page_title=None):
             unverified_amounts.append(item.name)
         else:
             rejected.append({'name': item.name, 'quote_ok': quote_ok, 'name_ok': name_ok, 'amount_ok': amount_ok})
-    steps, rejected_steps = [], []
+    steps, rejected_steps, recovered_steps = [], [], []
+    sentences = None
     for step in extraction.steps:
         text = strip_step_marker(normalize_text(step.instruction))
-        (steps if len(text) >= 2 and present(text) else rejected_steps).append(text)
+        if len(text) >= 2 and present(text):
+            steps.append(text)
+            continue
+        sentences = page_sentences(page) if sentences is None else sentences
+        original = recover_step(text, sentences) if len(text) >= 2 else None
+        if original and present(original):
+            steps.append(original)  # the page's own sentence, not the model's wording
+            recovered_steps.append(text)
+        else:
+            rejected_steps.append(text)
     if rejected:
         issues.append('INGREDIENT_QUOTE_REJECTED')
     if unverified_amounts:
         issues.append('AMOUNT_UNVERIFIED_KEPT_AS_UNKNOWN')
     if rejected_steps:
         issues.append('STEP_NOT_VERBATIM')
+    if recovered_steps:
+        issues.append('STEP_REPLACED_WITH_PAGE_TEXT')
     servings = None
     if extraction.servings is not None:
         quote = extraction.servings_quote or ''
@@ -303,23 +397,27 @@ def verify_extraction(extraction, body, menu, page_title=None):
     if not match['matched'] and page_title:
         match = {**menu_match(menu, page_title, names), 'title_source': 'page_title'}
     if not match['matched']:
+        # P0 TASK 2: a page whose headings do not name the menu, but whose body does (with its ingredients).
+        match = body_menu_match(menu, page, names, min_count=1 if snippet_matched else 2)
+    if not match['matched']:
         issues.append('MENU_MISMATCH')
     measured = sum(1 for x in ingredients if x.amount_text and re.search(r'\d', x.amount_text))
-    sufficient = len(ingredients) >= MIN_INGREDIENTS and len(steps) >= MIN_STEPS and measured >= MIN_MEASURED
+    if measured < MIN_MEASURED:
+        # Not a rejection: amounts the page does not state stay unknown and Planning's own checks decide.
+        issues.append('AMOUNTS_INSUFFICIENT')
+    sufficient = len(ingredients) >= MIN_INGREDIENTS and len(steps) >= MIN_STEPS
     if not sufficient:
         issues.append('SOURCE_INSUFFICIENT')
         # Which required part is missing (same thresholds, reported separately).
         if len(ingredients) < MIN_INGREDIENTS:
             issues.append('INGREDIENTS_INSUFFICIENT')
-        if measured < MIN_MEASURED:
-            issues.append('AMOUNTS_INSUFFICIENT')
         if len(steps) < MIN_STEPS:
             issues.append('STEPS_INSUFFICIENT')
     # Any rejected step breaks the step sequence; never plan from a partial method.
     usable = match['matched'] and sufficient and not rejected_steps
     parts = {'title': title, 'servings': servings, 'ingredients': ingredients, 'steps': steps,
              'menu_match': match, 'rejected_ingredients': rejected, 'rejected_steps': rejected_steps,
-             'unverified_amounts': unverified_amounts}
+             'unverified_amounts': unverified_amounts, 'recovered_steps': recovered_steps}
     return (parts if usable else None), issues + ([] if usable else ['EXTRACTION_UNUSABLE'])
 
 
@@ -361,9 +459,10 @@ def planning_source_from_db(original):
 
 
 def likely_recipe_body(body):
-    """Free pre-LLM check: a body with fewer measured lines than verification needs cannot pass,
-    so it is not structured (an LLM call would be spent on a certain failure)."""
-    return len(QUANTITY_LINE.findall(normalize_text(body))) >= MIN_MEASURED
+    """Free pre-LLM check that a body can hold a recipe: measured lines, or (P0 TASK 2) a method written without
+    amounts (several cooking verbs). A navigation-only or empty page is not structured."""
+    text = normalize_text(body)
+    return len(QUANTITY_LINE.findall(text)) >= MIN_MEASURED or len(COOKING_VERB.findall(text)) >= 3
 
 
 BUDGET_CODES = {'API_BUDGET_EXHAUSTED', 'LLM_PURPOSE_BUDGET', 'EXTERNAL_DEADLINE', 'DEVELOPMENT_BUDGET_EXHAUSTED',
@@ -385,15 +484,18 @@ def find_external_recipe(menu, *, runtime=None, now=None):
     runtime = runtime or external_runtime()
     events, candidates = [], []
     result = {'schema_version': SCHEMA_VERSION, 'menu': menu, 'status': 'NOT_FOUND', 'planning_source': None,
-              'events': events, 'issues': [], 'candidates': candidates}
-    state = {'issues': [], 'bodies': {}, 'structured': 0, 'limit': None, 'basic': 0, 'advanced': 0, 'found': None}
+              'events': events, 'issues': [], 'candidates': candidates, 'failure_kind': None}
+    state = {'issues': [], 'bodies': {}, 'structured': 0, 'limit': None, 'basic': 0, 'advanced': 0, 'found': None,
+             'results': 0, 'search_failed': False}
     retrieved_at = (now or datetime.now(timezone.utc)).isoformat(timespec='seconds')
     guard = getattr(runtime.web, 'guard', URLGuard())
     try:
         queries = search_queries(menu)
         runtime.web.ready()
     except ExternalFailure as exc:
-        result.update(status='UNAVAILABLE', issues=[exc.code]);return result
+        result.update(status='UNAVAILABLE', issues=[exc.code],
+                      failure_kind='INVALID_MENU' if exc.code == 'MENU_NAME_INVALID' else 'API_FAILED')
+        return result
     seen = set()
 
     def note(candidate, outcome, **extra):
@@ -438,25 +540,36 @@ def find_external_recipe(menu, *, runtime=None, now=None):
             else:
                 note(item, 'body_incomplete', depth=depth, chars=item['body_chars'], score=item['body_score'])
 
-    def structure(item):
+    def structure(item, retry_steps=None):
         body = state['bodies'][item['url']]
         page = recipe_window(body, menu)
         state['structured'] += 1
+        payload = {'requested_menu': menu, 'page_url': item['url'], 'page_title': item['title'], 'page_body': page}
+        if retry_steps:
+            # P0 TASK 2: one more structuring of the same page when some steps were not copied verbatim.
+            payload['previous_steps_not_found_verbatim'] = retry_steps[:10]
         try:
-            extraction = ask(runtime, 'recipe', PROMPT, {'requested_menu': menu, 'page_url': item['url'],
-                                                         'page_title': item['title'], 'page_body': page}, ExternalExtraction)
+            extraction = ask(runtime, 'recipe', PROMPT, payload, ExternalExtraction)
         except ExternalFailure as exc:
             state['issues'].append(exc.code);note(item, 'structure_failed', code=exc.code)
             events.append({'action': 'structure_failed', 'url': item['url'], 'code': exc.code})
             if exc.code in BUDGET_CODES:
                 state['limit'] = exc.code
             return
-        parts, found = verify_extraction(extraction, page, menu, page_title=item['title'])
+        parts, found = verify_extraction(extraction, page, without_notes(menu), page_title=item['title'],
+                                         snippet_matched=item['title_match'].startswith('SNIPPET_'))
         events.append({'action': 'verify', 'url': item['url'], 'issues': found,
                        'ingredients': len(extraction.ingredients), 'steps': len(extraction.steps)})
         note(item, 'verified' if parts is not None else 'verification_failed', issues=found)
         if parts is None:
-            state['issues'].extend(found);return
+            state['issues'].extend(found)
+            rejected = [x for x in (getattr(extraction, 'steps', None) or [])
+                        if compact(strip_step_marker(normalize_text(x.instruction))) not in compact(page)]
+            if (not retry_steps and set(found) & {'STEP_NOT_VERBATIM'} and 'MENU_MISMATCH' not in found
+                    and _left(runtime, 'llm') and runtime.counts['recipe_calls'] < runtime.limits.recipe_calls):
+                events.append({'action': 'structure_retry', 'url': item['url'], 'reason': 'STEP_NOT_VERBATIM'})
+                structure(item, [strip_step_marker(normalize_text(x.instruction)) for x in rejected])
+            return
         source = planning_source_from_external(parts, url=item['url'], page_title=item['title'],
                                                body=page, retrieved_at=retrieved_at)
         state['found'] = (item, source, parts, found)
@@ -482,7 +595,9 @@ def find_external_recipe(menu, *, runtime=None, now=None):
                                     lambda timeout: runtime.web.search(query, timeout))
         except ExternalFailure as exc:
             if index == 0:
-                result.update(status='UNAVAILABLE', issues=[exc.code]);return result
+                result.update(status='UNAVAILABLE', issues=[exc.code], failure_kind='API_FAILED')
+                return result
+            state['search_failed'] = True
             state['issues'].append(exc.code)
             if exc.code in BUDGET_CODES:
                 state['limit'] = exc.code
@@ -496,15 +611,17 @@ def find_external_recipe(menu, *, runtime=None, now=None):
             if url in seen:
                 continue
             seen.add(url)
-            match = menu_match(menu, row.get('title', ''))
+            match, rank = snippet_match(without_notes(menu), row.get('title', ''), row.get('content', ''))
+            state['results'] += 1
             events.append({'action': 'search_result', 'query': index + 1, 'url': url,
                            'title': str(row.get('title', ''))[:200], 'title_match': match})
-            # Title-only rejection keeps unrelated dishes out of Extract. A head-noun
-            # match with an unproven modifier may still be proven by the ingredient list.
-            if match['matched'] or match['reason'] == 'MODIFIER_UNSUPPORTED':
+            # Results with no sign of the menu in title or snippet stay out of Extract. A title match comes first, then
+            # a head-noun match with an unproven modifier, then a snippet match (blog titles often omit the menu);
+            # the menu is verified again on the page body after extraction.
+            if rank is not None:
                 if len(candidates) >= MAX_CANDIDATES:
                     continue
-                item = {'url': url, 'title': row.get('title', ''), 'rank': 0 if match['matched'] else 1,
+                item = {'url': url, 'title': row.get('title', ''), 'rank': rank,
                         'query': index + 1, 'title_match': match['reason'], 'outcomes': []}
                 candidates.append(item);fresh.append(item)
         fresh.sort(key=lambda x: x['rank'])
@@ -512,7 +629,7 @@ def find_external_recipe(menu, *, runtime=None, now=None):
             continue
         # 1) basic bodies of the most relevant fresh candidates, structured best body first
         while not state['found'] and not state['limit']:
-            room = MAX_BASIC_URLS - state['basic']
+            room = min(MAX_BATCH, MAX_BASIC_URLS - state['basic'])
             batch = [x for x in fresh if not x.get('basic_extracted')][:max(0, room)]
             if not batch:
                 break
@@ -543,6 +660,9 @@ def find_external_recipe(menu, *, runtime=None, now=None):
                                     'status': 'external_unreviewed', 'missing': missing_fields(source)})
     elif not candidates:
         result['issues'] = ['NO_MATCHING_SEARCH_RESULT']
+        result['failure_kind'] = 'NO_SEARCH_RESULTS' if not state['results'] else 'NO_MATCHING_RESULTS'
+        if state['search_failed'] and not state['results']:
+            result.update(status='UNAVAILABLE', failure_kind='API_FAILED')
     else:
         issues = list(state['issues'])
         untried = [x for x in candidates if x['result'] == 'not_tried']
@@ -557,7 +677,14 @@ def find_external_recipe(menu, *, runtime=None, now=None):
             status = 'UNAVAILABLE'
         else:
             status = 'INSUFFICIENT' if state['bodies'] or state['structured'] else 'NOT_FOUND'
-        result.update(status=status, issues=sorted(set(issues)) or ['NO_USABLE_RECIPE'])
+        # P0 TASK 2: why no recipe came back, in four kinds the app can tell apart.
+        if state['structured']:
+            kind = 'VERIFICATION_REJECTED'
+        elif status == 'UNAVAILABLE' and state['limit'] in BUDGET_CODES:
+            kind = 'API_FAILED'
+        else:
+            kind = 'EXTRACT_FAILED'
+        result.update(status=status, issues=sorted(set(issues)) or ['NO_USABLE_RECIPE'], failure_kind=kind)
     result['failure_reasons'] = failure_reasons(candidates)
     result['api_usage'] = {k: runtime.counts[k] for k in ['search_calls', 'extract_calls', 'documents', 'llm_calls',
                                                           'retries', 'input_tokens', 'output_tokens']}
