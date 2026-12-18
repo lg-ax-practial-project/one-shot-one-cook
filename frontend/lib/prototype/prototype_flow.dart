@@ -300,6 +300,14 @@ class PrototypeFlow {
       closeCookingVideo?.call();
       return jsonEncode(reply(data: <String, Object?>{}));
     }
+    if (_agreed && (action == 'stepImages' || action == 'stepImageFocus')) {
+      try {
+        final result = await _stepImages(action as String, decoded['data'] as _Data);
+        return _closed ? null : jsonEncode(reply(data: result));
+      } catch (error) {
+        return _closed ? null : jsonEncode(reply(error: _message(error)));
+      }
+    }
     if (_running) return jsonEncode(reply(error: '먼저 진행 중인 요청을 기다려 주세요.'));
     _running = true;
     try {
@@ -315,6 +323,42 @@ class PrototypeFlow {
     } finally {
       _running = false;
     }
+  }
+
+  /// P0 TASK 3: the picture poll and the focus call run beside other requests. They used to go through the
+  /// single-request lock, so a step move tapped while a poll was in flight was refused.
+  Future<Object?> _stepImages(String action, _Data data) async {
+    if (action == 'stepImages') {
+      // P0 TASK 3: pictures made after planning replace the guide drawings
+      // without a reload. Only this session's tasks are returned.
+      final sessionId = _sessionId;
+      if (sessionId == null || sessionId != data['sessionId']) {
+        return {'tasks': <String, Object?>{}};
+      }
+      final fresh = await _plan.getSession(sessionId);
+      if (_sessionId != sessionId) return {'tasks': <String, Object?>{}};
+      return {
+        'tasks': {
+          for (final entry in fresh.taskCards.entries)
+            entry.key: {
+              'imageUrl': ?entry.value.imageUrl,
+              'imageAlt': ?entry.value.imageAlt,
+              'imageStatus': ?entry.value.imageStatus,
+            },
+        },
+      };
+    }
+    final sessionId = _sessionId;
+    final taskId = data['taskId'];
+    if (sessionId == null || sessionId != data['sessionId'] || taskId is! String) {
+      return {'ok': false};
+    }
+    try {
+      await _plan.focusStepImage(sessionId: sessionId, taskId: taskId);
+    } catch (_) {
+      return {'ok': false};
+    }
+    return {'ok': true};
   }
 
   String _message(Object error) => switch (error) {
@@ -503,37 +547,6 @@ class PrototypeFlow {
           requestKey: const Uuid().v4(),
         );
         return {'linked': true};
-      case 'stepImages':
-        // P0 TASK 3: pictures made after planning replace the guide drawings
-        // without a reload. Only this session's tasks are returned.
-        final sessionId = _sessionId;
-        if (sessionId == null || sessionId != data['sessionId']) {
-          return {'tasks': <String, Object?>{}};
-        }
-        final fresh = await _plan.getSession(sessionId);
-        if (_sessionId != sessionId) return {'tasks': <String, Object?>{}};
-        return {
-          'tasks': {
-            for (final entry in fresh.taskCards.entries)
-              entry.key: {
-                'imageUrl': ?entry.value.imageUrl,
-                'imageAlt': ?entry.value.imageAlt,
-                'imageStatus': ?entry.value.imageStatus,
-              },
-          },
-        };
-      case 'stepImageFocus':
-        final sessionId = _sessionId;
-        final taskId = data['taskId'];
-        if (sessionId == null || sessionId != data['sessionId'] || taskId is! String) {
-          return {'ok': false};
-        }
-        try {
-          await _plan.focusStepImage(sessionId: sessionId, taskId: taskId);
-        } catch (_) {
-          return {'ok': false};
-        }
-        return {'ok': true};
       case 'selectReferenceVideo':
         final sessionId = _sessionId;
         final recipeId = data['recipeId'];
