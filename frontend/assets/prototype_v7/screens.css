@@ -330,6 +330,9 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .photo-result-sections { display: grid; gap: 14px; }
 .photo-result-section h3 { font-size: .95rem; margin: 0 0 4px; }
 .photo-result-section p { margin: 0; line-height: 1.55; }
+.photo-result-section ul { margin: 0; padding-inline-start: 20px; }
+.photo-result-section li + li, .photo-result-section p + p { margin-top: 6px; }
+.photo-result-next { background: var(--soft); border-radius: 10px; padding: 10px 12px; }
 
 .history-consent-note {
   flex: none;
@@ -346,7 +349,13 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .preparation-help-item h3 { margin: 0; font-size: 1rem; }
 .preparation-help-item p { margin: 6px 0; }
 .help-draft-note { display: inline-block; margin: 4px 0 2px; padding: 2px 8px; border-radius: 999px; background: #f4eadf; color: #6b4a2e; font-size: .75rem; }
-.preparation-help-item ol { padding-inline-start: 20px; }
+.preparation-help-item ol { margin: 8px 0; padding-inline-start: 20px; }
+.preparation-help-item ol li + li { margin-top: 6px; }
+.preparation-help-example { margin-top: 10px; }
+.preparation-help-example > summary, .preparation-help-item > summary { cursor: pointer; }
+.preparation-help-example[open] > summary { margin-bottom: 6px; }
+.cooking-help-step { margin: 0; }
+.cooking-step-ingredient-title { display: block; margin-top: 8px; }
 
 .plan-tools-button {
   justify-self: end; width: 44px; height: 44px; color: var(--accent);
