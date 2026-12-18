@@ -83,6 +83,24 @@ def manual_guidance(request,task,policy):
             '익힘과 안전 확인은 평소처럼 진행하세요.')
 
 
+def appliance_status_text(setting,progress):
+    """G03 TASK 3.3: the appliance line of a task by its real state, or None without a setting.
+
+    The value is the plan's own display_text (== final_setting, the value the Mock command carries). A decided value is
+    never shown as sent, a sent value never as heating: heating starts only when the user starts the device."""
+    setting=setting.model_dump() if hasattr(setting,'model_dump') else (setting or {})
+    shown=setting.get('display_text')
+    if not shown:return None
+    progress=progress.model_dump() if hasattr(progress,'model_dump') else (progress or {})
+    approval=progress.get('approval','pending');sent=progress.get('settings_status','not_requested')
+    if approval=='rejected':return f'{shown} · 설정 거절 · 기기를 직접 맞춰 조리하세요'
+    if approval!='approved':return f'{shown} · 자동 설정값 · 승인하면 Mock으로 전송합니다'
+    if sent=='failed':return f'{shown} · 설정 전송 실패(Mock) · 기기를 직접 맞춰 조리하세요'
+    if sent!='applied':return f'{shown} · 설정 전송 중(Mock)'
+    if not progress.get('confirmed_started_at'):return f'{shown} · 설정 전송 완료(Mock) · 기기에서 직접 가열을 시작하세요'
+    return f'{shown} · 설정 전송 완료(Mock) · 기기 시작 확인됨'
+
+
 def manual_mode(request,current,policy):
     task=tasks_by_id(request)[current.task_id]
     return bool(current.appliance and current.appliance.approval=='rejected' and manual_guidance(request,task,policy))

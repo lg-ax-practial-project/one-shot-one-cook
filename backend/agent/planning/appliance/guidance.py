@@ -47,7 +47,7 @@ PREHEAT = re.compile(r'예열')
 UNSUPPORTED_OVEN_WORDS = {'슬로우쿡': '슬로우쿡', '스팀': '스팀요리', '토스트': '토스트', '수비드': '에어수비드'}
 
 REASONS = {
-    'OFFICIAL_USAGE_RANGE': '모델 공식 사용 가이드의 요리 종류별 출력 범위입니다. 매뉴얼에 참고용이라고 명시되어 있어 사용자가 직접 설정합니다.',
+    'OFFICIAL_USAGE_RANGE': '모델 공식 사용 가이드의 요리 종류별 출력 범위입니다. 매뉴얼에 참고용이라고 명시되어 있어 설정값은 이 범위의 시작 단계(서비스 규칙, 제조사 권장값 아님)로 하나만 정합니다.',
     'USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE': '이 단계의 가열 표현 중 모델 공식 가이드에 대응 항목이 없는 것(끓이기·졸이기·익히기 등)이 있어 숫자를 제안하지 않습니다.',
     'SOURCE_HEAT_CHANGE_NOT_MAPPED': '원문이 불 세기를 바꾸라고 하지만, 원문 표현(강불·중불·약불)과 모델 단계의 공식 대응표가 없어 단계를 정하지 않습니다.',
     'SOURCE_HEAT_WORD_CONFLICTS_WITH_USAGE_RANGE': '원문 불 세기 표현과 공식 요리 종류별 범위가 어긋날 수 있어 원문을 우선 확인하고 직접 조절합니다.',
@@ -231,7 +231,7 @@ def stovetop_guidance(instruction, guide, source_step='', similar_rules=None):
     if similar:
         items.append(similar)
         heat['basis'] = {**guide['usage_guide_evidence'], 'similar_rule': similar['rule_id']}
-        reasons.append({'code': 'APPROVED_SIMILAR_RULE', 'message': f"공식 가이드에 없는 조리라 승인된 유사 조리 규칙({similar['rule_id']})으로 '{similar['official_label']}' 범위를 참고합니다. 권장값이 아니며 사용자가 직접 고릅니다."})
+        reasons.append({'code': 'APPROVED_SIMILAR_RULE', 'message': f"공식 가이드에 없는 조리라 승인된 유사 조리 규칙({similar['rule_id']})으로 '{similar['official_label']}' 범위를 근거로 그 시작 단계를 설정값으로 정합니다(제조사 권장값 아님)."})
     elif items:
         reasons.append(_reason('OFFICIAL_USAGE_RANGE'))
     if words:
@@ -340,6 +340,40 @@ def is_oven_task(instruction, source_step):
     return bool(OVEN.search(instruction)) or (bool(OVEN.search(source_step or '')) and bool(re.search(r'굽|구워|구운|구이', instruction)))
 
 
+START_RULE = 'OFFICIAL_RANGE_START'
+
+
+def decided_heat(guidance, guide):
+    """G03: the one induction level of a heating task, or None when no level is supported by evidence.
+
+    Same rule as the approval-gated default (#293/#296): the source's own level when it is inside the model range,
+    otherwise the start (lowest level) of the one official usage range (or of an approved similar-cooking rule's
+    range), clamped to the model's level range. Never for TURBO, several phases, a source heat change, a conflicting
+    heat word, a concurrency downgrade or a blocked step (those stay manual guidance). No model call."""
+    heat = (guidance or {}).get('heat') or {}
+    if (guidance or {}).get('kind') != 'STOVETOP' or guide is None or heat.get('status') not in {'AI_SUGGESTED', 'VALIDATED'}:
+        return None
+    lowest, highest = guide['levels']['minimum'], guide['levels']['maximum']
+    level = heat.get('source_level')
+    if heat.get('status') == 'VALIDATED':
+        if not isinstance(level, int) or not lowest <= level <= highest:
+            return None
+        return {'heat_level': level, 'origin': 'SOURCE_LEVEL', 'display_text': f'인덕션 {level}단'}
+    ranged = [p for p in heat.get('phases') or [] if 'level_min' in p]
+    if len(heat.get('phases') or []) != 1 or len(ranged) != 1:
+        return None
+    phase = ranged[0]
+    low, high = max(phase['level_min'], lowest), min(phase['level_max'], highest)
+    if low > high:
+        return None
+    return {'heat_level': low, 'origin': START_RULE, 'display_text': f'인덕션 {low}단',
+            'basis_origin': phase.get('origin', 'OFFICIAL_USAGE_RANGE'),
+            **({'rule_id': phase['rule_id']} if phase.get('rule_id') else {}),
+            # Reference data kept for the detail view and validation; never the user's main line (G03).
+            'reference_range': {'category_id': phase['category_id'], 'official_label': phase['official_label'],
+                                'level_min': low, 'level_max': high}}
+
+
 def plan_appliance_guidance(tasks, details, originals, appliance_ids, stages=None):
     """Attach guidance to heating tasks. Never changes task order, quantities or safety gates."""
     appliances = resolve_appliances(appliance_ids)
@@ -396,6 +430,11 @@ def plan_appliance_guidance(tasks, details, originals, appliance_ids, stages=Non
                 if guide:
                     heat['power_limit_evidence'] = guide['simultaneous_max_levels']['evidence']
             item['status'] = _overall([heat, item.get('timer')])
+    induction = by_type.get('induction', (None, None))[1]
+    for item in per_task.values():
+        decided = decided_heat(item, induction)
+        if decided:
+            item['decided_setting'] = decided  # G03: the one level shown to the user and used by the Mock setting
     counts = {status: sum(1 for g in per_task.values() if g['status'] == status) for status in STATUSES}
     return {'schema_version': SCHEMA_VERSION, 'appliances': appliances, 'tasks': per_task, 'status_counts': counts,
             'policy': {'runtime_search': False, 'time_scaled_from_power': False, 'remote_heat_start': False,
@@ -564,12 +603,17 @@ def registered_oven_settings(bundle, tasks, registered, data_mode='live'):
                                 'not_transferred': manual, 'evidence': [e['excerpt'] for e in temperature.get('basis', [])]}],
             source_refs=[f"{guide['guide_id']}@{guide['guide_version']}"] + [e['url'] for e in temperature.get('basis', [])][:3],
             validation_status='VERIFIED', execution_type='manual', requires_user_approval=True,
+            display_text=f"오븐 {_degrees(temperature['value_c'])}℃",
             limitation=('승인하면 온도 설정값만 Mock으로 전달합니다. 가열 시작'
                         + (''.join('·조리 시간' if m == 'duration_sec' else '·예열' if m == 'preheat' else '' for m in manual))
                         + '은 사용자가 직접 정하고 기기에서 시작합니다.'),
             data_mode=data_mode, selection_origin='registered',
             required_resources={resource: 1}, resource_capacities={resource: 1}))
     return settings
+
+
+def _degrees(value):
+    return str(int(value)) if float(value) == int(value) else str(value)
 
 
 INDUCTION_RULE = 'USER_SELECTED_LEVEL_WITHIN_OFFICIAL_USAGE_RANGE'
@@ -592,9 +636,10 @@ def induction_level_choices(bundle, registered):
             continue
         phase = ranged[0]
         low, high = max(phase['level_min'], guide['levels']['minimum']), min(phase['level_max'], guide['levels']['maximum'])
-        if low > high:
+        decided = decided_heat(guidance, guide)
+        if low > high or decided is None:
             continue
-        out[task_id] = {'model_code': model, 'category_id': phase['category_id'], 'official_label': phase['official_label'],
+        out[task_id] = {'decided_level': decided['heat_level'],'model_code': model, 'category_id': phase['category_id'], 'official_label': phase['official_label'],
                         'level_min': low, 'level_max': high, 'allowed_levels': list(range(low, high + 1)),
                         'basis': heat.get('basis'), 'origin': phase.get('origin', 'OFFICIAL_USAGE_RANGE'),
                         **({'rule_id': phase['rule_id']} if phase.get('rule_id') else {}),
@@ -639,7 +684,8 @@ def registered_induction_settings(bundle, tasks, registered, selected, data_mode
     # Hotfix v4 T5: a task the user has not picked for gets the start of the official usage range as the default
     # proposal, labelled with that basis. It is not assumed to be the best level for the dish; the user can change
     # it (a new setting and a new approval) and nothing is sent before approval.
-    defaults = {task_id: choice['level_min'] for task_id, choice in choices.items() if task_id not in picks and task_id in by_id}
+    # G03: the default is the task's decided level (decided_heat), the same value the user sees.
+    defaults = {task_id: choice['decided_level'] for task_id, choice in choices.items() if task_id not in picks and task_id in by_id}
     for task_id, level in [*picks.items(), *defaults.items()]:
         default = task_id in defaults
         choice, task = choices.get(task_id), by_id.get(task_id)
@@ -666,11 +712,9 @@ def registered_induction_settings(bundle, tasks, registered, selected, data_mode
                                 'evidence': [(choice.get('basis') or {}).get('excerpt')], 'manufacturer_recommendation': False}],
             source_refs=[f"{guide['guide_id']}@{guide['guide_version']}", (choice.get('basis') or {}).get('url') or ''][:2],
             validation_status='VERIFIED', execution_type='manual', requires_user_approval=True,
-            limitation=((f"기본 제안 {level}단: 공식 매뉴얼의 '{choice['official_label']}' 참고 범위({choice['level_min']}~"
-                         f"{choice['level_max']}단)의 시작값입니다. 이 요리에 가장 알맞은 단계라는 뜻은 아니니 상태를 보며 조절하거나 "
-                         '다른 단계를 고르세요. 이 값을 승인하면' if default else
-                         f"사용자가 고른 {level}단(공식 참고 범위 {choice['level_min']}~{choice['level_max']}단, 제조사 권장값 아님)을 "
-                         '승인하면') + ' 단계 설정값만 Mock으로 전달합니다. 가열은 사용자가 조작부에서 직접 시작합니다.'),
+            # G03: one value for the user; the official range and its basis stay in source_setting/calculation_trace.
+            display_text=f'인덕션 {level}단',
+            limitation=f'인덕션 {level}단으로 설정합니다. 승인하면 이 설정값만 Mock으로 전달하고, 가열은 조작부에서 직접 시작합니다.',
             data_mode=data_mode, selection_origin='registered',
             required_resources={resource: 1}, resource_capacities={resource: 1}))
     return settings, rejected

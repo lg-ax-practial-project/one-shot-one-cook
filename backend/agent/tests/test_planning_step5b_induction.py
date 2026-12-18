@@ -62,7 +62,10 @@ def test_the_official_range_is_offered_without_a_recommended_value():
     [default] = induction_settings(plan())
     assert default['final_setting'] == {'heat_level': 8} and default['candidate_setting']['origin'] == 'OFFICIAL_RANGE_START'
     assert default['requires_user_approval'] is True and default['calculation_trace'][0]['manufacturer_recommendation'] is False
-    assert '시작값' in default['limitation'] and '가장 알맞은 단계라는 뜻은 아니' in default['limitation']
+    # G03: the user text names one value; the range stays in source_setting/calculation_trace.
+    assert default['display_text'] == '인덕션 8단' and '8단' in default['limitation'] and '~' not in default['limitation']
+    assert default['source_setting']['level_min'] == 8 and default['source_setting']['level_max'] == 9
+    assert choice['decided_level'] == 8
 
 
 @pytest.mark.parametrize('user', ['B', 'D'])
@@ -84,7 +87,7 @@ def test_a_level_inside_the_range_becomes_a_verified_user_choice_setting():
     assert setting['validation_status'] == 'VERIFIED' and setting['requires_user_approval'] is True
     assert setting['candidate_setting']['origin'] == 'USER_SELECTED'
     assert setting['calculation_trace'][0]['manufacturer_recommendation'] is False
-    assert '제조사 권장값 아님' in setting['limitation'] and '직접 시작' in setting['limitation']
+    assert setting['display_text'] == '인덕션 8단' and '직접 시작' in setting['limitation']
     task = next(t for t in out['plan']['cooking_tasks'] if t['task_id'] == fry())
     assert task['appliance_setting_ref'] == setting['setting_id']
 
