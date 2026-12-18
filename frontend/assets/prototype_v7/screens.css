@@ -338,9 +338,7 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 }
 
 .preparation-help { padding: 12px 14px; }
-.preparation-help > summary { cursor: pointer; font-weight: 700; list-style: none; }
-.preparation-help > summary::-webkit-details-marker { display: none; }
-.preparation-help[open] > summary .disclosure-arrow { transform: rotate(180deg); }
+.preparation-help > summary { cursor: pointer; font-weight: 700; }
 .preparation-help-content, .preparation-help-item { margin-top: 10px; }
 .preparation-help-item h3 { margin: 0; font-size: 1rem; }
 .preparation-help-item p { margin: 6px 0; }

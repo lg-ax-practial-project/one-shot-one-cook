@@ -2268,9 +2268,6 @@ function preparationHelpToggle(task) {
   if (!task) return null;
   const panel = el('details', 'card preparation-help');
   const summary = el('summary', '', '손질 도움말');
-  const arrow = el('span', 'disclosure-arrow', '▼');
-  arrow.setAttribute('aria-hidden', 'true');
-  summary.append(arrow);
   const content = el('div', 'preparation-help-content');
   panel.append(summary, content);
 
@@ -2488,14 +2485,14 @@ function arrangeCookingControls(screen) {
   const previewSlot = el('span', 'gesture-preview-slot');
   previewSlot.hidden = true;
   previewSlot.setAttribute('aria-hidden', 'true');
-  const help = button('', 'screen-back cooking-guide', openCookingHelp);
+  const help = button('', 'screen-back cooking-guide', () => openCookingHelp());
   help.innerHTML = '<svg aria-hidden="true"><use href="#d1-warn"/></svg>';
   help.setAttribute('aria-label', '조리 도움말');
   heading.append(el('b', 'cooking-count'), previewSlot, el('span', 'chip review-step-number'), help);
   $('.scr', screen).prepend(heading);
 }
 
-function openCookingHelp() {
+function openCookingHelp({expandPreparation = false} = {}) {
   if (dialog.open) return;
   const task = session?.tasks.find((item) => item.id === session.shown);
   const help = !session?.local && preparationHelpToggle(task);
@@ -2508,7 +2505,7 @@ function openCookingHelp() {
     ...(help ? [help] : [el('p', 'mu', '이 단계에 표시할 손질 도움말이 없어요.')]),
     safety,
   ], '닫기');
-  if (help) help.open = true;
+  if (help && expandPreparation) help.open = true;
   void stopVoice(true).catch(() => {});
   if (wakeEnabled) void stopWakeListening();
   if (gestureEnabled) void stopGestureMode();
@@ -2911,7 +2908,7 @@ async function handleCookingSpeech(words) {
   if (localCommand === 'closeVideo' && cookingVideoOpen) {
     void callFlutter('closeCookingVideo').catch((error) => notice(error.message));
   }
-  if (localCommand === 'preparationHelp') openCookingHelp();
+  if (localCommand === 'preparationHelp') openCookingHelp({expandPreparation: true});
   if (localCommand === 'photo') notice('두 메뉴 조리에서는 사진 확인을 사용할 수 없어요.');
 }
 
