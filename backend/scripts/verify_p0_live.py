@@ -199,8 +199,8 @@ def main():
     a = p.parse_args()
     api = Api(a.base)
     report = {"base": api.base, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
-    status, ready, _ = api.call("GET", "/ready")
-    report["ready"] = [status, ready]
+    status, ready, _ = api.call("GET", "/ready", raw=True)
+    report["ready"] = [status, ready[:80].decode(errors="replace")]
     api.token = api.ok("POST", "/v1/guest-tokens")["access_token"]
     api.ok("POST", "/v1/me/consents", CONSENT)
     report["cook"] = []
