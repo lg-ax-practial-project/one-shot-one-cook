@@ -432,7 +432,7 @@ def recipe_window(body, menu):
     return page[start:start + MAX_BODY_CHARS]
 
 
-def planning_source_from_external(parts, *, url, page_title, body, retrieved_at):
+def planning_source_from_external(parts, *, url, page_title, body, retrieved_at, requested_menu=None):
     """Common Planning input built from a verified external recipe (unregistered)."""
     digest = hashlib.sha256(normalize_text(body).encode()).hexdigest()
     ref = 'ext-' + hashlib.sha256((url + '|' + digest).encode()).hexdigest()[:16]
@@ -453,7 +453,10 @@ def planning_source_from_external(parts, *, url, page_title, body, retrieved_at)
         'steps': [{'seq': i, 'instruction': text} for i, text in enumerate(parts['steps'], 1)],
         'source': {'kind': 'external_web', 'schema_version': SCHEMA_VERSION, 'url': url, 'page_title': page_title,
                    'retrieved_at': retrieved_at, 'content_sha256': digest, 'db_registered': False,
-                   'human_reviewed': False, 'revision_semantics': 'external_snapshot_not_db_version', 'servings_origin': 'SOURCE' if parts['servings'] is not None else 'UNKNOWN'},
+                   'human_reviewed': False,
+                   # The dish the user asked for; the page title may be a whole blog headline (reference video search).
+                   **({'requested_menu': requested_menu} if requested_menu else {}),
+                   'revision_semantics': 'external_snapshot_not_db_version', 'servings_origin': 'SOURCE' if parts['servings'] is not None else 'UNKNOWN'},
         'verification': 'external_unreviewed',
     }
 
@@ -580,7 +583,7 @@ def find_external_recipe(menu, *, runtime=None, now=None):
             # requested menu (as the video path does), never leave it empty for Planning and the stored snapshot.
             parts = {**parts, 'title': without_notes(menu)}
         source = planning_source_from_external(parts, url=item['url'], page_title=item['title'],
-                                               body=page, retrieved_at=retrieved_at)
+                                               body=page, retrieved_at=retrieved_at, requested_menu=without_notes(menu))
         state['found'] = (item, source, parts, found)
 
     def try_structuring(pool):

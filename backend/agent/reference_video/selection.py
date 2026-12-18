@@ -27,7 +27,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 
 # v2 (P0 12/18): a Korean search with no usable candidate also widens to other languages, so v1 records that
 # settled on NO_CANDIDATES after the Korean search alone are not reused.
-SELECTION_VERSION = "reference-video-selection/v2"
+SELECTION_VERSION = "reference-video-selection/v3"
 MATCH_RATE_THRESHOLD = 0.30  # TASK 5.5: initial threshold, checked against the live comparison (report §8).
 GEMINI_CALL_CAP = 2
 # P0 12/18 TASK 3: when no Korean video fits, the search widens to English, then the dish's own language. Each wider
@@ -96,7 +96,7 @@ def core_ingredients(recipe, roles=None):
     from agent.recommendation.engine import is_pantry
     from agent.recommendation.normalization import ingredient_key
 
-    title = _compact(recipe.get("title"))
+    title = _compact(recipe_menu(recipe))
     rows = [i for i in recipe.get("ingredients") or [] if isinstance(i, dict) and i.get("name")]
     picked, basis = [], "INGREDIENT_ROLES" if roles else "SOURCE_GROUP"
 
@@ -148,10 +148,18 @@ def normalize_menu(title):
     return MENU_SUFFIX.sub("", first).strip() or " ".join(str(title or "").split())
 
 
+def recipe_menu(recipe):
+    """The dish name the video search and the title filter use. A web or video recipe keeps the menu the user asked
+    for (source.requested_menu): its title is the page's, which for a blog is a whole headline ("똠양꿍 레시피 해장 음식
+    추천 ... 황금비율"), and a headline finds no video and no translation. Other recipes use their title."""
+    requested = str(((recipe.get("source") or {}).get("requested_menu")) or "").strip()
+    return normalize_menu(requested or recipe.get("title"))
+
+
 def build_query(recipe, roles=None):
     """Search text made by code from the recipe: normalized menu + core ingredients (+ a characteristic method the
     menu name does not already say). No model call."""
-    menu = normalize_menu(recipe.get("title"))
+    menu = recipe_menu(recipe)
     if not menu:
         raise VideoError("MENU_INVALID")
     core, basis = core_ingredients(recipe, roles)
@@ -312,7 +320,7 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
     config = config or SearchConfig()
     if synonyms is None:
         from agent.recommendation.normalization import POLICY as NAMES
-        synonyms = tuple(NAMES.get("title_aliases", {}).get(_compact(normalize_menu(recipe.get("title"))), ()))
+        synonyms = tuple(NAMES.get("title_aliases", {}).get(_compact(recipe_menu(recipe)), ()))
     tasks = explainable_tasks(recipe, plan)
     counts = {"youtube_search_calls": 0, "youtube_details_calls": 0, "gemini_calls": 0, "schema_recoveries": 0}
     cap = {"gemini": GEMINI_CALL_CAP}
