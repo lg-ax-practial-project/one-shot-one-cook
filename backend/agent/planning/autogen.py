@@ -271,11 +271,34 @@ def source_time(text):
             'origin':'SOURCE','quote':match[0]}
 
 
+NOT_RAW_FOOD_WORDS=('소스','스톡','육수','가루','분말','액젓','젓갈')
+
+
+CANNED_AMOUNT=re.compile(r'\d\s*캔|캔\s*\(|통조림')
+
+
+def ready_to_eat(name, amount_text=''):
+    """A product already cooked or processed to be eaten as it is (훈제연어, 참치캔, 훈제오리, 삶은 새우, "참치 1/2캔"):
+    the name, or a can as the amount, says so. Such an ingredient is not raw meat/fish that needs heating.
+    One rule for every recipe (safety_rules.json ready_to_eat)."""
+    return (any(word in (name or '') for word in SAFETY['ready_to_eat']['qualifiers'])
+            or bool(CANNED_AMOUNT.search(amount_text or '')))
+
+
+def raw_risk_name(name, amount_text=''):
+    """True for an ingredient that is raw meat or fish needing the heating rules (no seasoning, no ready-to-eat product)."""
+    name=name or ''
+    if any(word in name for word in NOT_RAW_FOOD_WORDS) or ready_to_eat(name,amount_text):return False
+    return any(term in name for kind in ['meat','seafood'] for term in SAFETY[kind]['terms'])
+
+
 def risk_rule(original, extra_names=()):
     # Step-only ingredients quoted from the source (e.g. a damaged ingredient list) count too.
-    items=[x.get('name','') for x in original.get('ingredients',[])]+[n for n in extra_names if n]
+    # A ready-to-eat product (훈제연어, 참치캔) is not raw fish: a cold dish with it needs no heating task (P0 12/18).
+    items=[x.get('name','') for x in original.get('ingredients',[])
+           if not ready_to_eat(x.get('name',''),x.get('amount_text',''))]+[n for n in extra_names if n and not ready_to_eat(n)]
     names=' '.join(name for name in items if not any(
-        word in name for word in ['소스','스톡','육수','가루','분말','액젓','젓갈']))
+        word in name for word in NOT_RAW_FOOD_WORDS))
     matches=[(kind,SAFETY[kind]) for kind in ['meat','seafood'] if any(term in names for term in SAFETY[kind]['terms'])]
     return max(matches,key=lambda item:item[1]['temperature_c']) if matches else None
 
@@ -556,7 +579,7 @@ def compose_recipe(original, proposal, request):
         for tid in cut_ids:
             tool_records[tid].cleaning_required=True;tool_records[tid].cleaning_tasks=[]
             tool_records[tid].cleaning_instruction=RAW_CUT_TOOL_POLICY
-        raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name','')}]})}
+        raw_keys={k for k,x in by_ingredient.items() if risk_rule({'ingredients':[{'name':x.get('name',''),'amount_text':x.get('amount_text','')}]})}
         # A task contaminates its knife/board when it handles raw meat/fish: a listed raw ingredient, or (before any
         # heating) a task that names it ("손질한 닭을 양념에 버무려요"). Preparing other food with a clean knife is safe.
         terms=[term for kind in ['meat','seafood'] for term in SAFETY[kind]['terms']]
@@ -1169,7 +1192,7 @@ def validate_generated(state):
                 if d.get('action')=='SERVE' and not is_ancestor(gate,tid,tasks):fail('SERVE_BEFORE_SAFETY',rid)
         # A knife/board that cut raw meat/fish is not used for other food afterwards, unless that task itself tells the
         # user to wash or swap it (the only case where no safe order exists). No wash task is required any more.
-        raw_keys={k for k,x in generated.items() if risk_rule({'ingredients':[{'name':x.name}]})}
+        raw_keys={k for k,x in generated.items() if risk_rule({'ingredients':[{'name':x.name,'amount_text':x.amount_text}]})}
         def is_raw_prep(tid):
             d=details.get(tid,{})
             return d.get('action') in {'PREP','OTHER'} and bool(raw_keys&set(d.get('ingredient_keys',[])))
