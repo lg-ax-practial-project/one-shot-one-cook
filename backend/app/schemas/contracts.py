@@ -603,6 +603,8 @@ class VideoLinkResult(Model):
     linked_tasks: int = Field(ge=0)
     video_url: str | None = None
     video_title: str | None = None
+    # Automatic search only: YouTube/Gemini calls, languages searched and seconds spent (P0 TASK 3).
+    metrics: dict | None = None
 
 
 class Job(Model):

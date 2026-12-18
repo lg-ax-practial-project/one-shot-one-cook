@@ -8713,6 +8713,19 @@
               }
             ],
             "title": "Video Title"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Metrics"
           }
         },
         "additionalProperties": false,
