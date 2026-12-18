@@ -570,6 +570,10 @@ def find_external_recipe(menu, *, runtime=None, now=None):
                 events.append({'action': 'structure_retry', 'url': item['url'], 'reason': 'STEP_NOT_VERBATIM'})
                 structure(item, [strip_step_marker(normalize_text(x.instruction)) for x in rejected])
             return
+        if not parts['title']:
+            # The menu was matched on the page title or body, not on a quoted dish name: name the recipe by the
+            # requested menu (as the video path does), never leave it empty for Planning and the stored snapshot.
+            parts = {**parts, 'title': without_notes(menu)}
         source = planning_source_from_external(parts, url=item['url'], page_title=item['title'],
                                                body=page, retrieved_at=retrieved_at)
         state['found'] = (item, source, parts, found)
