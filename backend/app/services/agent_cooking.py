@@ -180,6 +180,9 @@ def _view(response, state, session):
     return {
         "schema_version": "agent-cooking-view/v1",
         "session_status": state["session_status"],
+        # Cooking start and end on the server clock: the app shows the total cooking time when it finishes.
+        "started_at": state.get("started_at"),
+        "ended_at": state.get("ended_at"),
         "current_actions": [
             {"task_id": row["task_id"], "recipe_id": row["recipe_id"], "instruction": row["instruction"],
              "task_type": row["task_type"], "started_at": row.get("started_at"),

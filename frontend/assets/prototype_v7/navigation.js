@@ -2066,7 +2066,15 @@ function showReferenceRecipe(recipe, back, {canStart = true} = {}) {
   dialog.scrollTop = 0;
 }
 
-function renderCompletion({title, elapsedMinutes, completedSteps, saveNote, needsHistoryConsent}, replace) {
+function totalCookingTime(seconds) {
+  if (!Number.isInteger(seconds) || seconds < 0) return '—';
+  if (seconds < 60) return '1분 미만';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}분`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes / 60}시간`;
+}
+
+function renderCompletion({title, elapsedSeconds, completedSteps, saveNote, needsHistoryConsent}, replace) {
   $('#completion-previous').disabled = !session.tasks.length;
   $('#s11 .hd').replaceChildren(
     document.createTextNode(title),
@@ -2074,7 +2082,8 @@ function renderCompletion({title, elapsedMinutes, completedSteps, saveNote, need
     document.createTextNode('완성했어요'),
   );
   const values = $$('#s11 dd');
-  values[0].textContent = elapsedMinutes == null ? '—' : `${elapsedMinutes}분`;
+  values[0].previousElementSibling.textContent = '총 조리 시간';
+  values[0].textContent = totalCookingTime(elapsedSeconds);
   values[1].previousElementSibling.textContent = '조리 진행';
   values[1].textContent = `${completedSteps}단계 완료`;
   for (const value of values.slice(2)) {
@@ -2139,119 +2148,6 @@ function renderStepArtwork(viewport, task) {
     mascot.after(image, el('small', 'step-photo-note', '참고 예시 사진'));
   } else if (artwork) {
     mascot.after(illustration(key, artwork[2] + ' 예시'));
-  }
-}
-
-// Step timers from the Agent plan estimate (time_min_sec~time_max_sec), counted from when each step started.
-// An estimate only: they never complete a step or stand for doneness or safety. A timer keeps running after
-// the user moves to another step (marinating, frying) and shows again when they come back; the other running
-// timers stay in a small strip until the user turns them off. Kept per session in sessionStorage.
-const stepTimers = new Map();
-let stepTimerSession = null;
-let stepTimerTick = null;
-function stepTimeLabel(sec) {
-  const min = Math.round(sec / 60);
-  return min >= 1 ? `${min}분` : `${sec}초`;
-}
-function stepClock(sec) {
-  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-}
-function stepTimerStore() {
-  return stepTimerSession ? 'onecook.stepTimers.' + stepTimerSession : null;
-}
-function saveStepTimers() {
-  const key = stepTimerStore();
-  if (!key) return;
-  try {
-    sessionStorage.setItem(key, JSON.stringify([...stepTimers.values()].map(
-      ({id, title, start, low, high, notified, off}) => ({id, title, start, low, high, notified, off}))));
-  } catch {}
-}
-function syncStepTimers(data) {
-  if (data.sessionId !== stepTimerSession) {
-    stepTimers.clear();
-    stepTimerSession = data.sessionId ?? null;
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(stepTimerStore()) ?? '[]');
-      for (const timer of Array.isArray(saved) ? saved : []) {
-        if (typeof timer?.id === 'string' && Number.isFinite(timer.start) && Number.isInteger(timer.low)) {
-          stepTimers.set(timer.id, timer);
-        }
-      }
-    } catch {}
-  }
-  let changed = false;
-  for (const task of data.tasks ?? []) {
-    const low = Number.isInteger(task.timeMinSec) ? task.timeMinSec : null;
-    const start = Date.parse(task.startedAt ?? '');
-    if (!low || Number.isNaN(start) || stepTimers.has(task.id)) continue;
-    const high = Number.isInteger(task.timeMaxSec) ? task.timeMaxSec : low;
-    stepTimers.set(task.id, {id: task.id, title: task.title || task.label, start, low, high, notified: false, off: false});
-    changed = true;
-  }
-  if (changed) saveStepTimers();
-}
-function stepTimerRange(timer) {
-  return timer.low === timer.high ? `예상 ${stepTimeLabel(timer.low)}`
-    : `예상 ${stepTimeLabel(timer.low)}~${stepTimeLabel(timer.high)}`;
-}
-function renderStepTimer(viewport, task, data) {
-  syncStepTimers(data);
-  // The shown step's own timer, on its card (also when the user comes back to an earlier step).
-  $('.step-timer', viewport)?.remove();
-  const own = task && stepTimers.get(task.id);
-  if (own) {
-    const node = el('div', 'step-timer');
-    node.setAttribute('role', 'timer');
-    node.dataset.timer = own.id;
-    node.append(el('span', 'step-timer-label', '경과 시간'), el('b', 'step-timer-clock', '0:00'),
-      el('small', 'mu step-timer-status', stepTimerRange(own)));
-    $('.cooking-step-details', viewport).before(node);
-  }
-  // Every other running timer, in a strip under the progress bars.
-  let strip = $('.step-timer-strip', viewport);
-  if (!strip) {
-    strip = el('div', 'step-timer-strip');
-    strip.setAttribute('aria-label', '진행 중인 타이머');
-    $('.prg', viewport).after(strip);
-  }
-  const others = [...stepTimers.values()].filter((timer) => !timer.off && timer.id !== task?.id);
-  strip.replaceChildren(...others.map((timer) => {
-    const row = el('div', 'step-timer-chip');
-    row.dataset.timer = timer.id;
-    const off = button('×', 'step-timer-off', () => {
-      timer.off = true;
-      saveStepTimers();
-      row.remove();
-      strip.hidden = !strip.children.length;
-    });
-    off.setAttribute('aria-label', timer.title + ' 타이머 끄기');
-    row.append(el('span', 'step-timer-name', timer.title), el('b', 'step-timer-clock', '0:00'),
-      el('small', 'mu step-timer-status', stepTimerRange(timer)), off);
-    return row;
-  }));
-  strip.hidden = !others.length;
-  if (!stepTimerTick) stepTimerTick = setInterval(tickStepTimers, 1000);
-  tickStepTimers();
-}
-function tickStepTimers() {
-  const now = Date.now();
-  for (const timer of stepTimers.values()) {
-    const elapsed = Math.max(0, Math.floor((now - timer.start) / 1000));
-    const due = elapsed >= timer.low;
-    for (const node of document.querySelectorAll(`[data-timer="${CSS.escape(timer.id)}"]`)) {
-      $('.step-timer-clock', node).textContent = stepClock(elapsed);
-      node.classList.toggle('due', due);
-      $('.step-timer-status', node).textContent = due
-        ? `${stepTimerRange(timer)} · 시간이 됐어요. 직접 확인해 주세요.` : stepTimerRange(timer);
-    }
-    if (due && !timer.notified) {
-      timer.notified = true;
-      saveStepTimers();
-      if (!timer.off) notice(`${timer.title} · 예상 시간이 됐어요. 상태를 직접 확인해 주세요.`);
-      // Tells the Agent only while that step is still active; Dart ignores it otherwise.
-      void callFlutter('timerElapsed', {taskId: timer.id}).catch(() => {});
-    }
   }
 }
 
@@ -2403,7 +2299,7 @@ function renderSession(data, replace = false) {
   if (!data.completionReview && (data.state === 'finished' || data.state === 'saved')) {
     renderCompletion({
       title: data.recipes.map((recipe) => recipe.label).join(' · '),
-      elapsedMinutes: data.elapsedMinutes,
+      elapsedSeconds: data.elapsedSeconds,
       completedSteps: data.tasks.filter((task) => task.state === 'done').length,
       needsHistoryConsent: !data.local && !data.canSave && data.state === 'finished',
       saveNote: data.local ? '두 메뉴 조리는 이력에 저장할 수 없어요.'
@@ -2464,7 +2360,6 @@ function renderSession(data, replace = false) {
     stepDetails.append(notes);
   }
   stepDetails.hidden = !detail && !ingredients.length && !equipment.length && !tasteNotes.length;
-  renderStepTimer(viewport, task, data);
   renderStepArtwork(viewport, task);
   const chip = $('.pic .chip', viewport);
   chip.textContent = data.reviewing ? '이전 설명' : data.recipes.find((recipe) => recipe.id === task?.recipeId)?.label ?? '조리 중';
