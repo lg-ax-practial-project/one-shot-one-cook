@@ -219,6 +219,27 @@ class CookingPlanApi {
     return (data['items'] as List).cast<Map<String, dynamic>>();
   }
 
+  Future<List<Map<String, dynamic>>> getExternalRecipes() async {
+    final data = await _get(['external-recipes']);
+    return (data['items'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> getExternalRecipe(String id) =>
+      _get(['external-recipes', id]);
+
+  Future<void> deleteExternalRecipe(String id, String requestKey) async {
+    final response = await client
+        .delete(
+          _uri(['external-recipes', id]),
+          headers: {..._headers, 'Idempotency-Key': requestKey},
+        )
+        .timeout(const Duration(seconds: 15));
+    final result = _body(response, const {200});
+    if (result['recipe_id'] != id || result['deleted'] != true) {
+      throw const FormatException('삭제 결과를 확인하지 못했어요. 다시 시도해 주세요.');
+    }
+  }
+
   Future<void> cancelSession(String id, int version, String requestKey) async {
     await _post(
       ['sessions', id, 'cancel'],

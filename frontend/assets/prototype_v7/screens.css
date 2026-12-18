@@ -215,6 +215,7 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .bar { height: 5px; }
 .bar i { transition: width .35s ease; }
 .now-img { height: 180px; }
+.now-img:has(.step-photo-note) .chip { display: none; }
 .now-img .chip { position: absolute; left: 12px; top: 12px; background: var(--bg); }
 .step { margin-top: 5px; }
 .cooking-step-details .cooking-step-instruction { color: var(--ink); font-size: 16.5px; line-height: 1.56; }

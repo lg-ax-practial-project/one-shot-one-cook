@@ -206,6 +206,7 @@ void main() {
   test('이어 하기는 같은 레시피의 서버 진행 단계로 복귀한다', () async {
     var state = 'cooking';
     var completed = false;
+    var allDone = false;
     Map<String, Object?> session() => {
       'state': state,
       'plan_version': completed ? 4 : 3,
@@ -222,7 +223,7 @@ void main() {
         {
           'task_id': 'serve',
           'label': '카레를 담아요.',
-          'state': completed ? 'active' : 'pending',
+          'state': allDone ? 'done' : (completed ? 'active' : 'pending'),
         },
       ],
     };
@@ -287,6 +288,15 @@ void main() {
     final advanced = await request('wakeCommand', {'text': '다음으로 넘어가자'});
     expect(advanced['progress']['shown'], 'serve');
     expect(completed, isTrue);
+    allDone = true;
+    expect((await request('resume'))['shown'], isNull);
+    final reviewed = await request('previous');
+    expect(reviewed['shown'], 'serve');
+    expect(reviewed['reviewing'], isTrue);
+    final summary = await request('next');
+    expect(summary['shown'], isNull);
+    expect(summary['reviewing'], isFalse);
+
     state = 'finished';
     expect((await request('resume'))['activeSessionState'], isNull);
   });
