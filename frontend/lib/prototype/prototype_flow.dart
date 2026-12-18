@@ -483,9 +483,63 @@ class PrototypeFlow {
           sessionId: _sessionId!,
           recipeId: recipeId,
           url: 'https://www.youtube.com/watch?v=$videoId',
-          requestKey: _key('video-link:$_sessionId:$recipeId:$videoId'),
+          requestKey: const Uuid().v4(),
         );
         return {'linked': true};
+      case 'selectReferenceVideo':
+        final sessionId = _sessionId;
+        final recipeId = data['recipeId'];
+        if (sessionId == null ||
+            sessionId != data['sessionId'] ||
+            recipeId is! String ||
+            _session?.planningResult == null) {
+          return {'available': false};
+        }
+        final jobId = await _plan.requestVideoLinks(
+          sessionId: sessionId,
+          recipeId: recipeId,
+          requestKey: const Uuid().v4(),
+        );
+        return {'jobId': jobId};
+      case 'referenceVideoJob':
+        final sessionId = _sessionId;
+        final jobId = data['jobId'];
+        if (sessionId == null ||
+            sessionId != data['sessionId'] ||
+            jobId is! String) {
+          return {'status': 'failed'};
+        }
+        final job = await _plan.getJob(jobId);
+        if (job['type'] != 'video_link' ||
+            job['session_id'] != sessionId ||
+            _sessionId != sessionId) {
+          return {'status': 'failed'};
+        }
+        final result = job['result'];
+        if (job['status'] != 'completed' || result is! _Data) {
+          return {'status': job['status']};
+        }
+        final url = result['video_url'];
+        final validVideo = url is String && findCookingVideo(url) != null;
+        if (!validVideo) return {'status': 'completed'};
+        final fresh = await _plan.getSession(sessionId);
+        if (_sessionId != sessionId) return {'status': 'failed'};
+        return {
+          'status': 'completed',
+          'url': url,
+          'title': result['video_title'],
+          'scenes': {
+            for (final entry in fresh.taskCards.entries)
+              if (entry.value.videoUrl == url &&
+                  entry.value.videoStartSec != null &&
+                  entry.value.videoEndSec != null)
+                entry.key: {
+                  'videoUrl': url,
+                  'videoStartSec': entry.value.videoStartSec,
+                  'videoEndSec': entry.value.videoEndSec,
+                },
+          },
+        };
       case 'openVideoSearch':
         final menu = (data['menu'] as String? ?? '').trim();
         if (menu.isEmpty || menu.length > 100) {
@@ -1960,7 +2014,7 @@ class PrototypeFlow {
   Future<_Data> _waitPhoto() async {
     final id = _photoJob!;
     final job = await _poll(
-      () => _plan.photoResult(id),
+      () => _plan.getJob(id),
       (job) => job['status'] as String,
     );
     if (job['status'] != 'completed' && job['status'] != 'waiting_input') {

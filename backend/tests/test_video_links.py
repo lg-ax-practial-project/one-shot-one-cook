@@ -85,3 +85,52 @@ def test_only_agent_sessions_and_known_recipes(api, monkeypatch, generated):
     assert other.status_code == 404
     assert post(api, path + "/video-links", {"recipe_id": "unit-source", "url": "http://x"}).status_code == 422
     assert session["state"] == "ready"
+
+
+def test_automatic_video_uses_recipe_and_links_after_cooking_starts(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    before = api.get(path).json()
+
+    def select(recipe, provider, *, plan, **options):
+        assert recipe["recipe_id"] == "unit-source"
+        assert plan["cooking_tasks"]
+        return {"analysis": fake_analysis(recipe)}
+
+    monkeypatch.setattr("agent.reference_video.selection.select_reference_video", select)
+    accepted = post(api, path + "/video-links", {"recipe_id": "unit-source"})
+    assert accepted.status_code == 202
+    job_id = accepted.json()["job_id"]
+    started = post(api, path + "/start", {"plan_version": before["plan_version"]}).json()
+    process.run("user_demo_01", job_id, 0)
+
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["session_id"] == started["session_id"]
+    result = job["result"]
+    assert result["status"] == "LINKED" and result["video_url"] == URL
+    after = api.get(path).json()
+    assert after["state"] == "cooking" and after["plan_version"] == started["plan_version"]
+    assert any(task.get("video_start_sec") == 30 for task in after["tasks"])
+
+
+def test_no_automatic_video_keeps_cooking_available(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    monkeypatch.setattr("agent.reference_video.selection.select_reference_video",
+                        lambda *args, **kwargs: {"analysis": None})
+    job_id = post(api, path + "/video-links", {"recipe_id": "unit-source"}).json()["job_id"]
+    process.run("user_demo_01", job_id, 0)
+    job = api.get(f"/v1/jobs/{job_id}").json()
+    assert job["status"] == "completed" and job["result"]["status"] == "NO_MATCH"
+    assert job["result"]["video_url"] is None
+    assert api.get(path).json()["state"] == "ready"
+
+
+def test_newer_manual_pick_supersedes_automatic_job(api, monkeypatch, generated):
+    path = planned_session(api, monkeypatch, generated)
+    monkeypatch.setattr(video_links, "analyze", lambda owner, data: fake_analysis(
+        video_links.originals(generated["plan"])[0]))
+    pending = post(api, path + "/video-links", {"recipe_id": "unit-source"}).json()["job_id"]
+    manual = post(api, path + "/video-links", {"recipe_id": "unit-source", "url": URL}).json()["job_id"]
+    process.run("user_demo_01", manual, 0)
+    process.run("user_demo_01", pending, 0)
+    assert api.get(f"/v1/jobs/{manual}").json()["result"]["status"] == "LINKED"
+    assert api.get(f"/v1/jobs/{pending}").json()["result"]["status"] == "STALE_PLAN"

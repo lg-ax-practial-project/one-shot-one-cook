@@ -2024,7 +2024,7 @@
     "/v1/sessions/{session_id}/video-links": {
       "post": {
         "summary": "Video Links Submit",
-        "description": "Find the scene of each step in the reference video the user picked (async; never blocks cooking).",
+        "description": "Find step scenes in a chosen video, or automatically select one for the recipe.",
         "operationId": "video_links_submit_v1_sessions__session_id__video_links_post",
         "security": [
           {
@@ -8652,21 +8652,27 @@
             "title": "Recipe Id"
           },
           "url": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "pattern": "^https://",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1,
+                "pattern": "^https://"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Url"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "recipe_id",
-          "url"
+          "recipe_id"
         ],
         "title": "VideoLinkRequest",
-        "description": "The reference video the user picked for one recipe of an Agent cooking session."
+        "description": "Find scenes in a chosen video, or select a video when the URL is omitted."
       },
       "VideoLinkResult": {
         "properties": {
@@ -8696,6 +8702,17 @@
               }
             ],
             "title": "Video Url"
+          },
+          "video_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Title"
           }
         },
         "additionalProperties": false,

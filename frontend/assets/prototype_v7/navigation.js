@@ -663,8 +663,15 @@ function renderExternalRecipe(recipe, items) {
     ]);
   });
 
+  const actions = [];
+  if (stepList.childElementCount && recipe.recipe_id?.startsWith('ext-')) {
+    actions.push(button('이 레시피로 조리하기', 'btn', () => {
+      const videoUrl = recipe.origin === 'video' ? recipe.source_url : undefined;
+      openReferencePreferences({id: recipe.recipe_id, label: recipe.title}, 'external-recipe', null, videoUrl);
+    }));
+  }
   $('#external-recipe-detail').replaceChildren(
-    el('h1', '', recipe.title), externalSourceCard(recipe), ingredients, steps, remove,
+    el('h1', '', recipe.title), externalSourceCard(recipe), ingredients, steps, ...actions, remove,
   );
 }
 
@@ -1580,12 +1587,22 @@ function detailedPlanSummary({plan}) {
   for (const item of plan.appliance_settings ?? []) {
     const values = item.final_setting;
     if (!values) continue;
-    const row = [item.model_code,
-      values.heat_level == null ? null : '화력 ' + values.heat_level + '단',
+    const taskIds = item.task_ids ?? [];
+    const origin = item.candidate_setting?.origin;
+    const level = Number.isInteger(values.heat_level) ? values.heat_level : null;
+    const levelLabel = origin === 'OFFICIAL_RANGE_START' ? '권장 시작 '
+      : origin === 'USER_SELECTED' ? '선택한 화력 ' : '화력 ';
+    const row = [
+      level === null ? null : levelLabel + level + '단',
       values.temperature_c == null ? null : values.temperature_c + '℃',
       values.duration_sec == null ? null : values.duration_sec + '초',
-    ].filter(Boolean).join(' · ');
-    if (row) addApplianceRow(row, item.task_ids ?? []);
+    ].filter(Boolean);
+    if (row.length) addApplianceRow([item.model_code, ...row].filter(Boolean).join(' · '), taskIds);
+    if (level !== null && origin === 'OFFICIAL_RANGE_START') {
+      for (const id of taskIds) {
+        heatBasisByTask.set(id, ['권장 시작값은 서비스가 참고 범위의 가장 낮은 단수로 제안해요.']);
+      }
+    }
   }
   for (const analysis of plan.recipe_analysis ?? []) {
     for (const [taskId, item] of Object.entries(analysis.appliance_guidance?.tasks ?? {})) {
@@ -1600,7 +1617,8 @@ function detailedPlanSummary({plan}) {
             const conditions = (phase.conditions ?? []).filter((condition) => typeof condition === 'string');
             addApplianceRow(['센 불(터보)', ...conditions].join(' · '), [id]);
           } else if (phase.level_min != null && phase.level_max != null) {
-            addApplianceRow('내 인덕션 ' + phase.level_min + '~' + phase.level_max + '단 (참고)', [id]);
+            const basis = phase.origin === 'APPROVED_SIMILAR_RULE' ? '유사 조리 참고 범위' : '제조사 참고 범위';
+            addApplianceRow(basis + ' ' + phase.level_min + '~' + phase.level_max + '단', [id]);
           }
         }
       } else if (heatGuide?.status === 'MANUAL_GUIDANCE') {
@@ -1608,9 +1626,15 @@ function detailedPlanSummary({plan}) {
         const original = words.length ? '레시피 불 세기 · ' + words.join(' / ') + ' · ' : '레시피의 불 세기를 참고해 ';
         addApplianceRow(original + '직접 조절해 주세요.', [id]);
       }
-      if (typeof heatGuide?.basis?.excerpt === 'string' && heatGuide.basis.excerpt.trim()) {
-        heatBasisByTask.set(id, heatGuide.basis.excerpt);
+      const heatBasis = [...(heatBasisByTask.get(id) ?? [])];
+      if (heatGuide?.status === 'AI_SUGGESTED' &&
+          heatGuide.phases?.some((phase) => phase.origin === 'APPROVED_SIMILAR_RULE')) {
+        heatBasis.push('개발팀이 승인한 유사 조리 규칙으로 제조사 가이드의 참고 범위를 연결했어요.');
       }
+      if (typeof heatGuide?.basis?.excerpt === 'string' && heatGuide.basis.excerpt.trim()) {
+        heatBasis.push('제조사 사용 설명서 · ' + heatGuide.basis.excerpt.trim());
+      }
+      if (heatBasis.length) heatBasisByTask.set(id, heatBasis);
       const values = [heat == null ? null : '화력 ' + heat + '단',
         temperature == null ? null : temperature + '℃',
         duration == null ? null : duration + '초',
@@ -1622,6 +1646,13 @@ function detailedPlanSummary({plan}) {
     }
   }
   return {messages, servingsLabel, ingredients, orderedSteps, rowsByTask, heatBasisByTask, applianceRows};
+}
+
+function applianceGuideEvidence(lines) {
+  if (!lines?.length) return null;
+  const evidence = el('details', 'appliance-guide-basis');
+  evidence.append(el('summary', '', '제안 근거'), ...lines.map((line) => el('p', '', line)));
+  return evidence;
 }
 
 const editPlanButton = textButton('s06', '취향 수정');
@@ -1831,6 +1862,8 @@ function renderTimeline(data, retryWithOriginalServings) {
     for (const guidance of details?.rowsByTask.get(task.id) ?? []) {
       instruction.append(el('div', 'mu', guidance));
     }
+    const evidence = applianceGuideEvidence(details?.heatBasisByTask.get(task.id));
+    if (evidence) instruction.append(evidence);
     const artwork = stepArtwork(task);
     row.append(artwork ? illustration(artwork[1]) : el('span', 'ck off', String(index + 1)), instruction);
     return row;
@@ -2374,12 +2407,8 @@ function renderSession(data, replace = false) {
   setting.hidden = !guidance.size;
   const copy = $('span', setting);
   copy.replaceChildren(...[...guidance].map((row) => el('span', 'appliance-guide-line', row)));
-  const basis = planSummary?.heatBasisByTask.get(task.id);
-  if (basis) {
-    const evidence = el('details', 'appliance-guide-basis');
-    evidence.append(el('summary', '', '제안 근거'), el('p', '', '제조사 사용 설명서 · ' + basis));
-    copy.append(evidence);
-  }
+  const evidence = applianceGuideEvidence(task && planSummary?.heatBasisByTask.get(task.id));
+  if (evidence) copy.append(evidence);
   renderCookingVideo($('.cooking-video', viewport), sessionVideoForStep());
   go(cookingScreen, replace);
   if (previousStep !== data.shown) $('.scr', viewport).scrollTop = 0;
@@ -2972,6 +3001,7 @@ function renderPlanVideos(data, guide) {
     const currentVideo = () => sessionVideos.get(key);
     let menu = guide?.recipe?.dish_name || recipe.label;
     let searchGeneration = 0;
+    let automaticGeneration = 0;
     const skip = button('영상 없이 진행', 'btn t', () => {
       searchGeneration++;
       select(null, new Map());
@@ -2988,6 +3018,7 @@ function renderPlanVideos(data, guide) {
       catch (error) { notice(error.message); }
     });
     function select(video, buttons, save = true) {
+      if (save) automaticGeneration++;
       if (video) sessionVideos.set(key, video);
       else sessionVideos.delete(key);
       if (save) saveSessionVideos(data);
@@ -3021,6 +3052,7 @@ function renderPlanVideos(data, guide) {
         choices.replaceChildren();
         for (const [index, video] of videos.entries()) {
           const choice = button('', 'btn g video-choice', () => select(video, buttons));
+          choice.dataset.videoUrl = video.url;
           const text = el('span', 'video-option-label');
           if (index === 0) text.append(el('span', 'chip ok', '추천'));
           text.append(el('b', '', video.title));
@@ -3042,6 +3074,50 @@ function renderPlanVideos(data, guide) {
       }
     }
     if (data.recipes.length > 1) group.append(el('b', '', recipe.label));
+    if (data.sessionId && !data.local && data.detailedPlan) {
+      const automaticStatus = el('div', 'mu');
+      automaticStatus.setAttribute('role', 'status');
+      const automatic = button('레시피에 맞는 영상 찾기', 'btn g', async () => {
+        if (automatic.disabled) return;
+        const generation = ++automaticGeneration;
+        const current = () => generation === automaticGeneration && session?.sessionId === data.sessionId;
+        automatic.disabled = true;
+        automaticStatus.textContent = '레시피와 맞는 영상을 찾고 있어요. 조리를 시작해도 돼요.';
+        try {
+          const {jobId} = await callFlutter('selectReferenceVideo', {
+            recipeId: recipe.id, sessionId: data.sessionId,
+          });
+          if (!jobId) throw new Error('이 계획에서는 자동으로 영상을 찾을 수 없어요.');
+          const deadline = Date.now() + 245000;
+          while (current() && Date.now() < deadline) {
+            const result = await callFlutter('referenceVideoJob', {sessionId: data.sessionId, jobId});
+            if (!current()) return;
+            if (result.status === 'completed' && result.url) {
+              const video = {url: result.url, title: result.title || '레시피에 맞는 참고 영상'};
+              const buttons = new Map($$('.video-choice', choices).map((choice) => [{url: choice.dataset.videoUrl}, choice]));
+              select(video, buttons, false);
+              saveSessionVideos(data);
+              session = {...session, tasks: session.tasks.map((task) => result.scenes?.[task.id]
+                ? {...task, ...result.scenes[task.id]} : task)};
+              if (isCookingScreen(screenId)) {
+                renderCookingVideo($('.cooking-video', screens.get(cookingScreen)), sessionVideoForStep());
+              }
+              automaticStatus.textContent = '자동 추천 · ' + video.title;
+              return;
+            }
+            if (result.status === 'completed' || result.status === 'failed') break;
+            await new Promise((resolve) => setTimeout(resolve, 2500));
+          }
+          if (current()) automaticStatus.textContent = '맞는 영상을 찾지 못했어요. 목록에서 직접 고를 수 있어요.';
+        } catch (error) {
+          if (current()) automaticStatus.textContent = error.message || '영상을 찾지 못했어요.';
+        } finally {
+          automatic.disabled = false;
+          if (!current()) automaticStatus.textContent = '';
+        }
+      });
+      group.append(automatic, automaticStatus);
+    }
     group.append(status, choices);
     section.append(group);
     void loadVideos();

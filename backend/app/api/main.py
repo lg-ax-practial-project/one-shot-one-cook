@@ -291,7 +291,11 @@ def create(request: Request, user: Owner, key: Key, body: SessionCreateRequest):
 @api.get("/v1/jobs/{job_id}", response_model=Job)
 def job(user: Owner, job_id: str):
     with transaction(False) as db:
-        return public(Job, read(db, "job", user, job_id))
+        record = read(db, "job", user, job_id)
+        if record["type"] == "video_link":
+            # Report the related session without registering a blocking session job.
+            record = {**record, "session_id": record["input"]["session_id"]}
+        return public(Job, record)
 
 
 @api.get("/v1/sessions/{session_id}", response_model=Session)
@@ -483,7 +487,7 @@ def replan(request: Request, user: Owner, key: Key, session_id: str, body: Repla
 @api.post("/v1/sessions/{session_id}/video-links", response_model=Accepted, status_code=202,
           responses={503: {"model": ErrorResponse}})
 def video_links_submit(request: Request, user: Owner, key: Key, session_id: str, body: VideoLinkRequest):
-    """Find the scene of each step in the reference video the user picked (async; never blocks cooking)."""
+    """Find step scenes in a chosen video, or automatically select one for the recipe."""
     from app.services import video_links
 
     return mutate(request, user, key, {"session_id": session_id, **body.model_dump()}, Accepted,

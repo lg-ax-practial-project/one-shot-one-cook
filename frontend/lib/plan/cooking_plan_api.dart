@@ -160,8 +160,7 @@ class CookingPlanApi {
     return _body(response, const {202})['job_id'] as String;
   }
 
-  Future<Map<String, dynamic>> photoResult(String jobId) =>
-      _get(['jobs', jobId]);
+  Future<Map<String, dynamic>> getJob(String jobId) => _get(['jobs', jobId]);
 
   Future<CookingSession> photoEvent({
     required String sessionId,
@@ -295,17 +294,17 @@ class CookingPlanApi {
     return CookingAnswer.fromJson(answer.trim(), data);
   }
 
-  /// Asks the server to find each step's scene in the picked reference video.
+  /// Finds step scenes in a picked video or lets the server select one.
   Future<String> requestVideoLinks({
     required String sessionId,
     required String recipeId,
-    required String url,
+    String? url,
     required String requestKey,
   }) async {
     final data = await _post(
       ['sessions', sessionId, 'video-links'],
       requestKey,
-      {'recipe_id': recipeId, 'url': url},
+      {'recipe_id': recipeId, 'url': ?url},
       const {202},
     );
     return data['job_id'] as String;
