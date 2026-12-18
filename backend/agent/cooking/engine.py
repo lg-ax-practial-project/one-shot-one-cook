@@ -279,6 +279,55 @@ def confirm_vision(current,check,policy,payload,now):
     return code
 
 
+TIMER_STATUSES=('NOT_STARTED','WAITING_APPLIANCE_START','RUNNING','ELAPSED','NO_TIMER','DONE')
+
+
+def _seconds(start,end):
+    return int(max(0,(end-start).total_seconds()))
+
+
+def session_clock(state,now):
+    """Whole-cooking elapsed time on the server clock (final agent fixes TASK 4.1).
+
+    Reuses CookingState.started_at/ended_at only: reading the state never moves the start, and once the session
+    is finished or cancelled the elapsed time stops at ended_at."""
+    if state is None:
+        return {'session_started_at':None,'session_ended_at':None,'session_elapsed_sec':0}
+    end=state.ended_at if state.session_status!='cooking' and state.ended_at else now
+    return {'session_started_at':state.started_at.isoformat(),
+            'session_ended_at':state.ended_at.isoformat() if state.ended_at else None,
+            'session_elapsed_sec':_seconds(state.started_at,end)}
+
+
+def task_timer(request,current,now):
+    """One task's step timer, read from the existing task and appliance state (no new state machine).
+
+    - task_elapsed_sec: time since the task really started (device start confirmed for an appliance step); it
+      stops at completion.
+    - timer_duration_sec: the plan's step time (a source time or a verified appliance setting; AI estimates are
+      never a timer) plus extra time the user confirmed after a photo check.
+    - timer_status: NOT_STARTED, WAITING_APPLIANCE_START (settings approved / step opened, device start not yet
+      confirmed: no time counts), RUNNING, ELAPSED (time reached: not doneness, not completion), NO_TIMER (no step
+      time with a basis), DONE.
+    """
+    task=tasks_by_id(request)[current.task_id]
+    extra=sum(e.confirmed_extra_sec or 0 for e in current.extensions if e.status=='CONFIRMED')
+    duration=task.duration_sec+extra if task.duration_sec else None
+    end=current.completed_at if current.state=='done' and current.completed_at else now
+    elapsed=_seconds(current.started_at,end) if current.started_at else None
+    if current.state=='done':status='DONE'
+    elif current.state=='active' and current.started_at is None:status='WAITING_APPLIANCE_START'
+    elif duration is None:status='NO_TIMER'
+    elif current.state=='pending':status='NOT_STARTED'
+    elif elapsed>=duration:status='ELAPSED'
+    else:status='RUNNING'
+    return {'task_id':current.task_id,'task_state':current.state,'timer_status':status,
+            'timer_duration_sec':duration,'task_elapsed_sec':elapsed,
+            'timer_remaining_sec':max(0,duration-elapsed) if duration is not None and elapsed is not None and status!='DONE' else None,
+            'timer_started_at':current.started_at.isoformat() if current.started_at else None,
+            'timer_notified':current.timer_notified}
+
+
 def compute_actions(request,state,policies,now):
     actions=[];approvals=[];upcoming=[];completed=[]
     for current in state.tasks:
@@ -289,6 +338,8 @@ def compute_actions(request,state,policies,now):
             'started_at':current.started_at.isoformat() if current.started_at else None,
             'pending_checks':[c.model_dump(mode='json') for c in current.checks if c.check_status=='PENDING_CONFIRMATION'],
             'photo_check_available':check_flow.photo_check_available(current,policies[current.task_id])}
+        timer=task_timer(request,current,now)
+        row.update({k:timer[k] for k in ('timer_status','timer_duration_sec','timer_remaining_sec')})
         if current.state=='done':completed.append(current.task_id);continue
         if state.session_status!='cooking':continue
         if current.state=='active':
@@ -316,6 +367,8 @@ def compute_actions(request,state,policies,now):
 
 def build_response(request,old,state,policies,now,commands,code,notices,engine,check_result=None,external_calls=0):
     view=compute_actions(request,state,policies,now)
+    view.update(session_clock(state,now))
+    view['task_timers']=[task_timer(request,t,now) for t in state.tasks]
     changes=[];expected={}
     old_tasks={t.task_id:t for t in old.tasks} if old else {}
     for task in state.tasks:

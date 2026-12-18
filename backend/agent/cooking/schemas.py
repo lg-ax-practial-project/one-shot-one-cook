@@ -250,6 +250,11 @@ class CookingResponse(Model):
     pending_approvals: list[dict]=Field(default_factory=list)
     upcoming_steps: list[dict]=Field(default_factory=list)
     completed_steps: list[str]=Field(default_factory=list)
+    # Final agent fixes TASK 4 (optional, additive): server-clock session time and each task's timer state.
+    session_started_at: str|None=None
+    session_ended_at: str|None=None
+    session_elapsed_sec: int=Field(default=0,ge=0)
+    task_timers: list[dict]=Field(default_factory=list)
     notices: list[str]=Field(default_factory=list)
     next_expected_events: list[str]=Field(default_factory=list)
     execution_trace: list[dict]=Field(default_factory=list)

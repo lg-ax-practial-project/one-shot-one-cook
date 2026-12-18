@@ -78,6 +78,23 @@ Backend 적용 순서: 소유권·세션/계획·원문/정책 스냅샷 조회 
 
 Clock Protocol.now()를 서버 의존성으로 주입한다. 클라이언트 occurred_at·타이머는 최소시간을 앞당기지 못한다. 계획 duration/DAG/Stage/권장 시간표는 수정하지 않는다. 완료 상태에는 작업 시작/완료·실제 경과 계산 근거, 승인/설정/실제 시작·사용자/안전 확인이 남는다. 세션 종료는 finished/ALL_REQUIRED_TASKS_CONFIRMED 또는 cancelled/USER_ABORT다. 중단해도 가전이 꺼졌다고 주장하지 않는다.
 
+### 5.1 전체 경과시간과 작업별 타이머 상태 (최종 Agent 수정 TASK 4, 선택 필드 추가)
+
+CookingResponse에 기존 필드를 바꾸지 않고 다음 선택 필드를 더한다. 모두 서버 시각 기준이며 상태를 다시 읽어도 시작 시각은 바뀌지 않는다.
+
+| 필드 | 의미 |
+|---|---|
+| session_started_at | CookingState.started_at(조리 시작 시각) |
+| session_ended_at | CookingState.ended_at(완료·중단 시각, 진행 중이면 null) |
+| session_elapsed_sec | 조리 중이면 현재−시작, 완료·중단 뒤에는 종료−시작(더 늘지 않음). 거절 응답은 0 |
+| task_timers[] | 모든 작업의 타이머 상태(아래) |
+
+task_timers 항목: task_id, task_state(pending/active/done), timer_status, timer_duration_sec(계획 단계 시간+사용자가 확인한 추가 시간, 없으면 null), task_elapsed_sec(실제 시작 뒤 경과, 완료 시 고정, 시작 전·기기 시작 대기 중 null), timer_remaining_sec, timer_started_at, timer_notified. current_actions·upcoming_steps 행에도 timer_status, timer_duration_sec, timer_remaining_sec를 더한다.
+
+timer_status: NOT_STARTED(시작 전), WAITING_APPLIANCE_START(가전 단계를 열었지만 기기 시작 확인 전: 시간이 흐르지 않음), RUNNING, ELAPSED(시간 도달: 익힘·완료가 아님, 작업은 사용자가 완료할 때까지 active), NO_TIMER(원문 시간이나 검증된 가전 설정 시간이 없음), DONE. 새 일시정지 상태는 없다.
+
+요리 전체 경과(session_elapsed_sec), 작업 실행 경과(task_elapsed_sec), 단계 타이머(timer_duration_sec/remaining)는 서로 다른 값이다. AI 추정 시간은 단계 시간이 아니므로 타이머가 되지 않는다(TASK 3). timer_elapsed 이벤트 처리(작업당 한 번, 중복은 TIMER_ALREADY_NOTIFIED)는 바뀌지 않았다.
+
 ## 6. 추가 조리(extension) 기록
 
 TaskProgress.extensions: list[ExtensionRecord]. 계획 duration·DAG·Stage·권장 시간표·병행 작업 시작 시각은 **바꾸지 않고** 별도 기록으로만 남긴다.
