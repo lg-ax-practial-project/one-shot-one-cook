@@ -203,35 +203,6 @@ class MenuRecognitionApi {
     );
   }
 
-  Future<List<RecommendedRecipe>> recommendRecipes({
-    required List<String> ingredients,
-    required String requestKey,
-  }) async {
-    final response = await client
-        .post(
-          _uri(['recipe-recommendations']),
-          headers: {
-            ..._headers,
-            'Content-Type': 'application/json',
-            'Idempotency-Key': requestKey,
-          },
-          body: jsonEncode({'ingredients': ingredients}),
-        )
-        .timeout(const Duration(seconds: 15));
-
-    final data = _readResponse(response, expectedStatus: 200);
-    final items = (data['items'] as List).cast<Map<String, dynamic>>();
-
-    return [
-      for (final item in items)
-        (
-          recipeId: item['recipe_id'] as String,
-          label: item['label'] as String,
-          missing: List<String>.from(item['missing'] as List),
-        ),
-    ];
-  }
-
   Future<List<Map<String, dynamic>>> getReferenceVideos(String menu) async {
     final uri = _uri(['reference-video']).replace(queryParameters: {'q': menu});
     final response = await client
@@ -252,14 +223,6 @@ class MenuRecognitionApi {
 
   Future<List<Map<String, dynamic>>> getCatalogRecipes(String query) async {
     return _readCatalog(await _getCatalog({'q': query}));
-  }
-
-  Future<List<Map<String, dynamic>>> recommendCatalogRecipes({
-    required List<String> ingredients,
-    required String requestKey,
-  }) async {
-    final response = await _getCatalog({'ingredient': ingredients});
-    return _readCatalog(response);
   }
 
   Future<Map<String, dynamic>> submitRecommendation({

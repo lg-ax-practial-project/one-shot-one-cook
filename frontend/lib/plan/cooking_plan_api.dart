@@ -160,8 +160,7 @@ class CookingPlanApi {
     return _body(response, const {202})['job_id'] as String;
   }
 
-  Future<Map<String, dynamic>> photoResult(String jobId) =>
-      _get(['jobs', jobId]);
+  Future<Map<String, dynamic>> getJob(String jobId) => _get(['jobs', jobId]);
 
   Future<CookingSession> photoEvent({
     required String sessionId,
@@ -295,43 +294,21 @@ class CookingPlanApi {
     return CookingAnswer.fromJson(answer.trim(), data);
   }
 
-  /// Asks the server to find each step's scene in the picked reference video.
+  /// Finds step scenes in a picked video or lets the server select one.
   Future<String> requestVideoLinks({
     required String sessionId,
     required String recipeId,
-    required String url,
+    String? url,
     required String requestKey,
   }) async {
     final data = await _post(
       ['sessions', sessionId, 'video-links'],
       requestKey,
-      {'recipe_id': recipeId, 'url': url},
+      {'recipe_id': recipeId, 'url': ?url},
       const {202},
     );
     return data['job_id'] as String;
   }
-
-  /// The app's step timer reached the plan estimate. The Agent only records
-  /// it and adds a reminder notice; the step stays active.
-  Future<CookingSession> sendTimerElapsed({
-    required String sessionId,
-    required int planVersion,
-    required String taskId,
-    required String eventId,
-    required String requestKey,
-  }) async => CookingSession.fromJson(
-    await _post(
-      ['sessions', sessionId, 'events'],
-      requestKey,
-      {
-        'type': 'timer_elapsed',
-        'plan_version': planVersion,
-        'task_id': taskId,
-        'event_id': eventId,
-      },
-      const {200},
-    ),
-  );
 
   Future<Map<String, dynamic>> _post(
     List<String> path,
@@ -551,8 +528,6 @@ class CookingTaskCard {
     this.videoUrl,
     this.videoStartSec,
     this.videoEndSec,
-    this.timeMinSec,
-    this.timeMaxSec,
     this.preferenceNotes = const [],
   });
 
@@ -567,10 +542,6 @@ class CookingTaskCard {
   final String? videoUrl;
   final int? videoStartSec;
   final int? videoEndSec;
-
-  /// Agent plan estimate for the step timer. An estimate, never a doneness.
-  final int? timeMinSec;
-  final int? timeMaxSec;
 
   /// Agent taste notes (spicy/salt) for this step.
   final List<String> preferenceNotes;
@@ -607,8 +578,6 @@ class CookingTaskCard {
         final int sec when sec >= 0 => sec,
         _ => null,
       },
-      timeMinSec: _seconds(task['time_min_sec']),
-      timeMaxSec: _seconds(task['time_max_sec']),
       preferenceNotes: [
         for (final note in task['preference_notes'] as List? ?? const [])
           if (note is Map)
@@ -616,9 +585,6 @@ class CookingTaskCard {
       ],
     );
   }
-
-  static int? _seconds(Object? value) =>
-      value is int && value > 0 && value <= 86400 ? value : null;
 
   /// "step-images/common/boil.jpg" -> /v1/step-images/common/boil.jpg on the API host.
   static Uri? stepImageUri(Object? value) {

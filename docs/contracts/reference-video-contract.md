@@ -70,7 +70,9 @@ backend에서 `python -m streamlit run playground/main.py --server.address 127.0
 ## 최종 잔여 개선 TASK 5 — 레시피 기반 자동 선정 (Agent 전용, 선택 필드)
 
 `agent.reference_video.selection.select_reference_video(recipe, GeminiVideoProvider(), plan=None, roles=None, shared_url=None, cache=..., selection_cache=...)`.
-Agent 함수만 추가했다. Backend `reference_video.find`(메뉴 검색 3개 제시)와 `video_links`(사용자가 고른 영상 분석) 경로와 Flutter 화면은 바꾸지 않았다. 앱에서 자동 선정을 쓰려면 Backend가 이 함수를 Worker에서 호출하고 결과의 `analysis`를 기존 `planning.video_link.link_result`에 그대로 넘기면 된다(인계 사항, 이번 작업에서 연동하지 않음).
+앱에서 `POST /v1/sessions/{session_id}/video-links`에 `recipe_id`만 보내면 Worker가 레시피 기반 자동 선정을 실행한다. `url`을 함께 보내면 지정한 영상에서 구간을 찾는다. 두 경우 모두 기존 인증과 `Idempotency-Key`를 사용한다.
+
+`GET /v1/jobs/{job_id}`의 결과에서 영상 주소와 제목(`video_url`, `video_title`)을 확인한다. 맞는 후보가 없으면 `NO_MATCH`와 빈 영상 주소가 오며 기존 후보 목록에서 직접 고를 수 있다. 구간이 연결된 세션 Task는 기존 `video_url`, `video_start_sec`, `video_end_sec`를 사용한다. 영상 분석은 조리 진행을 막지 않는다.
 
 순서: ① 사용자가 공유한 YouTube(항상 사용, 검색으로 대체하지 않음) 또는 레시피 원문 `source.url`의 YouTube(메뉴 관련성 확인 후 분석, 기준 통과 시 검색 생략). 공유 영상 레시피(`source.kind=shared_video`, `step_times`)는 추가 영상 호출 없이 그 장면을 쓴다. ② 검색어는 코드가 만든다: 정규화 메뉴명(웹 제목의 "레시피/만들기" 접미어 제거, 여러 메뉴 나열 시 첫 메뉴) + 핵심 재료 1~2개(`roles` = recipe_ingredient_roles의 MAIN/SUB 우선, 없으면 원문 group 주재료/부재료, 둘 다 없으면 첫 재료 1개; 기본 양념·밥·물·메뉴명에 이미 있는 재료 제외) + 메뉴명에 없는 특징 조리법(튀김/오븐/구이). 검색어 생성 LLM 호출 없음. YouTube search.list는 요청당 최대 1회. ③ 후보 점수: 제목 메뉴명(+5)/별칭(+3), 핵심 재료 제목(+2)·설명(+1), 주요 조리 행동(+1), 3~15분(+1), 레시피에 없는 주재료 계열이 제목에 있음(-4), 변형·비조리 표현(-2). 설명에 재료가 없다는 것은 감점하지 않는다. 같은 점수는 조회수로만 정렬. 점수는 분석 순서만 정한다. ④ 1순위 분석 → 유효 Task 매칭률이 `MATCH_RATE_THRESHOLD = 0.30` 미만이거나 주요 가열 Task(볶기·끓이기·튀기기·부치기·굽기)가 하나도 맞지 않으면 차순위를 한 번 더 분석. 기준을 넘는 영상 중 매칭률이 높은 것을 고르고, 모두 미달이면 영상 없이 진행(`status=NO_VIDEO`).
 
