@@ -296,6 +296,9 @@ def process(self, owner, job_id, attempt):
                     except Failure as exc:
                         # The preview stays readable; only starting from this snapshot is not offered.
                         logging.getLogger(__name__).warning("External recipe not stored code=%s", exc.code)
+                    except (TypeError, ValueError) as exc:
+                        # A snapshot that cannot be stored must not turn a finished preview into a failed job.
+                        logging.getLogger(__name__).error("External recipe not stored error=%s", type(exc).__name__)
                 if job["type"] == "video_link":
                     from app.services import video_links
                     summary = VideoLinkResult.model_validate(video_links.store(db, owner, job, result))

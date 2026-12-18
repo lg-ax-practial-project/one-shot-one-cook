@@ -436,13 +436,18 @@ def planning_source_from_external(parts, *, url, page_title, body, retrieved_at)
     """Common Planning input built from a verified external recipe (unregistered)."""
     digest = hashlib.sha256(normalize_text(body).encode()).hexdigest()
     ref = 'ext-' + hashlib.sha256((url + '|' + digest).encode()).hexdigest()[:16]
+    # Verified servings come back as Decimal; the snapshot is JSON (stored per user, digested) like DB originals,
+    # so it holds a plain number. A Decimal here failed every web or video recipe whose page states "N인분".
+    servings = parts['servings']
+    if servings is not None:
+        servings = int(servings) if servings == int(servings) else float(servings)
     return {
         'recipe_id': ref,
         # Planning's internal snapshot revision for this unregistered page (always 1).
         # It is not a DB version: ext- prefix and source.db_registered=false mark it.
         'version': 1,
         'title': parts['title'],
-        'base_servings': parts['servings'],
+        'base_servings': servings,
         'ingredients': [ingredient_row(i, x.name, x.amount_text, '외부 원문 재료' + (' · ' + x.group if x.group else ''))
                         for i, x in enumerate(parts['ingredients'], 1)],
         'steps': [{'seq': i, 'instruction': text} for i, text in enumerate(parts['steps'], 1)],
