@@ -44,7 +44,27 @@ def test_every_ingredient_has_an_amount_text_and_no_new_number(item, amount):
 
 def test_a_level_range_shows_the_official_range_and_the_source_heat_word():
     text = appliance_text(guide_for('팬에 기름을 두르고 중불에서 양파를 볶는다.'))
-    assert text.startswith('인덕션 BEF3WBQT · 볶음, 구이, 전 6~8단(공식 가이드 범위)') and "원문 '중불'" in text
+    assert text.startswith('인덕션 BEF3WBQT · 참고 범위 볶음, 구이, 전 6~8단 · 근거: 제조사 가이드') and "원문 '중불'" in text
+    assert '권장 시작' not in text  # no approval-gated setting was made for this task: no start value is shown
+
+
+def test_the_start_value_and_its_rule_are_shown_apart_from_the_official_range():
+    setting = {'final_setting': {'heat_level': 6}, 'candidate_setting': {'heat_level': 6, 'origin': 'OFFICIAL_RANGE_START'}}
+    text = appliance_text(guide_for('팬에 버터를 넣고 양파를 볶는다.'), setting=setting)
+    assert text.startswith('인덕션 BEF3WBQT · 권장 시작 6단 · 참고 범위 볶음, 구이, 전 6~8단 · 근거: 제조사 가이드')
+    assert '서비스 규칙, 제조사 권장값 아님' in text and '원문' not in text
+    picked = {'final_setting': {'heat_level': 7}, 'candidate_setting': {'heat_level': 7, 'origin': 'USER_SELECTED'}}
+    assert '권장 시작 7단' in appliance_text(guide_for('팬에 버터를 넣고 양파를 볶는다.'), setting=picked)
+
+
+def test_an_approved_similar_rule_is_labelled_as_the_team_rule():
+    rule = {'rule_id': 'induction-thick-simmer', 'rule_version': 1, 'models': ['BEF3WBQT'], 'source_action': '카레 졸이기',
+            'official_category': 'PORRIDGE_SOUP', 'supported_range': [4, 7], 'approval': {'approved_by': 'x', 'approved_on': 'y'},
+            'compiled': re.compile('카레[^.]{0,25}?끓'), 'excluded': None}
+    guide = stovetop_guidance('풀어 둔 카레를 냄비에 붓고 더 끓인다.', GUIDE, '풀어 둔 카레를 냄비에 붓고 더 끓인다.', similar_rules=(rule,))
+    guide['model_code'] = 'BEF3WBQT'
+    text = appliance_text(guide, setting={'final_setting': {'heat_level': 4}, 'candidate_setting': {'origin': 'OFFICIAL_RANGE_START'}})
+    assert '권장 시작 4단' in text and '죽, 스프 4~7단' in text and '개발팀 승인 대응 규칙(induction-thick-simmer)' in text
 
 
 def test_no_level_shows_the_source_heat_word_and_the_reason_in_user_words():

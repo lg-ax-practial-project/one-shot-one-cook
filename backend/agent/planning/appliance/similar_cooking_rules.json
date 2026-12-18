@@ -32,7 +32,20 @@
     "status": "PENDING",
     "approved_by": null,
     "approved_on": null
-   }
+   },
+   "applies_to": "걸쭉한 카레·스튜·소스(루를 푼 뒤 끓이기, 되직하게 졸이기)",
+   "official_guide_ref": {
+    "document": "LG 전기레인지 사용설명서 MFL71922906/05",
+    "section": "요리 종류별 출력 레벨 참고 차트",
+    "url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_25"
+   },
+   "reference_range_label": "죽, 스프 4~7단 (제조사 공식 범위)",
+   "start_value_method": {
+    "rule": "OFFICIAL_RANGE_START",
+    "description": "대응 범주 공식 범위의 가장 낮은 단계를 시작값으로 제안(서비스 규칙, 제조사 권장값 아님). 사용자가 범위 안에서 바꿀 수 있고 승인 전에는 전송하지 않는다.",
+    "example_start_level": 4
+   },
+   "evidence_strength": "MODERATE"
   },
   {
    "rule_id": "induction-soup-stew-boil",
@@ -65,7 +78,20 @@
     "approved_on": null
    },
    "exclude_pattern": "걸쭉|되직|카레|스튜|수프|스프|소스|약불|불을\\s*줄",
-   "exclusion_note": "걸쭉한 국물·약불 단계는 이 규칙에서 빼고 induction-thick-simmer 또는 수동 안내에 맡긴다(규칙 충돌 방지)."
+   "exclusion_note": "걸쭉한 국물·약불 단계는 이 규칙에서 빼고 induction-thick-simmer 또는 수동 안내에 맡긴다(규칙 충돌 방지).",
+   "applies_to": "국·탕 국물 끓이기(약불 지시·걸쭉한 국물 제외)",
+   "official_guide_ref": {
+    "document": "LG 전기레인지 사용설명서 MFL71922906/05",
+    "section": "요리 종류별 출력 레벨 참고 차트",
+    "url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_25"
+   },
+   "reference_range_label": "전골, 찌개, 튀김 8~9단 (제조사 공식 범위)",
+   "start_value_method": {
+    "rule": "OFFICIAL_RANGE_START",
+    "description": "대응 범주 공식 범위의 가장 낮은 단계를 시작값으로 제안(서비스 규칙, 제조사 권장값 아님). 사용자가 범위 안에서 바꿀 수 있고 승인 전에는 전송하지 않는다.",
+    "example_start_level": 8
+   },
+   "evidence_strength": "MODERATE"
   },
   {
    "rule_id": "induction-braise-reduce",
@@ -96,7 +122,21 @@
     "approved_on": null
    },
    "pattern_note": "F16 재검토: 일반 동사 \"조리(하다)\"에 걸리지 않도록 조림 활용형만 남겼다.",
-   "exclude_pattern": "센\\s*불|강불|튀기|튀겨"
+   "exclude_pattern": "센\\s*불|강불|튀기|튀겨",
+   "applies_to": "간장 양념 조림·졸이기",
+   "official_guide_ref": {
+    "document": "LG 전기레인지 사용설명서 MFL71922906/05",
+    "section": "요리 종류별 출력 레벨 참고 차트",
+    "url": "http://gscs-manual.lge.com/CVZ/MFL71922906/ko-kr/main.html#topic_25"
+   },
+   "reference_range_label": "죽, 스프 4~7단 (제조사 공식 범위)",
+   "start_value_method": {
+    "rule": "OFFICIAL_RANGE_START",
+    "description": "대응 범주 공식 범위의 가장 낮은 단계를 시작값으로 제안(서비스 규칙, 제조사 권장값 아님). 사용자가 범위 안에서 바꿀 수 있고 승인 전에는 전송하지 않는다.",
+    "example_start_level": 4
+   },
+   "evidence_strength": "WEAK"
   }
- ]
+ ],
+ "field_note": "applies_to=적용 조리 유형, official_category/official_label=대응 공식 가이드 범주, supported_range=참고 범위, evidence=적용 근거, start_value_method=추천 시작값 결정 방식, exclusions/exclude_pattern=제외 조건, evidence_strength=근거 강도(STRONG/MODERATE/WEAK). start_setting(고정 시작값)은 쓰지 않는다."
 }
