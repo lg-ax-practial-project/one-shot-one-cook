@@ -660,7 +660,7 @@
    "status": "CHECKED",
    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
    "at": "2026-12-18",
-   "sha256": "f077e226f294a426f6e63cb5d5f280d1064a5101ef0644c6305e7877bdd20e80",
+   "sha256": "d87e3409d122b95114647f22cd4379cd6fa3db873d3c3d77ca794904d4fe0be3",
    "action": "mix",
    "depicted_ingredients": [
     "생강",
@@ -669,7 +669,7 @@
    "ingredient_neutral": false,
    "depicted_unidentified": false,
    "menu_specific": true,
-   "notes": "간장·참기름 그릇, 다진 마늘, 간 생강, 양념을 섞은 볼과 숟가락. 구석에 손질 전 통마늘 한 쪽과 생강 토막(자동 검수 FAIL 사유).",
+   "notes": "간장·참기름 그릇, 다진 마늘·간 생강 그릇, 양념을 섞은 볼과 숟가락. 통마늘·통생강·고기 없음(재생성본).",
    "previous_tags": null
   },
   "menu-maff-chicken-karaage-v2-s1-marinate": {

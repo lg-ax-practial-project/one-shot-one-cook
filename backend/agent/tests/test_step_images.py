@@ -324,3 +324,45 @@ def test_bundled_catalog_tags_every_asset():
     for a in _catalog()['assets']:
         assert a['category_tags'] and set(a['category_tags']) <= allowed, a['asset_id']
         assert isinstance(a['ingredient_tags'], list)
+
+
+def _replayed(rid, live_id, version):
+    """Recorded real-model plan of the representative recipe, renamed to the live DB recipe version."""
+    from glob import glob
+    from agent.planning.evaluation.recorder import ReplayProvider
+    from agent.planning.evaluation.snapshot import SnapshotRepository
+    from agent.planning.graph import run_planning
+    from agent.planning.runtime import BudgetLimits, RequestRuntime
+    from agent.planning.schemas import DetailedPlanningOutput
+    from agent.planning.servings import ANALYSIS_CACHE
+    ANALYSIS_CACHE.clear()
+    records = sorted(glob(str(ASSET_DIR.parents[1] / 'planning' / 'evaluation' / 'data' / 'recordings' / '*.jsonl')))
+    rt = RequestRuntime(llm=ReplayProvider(records, 'replay', allow_loose=True),
+                        limits=BudgetLimits(llm_calls=2, recipe_calls=2, evidence_calls=0, retries=0, search_calls=0,
+                                            extract_calls=0, documents=0))
+    plan, _ = run_planning({'recipe_ids': [rid], 'servings': 2, 'preferences': {}, 'appliance_ids': ['catalog:BEF3WBQT'],
+                            'guide_mode': 'detailed', 'auto_generate': True}, repository=SnapshotRepository(), runtime=rt)
+    ANALYSIS_CACHE.clear()
+    out = DetailedPlanningOutput(plan=plan, plan_status=plan.plan_status, task_drafts=[], execution_trace=[]).model_dump(mode='json')
+    text = json.dumps(out['plan'], ensure_ascii=False).replace(rid + ':', live_id + ':').replace(f'"{rid}"', f'"{live_id}"')
+    plan = json.loads(text)
+    for r in plan['recipes']:
+        if r.get('recipe_id') == live_id:
+            r['version'] = version
+    return plan
+
+
+@pytest.mark.parametrize('rid,live_id,version,count', [('MF-8-v1', 'MF-8-v3', 3, 9),
+                                                         ('maff-chicken-karaage-v1', 'maff-chicken-karaage-v2', 2, 10)])
+def test_every_pictured_step_of_the_representative_menus_has_one_fitting_picture(rid, live_id, version, count):
+    """TASK 1 completion: curry 9 and karaage 10 pictured steps, each with one checked picture of its own food."""
+    from agent.step_images.match import image_report
+    plan = _replayed(rid, live_id, version)
+    rows = [r for r in image_report(plan) if r['action']]
+    assert len(rows) == count
+    assert [r['task_id'] for r in rows if not r['asset_id']] == []
+    checked = {a['asset_id']: a for a in _catalog()['assets']}
+    for r in rows:
+        asset = checked[r['asset_id']]
+        assert asset['action'] == r['action'] and asset['content_review']['status'] == 'CHECKED'
+        assert set(r['targets']) <= {ingredient_key(n) for n in asset['depicted_ingredients']}

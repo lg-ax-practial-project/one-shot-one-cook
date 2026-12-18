@@ -38,7 +38,7 @@ REASONS = ('MATCHED', 'CHECK_OR_SAFETY_TEXT_ONLY', 'NO_PICTURED_ACTION', 'NO_MAT
 # Seasonings, liquids and frying oil change no picture: the step's subject is the food they go on.
 SEASONINGS = {'소금', '후추', '후춧가루', '설탕', '물', '찬물', '뜨거운물', '따뜻한물', '식용유', '기름', '튀김용기름', '올리브오일',
               '올리브유', '참기름', '들기름', '간장', '진간장', '국간장', '식초', '깨', '통깨', '참깨', '맛술', '미림', '청주',
-              '물엿', '올리고당', '꿀', '굵은소금', '꽃소금'}
+              '물엿', '올리고당', '꿀', '굵은소금', '꽃소금', '후추가루', '깨소금'}
 SEASONING_ENDINGS = ('후추', '기름', '소금', '간장')
 # White wheat flours look the same in a picture; the shared alias table keeps them apart for recipes.
 FLOURS = {'강력분': '밀가루', '중력분': '밀가루', '박력분': '밀가루', '밀가루': '밀가루'}
