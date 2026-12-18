@@ -34,6 +34,19 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "칼과 도마 위에 감자와 당근이 깍둑썰기 되어 깔끔하게 정돈되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "감자",
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "도마 위 깍둑썬 감자와 당근, 칼. 양파 없음."
    }
   },
   {
@@ -68,6 +81,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "도마 위에 껍질 벗긴 당근과 가늘고 길게 채썬 당근, 칼이 잘 보임."
+   },
+   "depicted_ingredients": [
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "도마 위 통당근과 가늘게 채썬 당근, 칼."
    }
   },
   {
@@ -103,14 +128,27 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "사진이 마늘과 생강을 잘게 다지는 단계와 정확히 일치하며 안전하고 깔끔하게 촬영되었습니다."
+   },
+   "depicted_ingredients": [
+    "마늘",
+    "생강"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "통마늘·생강과 잘게 다진 마늘·생강, 칼."
    }
   },
   {
    "asset_id": "common-slice",
    "kind": "common",
-   "action": "slice",
+   "action": "half_moon",
    "file": "common/slice.jpg",
-   "alt": "칼로 썰기 예시",
+   "alt": "무 반달썰기 예시",
    "ingredient_tags": [],
    "category_tags": [
     "vegetable"
@@ -134,6 +172,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "손질한 채소가 일정한 두께로 잘 썰린 모습입니다."
+   },
+   "depicted_ingredients": [
+    "무"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "연녹색 무(윗동) 반 토막을 반달 모양으로 썬 모습. 특정 채소가 보이므로 중립 아님, 반달썰기이며 편썰기·어슷썰기 아님."
    }
   },
   {
@@ -167,6 +217,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "볼에 담긴 잎채소를 수도꼭지 물로 씻는 과정이 자연스럽게 잘 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "상추"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "싱크대에서 흐르는 물로 초록·적상추를 볼과 체에 씻는 모습."
    }
   },
   {
@@ -200,6 +262,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "필러로 감자의 껍질을 벗긴 모습이 잘 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "감자"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "필러, 껍질 벗긴 감자와 벗기기 전 감자, 껍질."
    }
   },
   {
@@ -233,6 +307,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "생닭다리살과 칼, 도마가 적절하게 표현되어 있으며, 한입 크기로 자른 모습이 잘 보입니다."
+   },
+   "depicted_ingredients": [
+    "닭다리살"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "빨간 도마 위 통 닭다리살과 한입 크기로 자른 닭다리살, 칼."
    }
   },
   {
@@ -266,7 +352,19 @@
    ],
    "human_review": "NOT_REVIEWED",
    "sha256": "0052a418969d0a13ff7f240b7e49e3ec55ce0f63cf8a8bf058a59e41705bd2e7",
-   "usable": true
+   "usable": true,
+   "depicted_ingredients": [
+    "쇠고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "빨간 도마 위 덩어리 쇠고기와 깍둑썬 쇠고기, 칼."
+   }
   },
   {
    "asset_id": "common-beat-egg",
@@ -301,6 +399,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "달걀이 잘 풀린 모습과 젓가락, 볼이 적절하게 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "달걀"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "유리 볼에 젓가락으로 푼 달걀, 옆에 달걀 3개."
    }
   },
   {
@@ -332,6 +442,21 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "사진이 재료와 도구를 명확히 보여주며, 섞는 동작과 상태가 적절하게 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "다진 고기(종류 확인 불가)",
+    "당근",
+    "양파",
+    "부추 또는 파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "다진 고기와 채소를 섞은 소. 특정 재료가 보이므로 중립 아님, 고기 종류를 확인할 수 없어 매칭 제외."
    }
   },
   {
@@ -363,6 +488,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "재료와 도구가 모두 적절히 표시되어 있고 안전한 상태입니다."
+   },
+   "depicted_ingredients": [
+    "고기(돼지고기 또는 쇠고기, 구분 불가)"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "갈색 양념에 버무린 붉은 고기 조각. 고기 종류를 확인할 수 없어 매칭 제외(닭고기 아님)."
    }
   },
   {
@@ -394,6 +531,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "밑간한 고기에 흰 가루를 고루 묻힌 상태가 잘 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "밑간한 닭고기 조각과 흰 가루, 가루를 입힌 닭고기, 젓가락. 가루는 옷(부재료)."
    }
   },
   {
@@ -425,6 +574,22 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "사진에 재료와 도구가 명확히 보여지며, 조리 동작과 상태가 적절하게 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "고기(종류 확인 불가)",
+    "양파",
+    "당근",
+    "피망",
+    "양배추"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "팬에 채 썬 고기·양파·당근·피망 볶음. 중립 아님, 고기 종류 확인 불가로 매칭 제외."
    }
   },
   {
@@ -456,6 +621,20 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "냄비에 재료와 물이 들어가 끓고 있는 모습이 잘 표현되었습니다."
+   },
+   "depicted_ingredients": [
+    "감자",
+    "당근",
+    "고기(종류 확인 불가)"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "맑은 국물에 감자·당근·고기 덩어리가 끓는 냄비. 중립 아님, 고기 종류 확인 불가로 매칭 제외."
    }
   },
   {
@@ -487,6 +666,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "기름 두른 팬에 전 반죽을 올려 익히고 뒤집개로 뒤집는 과정이 잘 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "채소 부침개 반죽(애호박·당근·부추류, 일부 확인 불가)"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "팬에서 채소전 두 장을 지지는 모습. 특정 반죽이라 중립 아님, 재료 일부 확인 불가로 매칭 제외."
    }
   },
   {
@@ -518,6 +709,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "튀김 조각과 준비된 가루 입힌 재료, 냄비와 건지개 및 기름 받침 망이 모두 잘 보여 안전하고 적절한 튀김 과정입니다."
+   },
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "기름 냄비에 가루 입힌 닭고기를 튀기고 건지개로 건지는 모습, 옆에 가루 입힌 닭과 망 위 튀긴 닭."
    }
   },
   {
@@ -549,6 +752,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "반죽과 도구들이 적절히 표현되어 안전하게 오븐에 넣는 동작이 잘 나타나 있습니다."
+   },
+   "depicted_ingredients": [
+    "모닝빵 모양 빵 반죽"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "오븐 장갑으로 둥근 빵 반죽 팬을 오븐에 넣는 모습. 특정 빵 모양이라 중립 아님, 다른 빵·요리에는 맞지 않아 매칭 제외."
    }
   },
   {
@@ -580,7 +795,204 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "반죽의 뭉친 상태와 매끈한 상태가 작업대 위에서 잘 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "밀가루"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "밀가루 뿌린 나무판 위 거친 반죽과 매끈한 흰 반죽. 첨가 재료 없는 흰 밀가루 반죽."
    }
+  },
+  {
+   "asset_id": "common-dice-potato-onion-carrot",
+   "kind": "common",
+   "action": "dice",
+   "file": "common/dice-potato-onion-carrot.jpg",
+   "alt": "감자·양파·당근 깍둑썰기 예시",
+   "ingredient_tags": [
+    "감자",
+    "양파",
+    "당근"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
+  },
+  {
+   "asset_id": "menu-MF-8-v3-s3-add-peas",
+   "kind": "menu",
+   "action": "boil",
+   "file": "menu/MF-8-v3-s3-add-peas.jpg",
+   "alt": "볶은 재료에 완두콩과 물을 넣고 끓이는 예시",
+   "recipe_id": "MF-8-v3",
+   "recipe_version": 3,
+   "source_step": 3,
+   "ingredients_any": [
+    "완두"
+   ],
+   "ingredient_tags": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "category_tags": [
+    "meat",
+    "vegetable"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
+  },
+  {
+   "asset_id": "menu-MF-8-v3-s4-reduce",
+   "kind": "menu",
+   "action": "boil",
+   "file": "menu/MF-8-v3-s4-reduce.jpg",
+   "alt": "카레 국물을 되직하게 졸이는 예시",
+   "recipe_id": "MF-8-v3",
+   "recipe_version": 3,
+   "source_step": 4,
+   "ingredients_any": [
+    "졸",
+    "되직"
+   ],
+   "ingredient_tags": [
+    "카레",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "category_tags": [
+    "meat",
+    "vegetable"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
+  },
+  {
+   "asset_id": "menu-MF-8-v3-s4-season",
+   "kind": "menu",
+   "action": "season",
+   "file": "menu/MF-8-v3-s4-season.jpg",
+   "alt": "되직한 카레에 우유를 붓고 간을 맞추는 예시",
+   "recipe_id": "MF-8-v3",
+   "recipe_version": 3,
+   "source_step": 4,
+   "ingredients_any": [
+    "우유"
+   ],
+   "ingredient_tags": [
+    "카레",
+    "우유"
+   ],
+   "category_tags": [
+    "meat",
+    "vegetable"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
+  },
+  {
+   "asset_id": "menu-maff-chicken-karaage-v2-s1-seasoning",
+   "kind": "menu",
+   "action": "mix",
+   "file": "menu/maff-chicken-karaage-v2-s1-seasoning.jpg",
+   "alt": "다진 생강·마늘과 간장으로 밑간 양념을 만드는 예시",
+   "recipe_id": "maff-chicken-karaage-v2",
+   "recipe_version": 2,
+   "source_step": 1,
+   "ingredients_any": [
+    "양념"
+   ],
+   "ingredient_tags": [
+    "생강",
+    "마늘"
+   ],
+   "category_tags": [
+    "vegetable"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
+  },
+  {
+   "asset_id": "menu-maff-chicken-karaage-v2-s1-marinate",
+   "kind": "menu",
+   "action": "marinate",
+   "file": "menu/maff-chicken-karaage-v2-s1-marinate.jpg",
+   "alt": "닭다리살을 간장 양념에 버무려 두는 예시",
+   "recipe_id": "maff-chicken-karaage-v2",
+   "recipe_version": 2,
+   "source_step": 1,
+   "ingredient_tags": [
+    "닭다리살"
+   ],
+   "category_tags": [
+    "meat"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
+  },
+  {
+   "asset_id": "menu-maff-chicken-karaage-v2-s3-mix-flour",
+   "kind": "menu",
+   "action": "mix",
+   "file": "menu/maff-chicken-karaage-v2-s3-mix-flour.jpg",
+   "alt": "박력분과 감자전분을 섞는 예시",
+   "recipe_id": "maff-chicken-karaage-v2",
+   "recipe_version": 2,
+   "source_step": 3,
+   "ingredients_any": [
+    "박력분",
+    "전분"
+   ],
+   "ingredient_tags": [
+    "박력분",
+    "감자전분"
+   ],
+   "category_tags": [
+    "any"
+   ],
+   "human_review": "NOT_REVIEWED",
+   "content_review": {
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+   },
+   "usable": false
   },
   {
    "asset_id": "menu-MF-8-v3-s1-stir-fry",
@@ -621,6 +1033,22 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "재료와 도구가 정확하게 일치하며, 볶는 동작과 상태가 잘 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "버터"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "냄비에서 깍둑썬 쇠고기·감자·양파·당근을 나무 주걱으로 볶음, 옆 도마에 썬 재료와 버터."
    }
   },
   {
@@ -657,6 +1085,19 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "카레 가루와 찬물이 잘 보이고 숟가락으로 잘 풀어진 상태가 정확하게 표현되어 있습니다."
+   },
+   "depicted_ingredients": [
+    "카레",
+    "물"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "유리 볼에 카레 가루를 물에 푼 모습, 카레 가루 그릇과 물컵."
    }
   },
   {
@@ -702,6 +1143,23 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "사진이 레시피 단계와 재료, 도구, 행동을 정확하게 잘 표현하고 있습니다."
+   },
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "당근",
+    "양파",
+    "완두콩",
+    "카레"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "쇠고기·감자·당근·양파·완두콩이 끓는 냄비에 풀어 둔 카레를 붓는 모습."
    }
   },
   {
@@ -741,6 +1199,23 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "카레가 밥 위에 국자로 넉넉히 얹혀진 모습이 자연스럽고 재현되었습니다."
+   },
+   "depicted_ingredients": [
+    "밥",
+    "카레",
+    "쇠고기",
+    "감자",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "접시의 흰 밥 옆에 국자로 쇠고기·감자·당근·완두콩 카레를 얹는 모습."
    }
   },
   {
@@ -779,6 +1254,19 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "간장 양념이 밴 닭다리살과 푼 달걀이 젓가락으로 잘 섞여 있어 적절한 사진입니다."
+   },
+   "depicted_ingredients": [
+    "닭다리살",
+    "달걀"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "유리 볼에서 생 닭다리살 조각에 푼 달걀을 젓가락으로 섞음, 옆에 달걀물 그릇."
    }
   },
   {
@@ -815,6 +1303,18 @@
     "cartoon": false,
     "verdict": "PASS",
     "notes": "튀긴 닭 조각과 집게, 접시가 잘 보이며, 기름 뺀 후 접시에 담는 동작이 정확히 묘사되었습니다."
+   },
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "content_review": {
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "망 위 가라아게를 집게로 접시에 담는 모습."
    }
   }
  ]

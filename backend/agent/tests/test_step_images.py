@@ -6,7 +6,7 @@ import pytest
 
 from agent.step_images import image_for_task, local_file, step_images
 from agent.step_images.actions import classify, task_action
-from agent.step_images.match import ASSET_DIR, catalog
+from agent.step_images.match import ASSET_DIR, catalog, ingredient_key
 
 
 def task(task_id, instruction, task_type='ACTIVE', ingredients=()):
@@ -56,6 +56,14 @@ def curry_plan():
     ('팬에 기름을 두르고 옷을 입힌 양파를 올려 노릇하게 지진다.', 'pan_fry'),
     ('양파는 가늘게 채를 썬다.', 'julienne'),
     ('통후추를 갈아 놓는다.', None),
+    # TASK 1.2: each named cut is its own action; a cut with no shape is 'cut' (no picture shows it)
+    ('대파는 어슷하게 썬다.', 'bias_slice'),
+    ('쪽파를 송송 썬다.', 'round_slice'),
+    ('애호박은 반달 모양으로 썬다.', 'half_moon'),
+    ('마늘은 편으로 썬다.', 'slice'),
+    ('양배추를 먹기 좋게 썬다.', 'cut'),
+    ('돼지고기를 먹기 좋은 크기로 썬다.', 'cut_meat'),
+    ('졸인 카레에 우유를 붓고 소금과 후추로 간을 맞추세요.', 'season'),
 ])
 def test_action_comes_from_the_step_text(text, action):
     assert classify(text) == action
@@ -74,52 +82,116 @@ def test_generic_prep_reads_only_a_cutting_word_from_the_source_step():
 
 
 def fake_assets(tmp_path, *assets):
+    """Checked catalog rows: the picture's real content is recorded (content_review CHECKED)."""
+    out = []
     for a in assets:
         (tmp_path / a['file']).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / a['file']).write_bytes(b'jpg')
-    return tuple({'usable': True, 'alt': a['asset_id'], **a} for a in assets)
+        out.append({'usable': True, 'alt': a['asset_id'], 'content_review': {'status': 'CHECKED'},
+                    'ingredient_neutral': False, **a})
+    return tuple(out)
 
 
-def test_priority_source_then_menu_then_common_then_none(tmp_path):
+def ids(plan, assets, tmp_path):
+    return {k: v['asset_id'] for k, v in step_images(plan, assets, tmp_path).items()}
+
+
+def test_priority_menu_then_ingredient_then_neutral_then_none(tmp_path):
     plan = curry_plan()
     assets = fake_assets(tmp_path,
                          {'asset_id': 'src', 'kind': 'source', 'action': 'stir_fry', 'recipe_id': 'MF-8-v3', 'recipe_version': 3,
-                          'source_step': 1, 'file': 's.jpg'},
+                          'source_step': 1, 'file': 's.jpg', 'depicted_ingredients': ['쇠고기', '감자', '양파', '당근', '버터']},
                          {'asset_id': 'menu-fry', 'kind': 'menu', 'action': 'stir_fry', 'recipe_id': 'MF-8-v3', 'recipe_version': 3,
-                          'source_step': 1, 'file': 'm.jpg'},
+                          'source_step': 1, 'file': 'm.jpg', 'depicted_ingredients': ['쇠고기', '감자', '양파', '당근', '버터']},
                          {'asset_id': 'menu-curry', 'kind': 'menu', 'action': 'boil', 'recipe_id': 'MF-8-v3', 'recipe_version': 3,
-                          'source_step': 3, 'ingredients_any': ['카레'], 'file': 'm2.jpg'},
-                         {'asset_id': 'boil', 'kind': 'common', 'action': 'boil', 'file': 'b.jpg'},
-                         {'asset_id': 'dice', 'kind': 'common', 'action': 'dice', 'file': 'd.jpg'})
-    got = {k: v['asset_id'] for k, v in step_images(plan, assets, tmp_path).items()}
-    assert got == {'MF-8-v3:t1-veg': 'dice', 'MF-8-v3:t1': 'dice', 'MF-8-v3:t2': 'src',
-                   'MF-8-v3:t4': 'boil', 'MF-8-v3:t5': 'menu-curry'}
+                          'source_step': 3, 'ingredients_any': ['카레'], 'file': 'm2.jpg',
+                          'depicted_ingredients': ['쇠고기', '감자', '당근', '양파', '완두콩', '카레']},
+                         {'asset_id': 'boil-neutral', 'kind': 'common', 'action': 'boil', 'file': 'b.jpg',
+                          'depicted_ingredients': [], 'ingredient_neutral': True},
+                         {'asset_id': 'dice-3', 'kind': 'common', 'action': 'dice', 'file': 'd3.jpg',
+                          'depicted_ingredients': ['감자', '양파', '당근']},
+                         {'asset_id': 'dice-beef', 'kind': 'common', 'action': 'dice', 'file': 'db.jpg',
+                          'depicted_ingredients': ['소고기']})
+    assert ids(plan, assets, tmp_path) == {'MF-8-v3:t1-veg': 'dice-3', 'MF-8-v3:t1': 'dice-beef', 'MF-8-v3:t2': 'src',
+                                           'MF-8-v3:t4': 'boil-neutral', 'MF-8-v3:t5': 'menu-curry'}
+    pic, _ = image_for_task(plan['cooking_tasks'][1], plan, assets, tmp_path)
+    assert pic['match'] == 'ingredient' and pic['task_targets'] == ['감자', '당근', '양파']
     _, why = image_for_task(plan['cooking_tasks'][0], plan, assets, tmp_path)
     assert why == 'CHECK_OR_SAFETY_TEXT_ONLY'
     _, why = image_for_task(plan['cooking_tasks'][8], plan, assets, tmp_path)
     assert why == 'NO_PICTURED_ACTION'
 
 
-def test_other_recipe_version_falls_back_to_common_picture(tmp_path):
+def test_a_picture_of_some_of_the_ingredients_is_never_shown_for_all_of_them(tmp_path):
+    """A potato-and-carrot dice is neither the onion-potato-carrot step nor the potato-only step."""
+    assets = fake_assets(tmp_path, {'asset_id': 'dice-2', 'kind': 'common', 'action': 'dice', 'file': 'd.jpg',
+                                    'depicted_ingredients': ['감자', '당근']})
+    plan = curry_plan()
+    assert image_for_task(plan['cooking_tasks'][1], plan, assets, tmp_path) == (None, 'NO_MATCHING_ASSET')
+    potato = task('web-x:t1', '감자를 깍둑썬다.', ingredients=['감자'])
+    assert image_for_task(potato, {'cooking_tasks': [potato]}, assets, tmp_path) == (None, 'NO_MATCHING_ASSET')
+    both = task('web-x:t1', '감자와 당근을 깍둑썬다.', ingredients=['감자', '당근', '소금'])
+    assert image_for_task(both, {'cooking_tasks': [both]}, assets, tmp_path)[0]['asset_id'] == 'dice-2'
+
+
+def test_another_cut_of_the_same_ingredient_is_not_shown(tmp_path):
+    assets = fake_assets(tmp_path, {'asset_id': 'carrot-julienne', 'kind': 'common', 'action': 'julienne', 'file': 'j.jpg',
+                                    'depicted_ingredients': ['당근']},
+                         {'asset_id': 'radish-half-moon', 'kind': 'common', 'action': 'half_moon', 'file': 'h.jpg',
+                          'depicted_ingredients': ['무']})
+    for text in ('당근을 깍둑썬다.', '당근을 어슷하게 썬다.', '당근을 먹기 좋게 썬다.'):
+        t = task('web-x:t1', text, ingredients=['당근'])
+        assert image_for_task(t, {'cooking_tasks': [t]}, assets, tmp_path) == (None, 'NO_MATCHING_ASSET'), text
+    t = task('web-x:t1', '무는 반달 모양으로 썬다.', ingredients=['무'])
+    assert image_for_task(t, {'cooking_tasks': [t]}, assets, tmp_path)[0]['asset_id'] == 'radish-half-moon'
+    t = task('web-x:t1', '애호박은 반달 모양으로 썬다.', ingredients=['애호박'])
+    assert image_for_task(t, {'cooking_tasks': [t]}, assets, tmp_path) == (None, 'NO_MATCHING_ASSET')
+
+
+def test_menu_picture_is_checked_against_the_step_ingredients(tmp_path):
+    plan = curry_plan()
+    assets = fake_assets(tmp_path, {'asset_id': 'menu-wrong', 'kind': 'menu', 'action': 'boil', 'recipe_id': 'MF-8-v3',
+                                    'recipe_version': 3, 'source_step': 3, 'file': 'm.jpg',
+                                    'depicted_ingredients': ['쇠고기', '감자', '당근']})
+    # 완두콩 is the step's food and the picture does not show it
+    assert image_for_task(plan['cooking_tasks'][6], plan, assets, tmp_path) == (None, 'NO_MATCHING_ASSET')
+
+
+def test_unchecked_or_unidentified_pictures_are_never_used(tmp_path):
+    plan = curry_plan()
+    checked = fake_assets(tmp_path, {'asset_id': 'dice-3', 'kind': 'common', 'action': 'dice', 'file': 'd.jpg',
+                                     'depicted_ingredients': ['감자', '양파', '당근']})[0]
+    unchecked = {**checked, 'content_review': {'status': 'NOT_CHECKED'}}
+    untagged = {k: v for k, v in checked.items() if k != 'depicted_ingredients'}
+    unknown_meat = {**checked, 'depicted_ingredients': ['고기(종류 확인 불가)'], 'depicted_unidentified': True}
+    for bad in (unchecked, untagged):
+        assert image_for_task(plan['cooking_tasks'][1], plan, [bad], tmp_path) == (None, 'NO_MATCHING_ASSET')
+    beef = task('web-x:t1', '쇠고기를 깍둑썬다.', ingredients=['쇠고기'])
+    assert image_for_task(beef, {'cooking_tasks': [beef]}, [unknown_meat], tmp_path) == (None, 'NO_MATCHING_ASSET')
+
+
+def test_other_recipe_version_does_not_get_the_menu_picture(tmp_path):
     plan = curry_plan(); plan['recipes'][0]['version'] = 4
     assets = fake_assets(tmp_path,
                          {'asset_id': 'menu-curry', 'kind': 'menu', 'action': 'boil', 'recipe_id': 'MF-8-v3', 'recipe_version': 3,
-                          'source_step': 3, 'ingredients_any': ['카레'], 'file': 'm2.jpg'},
-                         {'asset_id': 'boil', 'kind': 'common', 'action': 'boil', 'file': 'b.jpg'})
-    assert step_images(plan, assets, tmp_path)['MF-8-v3:t5']['asset_id'] == 'boil'
+                          'source_step': 3, 'ingredients_any': ['카레'], 'file': 'm2.jpg',
+                          'depicted_ingredients': ['쇠고기', '감자', '당근', '양파', '완두콩', '카레']})
+    assert 'MF-8-v3:t5' not in step_images(plan, assets, tmp_path)
 
 
 def test_web_recipe_without_source_steps_uses_common_pictures(tmp_path):
     plan = {'recipes': [{'recipe_id': 'web-abc'}], 'cooking_tasks': [
-        task('web-abc:t1', '밀가루와 물을 넣고 반죽이 매끈해질 때까지 치댄다.'),
+        task('web-abc:t1', '강력분과 물을 넣고 반죽이 매끈해질 때까지 치댄다.', ingredients=['강력분', '물']),
         task('web-abc:t2', '반죽을 오븐에 넣어 12~15분 굽는다.')]}
-    assets = fake_assets(tmp_path, {'asset_id': 'knead', 'kind': 'common', 'action': 'knead', 'file': 'k.jpg'})
+    assets = fake_assets(tmp_path, {'asset_id': 'knead', 'kind': 'common', 'action': 'knead', 'file': 'k.jpg',
+                                    'depicted_ingredients': ['밀가루']})
     assert {k: v['image_source'] for k, v in step_images(plan, assets, tmp_path).items()} == {'web-abc:t1': 'common'}
 
 
 def test_missing_file_bad_catalog_and_bad_plan_mean_text_only(tmp_path):
     plan = curry_plan()
-    assets = ({'asset_id': 'boil', 'kind': 'common', 'action': 'boil', 'file': 'none.jpg', 'alt': 'x', 'usable': True},)
+    assets = ({'asset_id': 'boil', 'kind': 'common', 'action': 'boil', 'file': 'none.jpg', 'alt': 'x', 'usable': True,
+               'content_review': {'status': 'CHECKED'}, 'depicted_ingredients': [], 'ingredient_neutral': True},)
     assert step_images(plan, assets, tmp_path) == {}
     assert image_for_task(plan['cooking_tasks'][6], plan, assets, tmp_path) == (None, 'ASSET_FILE_MISSING')
     bad = tmp_path / 'bad.json'; bad.write_text('{', encoding='utf-8')
@@ -141,8 +213,12 @@ def test_local_file_refuses_other_paths():
     assert local_file(None) is None
 
 
+def _catalog():
+    return json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
+
+
 def test_bundled_catalog_lists_files_that_exist_and_were_reviewed():
-    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
+    data = _catalog()
     assert data['contract'] == 'step-images/v1'
     for a in data['assets']:
         assert a['kind'] in {'source', 'menu', 'common'}
@@ -153,11 +229,33 @@ def test_bundled_catalog_lists_files_that_exist_and_were_reviewed():
             assert a.get('human_review') != 'REJECTED'
 
 
-def test_bundled_pictures_cover_the_representative_menus():
+def test_bundled_catalog_records_what_each_checked_picture_shows():
+    """TASK 1.1: content checked against the current file; neutral only when no food is shown."""
+    import hashlib
+    review = json.loads((ASSET_DIR.parent / 'content_review.json').read_text(encoding='utf-8'))['assets']
+    for a in _catalog()['assets']:
+        status = a['content_review']['status']
+        assert status in {'CHECKED', 'NOT_CHECKED'}, a['asset_id']
+        if status == 'CHECKED':
+            record = review[a['asset_id']]
+            assert record['sha256'] == hashlib.sha256((ASSET_DIR / a['file']).read_bytes()).hexdigest() == a['sha256']
+            assert a['action'] == record['action'] and a['depicted_ingredients'] == record['depicted_ingredients']
+            assert not a['ingredient_neutral'] or not a['depicted_ingredients'], a['asset_id']
+            assert a['menu_specific'] == (a['kind'] != 'common')
+        else:
+            assert 'depicted_ingredients' not in a
+        assert a['human_review'] != 'APPROVED' or status == 'CHECKED'  # nobody approves an unchecked picture
+
+
+def test_bundled_pictures_fit_the_representative_menus():
     plan = curry_plan()
-    got = {k: v['image_source'] for k, v in step_images(plan).items()}
-    assert got.get('MF-8-v3:t5') == 'menu' and got.get('MF-8-v3:t4') == 'common'
+    got = step_images(plan)
+    assert got['MF-8-v3:t1']['asset_id'] == 'common-dice-beef'
+    assert got['MF-8-v3:t5']['image_source'] == 'menu'
     assert 'MF-8-v3:safety-core-temperature' not in got and 'MF-8-v3:wash-t1' not in got
+    for pic in got.values():  # the step's targets are always shown
+        shown = {ingredient_key(n) for n in pic['depicted_ingredients']}
+        assert set(pic['task_targets']) <= shown, pic
 
 
 def test_playground_card_shows_picture_or_nothing(monkeypatch):
@@ -170,7 +268,7 @@ def test_playground_card_shows_picture_or_nothing(monkeypatch):
     st = St()
     assert step_image_view.render_step_image(st, curry_plan(), 'MF-8-v3:t5') is True
     assert '참고용 예시 그림' in st.calls[0][1]['caption']
-    assert step_image_view.render_step_image(st, curry_plan(), 'MF-8-v3:t6') is False
+    assert step_image_view.render_step_image(st, curry_plan(), 'MF-8-v3:t6') is False  # 통후추 갈기: no picture
 
     class Broken(St):
         def image(self, *a, **k): raise OSError('cannot read')
@@ -179,47 +277,41 @@ def test_playground_card_shows_picture_or_nothing(monkeypatch):
     assert step_image_view.render_step_image(St(), curry_plan(), 'MF-8-v3:t5') is False
 
 
-# F22/F23: the picture must fit the step's ingredient, not only its action.
+# F22/F23 kept: one meat's photo is never shown for another meat, and no vegetable photo on a meat step.
 def _bundled(t):
     return image_for_task(t, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [t]})
 
 
-def _beef_dice_asset():
-    """common-dice-beef once its reviewed-or-not photo is in the catalog and on disk, else the generic meat cut."""
-    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
-    beef = next((a for a in data['assets'] if a['asset_id'] == 'common-dice-beef'), None)
-    return 'common-dice-beef' if beef and (ASSET_DIR / beef['file']).is_file() else 'common-cut-meat'
-
-
-def test_beef_dicing_never_shows_the_vegetable_dice_picture():
-    pic, why = _bundled(task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기']))
-    assert why == 'MATCHED' and pic['asset_id'] == _beef_dice_asset()
+def test_beef_dicing_shows_only_the_beef_photo():
+    pic, why = _bundled(task('web-x:t1', '소고기를 도톰하게 깍둑썬다.', ingredients=['소고기']))
+    assert why == 'MATCHED' and pic['asset_id'] == 'common-dice-beef'
     pic, _ = image_for_task(curry_plan()['cooking_tasks'][2], curry_plan())
-    assert pic['asset_id'] == _beef_dice_asset()  # 'MF-8-v3:t1' cuts the beef only
+    assert pic['asset_id'] == 'common-dice-beef'  # 'MF-8-v3:t1' cuts the beef only
 
 
 def test_vegetable_dicing_keeps_the_vegetable_picture():
     pic, _ = _bundled(task('web-x:t1', '감자와 당근을 깍둑썬다.', ingredients=['감자', '당근']))
     assert pic['asset_id'] == 'common-dice'
-    pic, _ = image_for_task(curry_plan()['cooking_tasks'][1], curry_plan())
-    assert pic['asset_id'] == 'common-dice'
 
 
-def test_seafood_cut_without_a_fitting_picture_is_text_only():
-    pic, why = _bundled(task('web-x:t1', '오징어를 깍둑썬다.', ingredients=['오징어']))
-    assert pic is None and why == 'ASSET_CONFLICTS_WITH_INGREDIENT'
+def test_other_meat_or_seafood_without_its_own_picture_is_text_only():
+    for name in ('닭다리살', '돼지고기', '오징어'):
+        pic, why = _bundled(task('web-x:t1', f'{name}을 깍둑썬다.', ingredients=[name]))
+        assert pic is None and why == 'NO_MATCHING_ASSET', name
 
 
-def test_meat_picture_is_not_shown_for_a_vegetable_marinade_or_pan_fry():
-    pic, why = _bundled(task('web-x:t1', '고기를 팬에 올려 노릇하게 지진다.', ingredients=['돼지고기']))
-    assert pic is None and why == 'ASSET_CONFLICTS_WITH_INGREDIENT'  # the pan-fry picture is a batter
-    pic, _ = _bundled(task('web-x:t1', '애호박을 팬에 올려 노릇하게 지진다.', ingredients=['애호박']))
-    assert pic['asset_id'] == 'common-pan-fry'
+def test_unidentified_pictures_are_not_shown_for_a_similar_step():
+    for text, names in (('돼지고기를 양념에 버무려 재운다.', ['돼지고기']), ('애호박을 팬에 올려 노릇하게 지진다.', ['애호박']),
+                        ('냄비에 감자와 당근을 넣고 끓인다.', ['감자', '당근']), ('반죽을 오븐에 넣어 굽는다.', ['강력분'])):
+        pic, why = _bundled(task('web-x:t1', text, ingredients=names))
+        assert pic is None and why == 'NO_MATCHING_ASSET', text
 
 
 def test_instruction_names_the_food_when_the_task_lists_no_ingredient():
-    pic, _ = _bundled(task('web-x:t1', '닭다리살을 깍둑썬다.'))
-    assert pic['asset_id'] == 'common-cut-meat'
+    pic, _ = _bundled(task('web-x:t1', '튀김용 기름을 달군 뒤 가루를 입힌 닭을 넣고 튀기세요.', ingredients=['튀김용 기름']))
+    assert pic['asset_id'] == 'common-deep-fry' and pic['task_targets'] == ['닭고기']
+    pic, _ = _bundled(task('web-x:t1', '오징어를 기름에 튀긴다.'))
+    assert pic is None
 
 
 def test_every_answer_carries_the_review_state():
@@ -228,28 +320,7 @@ def test_every_answer_carries_the_review_state():
 
 
 def test_bundled_catalog_tags_every_asset():
-    data = json.loads((ASSET_DIR.parent / 'catalog.json').read_text(encoding='utf-8'))
     allowed = {'meat', 'seafood', 'egg', 'vegetable', 'grain', 'batter', 'dough', 'any'}
-    for a in data['assets']:
+    for a in _catalog()['assets']:
         assert a['category_tags'] and set(a['category_tags']) <= allowed, a['asset_id']
         assert isinstance(a['ingredient_tags'], list)
-
-
-def test_f22_one_meat_photo_is_never_shown_for_another_meat(tmp_path):
-    """PC check: with common-dice-beef present, 닭다리살 dicing got the beef photo (category match only)."""
-    beef = {'asset_id': 'common-dice-beef', 'kind': 'common', 'action': 'dice', 'file': 'common/dice-beef.jpg',
-            'alt': '쇠고기 깍둑썰기 예시', 'ingredient_tags': ['쇠고기'], 'category_tags': ['meat']}
-    meat = {'asset_id': 'common-cut-meat', 'kind': 'common', 'action': 'cut_meat', 'file': 'common/cut-meat.jpg',
-            'alt': '생고기 자르기 예시', 'ingredient_tags': ['닭다리살'], 'category_tags': ['meat']}
-    veg = {'asset_id': 'common-dice', 'kind': 'common', 'action': 'dice', 'file': 'common/dice.jpg',
-           'alt': '채소 깍둑썰기 예시', 'ingredient_tags': ['감자', '당근'], 'category_tags': ['vegetable']}
-    for a in (beef, meat, veg):
-        (tmp_path / a['file']).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / a['file']).write_bytes(b'jpg')
-    assets = [beef, meat, veg]
-    chicken = task('web-x:t1', '닭다리살을 깍둑썬다.', ingredients=['닭다리살'])
-    assert image_for_task(chicken, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [chicken]}, assets, tmp_path)[0]['asset_id'] == 'common-cut-meat'
-    pork = task('web-x:t1', '돼지고기를 깍둑썬다.', ingredients=['돼지고기'])
-    assert image_for_task(pork, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [pork]}, assets, tmp_path)[0]['asset_id'] == 'common-cut-meat'
-    cow = task('web-x:t1', '쇠고기를 도톰하게 깍둑썬다.', ingredients=['쇠고기'])
-    assert image_for_task(cow, {'recipes': [{'recipe_id': 'web-x'}], 'cooking_tasks': [cow]}, assets, tmp_path)[0]['asset_id'] == 'common-dice-beef'

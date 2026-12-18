@@ -17,7 +17,12 @@ ACTIONS = [
     ('dice', r'깍두기\s*모양|[깍깎][둑뚝]\s*썰|[깍깎][둑뚝](?:하게)?\s*썬|큼직하게\s*깍둑|(?:작은\s*네모|정육면체)\s*(?:모양)?(?:으로)?\s*썰'),
     ('julienne', r'채\s*(?:를\s*)?(?:썰|썬)'),
     ('mince', r'다지(?:기|세요|고|다|며|면|요)|다져(?!\s*(?:둔|놓은|준비한))|다진다'),
-    ('slice', r'썰(?:어|고|기|다|며|면|세요|어요)|썬다|썰어요|저며|저민다|송송|잘라|자른다|자르(?:고|세요|기)'),
+    # Cuts compare exactly (TASK 1.2): each named shape is its own action; a cut with no named shape is 'cut'.
+    ('bias_slice', r'어슷\s*(?:하게\s*)?(?:썰|썬)'),
+    ('round_slice', r'송송|동그랗게\s*(?:썰|썬)|둥글게\s*(?:썰|썬)|통\s*(?:으로\s*)?(?:썰|썬)'),
+    ('half_moon', r'반달\s*(?:모양)?(?:으로)?\s*(?:썰|썬)'),
+    ('slice', r'편\s*(?:으로\s*)?(?:썰|썬)|얇게\s*(?:저며|저민|썰|썬)|저며|저민다|납작하게\s*(?:썰|썬)'),
+    ('cut', r'썰(?:어|고|기|다|며|면|세요|어요)|썬다|썰어요|잘라|자른다|자르(?:고|세요|기)'),
     ('cut_meat', r'(?:닭|고기|쇠고기|소고기|돼지|살)[^.。]{0,15}?(?:손질|자르|자른|잘라|토막)'),
     ('wash', r'씻(?:어|고|는다|기|어요|으세요)|헹구|헹궈'),
     ('peel', r'껍질[^.。]{0,6}?(?:벗기|벗겨|깎|까)'),
@@ -30,9 +35,12 @@ ACTIONS = [
     ('stir_fry', r'볶(?:는다|아|고|기|으세요|아요|다가|으며)'),
     ('boil', r'끓(?:인다|여|이|는|으면|어|고)|(?:끓|졸)인\s*(?:뒤|후|다음)|삶(?:는다|아|고|기)|데치|데쳐|졸이|졸인다|조린다|조려'),
     ('bake', r'오븐[^.。]{0,50}?(?:굽|구워|구운다)|(?:굽|구워)[^.。]{0,10}?오븐'),
+    ('season', r'간을\s*(?:맞|하|한다|해|봐|본)|간한다|간해'),
     ('plate', r'(?:접시|그릇|공기|대접)에[^.。]{0,12}?(?:담|얹|올려)|담아\s*(?:낸|내)|얹어\s*(?:낸|내)|얹는다|얹어|곁들여\s*낸'),
 ]
 COMPILED = [(name, re.compile(p)) for name, p in ACTIONS]
+# Cutting actions: the step works on its own listed ingredients (match.targets).
+CUTS = frozenset({'dice', 'julienne', 'mince', 'bias_slice', 'round_slice', 'half_moon', 'slice', 'cut', 'cut_meat'})
 MEAT = re.compile(r'닭|고기|돼지|쇠고기|소고기|생선|오징어|새우|갈비|삼겹|목살|안심|등심')
 REST = re.compile(r'둔다|둬요|두세요|둔\s*뒤|재워\s*둔다|그대로\s*두')
 
@@ -56,8 +64,10 @@ def classify(text):
     meat = MEAT.search(body)
     if action == 'mix' and 'marinate' in found and meat:
         return 'marinate'  # seasoning made and the meat tossed in it: the meat in its seasoning is what to show
-    if action == 'slice' and (meat or re.search(r'베이컨|햄|소시지', body)):
-        return None  # the slicing picture shows a vegetable; meat cuts are not drawn by it
+    if action == 'cut' and re.search(r'베이컨|햄|소시지', body):
+        return None  # a cured meat cut has no picture of its own
+    if action == 'cut' and meat:
+        return 'cut_meat'  # "고기를 먹기 좋게 썬다": the raw meat cut, shown only for the same meat
     if action == 'marinate' and not meat and not re.search(r'재우|재워|재운|밑간', body):
         return 'mix'  # tossing a salad or vegetables, not marinating meat
     return action
@@ -74,7 +84,7 @@ def task_action(task, source_instruction=None):
     if action is None and re.search(r'손질', text) and source_instruction:
         # "원문대로 손질" points at the source step; only a cutting word there is taken from it.
         source_action = classify(source_instruction)
-        if source_action in {'dice', 'julienne', 'mince', 'slice', 'cut_meat', 'peel', 'wash'}:
+        if source_action in CUTS | {'peel', 'wash'}:
             action = source_action
     if action is None and re.search(r'손질', text):
         action = 'cut_meat' if re.search(r'닭|고기|돼지|쇠고기|소고기|생선', text) else None

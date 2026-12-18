@@ -19,6 +19,10 @@ def test_other_paths_are_not_served(api):
 def test_ready_session_tasks_carry_the_picture_of_their_action():
     plan = {"recipes": [{"recipe_id": "ext-0123456789abcdef"}], "cooking_tasks": [
         {"task_id": "ext-0123456789abcdef:t1", "recipe_id": "ext-0123456789abcdef",
+         "instruction": "감자와 당근을 도톰하게 깍둑썬다.", "task_type": "ACTIVE",
+         "ingredients": [{"name": "감자"}, {"name": "당근"}]},
+        # a picture must show the step's own food: plain water boiling has none (final agent fixes TASK 1)
+        {"task_id": "ext-0123456789abcdef:t2", "recipe_id": "ext-0123456789abcdef",
          "instruction": "냄비에 물을 붓고 끓인다.", "task_type": "COOK"},
         {"task_id": "ext-0123456789abcdef:safety-check", "recipe_id": "ext-0123456789abcdef",
          "instruction": "중심온도를 확인한다.", "task_type": "CHECK"},
