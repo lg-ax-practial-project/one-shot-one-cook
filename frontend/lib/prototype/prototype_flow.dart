@@ -256,10 +256,16 @@ class PrototypeFlow {
     if (_agreed &&
         (decoded['action'] == 'stopVoice' ||
             decoded['action'] == 'speak' ||
-            decoded['action'] == 'speakReference')) {
+            decoded['action'] == 'speakReference' ||
+            decoded['action'] == 'speakSafetyNotice')) {
       try {
         if (decoded['action'] == 'speak') {
           return jsonEncode(reply(data: await _speak()));
+        }
+        if (decoded['action'] == 'speakSafetyNotice') {
+          return jsonEncode(
+            reply(data: {'voice': await _speech.speak('안전을 직접 확인해 주세요.')}),
+          );
         }
         if (decoded['action'] == 'speakReference') {
           return jsonEncode(
