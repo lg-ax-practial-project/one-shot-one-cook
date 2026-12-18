@@ -115,6 +115,13 @@ void main() {
     expect(poll['data']['tasks'], isEmpty);
     expect(focus['error'], isNull);
     expect(focus['data']['ok'], isFalse);
+    // P0 TASK 2: the step-scene request and its result poll answer beside a held request too.
+    final scenes = await action('referenceVideoJob', {'sessionId': 'other', 'jobId': 'j1'});
+    final link = await action('linkVideo', {'recipeId': 'r1', 'url': 'https://youtu.be/CB65iFGgqhw'});
+    expect(scenes['error'], isNull);
+    expect(scenes['data']['status'], 'failed');
+    expect(link['error'], isNull);
+    expect(link['data']['linked'], isFalse);
     load.complete();
     expect((await search)['error'], isNull);
   });
