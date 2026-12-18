@@ -198,16 +198,8 @@ def test_agent_photo_observation_and_retake_leave_step_active(api, monkeypatch, 
                         files={"photo": ("view.png", image.getvalue(), "image/png")},
                         headers={"Idempotency-Key": str(uuid4())})
 
-    denied = upload(session["cooking"]["current_actions"][0]["task_id"])
-    assert denied.json()["error"]["code"] == "PHOTO_CHECK_UNAVAILABLE"
-    while session["cooking"]["current_actions"]:
-        action = session["cooking"]["current_actions"][0]
-        if action["photo_allowed"]:
-            break
-        session = complete(api, path, session, safety_confirmed=True).json()
-    else:
-        pytest.fail("No photo checkpoint in test plan")
-
+    action = session["cooking"]["current_actions"][0]
+    assert action["photo_allowed"] is True
     task_id = action["task_id"]
     parent = None
     for expected in ("RETAKE", "MEASURE"):

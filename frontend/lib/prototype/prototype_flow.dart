@@ -1788,13 +1788,7 @@ class PrototypeFlow {
       result?['plan_status'] == 'READY' && result?['start_allowed'] == true;
 
   bool _photoAllowed(CookingSession session, String? taskId) {
-    if (session.reference) return session.photoTasks.contains(taskId);
-    if (session.cooking == null) return false;
-    final actions = session.cooking!['current_actions'] as List? ?? const [];
-    return actions.any(
-      (action) =>
-          action['task_id'] == taskId && action['photo_allowed'] == true,
-    );
+    return taskId != null && (session.reference || session.cooking != null);
   }
 
   _Data _progress() {
@@ -2165,7 +2159,7 @@ class PrototypeFlow {
     if (session.state != 'cooking' || task == null) {
       throw const FormatException('먼저 조리를 시작해 주세요.');
     }
-    if (!_photoAllowed(session, task.id)) {
+    if (!_photoAllowed(session, task.id) || _reviewId != null) {
       throw const FormatException('이 단계는 사진으로 확인할 수 없어요.');
     }
     if (_photoTask != task.id) _retakeOf = null;

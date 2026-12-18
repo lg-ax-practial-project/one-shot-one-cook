@@ -341,6 +341,7 @@ def test_reference_session_photo_uses_current_step_and_supports_retake(api, monk
     ready = api.get(path).json()
     state = post(api, path + "/start", {"plan_version": ready["plan_version"]}).json()
     task_id = state["tasks"][0]["task_id"]
+    assert state["tasks"][1]["photo_allowed"] is True
     photo = io.BytesIO()
     Image.new("RGB", (32, 32)).save(photo, "JPEG")
 
