@@ -192,3 +192,54 @@ def test_recipe_without_amounts_goes_through_existing_planning_checks():
     assert planning['plan_status'] in {'READY', 'LIMITED', 'BLOCKED'}  # decided by Planning's own checks
     names = {x['name']: x for x in planning['plan']['ingredients']}
     assert names['닭다리살']['quantity'] is None and not names['닭다리살'].get('adjusted_quantity')  # nothing invented
+
+
+def test_recipe_matched_on_page_title_is_named_by_the_menu_and_planned():
+    """A page whose dish-name quote is not in the body is accepted on its page title or body. Its recipe title used to
+    stay None, and Planning's photo target (title + text) raised TypeError -> AGENT_CONTRACT_ERROR for any such menu."""
+    from agent.planning.runtime import BudgetLimits
+    from agent.recognition.app_planning import summarize
+    from agent.recognition.menu_plan import plan_menu
+    from agent.tests.test_external_recipe import Repo
+
+    body = ('치킨 가라아게 만드는 법\n재료: 닭다리살 300g, 간장 2큰술, 감자전분 3큰술, 식용유 500ml\n'
+            '1. 닭다리살을 한입 크기로 썬다.\n2. 간장에 버무려 재운다.\n3. 감자전분을 묻혀 식용유에 튀긴다.\n치킨 가라아게 완성')
+    data = deepcopy(EXTRACTION)
+    data.update(dish_name='튀김 요리', dish_name_quote='튀김 요리', servings=None, servings_quote=None)
+    data['ingredients'] = [{'name': n, 'amount_text': a, 'group': None, 'quote': f'{n} {a}'}
+                           for n, a in (('닭다리살', '300g'), ('간장', '2큰술'), ('감자전분', '3큰술'), ('식용유', '500ml'))]
+    data['steps'] = [{'instruction': '닭다리살을 한입 크기로 썬다.'}, {'instruction': '간장에 버무려 재운다.'},
+                     {'instruction': '감자전분을 묻혀 식용유에 튀긴다.'}]
+    llm = FakeLLM(data)
+    web = FakeWeb(search={'results': [{'url': URL, 'title': '치킨 가라아게'}]}, bodies={URL: body})
+    out = plan_menu('치킨 가라아게', 2, repository=Repo(), allow_external=True, external_runtime=runtime(web, llm),
+                    planning_runtime=lambda: RequestRuntime(llm=llm, limits=BudgetLimits(recipe_calls=2)))
+    assert out['menu_source']['status'] == 'FOUND'
+    assert out['planning_source']['title'] == '치킨 가라아게'
+    assert summarize('치킨 가라아게', 2, out)['plan_status'] in {'READY', 'LIMITED', 'BLOCKED'}
+
+
+def test_planning_survives_a_source_without_title():
+    from agent.planning.repository import InlineRecipeRepository
+    from agent.planning.runtime import BudgetLimits
+    from agent.recognition.external_recipe import planning_source_from_external, verify_extraction
+    from agent.recognition.external_recipe import ExternalExtraction
+    from agent.entrypoints import run_plan_detailed
+
+    body = '닭다리살 300g, 간장 2큰술, 감자전분 3큰술, 식용유 500ml\n닭다리살을 한입 크기로 썬다. 간장에 버무려 재운다. 감자전분을 묻혀 식용유에 튀긴다.'
+    data = deepcopy(EXTRACTION)
+    data.update(dish_name=None, dish_name_quote=None, servings=None, servings_quote=None)
+    data['ingredients'] = [{'name': n, 'amount_text': a, 'group': None, 'quote': f'{n} {a}'}
+                           for n, a in (('닭다리살', '300g'), ('간장', '2큰술'), ('감자전분', '3큰술'), ('식용유', '500ml'))]
+    data['steps'] = [{'instruction': '닭다리살을 한입 크기로 썬다.'}, {'instruction': '간장에 버무려 재운다.'},
+                     {'instruction': '감자전분을 묻혀 식용유에 튀긴다.'}]
+    parts, _ = verify_extraction(ExternalExtraction.model_validate(data), body, '치킨 가라아게', page_title='치킨 가라아게')
+    source = planning_source_from_external(parts, url=URL, page_title='치킨 가라아게', body=body,
+                                           retrieved_at='2026-12-18T00:00:00+00:00')
+    assert source['title'] is None
+    llm = FakeLLM(data)
+    output = run_plan_detailed({'recipe_ids': [source['recipe_id']], 'servings': 2, 'appliance_ids': [],
+                                'auto_generate': True, 'preferences': {}, 'base_servings': {}},
+                               repository=InlineRecipeRepository(source),
+                               runtime=RequestRuntime(llm=llm, limits=BudgetLimits(recipe_calls=2)))
+    assert output['plan_status'] in {'READY', 'LIMITED', 'BLOCKED'}

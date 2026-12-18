@@ -519,7 +519,7 @@ def compose_recipe(original, proposal, request):
             'action':p.action,'safety_requirements':[],
             'vision_observation':{'schema_version':'generated-observation/v1','status':'CANDIDATE',
                 'source':{'kind':'AGENT_GENERATED','human_reviewed':False,'source_step':p.source_step},
-                'target':('손질 중인 '+', '.join(by_ingredient[k]['name'] for k in p.ingredient_keys)+' 및 구분된 용기') if p.action=='PREP' else original.get('title','조리 대상')+'의 현재 단계와 용기',
+                'target':('손질 중인 '+', '.join(by_ingredient[k]['name'] for k in p.ingredient_keys)+' 및 구분된 용기') if p.action=='PREP' else (original.get('title') or '조리 대상')+'의 현재 단계와 용기',
                 'step_goal':p.completion_condition,'photo_cannot_verify':SAFETY['photo_limitation'],
                 'items':[{'item_id':'visible_progress','label':'현재 단계의 관찰 가능한 상태','look_for':p.completion_condition,
                     'allowed_values':['EXPECTED','NOT_YET','UNCERTAIN'],'expected_values':['EXPECTED']}],
