@@ -13,8 +13,8 @@ from agent.recognition.errors import RecognitionPermanentError, RecognitionTempo
 from .gemini import generate_structured
 from .search import VideoCandidate, VideoError
 
-PROMPT_VERSION = "reference-video/1.2"
-SCHEMA_VERSION = "reference-video-map/v1.2"
+PROMPT_VERSION = "reference-video/1.3"  # G02: scene-level ingredients, actions and confidence
+SCHEMA_VERSION = "reference-video-map/v1.3"
 
 
 def wire_schema(model):
@@ -63,7 +63,14 @@ class NumericEvidence(Model):
     modality: Literal["AUDIO", "ON_SCREEN_TEXT"]
 
 
-class VideoStep(Model):
+# G02: cooking actions a scene may show; the same names as the planned task actions (step_images.actions).
+SceneAction = Literal["wash", "peel", "cut", "dice", "julienne", "mince", "slice", "cut_meat", "beat_egg", "mix",
+                      "dissolve", "marinate", "coat", "knead", "stir_fry", "boil", "deep_fry", "pan_fry", "bake",
+                      "season", "plate", "other"]
+
+
+class SceneTiming(Model):
+    """One timed scene of a video (shared by the reference-video map and the shared video recipe steps)."""
     video_step_id: str = Field(min_length=1)
     start_timestamp: str = Field(pattern=r"^[0-9]{1,3}:[0-5][0-9]$")
     end_timestamp: str = Field(pattern=r"^[0-9]{1,3}:[0-5][0-9]$")
@@ -80,6 +87,14 @@ class VideoStep(Model):
     def end_sec(self):
         minutes, seconds = map(int, self.end_timestamp.split(":"))
         return minutes * 60 + seconds
+
+
+class VideoStep(SceneTiming):
+    # G02 (same call, no new request): what is SEEN in this scene. ingredients = foods visible being worked on,
+    # actions = cooking actions visible on screen, confidence = HIGH only when both are clearly on screen.
+    ingredients: list[str] = Field(max_length=15)
+    actions: list[SceneAction] = Field(max_length=4)
+    confidence: Literal["HIGH", "UNCERTAIN"]
 
 
 class StepMapping(Model):
@@ -203,6 +218,11 @@ class GeminiVideoProvider:
                   f"이 영상의 전체 길이는 {video.duration_sec // 60:02d}:{video.duration_sec % 60:02d}다. "
                   "장면 시간은 반드시 플레이어 기준 MM:SS 문자열로 기록한다. 예: 03:43. 초 변환은 Python이 하므로 직접 계산하지 않는다. "
                   "영상 처음부터의 실제 시간만 사용하고 추정 조리 시간 금지. 모든 장면 시작<종료<=영상 길이, 장면은 시간 순서. 편집 구간 길이는 실제 조리 시간이 아니다. "
+                  "각 장면(video_steps)에는 화면에 실제로 보이는 것만 적는다: ingredients=화면에서 다루는 식재료(한글, 음성·자막·설명란에서만 언급된 재료 제외), "
+                  "actions=화면에서 실제로 하는 조리 행동(wash 씻기, peel 껍질, cut 썰기, dice 깍둑, julienne 채, mince 다지기, slice 편·얇게, cut_meat 고기 손질, "
+                  "beat_egg 달걀 풀기, mix 섞기, dissolve 풀기·녹이기, marinate 양념에 재우기·버무리기, coat 가루·튀김옷 입히기, knead 반죽, stir_fry 볶기, "
+                  "boil 끓이기·삶기·졸이기, deep_fry 튀기기, pan_fry 굽기·부치기, bake 오븐, season 간 맞추기, plate 담기, other). "
+                  "한 장면에 여러 행동이 실제로 보이면 모두 적고, 행동이 바뀌면 장면을 나눈다. 재료와 행동이 화면에서 분명할 때만 confidence=HIGH. "
                   "DB step_id만 매핑하고 같은 조리 행동의 확실한 근거가 있을 때만 HIGH. "
                   "단계가 다르거나 인분/가전 적합성을 알 수 없으면 UNCERTAIN 또는 null. "
                   "DB 단계의 재료가 빠지거나 재료 대체/조리법 차이가 있으면 일부 행동이 같아도 HIGH 금지. "

@@ -63,7 +63,13 @@ def test_every_source_task_links_and_added_safety_tasks_do_not():
     assert out['status'] == 'LINKED' and out['blocking'] is False
     linked = {l['task_id'] for l in out['links'] if l['start_sec'] is not None}
     sourced = {k for k, v in analysis['tasks'].items() if isinstance(v.get('source_step'), int)}
-    assert linked == set(snap['tasks']) and linked <= sourced
+    # G02: this older analysis has no scene details, so a task is linked through its source step only when that step
+    # is not split into several tasks and the task has a visible cooking action; a split step is never shared blindly.
+    steps = [e['step_key'] for e in snap['tasks'].values()]
+    alone = {k for k, e in snap['tasks'].items() if steps.count(e['step_key']) == 1 and e['action']}
+    assert linked == alone and linked <= sourced and alone
+    reasons = {l['task_id']: l['unmatched_reason'] for l in out['links'] if l['start_sec'] is None}
+    assert set(reasons.values()) <= {'TASK_NOT_SHOWN_IN_SHARED_STEP_SCENE', 'NO_VISIBLE_ACTION'}
     # Code-added checks (doneness gate, hygiene wash) have no source step and get no video segment.
     added = {t.task_id for t in plan.cooking_tasks if t.task_id.endswith('safety-core-temperature') or ':wash-' in t.task_id}
     assert added and not (added & linked)

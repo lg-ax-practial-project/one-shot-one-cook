@@ -20,7 +20,19 @@ def fake_analysis(recipe, start=30, end=95):
             "video": {"video_id": "abcdefghijk", "url": URL},
             "step_map": [{"recipe_step_id": "step-1", "video_start_sec": start, "video_end_sec": end, "evidence": "볶는 장면"},
                          {"recipe_step_id": "step-2", "video_start_sec": None, "video_end_sec": None,
-                          "evidence": "대응 장면 미확인"}]}
+                          "evidence": "대응 장면 미확인"}],
+            # G02 (reference-video-map/v1.3): what each scene shows; the cutting and the stir-fry task of step 1 each
+            # get their own scene instead of sharing the stir-fry segment.
+            "observation": {"video_steps": [
+                scene("v1", 10, 30, ["cut"]), scene("v2", start, end, ["stir_fry"])],
+                "step_map": [{"recipe_step_id": "step-1", "video_step_id": "v2", "confidence": "HIGH", "evidence": "볶음"}]}}
+
+
+def scene(video_step_id, start, end, actions):
+    stamp = lambda sec: f"{sec // 60:02d}:{sec % 60:02d}"
+    return {"video_step_id": video_step_id, "start_timestamp": stamp(start), "end_timestamp": stamp(end),
+            "action": "쇠고기·감자·당근", "visual_evidence": "화면", "audio_evidence": None,
+            "ingredients": ["쇠고기", "감자", "당근"], "actions": actions, "confidence": "HIGH"}
 
 
 def submit(api, path, session, url=URL):
@@ -43,7 +55,7 @@ def test_picked_video_scene_is_attached_to_the_matching_steps_only(api, monkeypa
     assert after["plan_version"] == session["plan_version"]  # links never bump the plan
     linked = {t["task_id"]: (t.get("video_start_sec"), t.get("video_end_sec")) for t in after["tasks"]
               if t.get("video_start_sec") is not None}
-    assert linked and set(linked.values()) == {(30, 95)}
+    assert linked and set(linked.values()) == {(10, 30), (30, 95)}
     assert "unit-source:serve" not in linked and "unit-source:safety-core-temperature" not in linked
     assert all(t.get("video_url") == URL for t in after["tasks"] if t["task_id"] in linked)
 

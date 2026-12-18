@@ -22,7 +22,7 @@ from pydantic import Field
 
 from agent.planning.schemas import Model
 
-from .analysis import NumericEvidence, VideoStep
+from .analysis import NumericEvidence, SceneTiming
 
 VIDEO_KINDS = ('video_description', 'shared_video')
 MIN_VIDEO_INGREDIENTS = 2
@@ -39,7 +39,7 @@ class VideoIngredient(Model):
     note: str | None = Field(max_length=120)
 
 
-class VideoRecipeStep(VideoStep):
+class VideoRecipeStep(SceneTiming):
     heat_text: str | None = Field(max_length=40)
     time_text: str | None = Field(max_length=40)
     temperature_text: str | None = Field(max_length=40)

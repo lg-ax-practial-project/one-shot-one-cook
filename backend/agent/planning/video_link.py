@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v1'
+LINK_VERSION = 'planning-video-link/v2'  # G02: per-task scene verification, no blind step sharing
 
 
 def _digest(value):
@@ -31,6 +31,18 @@ def _analysis(plan):
 
 def task_version(task, detail):
     return _digest([task['task_id'], task['instruction'], detail.get('source_step'), detail.get('action')])
+
+
+def task_facts(task, detail, plan):
+    """G02: what a scene must show for this task, read by the existing rules (no model call): the task's cooking
+    action (`step_images.actions.task_action`) and the comparison keys of the food it acts on
+    (`step_images.match.targets`, seasonings left out). CHECK/hygiene/plain waiting tasks have no action."""
+    from agent.step_images.actions import task_action
+    from agent.step_images.match import CODE_TASK, targets
+    if task.get('task_type') == 'CHECK' or CODE_TASK.search(task.get('task_id') or ''):
+        return {'action': None, 'targets': []}
+    action = task_action(task, detail.get('source_instruction'))
+    return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else []}
 
 
 def link_request(plan, originals, shared_video=None):
@@ -52,7 +64,7 @@ def link_request(plan, originals, shared_video=None):
         step_key = keys[number - 1] if isinstance(number, int) and 1 <= number <= len(keys) else None
         if step_key:
             entries[task['task_id']] = {'recipe_id': task['recipe_id'], 'step_key': step_key,
-                                        'task_version': task_version(task, detail)}
+                                        'task_version': task_version(task, detail), **task_facts(task, detail, plan)}
     return {'schema_version': LINK_VERSION, 'plan_fingerprint': fp, 'plan_version': None,
             'recipes': {raw['recipe_id']: {'recipe_version': raw.get('version'), 'recipe_fingerprint': recipe_fingerprint(raw)}
                         for raw in originals},
@@ -85,27 +97,29 @@ def link_result(job, analysis_result, current):
                 current.get('recipes', {}).get(rid) != recipe['recipe_fingerprint']:
             return {'status': 'STALE_RECIPE', 'links': [], 'blocking': False}
         video = analysis_result['video']
-        by_step = {m['recipe_step_id']: m for m in analysis_result.get('step_map', [])}
         shared = sum(1 for e in job['tasks'].values() if e['recipe_id'] == rid)
+        fresh = {task_id: entry for task_id, entry in job['tasks'].items()
+                 if entry['recipe_id'] == rid and current.get('tasks', {}).get(task_id) == entry['task_version']}
+        rows = {r['task_id']: r for r in match_tasks(analysis_result, [
+            {'task_id': task_id, 'step_key': entry['step_key'], 'action': entry.get('action'),
+             'targets': entry.get('targets'), 'facts_known': 'action' in entry, 'explainable': True}
+            for task_id, entry in fresh.items()], scene_texts=analysis_result.get('scene_texts'))}
         links = []
-        for task_id, entry in job['tasks'].items():
-            if entry['recipe_id'] != rid:
-                continue
-            if current.get('tasks', {}).get(task_id) != entry['task_version']:
-                continue  # this task changed after the job started: no link
-            mapping = by_step.get(entry['step_key'])
-            matched = valid_segment(video, mapping)
-            same_step = sum(1 for e in job['tasks'].values() if e['recipe_id'] == rid and e['step_key'] == entry['step_key'])
+        for task_id, entry in fresh.items():
+            row = rows[task_id]
+            matched = row['video_start_sec'] is not None
             links.append({
                 'link_id': link_id(job['session_id'], job['plan_version'], task_id, entry['task_version'], video.get('video_id')),
                 'session_id': job['session_id'], 'plan_version': job['plan_version'],
                 'task_id': task_id, 'task_version': entry['task_version'],
                 'video_id': video.get('video_id'), 'url': video.get('url'),
-                'start_sec': mapping['video_start_sec'] if matched else None,
-                'end_sec': mapping['video_end_sec'] if matched else None,
-                # The analysis maps source steps; a step split into several tasks shares one segment.
-                'match_status': ('MATCHED_STEP_SHARED' if same_step > 1 else 'MATCHED') if matched else 'UNMATCHED',
-                'evidence': (mapping or {}).get('evidence', '대응 장면 미확인'),
+                'start_sec': row['video_start_sec'], 'end_sec': row['video_end_sec'],
+                # G02: a task is linked only to a scene that shows its own food and action; MATCHED_STEP_SHARED is gone.
+                'match_status': 'MATCHED' if matched else 'UNMATCHED',
+                'match_basis': row.get('match_basis'), 'scene_id': row.get('scene_id'),
+                'shared_scene_with': row.get('shared_scene_with', []),
+                'unmatched_reason': row.get('unmatched_reason'),
+                'evidence': row.get('evidence') or '대응 장면 미확인',
                 'source': {'kind': 'reference_video_analysis', 'schema_version': analysis_result.get('schema_version'),
                            'prompt_version': analysis_result.get('prompt_version'), 'model': analysis_result.get('model'),
                            'cache_key': analysis_result.get('cache_key'), 'recipe_step_id': entry['step_key']}})
@@ -113,6 +127,126 @@ def link_result(job, analysis_result, current):
                 'links': links, 'blocking': False, 'tasks_considered': shared}
     except Exception as exc:  # a video problem never blocks cooking
         return {'status': 'FAILED', 'links': [], 'blocking': False, 'error': type(exc).__name__}
+
+
+# Cutting shapes and the boil family are one action on video: the scene shows the food being cut / simmered.
+SAME_ON_VIDEO = [frozenset({'dice', 'julienne', 'mince', 'bias_slice', 'round_slice', 'half_moon', 'slice', 'cut', 'cut_meat'}),
+                 frozenset({'boil'}), frozenset({'beat_egg', 'mix', 'dissolve'})]
+
+
+def _same_action(task_action, scene_actions):
+    family = next((f for f in SAME_ON_VIDEO if task_action in f), frozenset({task_action}))
+    return bool(family & set(scene_actions or []))
+
+
+def _keys(names):
+    from agent.step_images.match import ingredient_key
+    return {k for k in (ingredient_key(n) for n in names or [] if isinstance(n, str)) if k}
+
+
+def _text_shows(text, action, targets):
+    """Older analyses without scene fields: the scene's own visual text must name the task's action and food."""
+    from agent.reference_video.selection import ACTION_WORDS
+    from agent.step_images.match import ingredient_key
+    words = ACTION_WORDS.get(action or '')
+    if not words or not re.search(words, text or ''):
+        return False
+    compact = re.sub(r'\s+', '', text or '')
+    found = {ingredient_key(w) for w in re.findall(r'[가-힣A-Za-z]+', text or '')} | {k for k in targets if k in compact}
+    return set(targets) <= found
+
+
+def match_tasks(analysis, tasks, scene_texts=None):
+    """G02: per task, the one scene that really shows it, from the existing analysis (no new video call).
+
+    tasks: [{task_id, step_key, action, targets, explainable, excluded_reason?, facts_known?}].
+    Search order: 1) the scene the analysis mapped to the task's source step, 2) the scenes next to it, 3) every other
+    analysed scene (a video may cook in another order). A scene is used only when it is a valid segment
+    (0 <= start < end <= duration) and, for analyses with scene fields (reference-video-map/v1.3), the model saw it with
+    HIGH confidence, its observed actions include the task's action and its on-screen ingredients include every target
+    ingredient of the task. Speech is never evidence. An older analysis (no scene fields) is used only through its
+    validated source-step mapping, and a step split into several tasks then needs the task's action and food in the
+    scene's visual text. Several tasks share one scene only when each passed its own check (the scene shows each
+    action); the link records that. No time is split or invented: no fitting scene -> UNMATCHED with a reason."""
+    video = analysis.get('video') or {}
+    observation = analysis.get('observation') or {}
+    scenes = list(observation.get('video_steps') or [])
+    index = {s.get('video_step_id'): i for i, s in enumerate(scenes)}
+    chosen = {m.get('recipe_step_id'): m.get('video_step_id') for m in observation.get('step_map') or []}
+    by_step = {m['recipe_step_id']: m for m in analysis.get('step_map') or []}
+    rich = bool(scenes) and all('actions' in s and 'ingredients' in s for s in scenes)
+    per_step = {}
+    for t in tasks:
+        if t.get('explainable', True):
+            per_step[t.get('step_key')] = per_step.get(t.get('step_key'), 0) + 1
+    out = []
+    for t in tasks:
+        row = {'task_id': t['task_id'], 'recipe_step_id': t.get('step_key'), 'action': t.get('action'),
+               'targets': list(t.get('targets') or []), 'video_start_sec': None, 'video_end_sec': None,
+               'match_status': 'UNMATCHED', 'match_basis': None, 'scene_id': None, 'unmatched_reason': None,
+               'evidence': None}
+        if not t.get('explainable', True):
+            out.append({**row, 'match_status': 'NOT_VIDEO_TASK', 'unmatched_reason': t.get('excluded_reason')})
+            continue
+        mapping = by_step.get(t.get('step_key'))
+        shared_step = per_step.get(t.get('step_key'), 0) > 1
+        if t.get('facts_known', True) and not t.get('action'):
+            out.append({**row, 'unmatched_reason': 'NO_VISIBLE_ACTION', 'evidence': '영상으로 보여 줄 조리 행동이 없는 단계'})
+            continue
+        if rich and t.get('facts_known', True):
+            mapped = index.get(chosen.get(t.get('step_key'))) if valid_segment(video, mapping) else None
+            order = list(range(len(scenes)))
+            if mapped is not None:
+                order.sort(key=lambda i: (i != mapped, abs(i - mapped) > 1, abs(i - mapped), i))
+            found = None
+            for i in order:
+                scene = scenes[i]
+                segment = {'video_start_sec': _sec(scene.get('start_timestamp')), 'video_end_sec': _sec(scene.get('end_timestamp'))}
+                if scene.get('confidence') != 'HIGH' or not valid_segment(video, segment):
+                    continue
+                if not _same_action(t['action'], scene.get('actions')):
+                    continue
+                targets = set(t.get('targets') or [])
+                if targets and not targets <= _keys(scene.get('ingredients')):
+                    continue
+                if not targets and i != mapped:
+                    continue  # no food to check: only the scene of the task's own source step can show it
+                basis = 'SOURCE_STEP_SCENE' if i == mapped else 'NEIGHBOR_SCENE' if mapped is not None and abs(i - mapped) == 1 else 'VIDEO_SCENE'
+                found = {**segment, 'match_status': 'MATCHED', 'match_basis': basis, 'scene_id': scene.get('video_step_id'),
+                         'evidence': '화면 근거: ' + str(scene.get('visual_evidence') or '')[:200]}
+                break
+            out.append({**row, **found} if found else {**row, 'unmatched_reason': 'NO_SCENE_WITH_TASK_FOOD_AND_ACTION',
+                                                      'evidence': '이 Task의 재료와 행동이 함께 보이는 장면 없음'})
+            continue
+        if not valid_segment(video, mapping):
+            out.append({**row, 'unmatched_reason': 'NO_VALID_SCENE', 'evidence': (mapping or {}).get('evidence', '대응 장면 미확인')})
+            continue
+        if shared_step:
+            scene = next((s for s in scenes if s.get('video_step_id') == chosen.get(t.get('step_key'))), {})
+            text = ' '.join([(scene_texts or {}).get(t.get('step_key'), ''), scene.get('action', ''), scene.get('visual_evidence', '')])
+            if not t.get('facts_known', True) or not _text_shows(text, t.get('action'), t.get('targets') or []):
+                out.append({**row, 'unmatched_reason': 'TASK_NOT_SHOWN_IN_SHARED_STEP_SCENE',
+                            'evidence': '같은 원문 단계의 장면에 이 Task의 재료·행동이 함께 확인되지 않음'})
+                continue
+        out.append({**row, 'video_start_sec': mapping['video_start_sec'], 'video_end_sec': mapping['video_end_sec'],
+                    'match_status': 'MATCHED', 'match_basis': 'SOURCE_STEP_SCENE', 'scene_id': chosen.get(t.get('step_key')),
+                    'evidence': mapping.get('evidence')})
+    scene_users = {}
+    for r in out:
+        if r['video_start_sec'] is not None:
+            scene_users.setdefault((r['video_start_sec'], r['video_end_sec']), []).append(r['task_id'])
+    for r in out:
+        users = scene_users.get((r['video_start_sec'], r['video_end_sec']), []) if r['video_start_sec'] is not None else []
+        r['shared_scene_with'] = [u for u in users if u != r['task_id']]
+    return out
+
+
+def _sec(stamp):
+    try:
+        minutes, seconds = map(int, str(stamp).split(':'))
+        return minutes * 60 + seconds
+    except (TypeError, ValueError):
+        return None
 
 
 YOUTUBE_ID = re.compile(r'^[\w-]{11}$')
@@ -156,7 +290,10 @@ def analysis_from_video_recipe(raw):
             'recipe_version': raw.get('version'), 'recipe_fingerprint': recipe_fingerprint(raw),
             'video': {'video_id': video_id, 'url': source.get('url'), 'title': source.get('page_title'),
                       'duration_sec': source.get('video_duration_sec')},
-            'step_map': step_map, 'model': None, 'prompt_version': None, 'cache_key': None}
+            'step_map': step_map, 'model': None, 'prompt_version': None, 'cache_key': None,
+            # G02: the video's own step text, written from the same scene, checks a step split into several tasks.
+            'scene_texts': {keys[i]: step.get('instruction') or '' for i, step in
+                            enumerate(raw.get('steps') or [], start=1) if i in keys}}
 
 
 def merge_links(stored, incoming):
