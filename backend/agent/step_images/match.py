@@ -5,15 +5,19 @@ no image generation, no I/O beyond the bundled catalog. Pictures only help the u
 step; they never stand for the user's food, a doneness or a safety verdict, and a missing picture changes
 nothing (the step card falls back to its text).
 
-Priority (handover "원카드 예시 이미지" 5.2, F22):
-  1. source  - the recipe's own step picture, when the catalog lists one for this recipe step and action
-  2. menu    - a prepared picture for this recipe version, source step and action
-  3. common  - a prepared picture of the cooking action showing the step's own ingredient
-  4. common  - a prepared picture of the action for the same food category (raw meat, seafood, vegetable, ...)
-  5. common  - a picture of the action that shows no specific food
-  6. none    - text only
-A picture never shows a food category that conflicts with the step's ingredients: raw meat cut on a step that
-handles vegetables only, or vegetables on a step that cuts beef (F22). Each answer carries the asset's
+Every catalog picture carries what it really shows, read by looking at the file (`depicted_ingredients`,
+`action`), and a `content_review` record of that check. A picture whose content was not checked is never used.
+
+Priority (final agent fixes, TASK 1.2):
+  1. source/menu - a picture made for this recipe version, source step and action. It must still show the
+                   step's own ingredients (the step's targets are a subset of what the picture shows).
+  2. common      - a picture of the same action that shows exactly the step's target ingredients, no more and
+                   no fewer: a potato-and-carrot dice is not shown for potato alone or for potato, onion and carrot.
+  3. neutral     - a picture of the same action that shows no specific food (`ingredient_neutral`).
+  4. none        - text only, reason NO_MATCHING_ASSET.
+Actions compare exactly: a dice picture is never shown for julienne, a sliced picture never for mincing.
+Ingredient names compare after the shared alias table (recommendation/name_policy.json: 닭다리살 = 닭고기,
+소고기 = 쇠고기). Seasonings, water and oil are the medium, not the target. Each answer carries the asset's
 human-review state so an unreviewed picture is never presented as reviewed.
 """
 import json
@@ -21,9 +25,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .actions import task_action
-
-SAFETY_RULES = Path(__file__).resolve().parents[1] / 'planning' / 'safety_rules.json'
+from .actions import CUTS, clean, task_action
 
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / 'catalog.json'
@@ -31,6 +33,17 @@ ASSET_DIR = ROOT / 'assets'
 URL_PREFIX = 'step-images/'  # served path; Backend/app map it to their static host (STEP 6)
 CONTRACT = 'step-images/v1'
 CODE_TASK = re.compile(r':(?:prepare-tools|hygiene-initial|safety-[\w-]+|wash-[\w-]+|handwash-[\w-]+)$')
+REASONS = ('MATCHED', 'CHECK_OR_SAFETY_TEXT_ONLY', 'NO_PICTURED_ACTION', 'NO_MATCHING_ASSET', 'ASSET_FILE_MISSING')
+
+# Seasonings, liquids and frying oil change no picture: the step's subject is the food they go on.
+SEASONINGS = {'소금', '후추', '후춧가루', '설탕', '물', '찬물', '뜨거운물', '따뜻한물', '식용유', '기름', '튀김용기름', '올리브오일',
+              '올리브유', '참기름', '들기름', '간장', '진간장', '국간장', '식초', '깨', '통깨', '참깨', '맛술', '미림', '청주',
+              '물엿', '올리고당', '꿀', '굵은소금', '꽃소금', '후추가루', '깨소금'}
+SEASONING_ENDINGS = ('후추', '기름', '소금', '간장')
+# White wheat flours look the same in a picture; the shared alias table keeps them apart for recipes.
+FLOURS = {'강력분': '밀가루', '중력분': '밀가루', '박력분': '밀가루', '밀가루': '밀가루'}
+# A raw meat head noun names the prepared food in later steps ("밑간한 닭에", "튀긴 닭을").
+HEAD_NOUNS = ('닭', '쇠고기', '소고기', '돼지고기')
 
 
 @lru_cache(maxsize=4)
@@ -71,56 +84,94 @@ def _fits(asset, words):
     return not need or any(n in words for n in need)
 
 
-@lru_cache(maxsize=1)
-def _animal_terms():
-    """Meat and seafood names from the reviewed safety table (planning/safety_rules.json), plus generic words."""
-    try:
-        rules = json.loads(SAFETY_RULES.read_text(encoding='utf-8'))
-        meat, seafood = list(rules['meat']['terms']), list(rules['seafood']['terms'])
-    except Exception:
-        meat, seafood = [], []
-    return {'meat': tuple(meat + ['고기', '닭', '삼겹', '목살', '갈비', '안심', '등심', '다짐육', '베이컨', '햄']),
-            'seafood': tuple(seafood)}
+def _plain(name):
+    name = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', name or '').split('/')[0]
+    name = re.sub(r'\s*(?:\d.*|적당량|약간|조금|다진\s*것|간\s*것|채썬\s*것|썬\s*것)$', '', name.strip())
+    return re.sub(r'\s+', '', name)
 
 
-ANIMAL = frozenset({'meat', 'seafood'})
-# Cutting a raw animal ingredient is shown by the raw-meat cutting picture, whatever the cut is called.
-ANIMAL_CUTS = {'dice': 'cut_meat', 'slice': 'cut_meat'}
+def ingredient_key(name):
+    """Comparison key: the shared alias table, then one key for the white wheat flours."""
+    from agent.recommendation.normalization import ingredient_key as alias_key
+    plain = _plain(name)
+    if not plain:
+        return ''
+    key = alias_key(plain)
+    return FLOURS.get(key, key)
 
 
-def _subject(task):
-    """(ingredient names, food categories) the step works on: its own ingredients, else its instruction."""
-    names = [i.get('name') for i in task.get('ingredients') or [] if isinstance(i, dict) and i.get('name')]
-    text = ' '.join(names) or (task.get('instruction') or '')
-    terms = _animal_terms()
-    categories = {c for c, words in terms.items() if any(w in text for w in words)}
-    return names, categories
+def is_seasoning(name):
+    plain = _plain(name)
+    return not plain or plain in SEASONINGS or plain.endswith(SEASONING_ENDINGS)
 
 
-def _conflicts(asset, categories):
-    shown = set(asset.get('category_tags') or ['any'])
-    if 'any' in shown:
-        return False
-    animal = categories & ANIMAL
-    if animal:
-        return not (animal & shown)  # a vegetable picture on a beef step
-    return bool(shown & ANIMAL) and not (shown - ANIMAL - {'egg'})  # a raw-meat picture on a vegetable step
+def _recipe_names(plan, recipe_id):
+    names = []
+    for row in plan.get('ingredients') or []:
+        if isinstance(row, dict) and row.get('recipe_id') in (None, recipe_id):
+            names += [row.get(k) for k in ('name', 'display_name') if row.get(k)]
+    return names
 
 
-def _common_rank(asset, names, categories):
-    """3: shows the step's ingredient, 4: same food category, 5: no specific food. Lower is better."""
-    tags = asset.get('ingredient_tags') or []
-    if tags and any(t in n or n in t for t in tags for n in names):
-        return 3
-    shown = set(asset.get('category_tags') or ['any'])
-    if 'any' in shown:
-        return 5
-    return 4
+def _mentioned(text, names):
+    """Names of the recipe's ingredients written in the step text (head nouns count for meat)."""
+    found = []
+    for name in names:
+        plain = _plain(name)
+        if len(plain) >= 2 and plain in text.replace(' ', ''):
+            found.append(plain)
+    found += [h for h in HEAD_NOUNS if h in text]
+    return found
+
+
+def targets(task, plan, action=None):
+    """Comparison keys of the food this step acts on, seasonings left out.
+
+    A cutting step works on its own listed ingredients ("쇠고기만 손질하세요" lists 쇠고기 only, even when the
+    sentence names the vegetables cut before). Other steps also work on the food the sentence names
+    ("밑간한 닭에 풀어 놓은 달걀을 섞으세요" lists nothing).
+    """
+    recipe_id = task.get('recipe_id') or (task.get('task_id') or '').split(':', 1)[0]
+    listed = [i.get('name') for i in task.get('ingredients') or [] if isinstance(i, dict) and i.get('name')]
+    listed = [n for n in listed if not is_seasoning(n)]
+    text = clean(re.split(r'사용량\s*\(|사용량\s*:', task.get('instruction') or '')[0])
+    named = [n for n in _mentioned(text, set(_recipe_names(plan, recipe_id)) | set(listed)) if not is_seasoning(n)]
+    chosen = listed if (action in CUTS and listed) else listed + named
+    return frozenset(k for k in (ingredient_key(n) for n in chosen) if k)
+
+
+def _shown(asset):
+    return frozenset(k for k in (ingredient_key(n) for n in asset.get('depicted_ingredients') or []) if k)
+
+
+def _checked(asset):
+    """Only a picture whose real content was looked at and recorded can be matched."""
+    review = asset.get('content_review') or {}
+    return review.get('status') == 'CHECKED' and 'depicted_ingredients' in asset and asset.get('action')
+
+
+def _menu_fits(asset, wanted, recipe_id, version, step, action, words):
+    shown = _shown(asset)
+    return (asset['kind'] in ('source', 'menu') and asset.get('recipe_id') == recipe_id
+            and asset.get('recipe_version') == version and step is not None and asset.get('source_step') == step
+            and asset.get('action') == action and _fits(asset, words) and not asset.get('depicted_unidentified')
+            and wanted <= shown)
+
+
+def _common_fits(asset, wanted, action, words):
+    if asset['kind'] != 'common' or asset.get('action') != action or not _fits(asset, words):
+        return None
+    if asset.get('ingredient_neutral') and not asset.get('depicted_ingredients'):
+        return 'neutral'
+    if not asset.get('depicted_unidentified') and wanted and _shown(asset) == wanted:
+        return 'ingredient'
+    return None
 
 
 def image_for_task(task, plan, assets=None, asset_dir=ASSET_DIR):
-    """(picture or None, reason). picture = {image_url, image_source, image_alt, asset_id, action}."""
+    """(picture or None, reason). picture = {image_url, image_source, image_alt, asset_id, action, match, ...}."""
     assets = catalog() if assets is None else assets
+    assets = [a for a in assets if _checked(a)]
     task_id = task.get('task_id') or ''
     if task.get('task_type') == 'CHECK' or CODE_TASK.search(task_id):
         return None, 'CHECK_OR_SAFETY_TEXT_ONLY'
@@ -132,45 +183,31 @@ def image_for_task(task, plan, assets=None, asset_dir=ASSET_DIR):
     version = _versions(plan).get(recipe_id)
     step = info.get('source_step')
     words = _words(task)
-    names, categories = _subject(task)
-    for kind in ('source', 'menu'):
-        for a in assets:
-            if (a['kind'] == kind and a.get('recipe_id') == recipe_id and a.get('recipe_version') == version
-                    and step is not None and a.get('source_step') == step and a.get('action') == action
-                    and _fits(a, words) and not _conflicts(a, categories)):
-                return _picture(a, action, asset_dir)
-    wanted = [action]
-    if categories & ANIMAL and action in ANIMAL_CUTS:
-        wanted.append(ANIMAL_CUTS[action])
+    wanted = targets(task, plan, action)
     ranked = []
-    for order, act in enumerate(wanted):
-        for a in assets:
-            if (a['kind'] == 'common' and a.get('action') == act and _fits(a, words)
-                    and not _conflicts(a, categories)):
-                rank = _common_rank(a, names, categories)
-                # F22: a raw-meat or seafood picture of one food (쇠고기 깍둑썰기) shows only that food. Only the
-                # generic animal cut (cut_meat) may stand for the whole category; 닭다리살 never gets the beef photo.
-                if rank > 3 and categories & ANIMAL and set(a.get('category_tags') or ()) & ANIMAL and order == 0:
-                    continue
-                ranked.append((rank, order, a))
-    if ranked:
-        ranked.sort(key=lambda r: (r[0], r[1]))
-        # A listed asset whose file is not shipped yet falls through to the next fitting one.
-        for _, _, a in ranked:
-            picture, why = _picture(a, a.get('action') or action, asset_dir)
-            if picture:
-                return picture, why
-        return None, 'ASSET_FILE_MISSING'
-    if any(a['kind'] == 'common' and a.get('action') in wanted for a in assets):
-        return None, 'ASSET_CONFLICTS_WITH_INGREDIENT'
-    return None, 'NO_ASSET_FOR_ACTION'
+    for kind_order, kind in enumerate(('source', 'menu')):
+        ranked += [(kind_order, 'menu', a) for a in assets
+                   if a['kind'] == kind and _menu_fits(a, wanted, recipe_id, version, step, action, words)]
+    for a in assets:
+        level = _common_fits(a, wanted, action, words)
+        if level:
+            ranked.append((2 if level == 'ingredient' else 3, level, a))
+    missing = False
+    for _, level, a in sorted(ranked, key=lambda r: r[0]):
+        picture, why = _picture(a, action, asset_dir, level, wanted)
+        if picture:
+            return picture, why
+        missing = True  # a listed asset whose file is not shipped yet falls through to the next fitting one
+    return None, 'ASSET_FILE_MISSING' if missing else 'NO_MATCHING_ASSET'
 
 
-def _picture(asset, action, asset_dir):
+def _picture(asset, action, asset_dir, level, wanted):
     if not (Path(asset_dir) / asset['file']).is_file():
         return None, 'ASSET_FILE_MISSING'
     return {'image_url': URL_PREFIX + asset['file'], 'image_source': asset['kind'], 'image_alt': asset['alt'],
-            'asset_id': asset['asset_id'], 'action': action,
+            'asset_id': asset['asset_id'], 'action': action, 'match': level,
+            'depicted_ingredients': list(asset.get('depicted_ingredients') or []),
+            'task_targets': sorted(wanted),
             'human_review': asset.get('human_review') or 'NOT_REVIEWED'}, 'MATCHED'
 
 
@@ -186,6 +223,19 @@ def step_images(plan, assets=None, asset_dir=ASSET_DIR):
         return out
     except Exception:
         return {}
+
+
+def image_report(plan, assets=None, asset_dir=ASSET_DIR):
+    """[{task_id, title, action, targets, asset_id, reason}] for every task: used by the review script and tests."""
+    rows = []
+    for task in plan.get('cooking_tasks') or []:
+        info = _analysis(plan).get(task.get('task_id')) or {}
+        action = None if task.get('task_type') == 'CHECK' else task_action(task, info.get('source_instruction'))
+        picture, why = image_for_task(task, plan, assets, asset_dir)
+        rows.append({'task_id': task.get('task_id'), 'title': task.get('title'), 'action': action,
+                     'targets': sorted(targets(task, plan, action)) if action else [],
+                     'asset_id': picture and picture['asset_id'], 'match': picture and picture['match'], 'reason': why})
+    return rows
 
 
 def local_file(image_url, asset_dir=ASSET_DIR):

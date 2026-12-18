@@ -7,6 +7,12 @@ Planning and Cooking never call this: they only read catalog.json and the files.
   python scripts/generate_step_images.py --dry-run          # list what would be made, no API call
   python scripts/generate_step_images.py                    # make missing pictures, review, write catalog
   python scripts/generate_step_images.py --only common-boil --force
+  python scripts/generate_step_images.py --catalog-only     # rebuild catalog.json from specs and content_review.json
+
+After a picture is made, open it and record what it really shows in agent/step_images/content_review.json
+(depicted_ingredients, action, ingredient_neutral, the file's sha256). Matching uses only pictures whose current file
+has such a record; a regenerated file needs a new record. This is a content check, not human approval:
+catalog human_review stays NOT_REVIEWED until a person approves the picture.
 
 Environment: OPENAI_API_KEY, STEP_IMAGE_MODEL (default gpt-image-2.6-sunburst),
 STEP_IMAGE_REVIEW_MODEL (default gpt-4.1-mini). Other model settings are not read or changed.
@@ -27,6 +33,7 @@ sys.path.insert(0, str(BACKEND))
 ROOT = BACKEND / 'agent' / 'step_images'
 SPECS = ROOT / 'specs.json'
 CATALOG = ROOT / 'catalog.json'
+CONTENT_REVIEW = ROOT / 'content_review.json'
 ASSETS = ROOT / 'assets'
 WIDTH, HEIGHT = 768, 512
 
@@ -102,6 +109,20 @@ def review(client, model, spec, data):
     return json.loads(result.choices[0].message.content)
 
 
+def apply_content_review(entry, record, sha):
+    """Copy the recorded content of this exact file into the catalog entry; otherwise mark it unchecked."""
+    for key in ('depicted_ingredients', 'ingredient_neutral', 'depicted_unidentified', 'menu_specific'):
+        entry.pop(key, None)
+    if record and record.get('status') == 'CHECKED' and record.get('sha256') == sha:
+        entry['action'] = record['action']
+        entry.update({k: record[k] for k in ('depicted_ingredients', 'ingredient_neutral', 'depicted_unidentified',
+                                             'menu_specific')})
+        entry['content_review'] = {k: record.get(k) for k in ('status', 'by', 'at', 'notes')}
+    else:
+        entry['content_review'] = {'status': 'NOT_CHECKED', 'notes': '그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음'}
+    return entry
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--dry-run', action='store_true')
@@ -109,7 +130,9 @@ def main(argv=None):
     parser.add_argument('--only', action='append', default=[])
     parser.add_argument('--review-only', action='store_true', help='review existing files again, no generation')
     parser.add_argument('--max-generations', type=int, default=40, help='hard cap on image generation calls in this run')
+    parser.add_argument('--catalog-only', action='store_true', help='no API call: rebuild catalog.json only')
     args = parser.parse_args(argv)
+    reviews = (json.loads(CONTENT_REVIEW.read_text(encoding='utf-8'))['assets'] if CONTENT_REVIEW.exists() else {})
     specs = json.loads(SPECS.read_text(encoding='utf-8'))['assets']
     old = {a['asset_id']: a for a in json.loads(CATALOG.read_text(encoding='utf-8'))['assets']} if CATALOG.exists() else {}
     image_model = os.getenv('STEP_IMAGE_MODEL', 'gpt-image-2.6-sunburst')
@@ -120,7 +143,7 @@ def main(argv=None):
         target = ASSETS / spec['file']
         chosen = not args.only or spec['asset_id'] in args.only
         entry = dict(old.get(spec['asset_id']) or {})
-        make = chosen and (args.force or not target.exists()) and not args.review_only
+        make = chosen and (args.force or not target.exists()) and not args.review_only and not args.catalog_only
         if args.dry_run:
             print(('MAKE ' if make else 'keep ') + spec['asset_id'], '(reuse)' if spec.get('reuse_from') else '')
             continue
@@ -138,7 +161,7 @@ def main(argv=None):
                 entry.update(origin='generated', model=image_model, prompt=prompt_for(spec))
             entry['made_at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
             entry.pop('auto_review', None)
-        if target.exists() and chosen and (make or args.review_only or 'auto_review' not in entry):
+        if target.exists() and chosen and not args.catalog_only and (make or args.review_only or 'auto_review' not in entry):
             client = client or __import__('openai').OpenAI()
             result = review(client, review_model, spec, target.read_bytes())
             entry['auto_review'] = ({'model': review_model, **result} if result else
@@ -150,7 +173,9 @@ def main(argv=None):
         entry.setdefault('human_review', 'NOT_REVIEWED')
         if target.exists():
             entry['sha256'] = hashlib.sha256(target.read_bytes()).hexdigest()
-        entry['usable'] = bool(target.exists() and (entry.get('auto_review') or {}).get('verdict') == 'PASS')
+        apply_content_review(entry, reviews.get(spec['asset_id']), entry.get('sha256'))
+        entry['usable'] = bool(target.exists() and (entry.get('auto_review') or {}).get('verdict') == 'PASS'
+                               and entry.get('human_review') != 'REJECTED')
         out.append(entry)
     if args.dry_run:
         return 0

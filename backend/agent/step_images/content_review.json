@@ -1,0 +1,707 @@
+{
+ "contract": "step-images-content-review/v1",
+ "note": "What each picture really shows, recorded by opening the file. status CHECKED means the content was looked at; it is not human approval (catalog human_review stays separate). A record applies only to the file with the same sha256: a regenerated picture needs a new check.",
+ "assets": {
+  "common-dice": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "96b9a1054a106b3c88947bdc4d10825efa7648b1eacd13af6bcaf90e45e43d6a",
+   "action": "dice",
+   "depicted_ingredients": [
+    "감자",
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 깍둑썬 감자와 당근, 칼. 양파 없음.",
+   "previous_tags": {
+    "action": "dice",
+    "ingredient_tags": [
+     "감자",
+     "당근"
+    ],
+    "category_tags": [
+     "vegetable"
+    ]
+   }
+  },
+  "common-julienne": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "2146a20b264feecdee31f856e72895b3ed0e2328b304321e4425978721deb75f",
+   "action": "julienne",
+   "depicted_ingredients": [
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 통당근과 가늘게 채썬 당근, 칼.",
+   "previous_tags": {
+    "action": "julienne",
+    "ingredient_tags": [
+     "당근"
+    ],
+    "category_tags": [
+     "vegetable"
+    ]
+   }
+  },
+  "common-mince": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f0b22c3703204b3c626ab331cc1504868cbd8a0a987b5dcec198bf97dc386d86",
+   "action": "mince",
+   "depicted_ingredients": [
+    "마늘",
+    "생강"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "통마늘·생강과 잘게 다진 마늘·생강, 칼.",
+   "previous_tags": {
+    "action": "mince",
+    "ingredient_tags": [
+     "마늘",
+     "생강"
+    ],
+    "category_tags": [
+     "vegetable"
+    ]
+   }
+  },
+  "common-slice": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "07cad381e371cb4756a94a07c71e40fecab36b0e60cfe57cf3b6da665c116404",
+   "action": "half_moon",
+   "depicted_ingredients": [
+    "무"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "연녹색 무(윗동) 반 토막을 반달 모양으로 썬 모습. 특정 채소가 보이므로 중립 아님, 반달썰기이며 편썰기·어슷썰기 아님.",
+   "previous_tags": {
+    "action": "slice",
+    "ingredient_tags": [],
+    "category_tags": [
+     "vegetable"
+    ]
+   }
+  },
+  "common-wash": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "383284a56283853d38663179cf66eb4952af2a3c9c437e7a209b55fc436ab46e",
+   "action": "wash",
+   "depicted_ingredients": [
+    "상추"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "싱크대에서 흐르는 물로 초록·적상추를 볼과 체에 씻는 모습.",
+   "previous_tags": {
+    "action": "wash",
+    "ingredient_tags": [
+     "잎채소"
+    ],
+    "category_tags": [
+     "vegetable"
+    ]
+   }
+  },
+  "common-peel": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "162efc8eb177cc6ffe8b2961d82088e1391e34bf560080a35ca55b80d8209049",
+   "action": "peel",
+   "depicted_ingredients": [
+    "감자"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "필러, 껍질 벗긴 감자와 벗기기 전 감자, 껍질.",
+   "previous_tags": {
+    "action": "peel",
+    "ingredient_tags": [
+     "감자"
+    ],
+    "category_tags": [
+     "vegetable"
+    ]
+   }
+  },
+  "common-cut-meat": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f318b2cef752f4a4b59db728c29a380a454293409b11d5c029300a19fa993c2d",
+   "action": "cut_meat",
+   "depicted_ingredients": [
+    "닭다리살"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "빨간 도마 위 통 닭다리살과 한입 크기로 자른 닭다리살, 칼.",
+   "previous_tags": {
+    "action": "cut_meat",
+    "ingredient_tags": [
+     "닭다리살"
+    ],
+    "category_tags": [
+     "meat"
+    ]
+   }
+  },
+  "common-dice-beef": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "0052a418969d0a13ff7f240b7e49e3ec55ce0f63cf8a8bf058a59e41705bd2e7",
+   "action": "dice",
+   "depicted_ingredients": [
+    "쇠고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "빨간 도마 위 덩어리 쇠고기와 깍둑썬 쇠고기, 칼.",
+   "previous_tags": {
+    "action": "dice",
+    "ingredient_tags": [
+     "쇠고기"
+    ],
+    "category_tags": [
+     "meat"
+    ]
+   }
+  },
+  "common-beat-egg": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "9d9b7974795fd73d6bc7401d0e9435a90421a7cca2bcb176782c1c90810ccf68",
+   "action": "beat_egg",
+   "depicted_ingredients": [
+    "달걀"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "유리 볼에 젓가락으로 푼 달걀, 옆에 달걀 3개.",
+   "previous_tags": {
+    "action": "beat_egg",
+    "ingredient_tags": [
+     "달걀"
+    ],
+    "category_tags": [
+     "egg"
+    ]
+   }
+  },
+  "common-mix": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "d7c7b81f6ab043dc5b8ed1e2e8d813fabf7d7df88b3fce583563277f85803104",
+   "action": "mix",
+   "depicted_ingredients": [
+    "다진 고기(종류 확인 불가)",
+    "당근",
+    "양파",
+    "부추 또는 파"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "notes": "다진 고기와 채소를 섞은 소. 특정 재료가 보이므로 중립 아님, 고기 종류를 확인할 수 없어 매칭 제외.",
+   "previous_tags": {
+    "action": "mix",
+    "ingredient_tags": [],
+    "category_tags": [
+     "any"
+    ]
+   }
+  },
+  "common-marinate": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "6d2b80b601f677dc2b714f1f67c4ebe35f9d76065f9db4f73259b133b2ea247e",
+   "action": "marinate",
+   "depicted_ingredients": [
+    "고기(돼지고기 또는 쇠고기, 구분 불가)"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "notes": "갈색 양념에 버무린 붉은 고기 조각. 고기 종류를 확인할 수 없어 매칭 제외(닭고기 아님).",
+   "previous_tags": {
+    "action": "marinate",
+    "ingredient_tags": [],
+    "category_tags": [
+     "meat"
+    ]
+   }
+  },
+  "common-coat": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "13d01a15d3631da4ec7d0d9eba3cfaf5f26ab4e1c6860fe706c2b80eb8bf482a",
+   "action": "coat",
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "밑간한 닭고기 조각과 흰 가루, 가루를 입힌 닭고기, 젓가락. 가루는 옷(부재료).",
+   "previous_tags": {
+    "action": "coat",
+    "ingredient_tags": [],
+    "category_tags": [
+     "meat"
+    ]
+   }
+  },
+  "common-stir-fry": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "29e80fdf8288495c8494a7bd76f8a1409b3873b1b02b16da6a4fc6fa4c511928",
+   "action": "stir_fry",
+   "depicted_ingredients": [
+    "고기(종류 확인 불가)",
+    "양파",
+    "당근",
+    "피망",
+    "양배추"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "notes": "팬에 채 썬 고기·양파·당근·피망 볶음. 중립 아님, 고기 종류 확인 불가로 매칭 제외.",
+   "previous_tags": {
+    "action": "stir_fry",
+    "ingredient_tags": [],
+    "category_tags": [
+     "any"
+    ]
+   }
+  },
+  "common-boil": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f7694d007a7f147adfc18049646a3b5028d03eb3d0212235f1ef9bc914dbe6c6",
+   "action": "boil",
+   "depicted_ingredients": [
+    "감자",
+    "당근",
+    "고기(종류 확인 불가)"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "notes": "맑은 국물에 감자·당근·고기 덩어리가 끓는 냄비. 중립 아님, 고기 종류 확인 불가로 매칭 제외.",
+   "previous_tags": {
+    "action": "boil",
+    "ingredient_tags": [],
+    "category_tags": [
+     "any"
+    ]
+   }
+  },
+  "common-pan-fry": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "b41c77512a408d357108aac059f4d061a43b980d8d0da6946b9b77f01787d454",
+   "action": "pan_fry",
+   "depicted_ingredients": [
+    "채소 부침개 반죽(애호박·당근·부추류, 일부 확인 불가)"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "notes": "팬에서 채소전 두 장을 지지는 모습. 특정 반죽이라 중립 아님, 재료 일부 확인 불가로 매칭 제외.",
+   "previous_tags": {
+    "action": "pan_fry",
+    "ingredient_tags": [],
+    "category_tags": [
+     "batter"
+    ]
+   }
+  },
+  "common-deep-fry": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "799ffea3dcbec1cf27d6ed65701bca52005ffe1fb44f861c06ce78317168ea09",
+   "action": "deep_fry",
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "기름 냄비에 가루 입힌 닭고기를 튀기고 건지개로 건지는 모습, 옆에 가루 입힌 닭과 망 위 튀긴 닭.",
+   "previous_tags": {
+    "action": "deep_fry",
+    "ingredient_tags": [],
+    "category_tags": [
+     "any"
+    ]
+   }
+  },
+  "common-bake": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "b89c2e29b2ee8069f5f3a4dee07c0e866e4325d992eff763422d9abec3259dbe",
+   "action": "bake",
+   "depicted_ingredients": [
+    "모닝빵 모양 빵 반죽"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": true,
+   "menu_specific": false,
+   "notes": "오븐 장갑으로 둥근 빵 반죽 팬을 오븐에 넣는 모습. 특정 빵 모양이라 중립 아님, 다른 빵·요리에는 맞지 않아 매칭 제외.",
+   "previous_tags": {
+    "action": "bake",
+    "ingredient_tags": [],
+    "category_tags": [
+     "dough"
+    ]
+   }
+  },
+  "common-knead": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "857da628685bfaff96dc0ebaef8702362ce737986cf4e64fe31105680f5e5312",
+   "action": "knead",
+   "depicted_ingredients": [
+    "밀가루"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "밀가루 뿌린 나무판 위 거친 반죽과 매끈한 흰 반죽. 첨가 재료 없는 흰 밀가루 반죽.",
+   "previous_tags": {
+    "action": "knead",
+    "ingredient_tags": [],
+    "category_tags": [
+     "dough"
+    ]
+   }
+  },
+  "menu-MF-8-v3-s1-stir-fry": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "d65fe1d8de2b68070c6ffa00e05740906b52a8c4a164562e5b9401a643a97805",
+   "action": "stir_fry",
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "버터"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "냄비에서 깍둑썬 쇠고기·감자·양파·당근을 나무 주걱으로 볶음, 옆 도마에 썬 재료와 버터.",
+   "previous_tags": {
+    "action": "stir_fry",
+    "ingredient_tags": [
+     "쇠고기",
+     "감자",
+     "양파",
+     "당근",
+     "버터"
+    ],
+    "category_tags": [
+     "meat",
+     "vegetable"
+    ]
+   }
+  },
+  "menu-MF-8-v3-s2-dissolve": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "ad783e6bc99475772f5b5be48cad2ae456a986df209226bc0d307ca1209e255c",
+   "action": "dissolve",
+   "depicted_ingredients": [
+    "카레",
+    "물"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "유리 볼에 카레 가루를 물에 푼 모습, 카레 가루 그릇과 물컵.",
+   "previous_tags": {
+    "action": "dissolve",
+    "ingredient_tags": [
+     "카레"
+    ],
+    "category_tags": [
+     "any"
+    ]
+   }
+  },
+  "menu-MF-8-v3-s3-pour-curry": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "9f84cdade8949d3cabe7e2dff1f04943d468e7483348bc9aa56297a93254466f",
+   "action": "boil",
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "당근",
+    "양파",
+    "완두콩",
+    "카레"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "쇠고기·감자·당근·양파·완두콩이 끓는 냄비에 풀어 둔 카레를 붓는 모습.",
+   "previous_tags": {
+    "action": "boil",
+    "ingredient_tags": [
+     "쇠고기",
+     "감자",
+     "당근",
+     "양파",
+     "완두",
+     "카레"
+    ],
+    "category_tags": [
+     "meat",
+     "vegetable"
+    ]
+   }
+  },
+  "menu-MF-8-v3-s5-plate": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f4fa847a2bd0394d838fe13fa0c95f02b1dcc552328d9477bdda1801cc66cfb7",
+   "action": "plate",
+   "depicted_ingredients": [
+    "밥",
+    "카레",
+    "쇠고기",
+    "감자",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "접시의 흰 밥 옆에 국자로 쇠고기·감자·당근·완두콩 카레를 얹는 모습.",
+   "previous_tags": {
+    "action": "plate",
+    "ingredient_tags": [
+     "밥",
+     "카레"
+    ],
+    "category_tags": [
+     "meat",
+     "vegetable",
+     "grain"
+    ]
+   }
+  },
+  "menu-maff-chicken-karaage-v2-s2-mix-egg": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "96b1ab51080d6d048ff09d58a052f61f00169bf19e2e4ecad48a020282c1b31a",
+   "action": "mix",
+   "depicted_ingredients": [
+    "닭다리살",
+    "달걀"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "유리 볼에서 생 닭다리살 조각에 푼 달걀을 젓가락으로 섞음, 옆에 달걀물 그릇.",
+   "previous_tags": {
+    "action": "mix",
+    "ingredient_tags": [
+     "닭다리살",
+     "달걀"
+    ],
+    "category_tags": [
+     "meat",
+     "egg"
+    ]
+   }
+  },
+  "menu-maff-chicken-karaage-v2-s5-plate": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "8cf4e9d71c88aa14f580e3c1ec63a3e2badbb9b71fc7cb3060a7416ac7608374",
+   "action": "plate",
+   "depicted_ingredients": [
+    "닭고기"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "망 위 가라아게를 집게로 접시에 담는 모습.",
+   "previous_tags": {
+    "action": "plate",
+    "ingredient_tags": [
+     "닭"
+    ],
+    "category_tags": [
+     "meat"
+    ]
+   }
+  },
+  "common-dice-potato-onion-carrot": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "4d5c019143f3236aa3bb00c8c345396c9d6f93843885476538d20b4b5d6cab12",
+   "action": "dice",
+   "depicted_ingredients": [
+    "감자",
+    "양파",
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 깍둑썬 감자·양파·당근이 재료별로 나뉘어 있고 칼은 옆에 놓임. 세 재료 모두 분명함.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s3-add-peas": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "099a007c73d1140b79039e46cb0f5cbf0311f2a4a2be19b36eae3b1146a9d42b",
+   "action": "boil",
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "냄비 속 맑은 국물(카레색 없음)에 쇠고기·감자·양파·당근·완두콩이 끓고 나무 주걱.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s4-reduce": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "74c7b3d617304e3996400217c1aa3685c44b506a09a5cfafda15590ab54b35ce",
+   "action": "boil",
+   "depicted_ingredients": [
+    "카레",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "걸쭉하게 졸인 카레(쇠고기·감자·당근·완두콩·양파)를 나무 주걱으로 뜬 모습.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s4-season": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f8c879d27456411b4107357b7a93f15afa433e2ca74504b0dc56d9b4c09c8ddd",
+   "action": "season",
+   "depicted_ingredients": [
+    "카레",
+    "우유",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "되직한 카레 냄비에 우유를 붓는 모습, 옆에 소금병과 통후추 그라인더.",
+   "previous_tags": null
+  },
+  "menu-maff-chicken-karaage-v2-s1-seasoning": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "d87e3409d122b95114647f22cd4379cd6fa3db873d3c3d77ca794904d4fe0be3",
+   "action": "mix",
+   "depicted_ingredients": [
+    "생강",
+    "마늘"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "간장·참기름 그릇, 다진 마늘·간 생강 그릇, 양념을 섞은 볼과 숟가락. 통마늘·통생강·고기 없음(재생성본).",
+   "previous_tags": null
+  },
+  "menu-maff-chicken-karaage-v2-s1-marinate": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "9a1fb67655e3b1056ceca7462bde0ba101871968d92f2a7badf73592271478e3",
+   "action": "marinate",
+   "depicted_ingredients": [
+    "닭다리살"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "유리 볼에 간장·생강·마늘 양념을 버무린 생 닭다리살 조각과 젓가락, 옆에 간장·간 생강·다진 마늘 그릇.",
+   "previous_tags": null
+  },
+  "menu-maff-chicken-karaage-v2-s3-mix-flour": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "607fe3a0996cc0f77e2b50b094a6302c3f9fce43e9f3a24bc55cb09b149448a8",
+   "action": "mix",
+   "depicted_ingredients": [
+    "박력분",
+    "감자전분"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "넓은 그릇의 흰 가루 두 종류를 젓가락으로 섞는 모습. 고기 없음.",
+   "previous_tags": null
+  }
+ }
+}
