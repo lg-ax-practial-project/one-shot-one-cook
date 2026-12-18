@@ -38,6 +38,24 @@ def test_saves_the_agent_snapshot_unchanged_and_reads_it_back(db):
     assert external_recipes.get(db, "user_a", source["recipe_id"])["planning_source"] == source
 
 
+@pytest.mark.parametrize("stated, stored", [("2", 2), ("2.5", 2.5)])
+def test_stated_servings_from_verification_are_stored(db, stated, stored):
+    """verify_extraction returns servings as Decimal (page says "N인분"). The snapshot used to keep the Decimal and
+    json.dumps in save() raised TypeError, failing every such web recipe with AGENT_CONTRACT_ERROR."""
+    from decimal import Decimal
+
+    item = lambda name, amount: SimpleNamespace(name=name, amount_text=amount, group=None)  # noqa: E731
+    source = planning_source_from_external(
+        {"title": "똠얌꿍", "servings": Decimal(stated),
+         "ingredients": [item("새우", "200g"), item("피시소스", "2큰술")],
+         "steps": ["새우를 손질한다.", "육수에 넣고 끓인다."]},
+        url="https://example.com/tomyum", page_title="똠얌꿍 만들기", body="새우 200g 피시소스 2큰술",
+        retrieved_at="2026-12-18T01:00:00+00:00")
+    assert source["base_servings"] == stored and type(source["base_servings"]) is type(stored)
+    record = external_recipes.save(db, "user_a", source)
+    assert record["planning_source"]["base_servings"] == stored
+
+
 def test_same_snapshot_twice_is_one_record(db):
     source = web_source()
     first = external_recipes.save(db, "user_a", source)
