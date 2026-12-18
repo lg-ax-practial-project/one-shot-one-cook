@@ -11,7 +11,7 @@ import json
 import os
 import re
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from .gemini import generate_structured
 
@@ -32,6 +32,24 @@ class LanguageWords(BaseModel):
     language: str = Field(pattern=r"^[a-z]{2}$")
     menu: str = Field(min_length=1, max_length=80)
     ingredients: list[str] = Field(default_factory=list, max_length=2)
+
+    # The wire schema cannot carry maxItems/maxLength (Gemini rejects them), so the model may return a third
+    # ingredient or a long name. That used to fail validation and silently drop every wider search (똠얌꿍 on prod):
+    # keep the first two words and a bounded name instead.
+    @field_validator("ingredients", mode="before")
+    @classmethod
+    def _first_two(cls, value):
+        return [str(v).strip() for v in value if str(v).strip()][:2] if isinstance(value, list) else value
+
+    @field_validator("menu", mode="before")
+    @classmethod
+    def _bounded(cls, value):
+        return " ".join(str(value).split())[:80] if isinstance(value, str) else value
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _code(cls, value):
+        return value.strip().lower()[:2] if isinstance(value, str) else value
 
 
 class SearchLanguages(BaseModel):

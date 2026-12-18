@@ -213,7 +213,7 @@ def description_recipe_source(video, menu_name, *, runtime=None, retrieved_at=No
         return None, report
     parts = {**parts, 'title': parts['title'] or menu_name}
     source = planning_source_from_external(parts, url=video.url, page_title=video.title, body=body,
-                                           retrieved_at=retrieved_at or now())
+                                           retrieved_at=retrieved_at or now(), requested_menu=menu_name)
     source['source']['kind'] = 'video_description'
     return source, report
 

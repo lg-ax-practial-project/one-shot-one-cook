@@ -149,7 +149,12 @@ def analyze(owner, data, *, client=None, provider=None, caches=None):
                        "searches": [{"language": "ko", **{k: (selection.get("search") or {}).get(k) for k in
                                                           ("query", "results", "passed_filter", "rejected_by_reason")}}]
                        + [{k: w.get(k) for k in ("language", "query", "results", "passed_filter", "rejected_by_reason",
-                                                 "error", "skipped")} for w in selection.get("wider_searches") or []]}
+                                                 "error", "skipped")} for w in selection.get("wider_searches") or []],
+                       # Why each watched video was or was not used (match rate against the threshold, or an error).
+                       "analyzed": [{k: a.get(k) for k in ("video_id", "origin", "language", "video_tasks", "matched_tasks",
+                                                           "match_rate", "threshold", "main_cooking_tasks",
+                                                           "main_cooking_matched", "fit", "unfit_reason", "error")}
+                                    for a in selection.get("analyzed") or []]}
             if selection.get("analysis") is None:
                 return {"no_video": True, "selection_metrics": metrics}
             return {**selection["analysis"], "selection_metrics": metrics}

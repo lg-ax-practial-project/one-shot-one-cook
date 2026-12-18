@@ -120,3 +120,29 @@ def test_no_usable_korean_candidate_still_widens_to_other_languages():
                                   languages=lambda m, c: (words(), 1))
     assert none["status"] == "NO_VIDEO" and none["unselected_reason"] == "NO_CANDIDATES"
     assert none["api_counts"]["youtube_search_calls"] == MAX_SEARCHES and none["api_counts"]["gemini_calls"] == 0
+
+
+def test_web_recipe_searches_the_requested_menu_not_the_blog_headline():
+    # Prod 12/18: a blog headline as the title searched "똠양꿍 레시피 해장 음식 추천 ... 만드는 법" and found nothing.
+    from agent.reference_video.selection import build_query, recipe_menu
+    recipe = {**curry(), "title": "카레 레시피 해장 음식 추천 얼큰 새콤한 일본식 카레라이스 황금비율",
+              "source": {"kind": "external_web", "requested_menu": "카레라이스"}}
+    assert recipe_menu(recipe) == "카레라이스"
+    assert build_query(recipe)["text"].startswith("카레라이스 ")
+    assert recipe_menu({**curry(), "source": {"kind": "external_web"}}) == recipe_menu(curry())  # older snapshots
+
+
+def test_external_source_keeps_the_requested_menu():
+    from agent.recognition.external_recipe import planning_source_from_external
+    parts = {"title": "긴 블로그 제목", "servings": None, "ingredients": [], "steps": ["끓인다"]}
+    source = planning_source_from_external(parts, url="https://example.com/a", page_title="긴 블로그 제목", body="본문",
+                                           retrieved_at="2026-12-18T00:00:00Z", requested_menu="똠얌꿍")
+    assert source["source"]["requested_menu"] == "똠얌꿍" and source["title"] == "긴 블로그 제목"
+
+
+def test_extra_translated_words_are_trimmed_not_rejected():
+    # The wire schema cannot limit list length; a third ingredient used to drop every wider search.
+    text = json.dumps({"english": {"language": "en", "menu": "Tom Yum Goong", "ingredients": ["shrimp", "lemongrass", "lime"]},
+                       "native": {"language": "TH", "menu": "ต้มยำกุ้ง", "ingredients": ["กุ้ง"]}})
+    parsed = SearchLanguages.model_validate_json(text)
+    assert parsed.english.ingredients == ["shrimp", "lemongrass"] and parsed.native.language == "th"
