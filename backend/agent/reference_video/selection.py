@@ -25,7 +25,9 @@ from time import monotonic
 from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, YouTubeClient, filter_candidate,
                      menu_title_match, shared_video_config, video_id_from_url)
 
-SELECTION_VERSION = "reference-video-selection/v1"
+# v2 (P0 12/18): a Korean search with no usable candidate also widens to other languages, so v1 records that
+# settled on NO_CANDIDATES after the Korean search alone are not reused.
+SELECTION_VERSION = "reference-video-selection/v2"
 MATCH_RATE_THRESHOLD = 0.30  # TASK 5.5: initial threshold, checked against the live comparison (report §8).
 GEMINI_CALL_CAP = 2
 # P0 12/18 TASK 3: when no Korean video fits, the search widens to English, then the dish's own language. Each wider
@@ -464,7 +466,15 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
     result["candidates"] = [{k: c.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec", "view_count",
                                                    "selection_rank", "selection_score", "score_reasons")} for c in ranked]
     if not ranked:
-        result["unselected_reason"] = "NO_CANDIDATES"
+        # P0 TASK 3: no Korean video passed the filters (e.g. the exact title is rare in Korean video titles):
+        # widen to English and the dish's own language instead of stopping.
+        fit = _wider_languages(recipe, query, languages, result, counts, cap, started, deadline_sec, config,
+                               client_factory, search_cache, analyze, usage, []) if languages is not None else []
+        if fit:
+            choose(*fit[0], "SEARCH")
+        else:
+            result["unselected_reason"] = "NO_FIT_VIDEO" if any(a.get("language") for a in result["analyzed"]) \
+                else "NO_CANDIDATES"
         return _finish(result, counts, started, selection_cache, key)
 
     # 4. Analyse the best candidate; the next one once when the first is not fit. Gemini cap includes step 2.
