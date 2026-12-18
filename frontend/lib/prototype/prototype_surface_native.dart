@@ -143,6 +143,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _flow.appResumed();
     if (state != AppLifecycleState.paused) return;
     unawaited(_flow.stopVoice().catchError((Object _) {}));
     unawaited(_wake.stop());

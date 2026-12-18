@@ -114,3 +114,17 @@ def test_callback_escapes_profile_script_content(auth_api, monkeypatch):
     assert "</script><script>" not in response.text
     assert "display_name" in response.text
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_kakao_app_login_page_does_not_render_profile_and_hands_token_to_apk(auth_api, monkeypatch):
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REST_API_KEY", "test-key")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_CLIENT_SECRET", "test-secret")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REDIRECT_URI", "http://testserver/v1/auth/kakao/callback")
+    handoff = "k" * 43
+    start = auth_api.get("/v1/auth/kakao/start?app=" + handoff, follow_redirects=False)
+    assert start.status_code == 302 and "kakao_app_handoff=" in start.headers["set-cookie"]
+    monkeypatch.setattr(kakao_login, "complete", lambda *args, **kwargs: {"token": "test-token", "display_name": "<b>이름</b>"})
+    page = auth_api.get("/v1/auth/kakao/callback?code=test&state=test")
+    assert page.status_code == 200 and "<b>" not in page.text and "test-token" not in page.text
+    result = auth_api.post("/v1/auth/app-login", json={"handoff": handoff}).json()
+    assert result == {"token": "test-token", "provider": "kakao", "display_name": "<b>이름</b>"}

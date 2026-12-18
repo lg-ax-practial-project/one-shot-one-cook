@@ -70,7 +70,7 @@ from fastapi.responses import JSONResponse, Response, HTMLResponse, RedirectResp
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import UUID4
 from pydantic import BaseModel, Field
-from app.services import google_login, kakao_login, google_code_login
+from app.services import app_login, google_login, kakao_login, google_code_login
 from redis import Redis
 from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
@@ -803,9 +803,51 @@ app.include_router(api)
 
 
 @app.get("/v1/auth/kakao/start")
-def kakao_start(request: Request):
+def kakao_start(request: Request, handoff: Annotated[str, Query(alias="app", max_length=128)] = ""):
     google_auth_limit(request)
-    return kakao_redirect()
+    return remember_app_handoff(kakao_redirect(), "kakao", handoff)
+
+
+def remember_app_handoff(response, provider, handoff):
+    """The APK opens this login in the phone browser; remember where to hand the result."""
+    if not handoff:
+        return response
+    demand(app_login.valid(handoff), "INVALID_REQUEST", "앱에서 로그인을 다시 시작해 주세요.", 400)
+    response.set_cookie(provider + "_app_handoff", handoff, max_age=app_login.TTL, httponly=True,
+                        secure=(kakao_login if provider == "kakao" else google_code_login).origin().startswith("https://"),
+                        samesite="lax", path="/v1/auth/" + provider)
+    return response
+
+
+def app_login_page(request, provider, payload):
+    """Return a page for the phone browser when the login started from the APK, else None."""
+    handoff = request.cookies.get(provider + "_app_handoff", "")
+    if not app_login.valid(handoff):
+        return None
+    done = isinstance(payload.get("token"), str) and payload["token"]
+    if done:
+        app_login.save(handoff, provider, payload)
+    text = ("로그인됐어요. 이 창을 닫고 원샷원쿡 앱으로 돌아가 주세요." if done
+            else "로그인하지 못했어요. 원샷원쿡 앱으로 돌아가 다시 시도해 주세요.")
+    response = HTMLResponse('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                            '<p style="font:18px/1.6 sans-serif;margin:48px 24px;text-align:center">' + text + '</p>',
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"})
+    response.delete_cookie(provider + "_app_handoff", path="/v1/auth/" + provider)
+    return response
+
+
+class AppLoginInput(BaseModel):
+    handoff: str = Field(min_length=32, max_length=128)
+
+
+@app.post("/v1/auth/app-login")
+def app_login_result(body: AppLoginInput):
+    """The APK asks for its browser login result. 202 means the user is still signing in."""
+    result = app_login.take(body.handoff)
+    if result is None:
+        return JSONResponse({"status": "pending"}, status_code=202, headers={"Cache-Control": "no-store"})
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 def kakao_redirect(*, request_nickname=True):
@@ -826,6 +868,10 @@ def kakao_callback(request: Request, code: str = "", state: str = "", error: str
             payload = {"type": "onecook-kakao", **kakao_login.complete(code, state, request.cookies.get("kakao_login_state", ""), include_profile=True)}
     except Failure:
         pass
+    page = app_login_page(request, "kakao", payload)
+    if page is not None:
+        page.delete_cookie("kakao_login_state", path="/v1/auth/kakao")
+        return page
     nonce = secrets.token_urlsafe(24)
     script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload).replace("<", "\\u003c") + "," + json.dumps(kakao_login.origin()) + ");window.close();}"
     response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})
@@ -834,13 +880,13 @@ def kakao_callback(request: Request, code: str = "", state: str = "", error: str
 
 
 @app.get("/v1/auth/google/start")
-def google_code_start(request: Request):
+def google_code_start(request: Request, handoff: Annotated[str, Query(alias="app", max_length=128)] = ""):
     google_auth_limit(request)
     state, url = google_code_login.begin()
     response = RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
     response.set_cookie("google_code_state", state, max_age=300, httponly=True,
                         secure=google_code_login.origin().startswith("https://"), samesite="lax", path="/v1/auth/google")
-    return response
+    return remember_app_handoff(response, "google", handoff)
 
 
 @app.get("/v1/auth/google/callback")
@@ -851,6 +897,10 @@ def google_code_callback(request: Request, code: str = "", state: str = "", erro
             payload = {"type": "onecook-google", **google_code_login.complete(code, state, request.cookies.get("google_code_state", ""))}
     except Failure:
         pass
+    page = app_login_page(request, "google", payload)
+    if page is not None:
+        page.delete_cookie("google_code_state", path="/v1/auth/google")
+        return page
     nonce = secrets.token_urlsafe(24)
     script = "if(window.opener){window.opener.postMessage(" + json.dumps(payload).replace("<", "\\u003c") + "," + json.dumps(google_code_login.origin()) + ");window.close();}"
     response = HTMLResponse('<!doctype html><meta charset="utf-8"><p>로그인 창으로 돌아가 주세요.</p><script nonce="' + nonce + '">' + script + '</script>', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'"})

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -10,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../auth/guest_auth_api.dart';
+import '../config/api_config.dart';
 import '../menu/ingredient_retake_copy.dart';
 import '../plan/cooking_plan_api.dart';
 import '../share/menu_recognition_api.dart';
@@ -95,6 +97,7 @@ class PrototypeFlow {
     this.writeGuestToken,
     this.readVideoSelection,
     this.writeVideoSelection,
+    this.openLoginBrowser,
   }) : _client = client ?? http.Client(),
        _ownsClient = client == null,
        _useProxy =
@@ -114,6 +117,9 @@ class PrototypeFlow {
   final void Function(({String? name, String label})?)? writeMemberProfile;
   final String? Function()? readGuestToken;
   final void Function(String?)? writeGuestToken;
+
+  /// Opens the Google or Kakao login page outside the app WebView.
+  final Future<bool> Function(Uri)? openLoginBrowser;
   final bool _ownsClient;
   final bool _useProxy;
   final _keys = <String, String>{};
@@ -133,6 +139,8 @@ class PrototypeFlow {
   bool _closed = false;
   bool _running = false;
   Completer<void>? _pollWake;
+  Completer<void>? _loginWake;
+  DateTime? _loginGiveUpAt;
   bool _agreed = false;
   bool _historyAllowed = false;
   String? _token;
@@ -350,6 +358,12 @@ class PrototypeFlow {
       _clearSession();
       _clearMemberRequests();
       return {};
+    }
+    if (!kIsWeb && (action == 'googleLogin' || action == 'kakaoLogin')) {
+      final profile = await _appLogin(
+        action == 'kakaoLogin' ? 'kakao' : 'google',
+      );
+      return _dispatch('googleToken', profile, updateVoice, updateProgress);
     }
     if (action == 'googleToken') {
       final token = data['token'];
@@ -786,6 +800,73 @@ class PrototypeFlow {
       default:
         throw const FormatException('이 동작은 아직 연결되지 않았어요.');
     }
+  }
+
+  /// The app came back to the front: check a pending browser login now, and
+  /// stop waiting soon if the user closed the browser without signing in.
+  void appResumed() {
+    if (_loginWake == null) return;
+    _loginGiveUpAt = DateTime.now().add(const Duration(seconds: 20));
+    final wake = _loginWake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+  }
+
+  // Google and Kakao refuse to sign in inside a WebView, so the app opens the
+  // server's web login in the phone browser and collects the result by a
+  // random handoff id that only this app knows.
+  Future<_Data> _appLogin(String provider) async {
+    final random = Random.secure();
+    final handoff = base64Url
+        .encode(List<int>.generate(32, (_) => random.nextInt(256)))
+        .replaceAll('=', '');
+    final url = ApiConfig.endpoint(['auth', provider, 'start'])
+        .replace(queryParameters: {'app': handoff});
+    // The browser app, not an in-app view: a WebView fallback would be refused.
+    final open =
+        openLoginBrowser ??
+        (Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!await open(url)) {
+      throw const FormatException('로그인 화면을 열지 못했어요. 다시 시도해 주세요.');
+    }
+    final api = GuestAuthApi(client: _client);
+    final deadline = DateTime.now().add(const Duration(seconds: 295));
+    _loginGiveUpAt = null;
+    try {
+      while (!_closed) {
+        final wake = _loginWake = Completer<void>();
+        await Future.any([
+          wake.future,
+          Future<void>.delayed(const Duration(seconds: 2)),
+        ]);
+        if (_closed) break;
+        try {
+          final result = await api.collectAppLogin(handoff);
+          if (result != null) {
+            return {
+              'token': result['token'],
+              if (result['display_name'] is String)
+                'displayName': result['display_name'],
+              'provider': result['provider'] == 'kakao' ? 'kakao' : 'google',
+            };
+          }
+        } on GuestAuthException {
+          rethrow;
+        } catch (_) {
+          // A dropped connection while the browser is open: ask again.
+        }
+        final now = DateTime.now();
+        final giveUp = _loginGiveUpAt;
+        if (now.isAfter(deadline) || (giveUp != null && now.isAfter(giveUp))) {
+          break;
+        }
+      }
+    } finally {
+      _loginWake = null;
+      _loginGiveUpAt = null;
+    }
+    throw FormatException(
+      '${provider == 'kakao' ? '카카오' : '구글'} 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
+    );
   }
 
   Future<void> _acceptHistoryConsent() async {

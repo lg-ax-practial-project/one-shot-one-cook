@@ -321,22 +321,16 @@ function inputDialog(title, label, value, submit, limit) {
   openDialog(title, [input, button('확인', 'btn', apply)]);
 }
 
-on('login', 'Google로 로그인', () => {
-  if (nativeHost) {
-    notice('구글 로그인은 웹에서 이용해 주세요.');
-    return;
-  }
-  return run(async (current) => {
-    const result = await callFlutter('googleLogin');
-    if (!current()) return;
-    session = null;
-    ingredients = [];
-    selected = [];
-    if (result.consented) showKitchen(result);
-    go(result.consented ? 's03' : 's01');
-    if (result.consented) void loadKitchen();
-  });
-});
+on('login', 'Google로 로그인', () => run(async (current) => {
+  const result = await callFlutter('googleLogin');
+  if (!current()) return;
+  session = null;
+  ingredients = [];
+  selected = [];
+  if (result.consented) showKitchen(result);
+  go(result.consented ? 's03' : 's01');
+  if (result.consented) void loadKitchen();
+}));
 
 on('login', '카카오로 로그인', () => run(async (current) => {
   const result = await callFlutter('kakaoLogin');

@@ -123,4 +123,55 @@ void main() {
     expect(profile, isNull);
     expect((await send('restoreGuest'))['data']['restored'], isFalse);
   });
+
+  test('APK는 브라우저에서 카카오 로그인 후 결과를 한 번 받아 회원으로 들어간다', () async {
+    Uri? opened;
+    var polls = 0;
+    String? stored;
+    final flow = PrototypeFlow(
+      client: MockClient((request) async {
+        if (request.url.path == '/v1/auth/app-login') {
+          final handoff = (jsonDecode(request.body) as Map)['handoff'];
+          expect(handoff, opened!.queryParameters['app']);
+          polls++;
+          if (polls == 1) return http.Response('{"status":"pending"}', 202);
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'token': 'test-app-jwt',
+                'provider': 'kakao',
+                'display_name': '테스트',
+              }),
+            ),
+            200,
+          );
+        }
+        expect(request.url.path, '/v1/me');
+        expect(request.headers['Authorization'], 'Bearer test-app-jwt');
+        return http.Response(jsonEncode({'user_id': 'user_kakao_test'}), 200);
+      }),
+      useProxy: false,
+      writeGuestToken: (value) => stored = value,
+      openLoginBrowser: (url) async {
+        opened = url;
+        return true;
+      },
+    );
+    addTearDown(flow.dispose);
+    final reply = await flow.handle(
+      jsonEncode({
+        'channel': 'oneCookRequest',
+        'id': 1,
+        'action': 'kakaoLogin',
+        'data': <String, Object?>{},
+      }),
+    );
+    final decoded = jsonDecode(reply!) as Map<String, dynamic>;
+    expect(decoded['error'], isNull);
+    expect(decoded['data']['consented'], isFalse);
+    expect(opened!.path, '/v1/auth/kakao/start');
+    expect(opened!.queryParameters['app'], hasLength(43));
+    expect(polls, 2);
+    expect(stored, 'test-app-jwt');
+  });
 }
