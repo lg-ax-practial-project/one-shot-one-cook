@@ -78,6 +78,25 @@ def test_resting_task_shows_marinating_only_in_seasoning():
     assert task_action({'instruction': '재료가 모두 있는지 확인하세요.', 'task_type': 'CHECK'}) is None
 
 
+@pytest.mark.parametrize('text,action', [
+    # 12/18 live Planning (재패니즈 치킨 카레): the tasks below had no action or the wrong one.
+    ('닭다리살의 지방을 제거하고 한 입 크기로 써세요.', 'cut_meat'),   # "써세요" is 썰다 without its ㄹ
+    ('사과를 써세요.', 'cut'),
+    ('생고기 전용 칼을 써요.', None),                                  # a tool that is used, not a cut
+    ('손질한 닭다리살에 소금과 후추를 뿌리세요.', 'season'),          # 손질한 = the meat's past state, not trimming
+    ('생강을 가세요.', 'grate'),
+    ('썬 사과를 강판에 가세요.', 'grate'),
+    ('카레 루를 넣고 저어 녹이세요.', 'dissolve'),
+    ('불을 끄세요.', 'turn_off_heat'),
+    ('불을 끄고 참기름을 넣어 섞는다.', 'mix'),                        # heat off only when the step does nothing else
+    ('닭고기가 완전히 익었는지 확인해요.', 'check_doneness'),          # an ACTIVE doneness check, not only CHECK tasks
+    ('가열은 다음 작업에서 해요. 이 작업에서는 아래 원문 중 가열 전 손질·밑준비까지만 하세요. 다진 마늘, 간 생강, 닭고기를 넣고 볶기',
+     'prep_ready'),                                                    # never the heating the next task does
+])
+def test_live_plan_task_actions(text, action):
+    assert task_action({'instruction': text, 'task_type': 'ACTIVE'}) == action
+
+
 def test_generic_prep_reads_only_a_cutting_word_from_the_source_step():
     t = {'instruction': '감자, 양파, 당근부터 원문대로 손질해 두세요.', 'task_type': 'ACTIVE'}
     assert task_action(t, '쇠고기와 채소는 도톰하게 깍뚝썰기하여 버터에 볶는다.') == 'dice'
@@ -257,7 +276,9 @@ def test_bundled_pictures_fit_the_representative_menus():
     got = step_images(plan)
     assert got['MF-8-v3:t1']['asset_id'] == 'common-dice-beef'
     assert got['MF-8-v3:t5']['image_source'] == 'menu'
-    assert 'MF-8-v3:safety-core-temperature' not in got and 'MF-8-v3:wash-t1' not in got
+    # Final G04: the doneness check shows the cut-open beef (method picture); the hygiene wash stays text only.
+    assert got['MF-8-v3:safety-core-temperature']['asset_id'] == 'common-check-doneness-beef'
+    assert 'MF-8-v3:wash-t1' not in got
     for pic in got.values():  # the step's targets are always shown
         shown = {ingredient_key(n) for n in pic['depicted_ingredients']}
         assert set(pic['task_targets']) <= shown, pic
