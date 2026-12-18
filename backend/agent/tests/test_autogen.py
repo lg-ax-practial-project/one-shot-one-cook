@@ -58,7 +58,10 @@ def test_real_request_base_servings_and_fraction_scaling_without_llm_quantities(
     assert amounts=={'beef':Decimal(100),'potato':Decimal(1),'carrot':Decimal('0.25')}
     assert original()['ingredients'][2]['amount_text']=='1/2개'
     assert any(t.label=='SAFETY' and t.task_id.endswith('safety-core-temperature') and '속까지' in t.instruction for t in plan.cooking_tasks)
-    assert any(t.task_id.endswith('wash-prep') for t in plan.cooking_tasks)
+    # Final hygiene simplification: no hand-wash / tool-wash / start hygiene tasks; the knife/board stays dirty.
+    assert not any(t.task_id.split(':')[1].startswith(('wash-','handwash-','hygiene-')) for t in plan.cooking_tasks)
+    knife=next(t for t in plan.required_tools if t.tool_id.endswith('ut-knife'))
+    assert knife.cleaning_required is True and knife.cleaning_tasks==[] and knife.cleaning_instruction
     assert all(s.kind=='llm_extracted' for s in plan.sources)
     assert plan.recipe_analysis[0]['human_reviewed'] is False
     assert plan.recipe_analysis[0]['cooking_handoff']['status']=='ADAPTER_REQUIRED'
@@ -258,8 +261,13 @@ def test_safety_record_and_hygiene_cannot_be_deleted_to_force_ready():
     state=generated_state()
     state['recipe_analysis'][0]['tasks']['unit-source:safety-core-temperature']['safety_requirements']=[]
     assert any(i.code=='SAFETY_CONFIRMATION_MISSING' for i in validate_generated(state))
-    state=generated_state();state['cooking_tasks']=[t for t in state['cooking_tasks'] if not t.task_id.endswith('wash-prep')]
-    assert any(i.code=='CROSS_CONTAMINATION_WASH_MISSING' for i in validate_generated(state))
+    # A knife that cut raw meat may not be reused for other food after it unless that task tells the user to wash
+    # or swap it (the only allowed exception now that there is no wash task).
+    state=generated_state();serve=next(t for t in state['cooking_tasks'] if t.task_id.endswith(':serve'))
+    serve.tool_ids=serve.tool_ids+['unit-source:ut-knife']
+    assert any(i.code=='CROSS_CONTAMINATION_ORDER' for i in validate_generated(state))
+    state['recipe_analysis'][0]['tasks'][serve.task_id]['hygiene']={'reason':'RAW_CUT_TOOL_REUSE'}
+    assert not any(i.code=='CROSS_CONTAMINATION_ORDER' for i in validate_generated(state))
 
 
 def test_unsafe_graph_and_missing_tools_are_rejected():

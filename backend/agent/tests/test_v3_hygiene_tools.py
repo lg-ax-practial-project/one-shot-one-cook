@@ -42,8 +42,9 @@ def test_tongs_used_only_in_the_heating_step_still_count():
     assert '생고기·생선에 쓴 도구(집게)' in task.instruction
 
 
-def test_hand_wash_and_knife_board_wash_are_kept():
+def test_no_hand_or_tool_wash_tasks_but_the_doneness_gate_stays():
+    # Final hygiene simplification (12/18): wash tasks are gone; the doneness check and the raw-tool note stay.
     task, _, gen = plan(['냄비', '접시'])
     ids = [i.split(':', 1)[-1] for i in gen['tasks']]
-    assert any(i.startswith('wash-') for i in ids) and any(i.startswith('handwash-') or i.startswith('wash-') for i in ids)
-    assert 'safety-core-temperature' in ids and any(i.startswith('handwash-') for i in ids)
+    assert not any(i.startswith(('wash-', 'handwash-', 'hygiene-')) for i in ids)
+    assert 'safety-core-temperature' in ids

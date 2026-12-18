@@ -100,13 +100,31 @@ def test_simmer_needs_attention_only_and_hands_on_tasks_never_overlap():
     assert any('stew:cook' in s.task_ids and len(s.task_ids) > 1 for s in result.stages)
 
 
-def test_shared_knife_is_reused_only_after_the_earlier_wash():
-    result, _ = plan()
-    stage = stage_of(result)
+def test_shared_knife_never_cuts_another_menus_clean_food_after_raw_meat():
+    # Final hygiene simplification: there is no wash task; the other menu's clean cutting goes before the raw meat.
+    stir = proposals()['stir']
+    stir['tasks'][0] = task('prep', 1, 'PREP', '돼지고기를 썰어 별도 용기에 담으세요.', ['pork'], ['칼', '도마'], ['veg'])
+    stir['tasks'].insert(0, task('veg', 1, 'PREP', '양파를 썰어 주세요.', ['onion'], ['칼', '도마'], []))
+    original = Provider.structured
+
+    def structured(self, system, data, schema, timeout):
+        out, meta = original(self, system, data, schema, timeout)
+        if out['recipes'][0]['recipe_id'] == 'stir':
+            out['recipes'][0] = deepcopy(stir)
+        return out, meta
+    Provider.structured = structured
+    try:
+        result, _ = plan()
+    finally:
+        Provider.structured = original
+    assert result.plan_status == 'READY', result.validation_issues
     tasks = by_id(result)
-    other_cut = [t for t in tasks if t.startswith('stir:') and 'tool:knife' in tasks[t].required_resources]
-    assert other_cut and all(stage[t] > stage['stew:wash-prep'] for t in other_cut)
-    assert all(stage['stew:prep'] < stage['stew:wash-prep'] for _ in other_cut)
+    assert not any(t.split(':')[1].startswith(('wash-', 'handwash-', 'hygiene-')) for t in tasks)
+    stage = stage_of(result)
+    raw = [t for t in tasks if t.endswith(':prep')]
+    assert stage['stir:veg'] < min(stage[t] for t in raw)
+    knives = [t for t in result.required_tools if t.resource_id == 'tool:knife']
+    assert knives and all(k.cleaning_required and k.cleaning_instruction for k in knives)
 
 
 def test_cookware_is_held_until_safety_check_and_gate_follows_heating():
@@ -198,3 +216,16 @@ def test_marinating_becomes_passive_and_overlaps_the_other_menu():
     assert any(tasks[t].recipe_id == 'stew' for t in stage.task_ids)
     analysis = result.recipe_analysis[0]['tasks']['stir:marinate-rest']
     assert analysis['time']['origin'] == 'SOURCE' and analysis['time']['quote'] == '30분 재운'
+
+
+def test_hygiene_violation_puts_the_other_menus_clean_cut_before_the_raw_cut():
+    from types import SimpleNamespace as N
+    from agent.planning.parallel import hygiene_violations
+    raw = N(task_id='a:prep', recipe_id='a', required_resources={'tool:knife': 1})
+    clean = N(task_id='b:veg', recipe_id='b', required_resources={'tool:knife': 1})
+    noted = N(task_id='b:garnish', recipe_id='b', required_resources={'tool:knife': 1})
+    stages = [N(task_ids=['a:prep']), N(task_ids=['b:veg']), N(task_ids=['b:garnish'])]
+    details = {'b:garnish': {'hygiene': {'reason': 'RAW_CUT_TOOL_REUSE'}}}
+    assert hygiene_violations([raw, clean, noted], stages, ['a:prep'], details) == [('a:prep', 'b:veg')]
+    stages = [N(task_ids=['b:veg']), N(task_ids=['a:prep']), N(task_ids=['b:garnish'])]
+    assert hygiene_violations([raw, clean, noted], stages, ['a:prep'], details) == []
