@@ -337,6 +337,7 @@ class PrototypeFlow {
       }
       final fresh = await _plan.getSession(sessionId);
       if (_sessionId != sessionId) return {'tasks': <String, Object?>{}};
+      _keepStepPictures(fresh);
       return {
         'tasks': {
           for (final entry in fresh.taskCards.entries)
@@ -359,6 +360,54 @@ class PrototypeFlow {
       return {'ok': false};
     }
     return {'ok': true};
+  }
+
+  /// A step move renders the step card from this session copy, so pictures the poll found are kept here too;
+  /// otherwise a made picture went back to the guide drawing until the next poll. Only the picture fields of
+  /// steps that still exist in the same plan version change.
+  void _keepStepPictures(CookingSession fresh) {
+    final current = _session;
+    if (current == null || current.planVersion != fresh.planVersion) return;
+    final cards = Map<String, CookingTaskCard>.of(current.taskCards);
+    var changed = false;
+    for (final entry in fresh.taskCards.entries) {
+      final card = cards[entry.key];
+      final picture = entry.value;
+      if (card == null ||
+          (card.imageUrl == picture.imageUrl &&
+              card.imageStatus == picture.imageStatus &&
+              card.imageAlt == picture.imageAlt)) {
+        continue;
+      }
+      cards[entry.key] = CookingTaskCard(
+        title: card.title,
+        ingredients: card.ingredients,
+        imageUrl: picture.imageUrl,
+        imageAlt: picture.imageAlt,
+        imageStatus: picture.imageStatus,
+        videoUrl: card.videoUrl,
+        videoStartSec: card.videoStartSec,
+        videoEndSec: card.videoEndSec,
+        preferenceNotes: card.preferenceNotes,
+      );
+      changed = true;
+    }
+    if (!changed) return;
+    _session = CookingSession(
+      state: current.state,
+      planVersion: current.planVersion,
+      tasks: current.tasks,
+      recipeIds: current.recipeIds,
+      taskRecipes: current.taskRecipes,
+      taskCards: cards,
+      photoTasks: current.photoTasks,
+      hold: current.hold,
+      reference: current.reference,
+      recipeTitle: current.recipeTitle,
+      planningResult: current.planningResult,
+      cooking: current.cooking,
+      externalSources: current.externalSources,
+    );
   }
 
   String _message(Object error) => switch (error) {
