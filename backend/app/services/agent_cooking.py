@@ -122,6 +122,9 @@ def prepare(session, job, result):
     )
     session["_cooking"] = {"plan_id": job["job_id"], "context": context_for(agent_plan(result)), "state": None}
     session["cooking"] = None
+    if session.get("video_analyses"):
+        from app.services import video_links
+        video_links.relink(session)
 
 
 def _call(session, cooking, event=None):

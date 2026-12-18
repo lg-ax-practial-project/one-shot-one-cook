@@ -350,3 +350,49 @@ def test_karaage_query_keeps_one_core_ingredient(menu):
 def test_module_makes_no_model_call_of_its_own():
     source = open(selection.__file__, encoding="utf-8").read()
     assert "generate_structured" not in source and "openai" not in source.lower()
+
+
+# P0 TASK 1: verified videos (agent/reference_video/verified_videos.json)
+def test_verified_registry_covers_curry_and_karaage_families_and_menu_titles():
+    from agent.reference_video.verified import for_menu, for_recipe
+
+    assert for_recipe({"recipe_id": "MF-8-v3"})["video_id"] == "cnuOYJDGceA"
+    assert for_recipe({"recipe_id": "MF-8-v4"})["video_id"] == "cnuOYJDGceA"  # newer DB version, same family
+    assert for_recipe({"recipe_id": "maff-chicken-karaage-v2"})["video_id"] == "CB65iFGgqhw"
+    assert for_recipe({"recipe_id": "MF-80-v1"}) is None and for_recipe({"recipe_id": "ext-123"}) is None
+    assert for_menu("치킨 가라아게")["video_id"] == "CB65iFGgqhw" and for_menu("카레라이스")["video_id"] == "cnuOYJDGceA"
+    assert for_menu("카레우동") is None
+
+
+def test_verified_video_is_kept_without_search_even_when_below_threshold():
+    youtube = FakeYouTube(source=item(IDS[3], "카레라이스 순서"))
+    provider = FakeProvider({IDS[3]: poor()})
+    result = select_reference_video(curry(), provider, plan=plan(), verified_url="https://www.youtube.com/watch?v=" + IDS[3],
+                                    client_factory=youtube)
+    assert result["selected_video"]["origin"] == "VERIFIED" and result["selected_video"]["video_id"] == IDS[3]
+    assert youtube.queries == [] and result["match"]["fit"] is False
+    # only validated scenes are linked; the rest stay without a segment
+    assert [r["task_id"].split(":")[1] for r in result["task_matches"] if r["video_start_sec"] is not None] == ["t4"]
+
+
+def test_verified_video_analysis_failure_keeps_the_video_without_scenes_and_is_not_cached():
+    from agent.reference_video.analysis import VideoAnalysisFailed
+
+    youtube = FakeYouTube(source=item(IDS[3], "카레라이스 순서"))
+    provider = FakeProvider({IDS[3]: VideoAnalysisFailed("VIDEO_SCHEMA_INVALID", 1)})
+    cache = MemoryCache()
+    result = select_reference_video(curry(), provider, plan=plan(), verified_url="https://www.youtube.com/watch?v=" + IDS[3],
+                                    client_factory=youtube, selection_cache=cache)
+    assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == IDS[3]
+    assert all(r["video_start_sec"] is None for r in result["task_matches"]) and youtube.queries == []
+    assert cache == {}
+
+
+def test_verified_video_is_offered_when_youtube_metadata_is_down():
+    class Down(FakeYouTube):
+        def respond(self, request):
+            return httpx.Response(403, json={"error": {"errors": [{"reason": "quotaExceeded"}]}})
+    info = {"video_id": IDS[3], "url": "https://www.youtube.com/watch?v=" + IDS[3], "title": "검증 영상", "duration_sec": 300}
+    result = select_reference_video(curry(), FakeProvider({}), plan=plan(), verified_url=info["url"], verified_info=info,
+                                    client_factory=Down())
+    assert result["status"] == "SELECTED" and result["analysis"]["video"]["url"] == info["url"]

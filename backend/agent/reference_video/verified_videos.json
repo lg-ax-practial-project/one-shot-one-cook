@@ -1,0 +1,26 @@
+{
+  "schema_version": "verified-reference-videos/v1",
+  "note": "Reference videos a person or a frame check confirmed for a recipe. A recipe listed here is always offered this video first and it is never swapped for a searched one. Only scenes the analysis validates are linked to steps; steps without a matching scene show their picture instead. Recipe ids are matched exactly or by family (id without the trailing -vN), so a new DB version of the same recipe keeps its video.",
+  "videos": [
+    {
+      "recipe_families": ["MF-8"],
+      "menu_titles": ["카레라이스", "카레"],
+      "video_id": "cnuOYJDGceA",
+      "url": "https://www.youtube.com/watch?v=cnuOYJDGceA",
+      "title": "쉽게 봤던 카레 알고보면 순서가 매우 중요합니다!",
+      "channel": "뚝딱Tooktak",
+      "duration_sec": 459,
+      "verified": "2026-12-17 frame check: 카레 풀기 113~143, 카레 넣고 끓이기 325~350, 밥에 얹기 351~367 (docs/reports/g-final-verification.md 3.1)"
+    },
+    {
+      "recipe_families": ["maff-chicken-karaage"],
+      "menu_titles": ["치킨 가라아게", "가라아게", "닭튀김 가라아게"],
+      "video_id": "CB65iFGgqhw",
+      "url": "https://www.youtube.com/watch?v=CB65iFGgqhw",
+      "title": "3744원으로 일본식, 치킨 가라아게 만들기",
+      "channel": "일식(食)예보",
+      "duration_sec": 315,
+      "verified": "2026-12-17 frame check: 손질 30~43, 버무리기 72~118, 가루 입히기 126~133, 튀기기 166~221, 담기 222~235; 12/18 person replay (docs/reports/g-final-verification.md 3.1)"
+    }
+  ]
+}

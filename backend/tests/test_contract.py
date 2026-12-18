@@ -438,7 +438,18 @@ def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, mon
         assert api.get(path, params={"q": "없는 메뉴"}).json() == {"videos": []}
         assert api.get(path, params={"q": " "}).status_code == 422
         assert calls == ["search", "videos", "search"]
-        assert f"reference-video:v2:{digest}" in entries
+        assert f"reference-video:v3:{digest}" in entries
+
+
+def test_reference_video_lists_the_verified_video_first_even_when_search_is_down(api, monkeypatch):
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    cache = Mock()
+    cache.get.return_value = None
+    monkeypatch.setattr(main, "redis", cache)
+    response = api.get("/v1/reference-video", params={"q": "치킨 가라아게"})
+    assert response.status_code == 200
+    assert response.json()["videos"][0]["url"] == "https://www.youtube.com/watch?v=CB65iFGgqhw"
+    cache.setex.assert_not_called()
 
 
 def test_reference_video_reports_missing_provider_config(api, monkeypatch):
