@@ -807,30 +807,42 @@ app.include_router(api)
 
 
 @app.get("/v1/auth/kakao/start")
-def kakao_start(request: Request, handoff: Annotated[str, Query(alias="app", max_length=128)] = ""):
+def kakao_start(request: Request, handoff: Annotated[str, Query(alias="app", max_length=128)] = "",
+                return_to: Annotated[str, Query(alias="return", pattern="^(app|web)$")] = "app"):
     google_auth_limit(request)
-    return remember_app_handoff(kakao_redirect(), "kakao", handoff)
+    return remember_app_handoff(kakao_redirect(), "kakao", handoff, return_to)
 
 
-def remember_app_handoff(response, provider, handoff):
-    """The APK opens this login in the phone browser; remember where to hand the result."""
+def remember_app_handoff(response, provider, handoff, return_to="app"):
+    """The APK (return=app) or a phone's web page (return=web, no popup) signs in on a full page;
+    remember where to hand the result."""
     if not handoff:
         return response
     demand(app_login.valid(handoff), "INVALID_REQUEST", "앱에서 로그인을 다시 시작해 주세요.", 400)
-    response.set_cookie(provider + "_app_handoff", handoff, max_age=app_login.TTL, httponly=True,
-                        secure=(kakao_login if provider == "kakao" else google_code_login).origin().startswith("https://"),
-                        samesite="lax", path="/v1/auth/" + provider)
+    secure = (kakao_login if provider == "kakao" else google_code_login).origin().startswith("https://")
+    # The handoff cookie holds "web:<id>" when the web app waits for the result after its page comes back.
+    response.set_cookie(provider + "_app_handoff", ("web:" if return_to == "web" else "") + handoff,
+                        max_age=app_login.TTL, httponly=True, secure=secure, samesite="lax", path="/v1/auth/" + provider)
     return response
 
 
 def app_login_page(request, provider, payload):
     """Return a page for the phone browser when the login started from the APK, else None."""
     handoff = request.cookies.get(provider + "_app_handoff", "")
+    web_return = handoff.startswith("web:")
+    handoff = handoff.removeprefix("web:")
     if not app_login.valid(handoff):
         return None
     done = isinstance(payload.get("token"), str) and payload["token"]
     if done:
         app_login.save(handoff, provider, payload)
+    if web_return:
+        # Back to the web app, which collects the token with the handoff it kept (never in the URL).
+        origin = (kakao_login if provider == "kakao" else google_code_login).origin()
+        response = RedirectResponse(origin + "/", status_code=303, headers={"Cache-Control": "no-store",
+                                                                            "Referrer-Policy": "no-referrer"})
+        response.delete_cookie(provider + "_app_handoff", path="/v1/auth/" + provider)
+        return response
     text = ("로그인됐어요. 이 창을 닫고 원샷원쿡 앱으로 돌아가 주세요." if done
             else "로그인하지 못했어요. 원샷원쿡 앱으로 돌아가 다시 시도해 주세요.")
     response = HTMLResponse('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -884,13 +896,14 @@ def kakao_callback(request: Request, code: str = "", state: str = "", error: str
 
 
 @app.get("/v1/auth/google/start")
-def google_code_start(request: Request, handoff: Annotated[str, Query(alias="app", max_length=128)] = ""):
+def google_code_start(request: Request, handoff: Annotated[str, Query(alias="app", max_length=128)] = "",
+                      return_to: Annotated[str, Query(alias="return", pattern="^(app|web)$")] = "app"):
     google_auth_limit(request)
     state, url = google_code_login.begin()
     response = RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
     response.set_cookie("google_code_state", state, max_age=300, httponly=True,
                         secure=google_code_login.origin().startswith("https://"), samesite="lax", path="/v1/auth/google")
-    return remember_app_handoff(response, "google", handoff)
+    return remember_app_handoff(response, "google", handoff, return_to)
 
 
 @app.get("/v1/auth/google/callback")

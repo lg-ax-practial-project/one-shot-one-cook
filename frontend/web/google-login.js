@@ -1,6 +1,9 @@
-window.oneCookGoogleLogin = () => new Promise((resolve, reject) => {
+window.oneCookGoogleLogin = () => window.oneCookLoginRedirect.mobile()
+  ? window.oneCookLoginRedirect.start('google')
+  : new Promise((resolve, reject) => {
   const popup = window.open('/v1/auth/google/start', 'onecook-google', 'width=500,height=720');
-  if (!popup) { reject(new Error('팝업을 허용해 주세요.')); return; }
+  // A blocked popup: sign in on this page instead.
+  if (!popup) { window.oneCookLoginRedirect.start('google'); return; }
   let timer;
   const cleanup = () => { clearInterval(timer); window.removeEventListener('message', receive); };
   const receive = event => {

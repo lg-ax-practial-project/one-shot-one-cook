@@ -3523,6 +3523,23 @@ for (const [id, target] of Object.entries(backTargets)) {
 }
 
 show('s00');
+// A phone web login comes back to this page from the server login; finish it here.
+void (async () => {
+  let result;
+  try {
+    result = await callFlutter('resumeLogin');
+  } catch (error) {
+    notice(error.message || '로그인을 다시 시도해 주세요.');
+    return;
+  }
+  if (!result?.loggedIn) return;
+  session = null;
+  ingredients = [];
+  selected = [];
+  if (result.consented) showKitchen(result);
+  go(result.consented ? 's03' : 's01');
+  if (result.consented) void loadKitchen();
+})();
 function enterApp() {
   if (screenId === 's00') go('login', true);
 }

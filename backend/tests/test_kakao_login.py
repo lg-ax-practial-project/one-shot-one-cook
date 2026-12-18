@@ -128,3 +128,20 @@ def test_kakao_app_login_page_does_not_render_profile_and_hands_token_to_apk(aut
     assert page.status_code == 200 and "<b>" not in page.text and "test-token" not in page.text
     result = auth_api.post("/v1/auth/app-login", json={"handoff": handoff}).json()
     assert result == {"token": "test-token", "provider": "kakao", "display_name": "<b>이름</b>"}
+
+
+def test_phone_web_login_returns_to_the_web_app_and_hands_the_token_once(auth_api, monkeypatch):
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REST_API_KEY", "test-key")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_CLIENT_SECRET", "test-secret")
+    monkeypatch.setattr(kakao_login.config, "KAKAO_REDIRECT_URI", "http://testserver/v1/auth/kakao/callback")
+    handoff = "w" * 43
+    assert auth_api.get("/v1/auth/kakao/start?app=" + handoff + "&return=elsewhere",
+                        follow_redirects=False).status_code == 422
+    start = auth_api.get("/v1/auth/kakao/start?app=" + handoff + "&return=web", follow_redirects=False)
+    assert start.status_code == 302
+    monkeypatch.setattr(kakao_login, "complete", lambda *args, **kwargs: {"token": "test-token"})
+    back = auth_api.get("/v1/auth/kakao/callback?code=test&state=test", follow_redirects=False)
+    assert back.status_code == 303 and back.headers["location"] == "http://testserver/"
+    assert handoff not in back.headers["location"] and "test-token" not in back.text
+    assert auth_api.post("/v1/auth/app-login", json={"handoff": handoff}).json()["token"] == "test-token"
+    assert auth_api.post("/v1/auth/app-login", json={"handoff": handoff}).status_code == 202
