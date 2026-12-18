@@ -145,7 +145,11 @@ def analyze(owner, data, *, client=None, provider=None, caches=None):
             metrics = {"api_counts": counts, "elapsed_sec": selection.get("request_elapsed_sec"),
                        "cache_hit": bool(selection.get("cache_hit")), "origin": picked.get("origin"),
                        "video_id": picked.get("video_id"), "reason": selection.get("unselected_reason"),
-                       "languages": ["ko"] + [w.get("language") for w in selection.get("wider_searches") or []]}
+                       "languages": ["ko"] + [w.get("language") for w in selection.get("wider_searches") or []],
+                       "searches": [{"language": "ko", **{k: (selection.get("search") or {}).get(k) for k in
+                                                          ("query", "results", "passed_filter", "rejected_by_reason")}}]
+                       + [{k: w.get(k) for k in ("language", "query", "results", "passed_filter", "rejected_by_reason",
+                                                 "error", "skipped")} for w in selection.get("wider_searches") or []]}
             if selection.get("analysis") is None:
                 return {"no_video": True, "selection_metrics": metrics}
             return {**selection["analysis"], "selection_metrics": metrics}

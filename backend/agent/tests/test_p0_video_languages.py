@@ -106,3 +106,17 @@ def test_korean_or_unknown_native_language_is_dropped_and_errors_are_quiet():
     assert found.native is None
     broken = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     assert search_languages("김치찌개", [], model="m", client=broken) == (None, 1)
+
+
+def test_no_usable_korean_candidate_still_widens_to_other_languages():
+    """Live 크림소스파스타: every Korean result failed the title filter, so the search stopped at NO_CANDIDATES."""
+    other = [item("vidK0000007", "오늘 저녁 브이로그")]  # not a cooking title for the menu
+    youtube = LanguageYouTube({"ko": other, "en": EN})
+    provider = FakeProvider({"vidE0000005": observation(GOOD)})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube, languages=lambda m, c: (words(), 1))
+    assert [s[0] for s in youtube.searches] == ["ko", "en"]
+    assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == "vidE0000005"
+    none = select_reference_video(curry(), FakeProvider({}), plan=plan(), client_factory=LanguageYouTube({"ko": other}),
+                                  languages=lambda m, c: (words(), 1))
+    assert none["status"] == "NO_VIDEO" and none["unselected_reason"] == "NO_CANDIDATES"
+    assert none["api_counts"]["youtube_search_calls"] == MAX_SEARCHES and none["api_counts"]["gemini_calls"] == 0
