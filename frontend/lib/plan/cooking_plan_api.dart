@@ -201,6 +201,19 @@ class CookingPlanApi {
     );
   }
 
+  Future<void> deleteSavedSession(String id, String requestKey) async {
+    final response = await client
+        .delete(
+          _uri(['sessions', id]),
+          headers: {..._headers, 'Idempotency-Key': requestKey},
+        )
+        .timeout(const Duration(seconds: 15));
+    final result = _body(response, const {200});
+    if (result['session_id'] != id || result['deleted'] != true) {
+      throw const FormatException('삭제 결과를 확인하지 못했어요. 다시 시도해 주세요.');
+    }
+  }
+
   Future<List<Map<String, dynamic>>> getHistory() async {
     final data = await _get(['sessions']);
     return (data['items'] as List).cast<Map<String, dynamic>>();
@@ -276,6 +289,7 @@ class CookingPlanApi {
     );
     return data['job_id'] as String;
   }
+
   /// The app's step timer reached the plan estimate. The Agent only records
   /// it and adds a reminder notice; the step stays active.
   Future<CookingSession> sendTimerElapsed({
@@ -285,12 +299,17 @@ class CookingPlanApi {
     required String eventId,
     required String requestKey,
   }) async => CookingSession.fromJson(
-    await _post(['sessions', sessionId, 'events'], requestKey, {
-      'type': 'timer_elapsed',
-      'plan_version': planVersion,
-      'task_id': taskId,
-      'event_id': eventId,
-    }, const {200}),
+    await _post(
+      ['sessions', sessionId, 'events'],
+      requestKey,
+      {
+        'type': 'timer_elapsed',
+        'plan_version': planVersion,
+        'task_id': taskId,
+        'event_id': eventId,
+      },
+      const {200},
+    ),
   );
 
   Future<Map<String, dynamic>> _post(
@@ -494,9 +513,7 @@ class CookingAnswer {
       help: help is Map<String, dynamic> && help['title'] is String
           ? help
           : null,
-      imageUrl: image is String && image.startsWith('https://')
-          ? image
-          : null,
+      imageUrl: image is String && image.startsWith('https://') ? image : null,
       suggestedEvent: type == 'task_completed' || type == 'check_requested'
           ? type as String
           : null,
@@ -529,6 +546,7 @@ class CookingTaskCard {
   final String? videoUrl;
   final int? videoStartSec;
   final int? videoEndSec;
+
   /// Agent plan estimate for the step timer. An estimate, never a doneness.
   final int? timeMinSec;
   final int? timeMaxSec;
