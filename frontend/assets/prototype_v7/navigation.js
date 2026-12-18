@@ -2446,14 +2446,15 @@ function renderSession(data, replace = false) {
   const pageBadge = $('.review-step-number', viewport);
   pageBadge.hidden = !data.reviewing || !page;
   pageBadge.textContent = shownIndex < 0 ? '' : `${shownIndex + 1}단계`;
+  const visibleTaskIds = new Set(data.tasks.slice(0, shownIndex + 1).map((item) => item.id));
   progress.replaceChildren(...groupTasks(data).map((recipe) => {
-    const viewedIndex = recipe.tasks.findIndex((item) => item.id === data.shown);
-    const completedCount = recipe.tasks.filter((item) => item.state === 'done').length;
-    const pageNumber = viewedIndex < 0 ? completedCount : viewedIndex + 1;
+    const pageNumber = recipe.tasks.filter((item) =>
+      shownIndex >= 0 ? visibleTaskIds.has(item.id) : item.state === 'done',
+    ).length;
     const row = el('div', 'mini');
     const position = el('span', '', pageNumber + '/' + recipe.tasks.length);
-    if (viewedIndex >= 0) position.setAttribute('aria-label', recipe.tasks.length + '단계 중 ' + pageNumber + '단계');
-    row.append(el('b', '', recipe.label), position, meter(completedCount, recipe.tasks.length));
+    position.setAttribute('aria-label', recipe.tasks.length + '단계 중 ' + pageNumber + '단계');
+    row.append(el('b', '', recipe.label), position, meter(pageNumber, recipe.tasks.length));
     return row;
   }));
   $('.step', viewport).textContent = !data.reviewing && readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.title ?? task?.label ?? '현재 단계를 확인해 주세요.';
