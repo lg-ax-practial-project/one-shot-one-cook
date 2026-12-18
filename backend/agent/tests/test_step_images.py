@@ -43,6 +43,8 @@ def curry_plan():
     ('빼낸 양파 속을 잘게 다진다.', 'mince'),
     ('국물을 되직하게 졸 때까지 끓인 뒤 우유를 붓고 간을 맞춘다.', 'boil'),
     ('끓인 물을 부어 주세요.', None),
+    ('그릇에 카레를 담고 찬물을 조금씩 넣어가며 풀어 놓는다.', 'dissolve'),  # G04: the bowl only holds the roux
+    ('밥을 접시에 담고 카레를 얹어 낸다.', 'plate'),
     ('국물이 되직해질 때까지 졸인 다음 우유를 붓는다.', 'boil'),
     ('물기를 뺀 로메인을 큰 볼에 담고 드레싱을 넣어 버무려 주세요.', 'mix'),
     ('기름을 뺀 베이컨을 잘게 잘라 주세요.', None),
@@ -366,3 +368,12 @@ def test_every_pictured_step_of_the_representative_menus_has_one_fitting_picture
         asset = checked[r['asset_id']]
         assert asset['action'] == r['action'] and asset['content_review']['status'] == 'CHECKED'
         assert set(r['targets']) <= {ingredient_key(n) for n in asset['depicted_ingredients']}
+
+
+def test_dissolving_roux_in_a_bowl_shows_the_dissolve_picture_not_plating():
+    # G04: a live plan wrote "그릇에 카레를 담고 찬물을 ... 풀어 놓는다"; it was read as plating and got no picture.
+    plan = curry_plan()
+    t3 = next(t for t in plan['cooking_tasks'] if t['task_id'] == 'MF-8-v3:t3')
+    t3['instruction'] = '그릇에 카레를 담고 찬물을 조금씩 넣어가며 풀어 놓는다. 사용량: 카레 35g, 찬물 1컵'
+    got = step_images(plan)['MF-8-v3:t3']
+    assert (got['action'], got['asset_id']) == ('dissolve', 'menu-MF-8-v3-s2-dissolve')
