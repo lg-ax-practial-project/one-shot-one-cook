@@ -10,6 +10,13 @@ from agent.recognition.errors import RecognitionTemporaryError
 from agent.recognition.external_recipe import ExternalRecipeLimits, find_external_recipe
 from agent.recognition.menu_flow import planning_repository
 from agent.tests.test_external_recipe import BODY, EXTRACTION, FakeLLM, FakeWeb
+from agent.recognition.runtime import recognition_runtime
+from agent.tests.test_recognition_text_conditions import LLM as IntentLLM
+
+
+def menu_intent(name='치킨 가라아게'):
+    """G01: a name with no identical or alias DB title is a menu only when the intent step says so."""
+    return recognition_runtime(llm=IntentLLM(intent='MENU', menu_name=name))
 
 CURRY = {'recipe_id': 'R-CURRY', 'dish_id': 'D-CURRY', 'version': 2, 'title': '카레라이스', 'verification': 'imported',
          'ingredients': [{'key': 'a', 'name': '감자', 'amount_text': '1개'}], 'steps': [{'instruction': '감자를 썬다.'}]}
@@ -73,7 +80,7 @@ def test_db_identical_menu_never_searches_the_web():
 
 def test_unregistered_text_menu_falls_back_to_web_once_without_second_db_query():
     web, repo = FakeWeb(), Repo([CURRY])
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=repo, external_runtime=ext(web), allow_external=True)
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, recognition_runtime=menu_intent(), repository=repo, external_runtime=ext(web), allow_external=True)
     assert out['recognition']['status'] == 'NO_MATCH' and out['recognition']['schema_version'] == 'menu-recognition/v1'
     assert out['decision'] == 'WEB_FALLBACK' and out['menu_source']['status'] == 'FOUND'
     assert out['menu_source']['origin'] == 'external'
@@ -86,18 +93,29 @@ def test_unregistered_text_menu_falls_back_to_web_once_without_second_db_query()
 
 def test_partial_title_candidates_are_not_the_same_menu():
     web = FakeWeb()
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo([PARTIAL]), external_runtime=ext(web), allow_external=True)
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, recognition_runtime=menu_intent(), repository=Repo([PARTIAL]), external_runtime=ext(web), allow_external=True)
     assert out['recognition']['status'] == 'CANDIDATES'  # Recognition output itself is unchanged
     assert out['decision'] == 'WEB_FALLBACK' and out['menu_source']['status'] == 'FOUND'
 
 
 def test_external_search_disabled_keeps_db_only_policy():
     web = FakeWeb()
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo(), allow_external=False,
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, recognition_runtime=menu_intent(), repository=Repo(), allow_external=False,
                            external_runtime=ext(web))
     assert out['menu_source']['status'] == 'NOT_FOUND' and out['menu_source']['issues'] == ['DB_NOT_REGISTERED']
     assert out['decision'] == 'NO_FALLBACK' and out['decision_reason'] == 'EXTERNAL_SEARCH_DISABLED'
     assert web.calls == [] and out['web_search']['triggered'] is False
+
+
+@pytest.mark.parametrize('text', ['치킨 가라아게', '바보'])
+def test_intent_step_unavailable_never_searches_by_partial_title_or_web(text):
+    """G01 TASK 1.3: a text without an identical/alias title is not treated as food when the intent step fails."""
+    web, repo = FakeWeb(), Repo([PARTIAL])
+    out = run_menu_request({'kind': 'TEXT', 'text': text}, repository=repo, external_runtime=ext(web), allow_external=True)
+    assert out['recognition']['status'] == 'LIMITED' and out['recognition']['candidates'] == []
+    assert out['recognition']['issues'][0] == 'TEXT_INTENT_UNAVAILABLE'
+    assert out['menu'] is None and out['decision'] == 'NO_FALLBACK' and out['menu_source'] is None
+    assert web.calls == [] and out['web_search']['triggered'] is False and repo.vector_calls == 0
 
 
 def test_db_failure_is_an_error_not_no_match_and_never_searches():
@@ -148,7 +166,7 @@ def test_composite_dish_photo_keeps_component_policy_without_web():
 
 
 def test_external_recipe_plans_through_existing_selected_menu_planning():
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo(), external_runtime=ext(), allow_external=True)
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, recognition_runtime=menu_intent(), repository=Repo(), external_runtime=ext(), allow_external=True)
     repository, external_id = planning_repository(out, db_repository=Repo())
     assert external_id == out['menu_source']['planning_source']['recipe_id']
     payload = {'recipe_ids': [external_id], 'selected_recipes': [{'recipe_id': external_id, 'recipe_version': 1}],
@@ -242,7 +260,7 @@ def test_external_api_error_is_unavailable():
 
 def test_default_call_never_searches_the_web_for_an_unregistered_menu():
     web = FakeWeb()
-    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, repository=Repo([CURRY]), external_runtime=ext(web))
+    out = run_menu_request({'kind': 'TEXT', 'text': '치킨 가라아게'}, recognition_runtime=menu_intent(), repository=Repo([CURRY]), external_runtime=ext(web))
     assert out['web_search']['triggered'] is False and out['web_search']['allowed'] is False
     assert out['decision'] == 'NO_FALLBACK' and out['decision_reason'] == 'EXTERNAL_SEARCH_DISABLED'
     assert out['menu_source']['status'] == 'NOT_FOUND' and web.calls == []

@@ -77,12 +77,13 @@ def test_u02_user_path_selects_one_recipe(monkeypatch, tmp_path):
 def test_u03_web_search_is_off_until_allowed(monkeypatch, tmp_path):
     import playground.recognition_panel as panel
     from agent.recognition.menu_flow import run_menu_request
-    from agent.tests.test_menu_flow import Repo, ext
+    from agent.tests.test_menu_flow import Repo, ext, menu_intent
     from agent.tests.test_external_recipe import FakeWeb
     app, calls = setup(monkeypatch, tmp_path)
     web = FakeWeb()
     monkeypatch.setattr(panel, 'run_menu_request', lambda data, **o: run_menu_request(
-        data, repository=Repo(), external_runtime=ext(web), allow_external=o['allow_external']))
+        data, repository=Repo(), external_runtime=ext(web), allow_external=o['allow_external'],
+        recognition_runtime=menu_intent()))
     app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
     assert app.checkbox(key='recognition_allow_web').value is False
     app.text_input(key='recognition_text').set_value('치킨 가라아게').run(timeout=25)

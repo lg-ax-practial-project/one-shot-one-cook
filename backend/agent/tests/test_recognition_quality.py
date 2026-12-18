@@ -83,9 +83,13 @@ class SearchRepository(Repository):
 
 @pytest.mark.parametrize('query',['치킨 가라아게','화성돌가루찜'])
 def test_unknown_menu_is_no_match_without_semantic_substitution(query):
-    result=run_menu_recognition_detailed({'kind':'TEXT','text':query},repository=SearchRepository([]))
+    from agent.recognition.runtime import recognition_runtime
+    from agent.tests.test_recognition_text_conditions import LLM
+    # G01: an unknown name goes to the intent step (one call); a MENU answer is looked up by title only.
+    result=run_menu_recognition_detailed({'kind':'TEXT','text':query},repository=SearchRepository([]),
+                                         runtime=recognition_runtime(llm=LLM(intent='MENU',menu_name=query)))
     assert result['status']=='NO_MATCH' and not result['candidates']
-    assert result['statistics']['embedding_calls']==result['statistics']['llm_calls']==0
+    assert result['statistics']['embedding_calls']==0
 
 
 class IngredientRepository(Repository):
