@@ -58,7 +58,7 @@ def test_no_korean_fit_then_english_video_is_selected():
     assert youtube.searches[1][1] == "Curry Rice beef potato recipe"
     assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == "vidE0000005"
     assert result["selected_video"]["origin"] == "SEARCH" and result["analyzed"][-1]["language"] == "en"
-    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + LANGUAGE_GEMINI_CAP
+    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + 1  # one English video was enough
     assert result["api_counts"]["translation_calls"] == 1
     assert any(r["video_start_sec"] is not None for r in result["task_matches"])
 
@@ -70,7 +70,7 @@ def test_then_the_dish_language_and_nothing_forced_when_none_fits():
     assert [s[0] for s in youtube.searches] == ["ko", "en", "ja"]
     assert result["status"] == "NO_VIDEO" and result["unselected_reason"] == "NO_FIT_VIDEO" and result["analysis"] is None
     assert result["api_counts"]["youtube_search_calls"] == MAX_SEARCHES
-    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + 2 * LANGUAGE_GEMINI_CAP
+    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + 2  # one candidate per language here
 
 
 def test_no_translation_means_korean_only_and_a_failure_never_raises():
@@ -146,3 +146,35 @@ def test_extra_translated_words_are_trimmed_not_rejected():
                        "native": {"language": "TH", "menu": "ต้มยำกุ้ง", "ingredients": ["กุ้ง"]}})
     parsed = SearchLanguages.model_validate_json(text)
     assert parsed.english.ingredients == ["shrimp", "lemongrass"] and parsed.native.language == "th"
+
+
+def test_next_video_of_a_language_is_watched_when_the_first_is_not_the_dish():
+    # Prod 12/18: 크림소스파스타's only analysed English video was "menu unconfirmed" while 5 others had passed.
+    two = [item("vidE0000005", "Japanese Curry Rice Recipe beef", description="recipe", views=900),
+           item("vidE0000007", "Curry Rice Recipe with beef and potato", description="recipe", views=10),
+           item("vidE0000008", "Easy Curry Rice Recipe", description="recipe", views=5)]
+    youtube = LanguageYouTube({"ko": DEFAULT_ITEMS, "en": two})
+    provider = FakeProvider({IDS[1]: poor(), IDS[2]: poor(), "vidE0000007": observation(GOOD, menu=False),
+                             "vidE0000005": observation(GOOD), "vidE0000008": observation(GOOD)})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube, languages=lambda m, c: (words(False), 1))
+    english = [a for a in result["analyzed"] if a.get("language") == "en"]
+    assert len(english) == 2 and english[0]["fit"] is False and english[1]["fit"] is True
+    assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == english[1]["video_id"]
+    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + LANGUAGE_GEMINI_CAP
+
+
+def test_a_number_the_model_could_not_quote_is_dropped_not_the_whole_analysis():
+    from agent.reference_video.analysis import analyze_candidates, reference_from_recipe
+    from agent.reference_video.search import VideoCandidate
+    from agent.reference_video.selection import _keyed
+    seen = observation(GOOD).model_dump()
+    seen["numeric_evidence"] = [{"value_text": "5개", "quote": "감자 15개", "at_sec": 10, "modality": "AUDIO"},
+                                {"value_text": "200g", "quote": "쇠고기 200g", "at_sec": 20, "modality": "AUDIO"}]
+    provider = FakeProvider({"vidE0000005": observation(GOOD).model_validate(seen)})
+    video = VideoCandidate.model_validate({"video_id": "vidE0000005", "url": "https://www.youtube.com/watch?v=vidE0000005",
+                                           "title": "Curry", "channel": "ch", "description": "", "view_count": 1, "duration_sec": 360, "embeddable": True,
+                                           "menu_match": True, "selection_reason": "t", "fetched_at": "2026-12-18T00:00:00Z",
+                                           "rank": 1}).model_dump()
+    out = analyze_candidates([video], reference_from_recipe(_keyed(curry())), provider)
+    assert [n["value_text"] for n in out["observation"]["numeric_evidence"]] == ["200g"]
+    assert any(m["video_start_sec"] is not None for m in out["step_map"])

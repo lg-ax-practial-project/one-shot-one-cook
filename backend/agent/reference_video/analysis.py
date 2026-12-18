@@ -128,6 +128,21 @@ def reference_from_recipe(raw):
                            ingredients=[i["name"] for i in raw.get("ingredients", []) if i.get("name")])
 
 
+def _quoted(numeric, video):
+    return numeric.at_sec <= video.duration_sec and bool(
+        re.search(r"(?<![0-9.])" + re.escape(numeric.value_text) + r"(?![0-9.])", numeric.quote))
+
+
+def drop_unquoted_numbers(observation, video):
+    """A number the model could not quote exactly (or placed past the end) is dropped, not trusted. It used to reject
+    the whole analysis, scenes included (prod 12/18: 제육불고기's only analysed video). Scenes are still checked on
+    their own; reference-video numbers never become recipe amounts."""
+    observation = VideoObservation.model_validate(observation)
+    kept = [n for n in observation.numeric_evidence if _quoted(n, video)]
+    return observation if len(kept) == len(observation.numeric_evidence) else \
+        observation.model_copy(update={"numeric_evidence": kept})
+
+
 def validate_mapping(observation, reference, video):
     observation = VideoObservation.model_validate(observation)
     steps = {s.video_step_id: s for s in observation.video_steps}
@@ -139,8 +154,7 @@ def validate_mapping(observation, reference, video):
     if [s.start_sec for s in steps.values()] != sorted(s.start_sec for s in steps.values()):
         raise VideoError("VIDEO_TIMESTAMP_INVALID")
     for numeric in observation.numeric_evidence:
-        quoted = re.search(r"(?<![0-9.])" + re.escape(numeric.value_text) + r"(?![0-9.])", numeric.quote)
-        if numeric.at_sec > video.duration_sec or not quoted:
+        if not _quoted(numeric, video):  # callers drop these first (drop_unquoted_numbers)
             raise VideoError("VIDEO_NUMERIC_EVIDENCE_INVALID")
     allowed = {s.step_id for s in reference.steps}
     seen, mapped = set(), []
@@ -266,6 +280,7 @@ def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_
                 observation = provider.observe(video, reference, timeout=min(call_timeout, remaining), recovery=recovery)
                 if monotonic() - started > deadline_sec:
                     raise VideoAnalysisFailed("VIDEO_DEADLINE", calls, recoveries)
+                observation = drop_unquoted_numbers(observation, video)
                 mappings = validate_mapping(observation, reference, video)
                 if not observation.media_observed or not observation.menu_matched or not observation.video_steps:
                     errors.append("VIDEO_MEDIA_OR_MENU_UNCONFIRMED")
