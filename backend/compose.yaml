@@ -56,6 +56,21 @@ services:
       interval: 10s
       timeout: 6s
       retries: 8
+  # P0 TASK 3: step pictures on their own queue and worker, so Agent jobs never wait behind an image call.
+  # One process; it makes at most 2 pictures at a time (app.services.step_image_jobs.BATCH).
+  image-worker:
+    <<: *runtime
+    pull_policy: never
+    environment:
+      <<: *runtime-env
+      DATABASE_URL: ${DATABASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    command: ["celery", "-A", "app.workers.jobs:queue", "worker", "-l", "INFO", "-Q", "step_images", "--concurrency=1", "--hostname=images@%h"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.jobs:queue inspect ping -d images@$$HOSTNAME -t 2 | grep -q pong"]
+      interval: 10s
+      timeout: 6s
+      retries: 8
 volumes:
   records:
   broker:

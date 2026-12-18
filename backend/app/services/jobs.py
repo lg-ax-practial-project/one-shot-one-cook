@@ -79,8 +79,9 @@ def apply(db, owner, s, job, result):
         if s.get("guide_mode") == "detailed":
             demand(result.get("contract_version") == "planning-3.0", "AGENT_CONTRACT_ERROR")
             if result.get("start_allowed") is True:
-                from app.services import agent_cooking
+                from app.services import agent_cooking, step_image_jobs
                 agent_cooking.prepare(s, job, result)
+                step_image_jobs.annotate(db, s)
             else:
                 s.update(state="plan_failed", tasks=[], planning_result=result)
         elif result.get("contract_version") == "planning-3.0":

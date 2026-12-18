@@ -15,6 +15,7 @@ from app.repositories.db import (
     STORAGE_ERRORS, Failure, check_storage, decode, demand, ensure_owner, initialize, query, read, transaction,
 )
 from app.schemas.contracts import (
+    StepImageFocus,
     VideoLinkRequest,
     Accepted,
     ApplianceModels,
@@ -494,6 +495,19 @@ def video_links_submit(request: Request, user: Owner, key: Key, session_id: str,
                   lambda db: video_links.submit(db, user, read(db, "session", user, session_id), body), 202)
 
 
+@api.post("/v1/sessions/{session_id}/step-images/focus", status_code=200)
+def step_image_focus(user: Owner, session_id: str, body: StepImageFocus):
+    """P0 TASK 3: the step the user is looking at (parallel cooking) gets its picture next. No plan version change;
+    the picture worker is woken when pictures are still being made."""
+    from app.services import step_image_jobs
+
+    with transaction(owner=user) as db:
+        result = step_image_jobs.focus(db, user, read(db, "session", user, session_id), body.task_id)
+    if result["pending"]:
+        step_image_jobs.kick(user, session_id)
+    return result
+
+
 @app.post("/v1/guest-tokens", status_code=201, responses={403: {"model": ErrorResponse}, 429: {"model": ErrorResponse}})
 def guest_token():
     return JSONResponse(guests.issue(), status_code=201, headers={"Cache-Control": "no-store"})
@@ -705,11 +719,22 @@ def step_image(image_path: str):
     and the pictures are generic examples, not user data. Only files inside the Agent asset folder are served."""
     from agent.step_images import local_file
 
+    if image_path.startswith("generated/") and image_path.endswith(".jpg"):
+        # P0 TASK 3: a picture generated and checked for a step (shared records + data volume). Name = content key.
+        from app.services import step_image_jobs
+
+        data = step_image_jobs.stored_bytes(image_path[len("generated/"):-len(".jpg")])
+        if data is None:
+            raise Failure(404, "NOT_FOUND", "그림을 찾을 수 없어요.")
+        return Response(data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800, immutable"})
     found = local_file("step-images/" + image_path)
-    if found is None or found.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+    if found is None or found.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".svg"}:
         raise Failure(404, "NOT_FOUND", "그림을 찾을 수 없어요.")
-    media = {".png": "image/png", ".webp": "image/webp"}.get(found.suffix.lower(), "image/jpeg")
-    return Response(found.read_bytes(), media_type=media, headers={"Cache-Control": "public, max-age=86400"})
+    media = {".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml"}.get(found.suffix.lower(), "image/jpeg")
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if found.suffix.lower() == ".svg":  # our own guide drawings: no script may run even if opened directly
+        headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+    return Response(found.read_bytes(), media_type=media, headers=headers)
 
 
 @api.get("/v1/recipes", response_model=RecipeSearch)

@@ -294,6 +294,20 @@ class CookingPlanApi {
     return CookingAnswer.fromJson(answer.trim(), data);
   }
 
+  /// Tells the server which step the user is looking at, so its picture is
+  /// made next (parallel cooking). Failures are ignored by the caller.
+  Future<void> focusStepImage({
+    required String sessionId,
+    required String taskId,
+  }) async {
+    await _post(
+      ['sessions', sessionId, 'step-images', 'focus'],
+      null,
+      {'task_id': taskId},
+      const {200},
+    );
+  }
+
   /// Finds step scenes in a picked video or lets the server select one.
   Future<String> requestVideoLinks({
     required String sessionId,
@@ -525,6 +539,7 @@ class CookingTaskCard {
     this.ingredients = const [],
     this.imageUrl,
     this.imageAlt,
+    this.imageStatus,
     this.videoUrl,
     this.videoStartSec,
     this.videoEndSec,
@@ -537,6 +552,10 @@ class CookingTaskCard {
   /// The Agent's example picture for this step (step-images/v1), as a URL the app can load.
   final String? imageUrl;
   final String? imageAlt;
+
+  /// `pending` while the server is still making this step's picture (a guide
+  /// drawing is shown meanwhile); `existing`, `generated` or `fallback` otherwise.
+  final String? imageStatus;
 
   /// This step's scene in the picked reference video (server video map).
   final String? videoUrl;
@@ -566,6 +585,7 @@ class CookingTaskCard {
       ingredients: ingredients.toList(),
       imageUrl: stepImageUri(task['image_url'])?.toString(),
       imageAlt: _nonBlank(task['image_alt']),
+      imageStatus: _nonBlank(task['image_status']),
       videoUrl: switch (task['video_url']) {
         final String url when url.startsWith('https://') => url,
         _ => null,

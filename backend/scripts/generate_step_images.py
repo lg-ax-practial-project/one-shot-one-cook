@@ -35,78 +35,8 @@ SPECS = ROOT / 'specs.json'
 CATALOG = ROOT / 'catalog.json'
 CONTENT_REVIEW = ROOT / 'content_review.json'
 ASSETS = ROOT / 'assets'
-WIDTH, HEIGHT = 768, 512
 
-# R06 (12/17): users read the flat illustrations as cartoons. Realistic food photography, no style reference.
-# Hands and knife edges warp most often in generated pictures, so the default shot is the prepared result and the
-# ingredients on the board, with the knife lying safely aside.
-STYLE = ("Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, "
-         "top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, "
-         "not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting "
-         "board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. "
-         "No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. "
-         "One single scene of the step (no panels, no arrows). Nothing unsafe.")
-
-REVIEW_SCHEMA = {
-    "type": "object", "additionalProperties": False,
-    "required": ["ingredients_match", "action_match", "tools_match", "state_match", "unsafe", "extra_items",
-                 "text_or_logo", "cartoon", "verdict", "notes"],
-    "properties": {
-        "ingredients_match": {"type": "boolean"}, "action_match": {"type": "boolean"},
-        "tools_match": {"type": "boolean"}, "state_match": {"type": "boolean"},
-        "unsafe": {"type": "boolean"}, "extra_items": {"type": "array", "items": {"type": "string"}},
-        "text_or_logo": {"type": "boolean"}, "cartoon": {"type": "boolean"}, "verdict": {"type": "string", "enum": ["PASS", "FAIL"]},
-        "notes": {"type": "string"},
-    },
-}
-
-
-def prompt_for(spec):
-    lines = [STYLE, '', 'Show this cooking step (Korean description):',
-             f"- Action: {spec['action_ko']}", f"- Ingredients: {', '.join(spec['ingredients'])}",
-             f"- Tools: {', '.join(spec['tools'])}", f"- Before: {spec['before']}", f"- Expected look after: {spec['after']}",
-             f"- Recipe step text (context only, never write it in the picture): {spec['instruction']}"]
-    if spec.get('safety'):
-        lines.append(f"- Safety in the picture: {spec['safety']}")
-    lines.append('Show only what is listed. Do not add other ingredients, garnish, tools or steps.')
-    return '\n'.join(lines)
-
-
-def fit(raw):
-    from PIL import Image
-    image = Image.open(io.BytesIO(raw)).convert('RGB')
-    ratio = WIDTH / HEIGHT
-    w, h = image.size
-    if w / h > ratio:
-        nw = int(h * ratio); image = image.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
-    else:
-        nh = int(w / ratio); image = image.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
-    out = io.BytesIO()
-    image.resize((WIDTH, HEIGHT), Image.LANCZOS).save(out, 'JPEG', quality=86, optimize=True)
-    return out.getvalue()
-
-
-def generate(client, model, spec):
-    result = client.images.generate(model=model, prompt=prompt_for(spec), size='1536x1024', n=1)
-    return fit(base64.b64decode(result.data[0].b64_json))
-
-
-def review(client, model, spec, data):
-    if 'action_ko' not in spec:
-        return None
-    ask = ("You check an example picture for a cooking step card. Compare the picture with the step below. "
-           "ingredients_match: the listed ingredients are shown and recognisable. action_match: the action is what is "
-           "shown. tools_match: the listed tools are shown and no conflicting tool. state_match: the look fits the "
-           "before/after description. unsafe: anything unsafe (overfilled hot oil, hands in hot oil, knife toward hand, "
-           "raw and cooked food touching, a knife blade toward a hand, etc.). cartoon: drawn, illustrated, cartoon or 3D-render look "
-           "instead of a realistic photograph. extra_items: ingredients or tools that are not listed. text_or_logo: any "
-           "letters, numbers, logo or watermark. verdict PASS only when the first four are true, unsafe and text_or_logo "
-           "and cartoon are false and extra_items has nothing misleading. notes in Korean, one sentence.\n\n" + prompt_for(spec))
-    url = 'data:image/jpeg;base64,' + base64.b64encode(data).decode()
-    result = client.chat.completions.create(model=model, messages=[{'role': 'user', 'content': [
-        {'type': 'text', 'text': ask}, {'type': 'image_url', 'image_url': {'url': url}}]}],
-        response_format={'type': 'json_schema', 'json_schema': {'name': 'review', 'strict': True, 'schema': REVIEW_SCHEMA}})
-    return json.loads(result.choices[0].message.content)
+from agent.step_images.generation import REVIEW_SCHEMA, STYLE, fit, generate, prompt_for, review  # noqa: E402,F401
 
 
 def apply_content_review(entry, record, sha):
