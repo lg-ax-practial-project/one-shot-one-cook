@@ -148,6 +148,9 @@ class AnalysisCache:
         while len(self.items) > self.size:
             self.items.popitem(last=False)
 
+    def discard(self, key):
+        self.items.pop(key, None)
+
     def clear(self):
         self.items.clear()
 

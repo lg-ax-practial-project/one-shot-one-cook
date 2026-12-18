@@ -103,3 +103,26 @@ def test_test_doubles_are_never_cached():
     run_planning(request(), repository=Repository(), runtime=runtime(provider))
     run_planning(request(servings=4), repository=Repository(), runtime=runtime(provider))
     assert provider.calls == 2 and not ANALYSIS_CACHE.items
+
+
+def test_an_analysis_that_ends_in_a_blocked_plan_is_not_reused(monkeypatch):
+    """Production: the same recipe came back plan_failed in 3 s (reused analysis) until a restart."""
+    from agent.planning import autogen
+    from agent.planning.schemas import Issue
+
+    ANALYSIS_CACHE.clear()
+    provider = ReusableProvider()
+    real = autogen.prepare_tools
+
+    def blocked(recipes, tasks):
+        tools, tasks, issues = real(recipes, tasks)
+        return tools, tasks, issues + [Issue(code='TEST_BLOCK', location='test', reason='막힘', severity='error')]
+
+    monkeypatch.setattr(autogen, 'prepare_tools', blocked)
+    run_planning(request(), repository=Repository(), runtime=runtime(provider))
+    assert not ANALYSIS_CACHE.items
+    monkeypatch.setattr(autogen, 'prepare_tools', real)
+    run_planning(request(), repository=Repository(), runtime=runtime(provider))
+    assert provider.calls == 2  # analysed again, not reused
+    assert ANALYSIS_CACHE.items  # a plan that is not blocked keeps its analysis
+    ANALYSIS_CACHE.clear()
