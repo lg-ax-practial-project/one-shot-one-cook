@@ -68,7 +68,7 @@ def test_generated_plan_policies_are_rebuilt_and_bound_to_the_plan(generated_pla
     core = policies[CORE]
     assert core.confirmation == 'SAFETY_REQUIRED' and core.confirmation_code == 'DONENESS_CONFIRMED'
     assert core.safety_requirements == []  # D-001: no measurement input is asked
-    assert policies['unit-source:wash-prep'].confirmation_code == 'HYGIENE_CONFIRMED'
+    assert not any(k.split(':')[1].startswith(('wash-', 'handwash-', 'hygiene-')) for k in policies)  # no hygiene steps
     assert policies['unit-source:cook'].confirmation_code == 'STEP_OBSERVED'
     assert all(p.vision_checkpoint is None for p in policies.values())
 
@@ -162,7 +162,7 @@ def test_measurement_is_refused_where_no_measurement_is_defined(generated_plan):
      'GENERATED_POLICY_MISMATCH'),
     (lambda h, a: h['task_policies'][CORE].update(safety_requirements=[], confirmation_code='HYGIENE_CONFIRMED'),
      'GENERATED_POLICY_MISMATCH'),
-    (lambda h, a: h['task_policies']['unit-source:wash-prep'].update(confirmation='USER_CONFIRMATION'),
+    (lambda h, a: h['task_policies']['unit-source:prep'].update(confirmation='SAFETY_REQUIRED'),
      'GENERATED_POLICY_MISMATCH'),
     (lambda h, a: h['task_policies'].pop('unit-source:serve'), 'COOKING_POLICY_MISSING'),
     (lambda h, a: h['task_policies'].update({'unit-source:extra': {}}), 'GENERATED_POLICY_MISMATCH'),

@@ -119,10 +119,10 @@ def test_first_call_failure_returns_a_source_only_preview_that_cannot_start(fail
     assert preview['startable'] is False and preview['retry'][RID]['failure_code'] == failure.code
     assert preview['retry'][RID]['retryable'] is True
     assert {i.code for i in plan.validation_issues} >= {failure.code, 'SOURCE_ONLY_PREVIEW'}
-    # Safety and hygiene are still applied to the preview: raw chicken gets the doneness gate and washing.
+    # Safety is still applied to the preview: raw chicken gets the doneness gate (no separate hygiene task).
     ids = [t.task_id for t in plan.cooking_tasks]
     assert RID + ':safety-core-temperature' in ids
-    assert any(t.endswith(':hygiene-initial') for t in ids)
+    assert not any(t.split(':')[1].startswith(('hygiene-', 'wash-', 'handwash-')) for t in ids)
     # No model output: every generated task is CONDITIONAL and has no AI time estimate.
     statuses = analysis['execution_assessment']['tasks']
     for tid, detail in analysis['tasks'].items():

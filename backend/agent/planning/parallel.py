@@ -6,8 +6,8 @@ stir-frying, frying, safety checks) needs hands and attention, while a pot that
 only simmers or an oven that only bakes needs attention alone. A simmering pot
 can therefore run beside one hands-on task, never two hands-on tasks at once.
 Burners, the oven and cookware are resources with confirmed or conservative
-capacities. Cutting tools shared across recipes may not be reused before the
-earlier prep's wash task. The plan is fixed before cooking: nothing here
+capacities. A knife/board shared across recipes cuts the other recipes' clean
+food before any raw meat/fish (there are no wash tasks). The plan is fixed before cooking: nothing here
 reschedules during cooking, and no time is invented or scaled.
 """
 from collections import Counter
@@ -98,36 +98,37 @@ def prepare_resources(tasks, tools, details, order):
     return holders, notes
 
 
-def wash_pairs(tasks):
-    by_id = {t.task_id: t for t in tasks}
-    pairs = {}
-    for task in tasks:
-        prefix, _, local = task.task_id.partition(':')
-        if local.startswith('wash-'):
-            prep = prefix + ':' + local.removeprefix('wash-')
-            if prep in by_id:
-                pairs[prep] = task.task_id
-    return pairs
+def raw_cut_tasks(tasks, details):
+    """Raw meat/fish handling that leaves the knife/board dirty (autogen marks it; there is no wash task)."""
+    return [t.task_id for t in tasks
+            if ((details.get(t.task_id) or {}).get('hygiene') or {}).get('reason') == 'RAW_HANDLING_CUT_TOOLS']
 
 
 def cut_resources(task):
     return {k for k in task.required_resources if k in CUT_RESOURCES}
 
 
-def hygiene_violations(tasks, stages, pairs):
-    """A cutting tool used after another recipe's prep must wait for that prep's wash."""
+def hygiene_violations(tasks, stages, raw, details=None):
+    """Final hygiene simplification: a knife/board shared across recipes is used for another recipe's clean food
+    before the raw meat/fish handling, never after it (there is no wash task to wait for). Returns (raw, clean)
+    edges: the raw handling waits for the clean task. A task that already tells the user to wash or swap the
+    knife/board (RAW_CUT_TOOL_REUSE) or handles raw food itself needs no edge."""
+    details = details or {}
     stage_of = {tid: i for i, stage in enumerate(stages) for tid in stage.task_ids}
     by_id = {t.task_id: t for t in tasks}
+    raw = set(raw)
     added = []
-    for prep, wash in pairs.items():
+    for prep in sorted(raw):
         shared = cut_resources(by_id[prep])
         if not shared:
             continue
         for task in tasks:
-            if task.recipe_id == by_id[prep].recipe_id or task.task_id == wash or not (cut_resources(task) & shared):
+            if task.recipe_id == by_id[prep].recipe_id or task.task_id in raw or not (cut_resources(task) & shared):
                 continue
-            if stage_of[prep] < stage_of[task.task_id] <= stage_of[wash]:
-                added.append((task.task_id, wash))
+            if ((details.get(task.task_id) or {}).get('hygiene') or {}).get('reason') == 'RAW_CUT_TOOL_REUSE':
+                continue
+            if stage_of[prep] < stage_of[task.task_id]:
+                added.append((prep, task.task_id))
     return added
 
 
@@ -172,24 +173,24 @@ def timeline(tasks, details):
     return max((end(t.task_id) for t in tasks), default=0), {tid: value for tid, value in finish.items()}
 
 
-def schedule_parallel(tasks, order, capacities, pairs, priority=None):
+def schedule_parallel(tasks, order, capacities, raw, priority=None, details=None):
     extra, rounds = [], 0
     while True:
         working = [t.model_copy(deep=True) for t in tasks]
         by_id = {t.task_id: t for t in working}
-        for task_id, wash in extra:
-            if wash not in by_id[task_id].depends_on:
-                by_id[task_id].depends_on.append(wash)
+        for task_id, before in extra:
+            if before not in by_id[task_id].depends_on:
+                by_id[task_id].depends_on.append(before)
         scheduled, stages, issues = schedule(working, order, capacities, priority=priority, prefer_own_lane=True)
         if issues:
             return scheduled, stages, issues, extra
-        found = [edge for edge in hygiene_violations(scheduled, stages, pairs) if edge not in extra]
+        found = [edge for edge in hygiene_violations(scheduled, stages, raw, details) if edge not in extra]
         rounds += 1
         if not found:
             return scheduled, stages, [], extra
         if rounds >= MAX_HYGIENE_ROUNDS:
             return scheduled, [], [Issue(code='CROSS_RECIPE_HYGIENE_UNRESOLVED', location='cooking_tasks',
-                                         reason='여러 메뉴가 같은 칼·도마를 세척 전에 쓰는 순서를 해소하지 못했습니다.', severity='error')], extra
+                                         reason='여러 메뉴가 같은 칼·도마를 생고기·생선 손질 뒤에 쓰지 않는 순서를 만들지 못했습니다.', severity='error')], extra
         extra.extend(found)
 
 
@@ -222,9 +223,9 @@ def plan_parallel(tasks, tools, details, order, capacities, appliance_ids):
     holders, notes = prepare_resources(tasks, tools, details, list(order))
     burners, burner_origin = burner_capacity(appliance_ids, capacities)
     limits = {**capacities, HANDS: 1, ATTENTION: 2, BURNER: burners, OVEN: capacities.get(OVEN, 1)}
-    pairs = wash_pairs(tasks)
+    raw = raw_cut_tasks(tasks, details)
     priority, tails = critical_priority(tasks, details)
-    scheduled, stages, issues, extra = schedule_parallel(tasks, order, limits, pairs, priority)
+    scheduled, stages, issues, extra = schedule_parallel(tasks, order, limits, raw, priority, details)
     summary = stage_summary(scheduled, stages, details) if stages else {'stages': []}
     if stages:
         total, _ = timeline(scheduled, details)
@@ -236,7 +237,7 @@ def plan_parallel(tasks, tools, details, order, capacities, appliance_ids):
         'capacities': {k: v for k, v in limits.items() if k in {HANDS, ATTENTION, BURNER, OVEN} or k in capacities},
         'capacity_origin': {HANDS: 'POLICY', ATTENTION: 'POLICY', BURNER: burner_origin,
                             OVEN: 'USER_CONFIRMED' if OVEN in capacities else 'CONSERVATIVE'},
-        'cookware_holding': holders, 'cross_recipe_wash_edges': [{'task_id': a, 'after': b} for a, b in extra],
+        'cookware_holding': holders, 'cross_recipe_hygiene_edges': [{'task_id': a, 'after': b, 'reason': 'CLEAN_PREP_BEFORE_RAW_CUT'} for a, b in extra],
         'stage_size_counts': dict(overlap), 'notes': notes, **summary,
         'policy': {'reschedule_during_cooking': False, 'times_invented': False,
                    'simmer_or_bake_only_needs_attention': True, 'hands_on_tasks_never_overlap': True,
