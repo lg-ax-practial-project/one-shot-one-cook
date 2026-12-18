@@ -1966,7 +1966,12 @@ function externalSourceCard(source) {
 function showMenuPlanPreview(preview) {
   const children = [];
   const external = preview.external_source;
-  if (!preview.plan_status && !external) {
+  const recipeId = preview.origin === 'external'
+    ? (typeof preview.external_recipe_id === 'string' && preview.external_recipe_id.startsWith('ext-')
+      ? preview.external_recipe_id : null)
+    : preview.origin === 'db' && typeof preview.recipe_id === 'string' && preview.recipe_id.trim()
+      ? preview.recipe_id : null;
+  if (!preview.plan_status && !external && !recipeId) {
     const issues = new Set(preview.source_issues ?? []);
     const unavailable = preview.source_status === 'UNAVAILABLE';
     const incomplete = issues.has('BODY_INCOMPLETE') || preview.source_status === 'INSUFFICIENT';
@@ -2005,14 +2010,19 @@ function showMenuPlanPreview(preview) {
   children.push(el('b', '', tasks.length ? `조리 순서 ${tasks.length}단계`
     : lines.length ? '원문 레시피 순서 · 조리 계획은 만들지 못했어요' : '조리 순서를 만들지 못했어요'), steps,
   );
-  const id = preview.external_recipe_id;
-  if (typeof id === 'string' && id.startsWith('ext-') && preview.plan_status !== 'BLOCKED') {
-    children.push(button('이 레시피로 조리 시작', 'btn', () => {
-      openReferencePreferences({id, label: preview.title || preview.menu}, screenId);
-      generateSelectedPlan();
-    }));
+  if (preview.plan_status === 'BLOCKED') {
+    children.push(el('p', 'mu', '위 안내를 확인해 주세요. 현재 이 레시피로는 조리를 시작할 수 없어요.'));
+  } else if (recipeId) {
+    children.push(
+      el('p', 'mu', '인분과 취향을 선택하면 조리 계획을 만들 수 있어요.'),
+      button('다음', 'btn', () =>
+        openReferencePreferences({id: recipeId, label: preview.title || preview.menu}, screenId)),
+    );
   } else {
-    children.push(el('p', 'mu', '이 화면에서는 조리 계획을 미리 볼 수 있어요.'));
+    children.push(
+      el('p', 'mu', '레시피를 조리 계획에 연결하지 못했어요. 다시 검색해 주세요.'),
+      button('다시 검색', 'btn g', () => menuPlanPreview(preview.menu)),
+    );
   }
   openDialog(`${preview.title || preview.menu} 조리 계획`, children);
 }
