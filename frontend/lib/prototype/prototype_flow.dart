@@ -727,6 +727,7 @@ class PrototypeFlow {
           words.trim(),
           updateVoice,
           reference: reference,
+          narrationEnabled: data['narrationEnabled'] != false,
         );
       case 'listenReference':
         return _listen(updateVoice, reference: true);
@@ -775,6 +776,28 @@ class PrototypeFlow {
         return _history();
       case 'history':
         return _history();
+      case 'externalRecipes':
+        return {'items': await _plan.getExternalRecipes()};
+      case 'externalRecipe':
+      case 'deleteExternalRecipe':
+        final id = data['recipeId'];
+        if (id is! String || id.trim().isEmpty) {
+          throw const FormatException('레시피를 선택해 주세요.');
+        }
+        if (action == 'externalRecipe') {
+          return _plan.getExternalRecipe(id);
+        }
+        final scope = 'deleteExternalRecipe:$id';
+        try {
+          await _plan.deleteExternalRecipe(id, _key(scope));
+        } on CookingPlanException catch (error) {
+          if (error.code == 'EXTERNAL_RECIPE_IN_USE') {
+            throw const FormatException('이 레시피로 진행 중인 조리를 끝내거나 취소한 뒤 삭제해 주세요.');
+          }
+          rethrow;
+        }
+        _keys.remove(scope);
+        return {'deleted': true};
       case 'deleteHistory':
         final id = data['sessionId'];
         if (id is! String || id.trim().isEmpty) {
@@ -1613,7 +1636,13 @@ class PrototypeFlow {
 
   _Data _previous() {
     final session = _requireSession();
-    final index = session.tasks.indexWhere((task) => task.id == _current?.id);
+    final current = _current;
+    final index =
+        current == null &&
+            session.state == 'cooking' &&
+            session.tasks.every((task) => task.state == 'done')
+        ? session.tasks.length
+        : session.tasks.indexWhere((task) => task.id == current?.id);
     if (index > 0) _reviewId = session.tasks[index - 1].id;
     return _progress();
   }
@@ -1834,6 +1863,7 @@ class PrototypeFlow {
     String words,
     void Function(String)? update, {
     bool reference = false,
+    bool narrationEnabled = true,
   }) async {
     final revision = _voiceRevision;
     final sessionId = _sessionId;
@@ -1862,6 +1892,7 @@ class PrototypeFlow {
         if (reference) return {'command': 'previous'};
         return {'progress': _previous()};
       case CookingVoiceCommand.repeat:
+        if (!narrationEnabled) return {'voice': '조리법 읽어주기가 꺼져 있어요.'};
         if (reference) return {'command': 'repeat'};
         update?.call('음성 안내 중이에요. 호출어는 안내가 끝나면 사용할 수 있어요.');
         final result = await _speak();
@@ -1887,8 +1918,10 @@ class PrototypeFlow {
         );
         final answer = politeRecipeInstruction(details.answer);
         if (_closed || revision != _voiceRevision) return {};
-        update?.call('답변을 읽고 있어요. 호출어는 안내가 끝나면 사용할 수 있어요.');
-        final status = await _speech.speak(answer);
+        if (narrationEnabled) {
+          update?.call('답변을 읽고 있어요. 호출어는 안내가 끝나면 사용할 수 있어요.');
+        }
+        final status = narrationEnabled ? await _speech.speak(answer) : null;
         return {
           'answer': answer,
           'voiceStatus': status,
