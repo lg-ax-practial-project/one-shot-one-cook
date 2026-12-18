@@ -2,7 +2,7 @@ import time
 
 from app.core import config
 from app.repositories import external_recipes
-from app.repositories.db import demand, now, put, query, read, task_for, uid, write_session
+from app.repositories.db import decode, demand, now, put, query, read, task_for, uid, write_session
 from app.schemas.contracts import Session
 from app.services.jobs import abandon, enqueue, schedule
 from app.services.photos import save_photo
@@ -313,3 +313,32 @@ def save(db, owner, s, body):
         s.update(state="saved", saved_at=now())
         write_session(db, owner, s)
     return {k: s[k] for k in ("session_id", "state", "plan_version", "saved_at")}
+
+
+def delete_saved(db, owner, session_id):
+    """The user removes one saved dish from their history. The session, its jobs (plan, photo, video link
+    results), queued deliveries and stored replies for that session are erased from the DB, not hidden.
+    Saved web/video recipes are a separate list and stay until the user deletes them there."""
+    s = read(db, "session", owner, session_id)
+    demand(s["state"] == "saved", "SESSION_NOT_SAVED", "저장한 요리만 지울 수 있어요.")
+    rows = query(
+        db,
+        """SELECT data FROM records WHERE kind='job' AND owner=?
+        AND ((data ->> 'session_id')=? OR (data -> 'input' ->> 'session_id')=?)""",
+        (owner, session_id, session_id),
+    ).fetchall()
+    jobs = [decode(row["data"]) for row in rows]
+    demand(
+        not any(j["status"] in ("queued", "processing", "waiting_input") for j in jobs),
+        "SESSION_JOB_ACTIVE",
+        "아직 처리 중인 작업이 있어요. 잠시 후 다시 지워 주세요.",
+    )
+    for job in jobs:
+        query(db, "DELETE FROM outbox WHERE job=?", (job["job_id"],))
+        query(db, "DELETE FROM records WHERE kind='job' AND owner=? AND id=?", (owner, job["job_id"]))
+    # Stored replies (Idempotency-Key, event ids) under this session's paths repeat its contents.
+    escaped = session_id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    for pattern in (f"%/v1/sessions/{escaped}", f"%/v1/sessions/{escaped}/%"):
+        query(db, "DELETE FROM receipts WHERE owner=? AND scope LIKE ? ESCAPE '\\'", (owner, pattern))
+    query(db, "DELETE FROM records WHERE kind='session' AND owner=? AND id=?", (owner, session_id))
+    return {"session_id": session_id, "deleted": True}

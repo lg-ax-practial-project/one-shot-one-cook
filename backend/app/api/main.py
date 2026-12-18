@@ -35,6 +35,7 @@ from app.schemas.contracts import (
     ExternalRecipes,
     Event,
     History,
+    SessionDeleted,
     Ingredients,
     Job,
     Matches,
@@ -454,6 +455,14 @@ def history(
             "offset": offset,
             "total": total,
         }
+
+
+@api.delete("/v1/sessions/{session_id}", response_model=SessionDeleted,
+            responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}})
+def delete_saved_session(request: Request, user: Owner, key: Key, session_id: str):
+    """Erase one saved dish from the user's cooking history (the record is removed from the DB)."""
+    return mutate(request, user, key, {"session_id": session_id}, SessionDeleted,
+                  lambda db: sessions.delete_saved(db, user, session_id))
 
 
 @api.post("/v1/sessions/{session_id}/replan", response_model=Created, status_code=202)

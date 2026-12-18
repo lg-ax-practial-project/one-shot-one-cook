@@ -554,6 +554,69 @@ def test_history_requires_its_own_consent(api):
     assert post(api, path + "/save", payload).status_code == 201
 
 
+def finish_and_save(api):
+    path, state = start(api)
+    for current in state["tasks"]:
+        state = post(
+            api, path + "/events",
+            {"type": "task_completed", "event_id": str(uuid4()),
+             "task_id": current["task_id"], "plan_version": state["plan_version"]},
+        ).json()
+    finished = post(api, path + "/finish", {"plan_version": state["plan_version"]}).json()
+    assert post(api, path + "/save", {"plan_version": finished["plan_version"]}).status_code == 201
+    return path
+
+
+def test_user_deletes_saved_dish_and_its_records_are_erased(api):
+    path = finish_and_save(api)
+    session_id = path.rsplit("/", 1)[1]
+    with transaction(False) as db:
+        job_ids = [r["id"] for r in query(
+            db, "SELECT id FROM records WHERE kind='job' AND owner=?", ("user_demo_01",)).fetchall()]
+    assert job_ids and api.get("/v1/sessions").json()["total"] == 1
+    key = str(uuid4())
+    deleted = api.delete(path, headers={"Idempotency-Key": key})
+    assert deleted.status_code == 200 and deleted.json() == {"session_id": session_id, "deleted": True}
+    again = api.delete(path, headers={"Idempotency-Key": key})
+    assert again.status_code == 200 and again.json() == deleted.json()  # same tap, same answer
+    assert api.get("/v1/sessions").json() == {"items": [], "limit": 20, "offset": 0, "total": 0}
+    assert api.get(path).status_code == 404
+    assert all(api.get(f"/v1/jobs/{job_id}").status_code == 404 for job_id in job_ids)
+    with transaction(False) as db:
+        left = query(db, "SELECT COUNT(*) AS total FROM records WHERE id=?", (session_id,)).fetchone()["total"]
+        scopes = [r["scope"] for r in query(
+            db, "SELECT scope FROM receipts WHERE owner=?", ("user_demo_01",)).fetchall()]
+    assert left == 0
+    assert [scope for scope in scopes if session_id in scope] == ["DELETE " + path]
+    assert api.delete(path, headers={"Idempotency-Key": str(uuid4())}).status_code == 404
+    assert api.get("/v1/me").json()["active_session_id"] is None
+
+
+def test_only_my_saved_dish_can_be_deleted(api):
+    _, path = plan(api)
+    unsaved = api.delete(path, headers={"Idempotency-Key": str(uuid4())})
+    assert unsaved.status_code == 409 and unsaved.json()["error"]["code"] == "SESSION_NOT_SAVED"
+    assert api.get(path).status_code == 200
+    post(api, path + "/cancel", {"plan_version": 1, "reason": "user_stop"})
+    saved = finish_and_save(api)
+    main.app.dependency_overrides[main.owner] = lambda: "other_guest"
+    assert api.delete(saved, headers={"Idempotency-Key": str(uuid4())}).status_code == 404
+    main.app.dependency_overrides[main.owner] = lambda: "user_demo_01"
+    assert api.get("/v1/sessions").json()["total"] == 1
+
+
+def test_saved_dish_with_running_job_is_kept(api):
+    path = finish_and_save(api)
+    session_id = path.rsplit("/", 1)[1]
+    with transaction(owner="user_demo_01") as db:
+        put(db, "job", "user_demo_01", "job_running", {
+            "job_id": "job_running", "session_id": None, "type": "video_link", "status": "queued",
+            "input": {"session_id": session_id}, "attempt": 0, "deadline": 9e12})
+    busy = api.delete(path, headers={"Idempotency-Key": str(uuid4())})
+    assert busy.status_code == 409 and busy.json()["error"]["code"] == "SESSION_JOB_ACTIVE"
+    assert api.get("/v1/sessions").json()["total"] == 1
+
+
 def test_browser_preflight_allows_app_request(api):
     response = api.options(
         "/v1/sessions",

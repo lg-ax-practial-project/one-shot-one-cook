@@ -421,6 +421,11 @@ class Saved(Version):
     saved_at: str
 
 
+class SessionDeleted(Model):
+    session_id: str
+    deleted: Literal[True]
+
+
 class History(Model):
     items: list[Saved]
     limit: int
