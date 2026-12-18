@@ -75,6 +75,17 @@ button:disabled { opacity: .48; cursor: default; }
 }
 #app-dialog[open], .flow-list { display: grid; gap: 8px; }
 #app-dialog h2 { margin: 4px 0 0; font-size: 16px; }
+#app-dialog[open]:has(.recipe-preview-body) {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  overflow: hidden;
+}
+.recipe-preview-body { display: grid; align-content: start; gap: 10px; overflow-y: auto; padding: 2px; }
+.recipe-preview-body > .chip { justify-self: start; }
+.recipe-preview-section > summary { cursor: pointer; font-weight: 700; }
+.recipe-preview-section[open] > summary { margin-bottom: 8px; }
+.recipe-preview-actions { display: grid; gap: 8px; }
+.recipe-preview-actions p { margin: 0; }
+.recipe-preview-actions:empty { display: none; }
 #plan-steps > summary { display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
 #plan-steps > summary::-webkit-details-marker { display: none; }
 .disclosure-arrow { display: inline-block; flex: none; margin-inline-start: 6px; font-size: .72em; line-height: 1; }
@@ -151,6 +162,7 @@ button:disabled { opacity: .48; cursor: default; }
 .gesture-preparation-status { display: grid; justify-items: center; gap: 12px; }
 .gesture-preparation .btn { min-width: 112px; }
 .voice-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(28, 18, 11, .72); }
+.voice-overlay[popover] { width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; }
 .voice-overlay-panel { display: grid; justify-items: center; gap: 12px; width: min(100%, 310px); padding: 28px 20px; border-radius: 24px; background: var(--bg); color: var(--ink); text-align: center; box-shadow: 0 12px 36px rgba(28, 18, 11, .3); }
 .voice-overlay-panel b { font-size: 24px; }
 .voice-overlay-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--soft); color: var(--deep); }
@@ -210,7 +222,8 @@ button:disabled { opacity: .48; cursor: default; }
 }
 
 
-.cooking-step-instruction { margin: 0; white-space: pre-line; }
+.cooking-step-instruction { display: grid; gap: 8px; margin: 0; white-space: pre-line; }
+.cooking-step-instruction p { margin: 0; }
 
 .cooking-topbar { display: flex; align-items: center; gap: 8px; }
 .cooking-topbar .screen-back { flex: none; align-self: center; }

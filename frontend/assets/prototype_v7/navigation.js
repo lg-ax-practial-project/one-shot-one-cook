@@ -274,7 +274,7 @@ function openDialog(title, children, closeLabel = '취소') {
   const header = el('div', 'hd', title);
   header.id = 'dialog-title';
   dialog.replaceChildren(header, ...children, button(closeLabel, 'btn t', () => dialog.close()));
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) showAppDialog();
 }
 
 function showCookingTutorial() {
@@ -303,7 +303,7 @@ function showCookingTutorial() {
     void callFlutter('dismiss', {}, undefined, 'oneCookCookingTutorial').catch(() => {});
     if (narrationSetting.checked) void speak();
   }, {once: true});
-  dialog.showModal();
+  showAppDialog();
   done.focus();
   return true;
 }
@@ -537,7 +537,11 @@ window.oneCookReceiveShare = (video) => {
   pendingSharedVideo = video;
   openSharedVideo();
 };
-dialog.addEventListener('close', () => { activateCookingModes(); openSharedVideo(); });
+dialog.addEventListener('close', () => {
+  if (voiceOverlay) raiseVoiceOverlay();
+  activateCookingModes();
+  openSharedVideo();
+});
 
 control($('#menu-link'), () => offerNewCooking(() => askVideo('')));
 control($('#menu-dish'), () => offerNewCooking(() => photoSources('dish_photo', 's03')));
@@ -1727,7 +1731,7 @@ function openPlanTools() {
     list,
     button('닫기', 'btn g', () => dialog.close()),
   );
-  dialog.showModal();
+  showAppDialog();
   close.focus();
 }
 
@@ -2003,7 +2007,9 @@ function showMenuPlanPreview(preview) {
     openDialog(preview.menu, children, '닫기');
     return;
   }
-  children.push(el('b', '', planStatusLabels[preview.plan_status] ?? '레시피 원문 확인'));
+  const body = el('div', 'recipe-preview-body');
+  const actions = el('div', 'recipe-preview-actions');
+  children.push(el('span', 'chip', planStatusLabels[preview.plan_status] ?? '레시피 원문 확인'));
   children.push(el('div', 'mu', external
     ? '웹 레시피 · 검수 전 자료예요. 분량과 순서를 직접 확인해 주세요.'
     : '등록된 기준 레시피로 만든 계획이에요.'));
@@ -2011,32 +2017,44 @@ function showMenuPlanPreview(preview) {
   for (const issue of preview.issues ?? []) children.push(el('div', 'mu', `· ${issue.reason || issue.code}`));
   const ingredients = (preview.ingredients ?? []).filter((item) => item.name);
   if (ingredients.length) {
-    children.push(el('b', '', '재료'), el('div', 'mu',
-      ingredients.map((item) => item.amount ? `${item.name} ${item.amount}` : item.name).join(', ')));
+    children.push(recipePreviewDisclosure('재료 분량', ingredientList(
+      ingredients.map(({name, amount}) => ({name, amount_text: amount})),
+    )));
   }
-  if (preview.tools?.length) children.push(el('b', '', '도구'), el('div', 'mu', preview.tools.join(', ')));
+  if (preview.tools?.length) {
+    children.push(recipePreviewDisclosure('필요한 도구', el('p', 'mu', preview.tools.join(', '))));
+  }
   const tasks = preview.tasks ?? [];
   const lines = tasks.length ? tasks.map((task) => task.instruction || task.label) : (preview.source_steps ?? []);
   const steps = el('ol', 'plan-preview-steps');
   for (const line of lines) steps.append(el('li', 'mu', line));
-  children.push(el('b', '', tasks.length ? `조리 순서 ${tasks.length}단계`
-    : lines.length ? '원문 레시피 순서 · 조리 계획은 만들지 못했어요' : '조리 순서를 만들지 못했어요'), steps,
-  );
+  if (lines.length) {
+    children.push(recipePreviewDisclosure(tasks.length ? `조리 순서 · ${tasks.length}단계` : '원문 레시피 순서', steps));
+  } else {
+    children.push(el('p', 'mu', '조리 순서를 만들지 못했어요.'));
+  }
   if (preview.plan_status === 'BLOCKED') {
     children.push(el('p', 'mu', '위 안내를 확인해 주세요. 현재 이 레시피로는 조리를 시작할 수 없어요.'));
   } else if (recipeId) {
-    children.push(
+    actions.append(
       el('p', 'mu', '인분과 취향을 선택하면 조리 계획을 만들 수 있어요.'),
       button('다음', 'btn', () =>
         openReferencePreferences({id: recipeId, label: preview.title || preview.menu}, screenId)),
     );
   } else {
-    children.push(
+    actions.append(
       el('p', 'mu', '레시피를 조리 계획에 연결하지 못했어요. 다시 검색해 주세요.'),
       button('다시 검색', 'btn g', () => menuPlanPreview(preview.menu)),
     );
   }
-  openDialog(`${preview.title || preview.menu} 조리 계획`, children);
+  body.append(...children);
+  openDialog(`${preview.title || preview.menu} 조리 계획`, [body, actions]);
+}
+
+function recipePreviewDisclosure(title, content) {
+  const section = el('details', 'card recipe-preview-section');
+  section.append(el('summary', '', title), content);
+  return section;
 }
 
 function referenceSteps(recipe) {
@@ -2310,10 +2328,8 @@ function preparationHelpToggle(task) {
       const helpItem = (item, collapsible) => {
         const section = el(collapsible ? 'details' : 'section', 'preparation-help-item');
         section.append(el(collapsible ? 'summary' : 'h3', '', item.title));
-        // Draft help is shown on the demo server only; say plainly that it has not been reviewed yet.
+        if (collapsible) section.name = 'preparation-techniques';
         if (item.status === 'draft') section.append(el('small', 'help-draft-note', '검토 전 도움말이에요'));
-        const artwork = preparationHelpArtwork(item);
-        if (artwork) section.append(artwork);
         if (item.description) section.append(el('p', '', item.description));
         const steps = (item.steps ?? []).filter(Boolean);
         if (steps.length) {
@@ -2321,8 +2337,18 @@ function preparationHelpToggle(task) {
           list.append(...steps.map((step) => el('li', '', step)));
           section.append(list);
         }
-        for (const tip of item.tips ?? []) {
-          if (tip.text) section.append(el('p', 'mu', [tip.label, tip.text].filter(Boolean).join(' ')));
+        const artwork = preparationHelpArtwork(item);
+        if (artwork) {
+          const example = el('details', 'preparation-help-example');
+          example.append(el('summary', '', '예시 사진'), artwork);
+          section.append(example);
+        }
+        const tips = (item.tips ?? []).filter((tip) => tip.text);
+        if (tips.length) {
+          const extra = el('details', 'preparation-help-example');
+          extra.append(el('summary', '', '손질 팁'), ...tips.map((tip) =>
+            el('p', 'mu', [tip.label, tip.text].filter(Boolean).join(' '))));
+          section.append(extra);
         }
         return section;
       };
@@ -2405,16 +2431,22 @@ function renderSession(data, replace = false) {
   const ingredients = task?.ingredients ?? [];
   const equipment = task ? planTools(data).filter((tool) => tool.taskIds.includes(task.id)) : [];
   const toolsList = ingredientList(equipment);
-  toolsList.setAttribute('aria-label', '이 단계에서 사용할 도구');
   toolsList.classList.add('equipment-list');
+  const instruction = el('div', 'cooking-step-instruction');
+  if (detail) {
+    const paragraphs = detail.includes('\n') ? [detail] : detail.split(/(?<=[.!?。])[^\S\n]+/u);
+    instruction.append(...paragraphs.map((line) => el('p', '', line)));
+  }
   stepDetails.replaceChildren(
-    ...(detail ? [el('p', 'mu cooking-step-instruction', detail)] : []),
+    ...(detail ? [instruction] : []),
     ...(ingredients.length ? [
       el('b', 'cooking-step-ingredient-title', '이 단계에서 사용할 재료'),
       ingredientList(ingredients),
     ] : []),
   );
-  if (equipment.length) stepDetails.append(toolsList);
+  if (equipment.length) {
+    stepDetails.append(el('b', 'cooking-step-ingredient-title', '필요한 도구'), toolsList);
+  }
   const tasteNotes = (task?.preferenceNotes ?? []).filter(Boolean);
   if (tasteNotes.length) {
     const notes = el('div', 'taste-notes');
@@ -2523,7 +2555,7 @@ function openCookingHelp({expandPreparation = false} = {}) {
     el('p', 'mu', '불꽃이나 연기가 나면 조리를 멈추고 안전을 먼저 확인해 주세요.'),
     el('p', '', '화재가 발생하면 안전한 곳으로 대피한 뒤 119에 신고해 주세요.'));
   openDialog('조리 도움말', [
-    ...(task ? [el('p', 'mu', task.title || task.label)] : []),
+    ...(task?.title ? [el('p', 'mu cooking-help-step', task.title)] : []),
     ...(help ? [help] : [el('p', 'mu', '이 단계에 표시할 손질 도움말이 없어요.')]),
     safety,
   ], '닫기');
@@ -2557,6 +2589,19 @@ function showVoiceStatus(screen, message = '') {
   status.textContent = message;
 }
 
+function showAppDialog() {
+  dialog.showModal();
+  if (voiceOverlay) raiseVoiceOverlay();
+}
+
+function raiseVoiceOverlay() {
+  const parent = dialog.open ? dialog : document.body;
+  const supportsPopover = typeof voiceOverlay.showPopover === 'function';
+  if (supportsPopover && voiceOverlay.matches(':popover-open')) voiceOverlay.hidePopover();
+  if (voiceOverlay.parentElement !== parent) parent.append(voiceOverlay);
+  if (supportsPopover) voiceOverlay.showPopover();
+}
+
 function showVoiceOverlay(source, title, hint) {
   if (!voiceOverlay) {
     const layer = el('div', 'voice-overlay');
@@ -2567,8 +2612,9 @@ function showVoiceOverlay(source, title, hint) {
     icon.innerHTML = '<svg aria-hidden="true"><use href="#i-mic"/></svg>';
     panel.append(icon, el('b'), el('span', 'voice-overlay-hint'));
     layer.append(panel);
-    document.body.append(layer);
+    if (typeof layer.showPopover === 'function') layer.setAttribute('popover', 'manual');
     voiceOverlay = layer;
+    raiseVoiceOverlay();
   }
   voiceOverlay.dataset.source = source;
   $('b', voiceOverlay).textContent = title;
@@ -2787,7 +2833,7 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
       safetyStatus.dataset.listening = 'true';
       safetyStatus.textContent = '듣고 있어요 · ' + detail.text;
     }
-    else if (!dialog.open) showVoiceOverlay('wake', '듣고 있어요', detail.text);
+    showVoiceOverlay('wake', '듣고 있어요', detail.text);
   } else if (detail.type === 'command') {
     hideVoiceOverlay('wake');
     if (dialog.open && dialog.dataset.voiceConfirm === 'next') handleNextConfirmVoice(detail.text);
@@ -2799,8 +2845,11 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     if (detail.type === 'listening' && !busy && safetyStatus) {
       safetyStatus.dataset.listening = 'true';
       safetyStatus.textContent = '듣고 있어요. 직접 확인했다면 “확인했어”라고 말해 주세요.';
-    } else if (detail.type === 'listening' && !busy && !dialog.open) {
-      showVoiceOverlay('wake', '듣고 있어요', '원하는 조리 명령을 말해 주세요');
+    }
+    if (detail.type === 'listening' && !busy) {
+      showVoiceOverlay('wake', '듣고 있어요', safetyStatus
+        ? '직접 확인했다면 “확인했어”라고 말해 주세요.'
+        : '원하는 조리 명령을 말해 주세요');
     } else if (detail.type === 'waiting') {
       hideVoiceOverlay('wake');
       if (safetyStatus?.dataset.listening) {
@@ -3340,9 +3389,25 @@ function renderPhotoResult(data) {
   ].filter(([, body]) => typeof body === 'string' && body.trim()) : [];
   if (sections.length) {
     const card = el('div', 'photo-result-message photo-result-sections');
-    for (const [label, body] of sections) {
+    const guidance = sections.filter(([label]) => label !== '사진에서 보이는 상태');
+    const observation = sections.find(([label]) => label === '사진에서 보이는 상태');
+    if (observation) {
       const section = el('section', 'photo-result-section');
-      section.append(el('h3', '', label), el('p', '', body));
+      const lines = observation[1].trim().split(/(?<=[.!?。])\s+|\n+/u).filter(Boolean);
+      const list = el('ul', '');
+      list.append(...lines.map((line) => el('li', '', line)));
+      section.append(el('h3', '', observation[0]), list);
+      card.append(section);
+    }
+    if (guidance.length) {
+      const section = el('section', 'photo-result-section photo-result-next');
+      section.append(el('h3', '', '지금 할 일'));
+      for (const [label, body] of guidance) {
+        const line = el('p', '');
+        if (label !== '조리 안내') line.append(el('b', '', label + ' '));
+        line.append(document.createTextNode(body));
+        section.append(line);
+      }
       card.append(section);
     }
     content.push(card);
