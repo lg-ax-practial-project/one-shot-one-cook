@@ -14,7 +14,7 @@
 | 장면 분석 | worker `video_link` job → `app/services/video_links.analyze` → `agent.reference_video.analysis.analyze_candidates` (Gemini 최대 2회, 분석 제한 180초, job 240초) | 연결됨 · 미검증 |
 | Task 매칭 | `agent.planning.video_link.link_request / start_job / link_result`. 원본 레시피 단계(step_key) 기준으로 연결하고 표시 순번은 쓰지 않음. 계획·레시피 지문이 바뀌면 `STALE_PLAN` / `STALE_RECIPE`로 거부 | 연결됨 |
 | 저장 | `video_links.store`가 세션 Task에 `video_url`, `video_start_sec`, `video_end_sec`를 기록. 결과 요약은 `VideoLinkResult {status: LINKED·NO_MATCH·STALE_PLAN·STALE_RECIPE·FAILED, linked_tasks, video_url}` | 연결됨 |
-| 공유 영상 레시피 | 영상에서 추출한 레시피의 단계 시각(`VideoRecipeStep.video_start_sec/end_sec`)을 `analysis_from_video_recipe`가 같은 매칭 규칙으로 사용. Gemini를 다시 호출하지 않음 | 연결됨 |
+| 공유 영상 레시피 | 영상에서 추출한 레시피의 단계 시각(`planning_source.source.step_times`)을 Backend는 레시피 미리보기(`VideoRecipePreview.steps[].video_start_sec/end_sec`, `workers/jobs.py`)에만 씀. 세션 Task로 자동 연결하는 코드는 없음. Playground는 `agent.planning.video_link.analysis_from_video_recipe`로 같은 매칭 규칙에 넣어 연결하며 Gemini를 다시 호출하지 않음. Backend에서도 세션 생성 뒤 이 함수 결과로 `video_links.store`와 같은 저장을 하면 됨 | **미연결**(Backend) · Playground만 연결 |
 | 전달 | 세션 응답의 Task 카드(`contracts.py` TaskCard): `video_url`, `video_start_sec`, `video_end_sec` | 연결됨 |
 | Flutter 수신 | `plan/cooking_plan_api.dart` 598~606행에서 `videoUrl / videoStartSec / videoEndSec`로 읽음 | 연결됨 |
 | Flutter 재생 | `prototype/cooking_video_sheet.dart`: YouTube embed `start=`, 장면 시작과 끝이 함께 있을 때만 `end=`. 장면 시작이 이어보기 위치보다 우선 | 연결됨 · 실기기 미검증 |
