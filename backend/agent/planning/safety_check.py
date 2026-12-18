@@ -18,14 +18,9 @@ ALTERNATIVES = json.loads(Path(__file__).with_name('safety_alternatives.json').r
 
 def risk_names(original, extra_names=()):
     """Risk ingredient names of the list, plus step-only names quoted from the source (extra ingredients)."""
-    from .autogen import SAFETY
-    names = []
-    for name in [item.get('name', '') for item in original.get('ingredients', [])] + [n for n in extra_names if n]:
-        if any(word in name for word in ['소스', '스톡', '육수', '가루', '분말', '액젓', '젓갈']):
-            continue
-        if any(term in name for kind in ('meat', 'seafood') for term in SAFETY[kind]['terms']):
-            names.append(name)
-    return names
+    from .autogen import raw_risk_name
+    return [item.get('name', '') for item in original.get('ingredients', [])
+            if raw_risk_name(item.get('name', ''), item.get('amount_text', ''))] + [n for n in extra_names if n and raw_risk_name(n)]
 
 
 def categories(original, kind, table=None, extra_names=()):

@@ -346,6 +346,7 @@ def _risk_terms_from_steps(original, tasks):
     from .autogen import SAFETY
     from .autogen_models import ExtraIngredient
     listed = ' '.join(x.get('name', '') for x in original.get('ingredients', []))
+    qualifiers = SAFETY['ready_to_eat']['qualifiers']
     found = []
     for kind in ['meat', 'seafood']:
         for term in SAFETY[kind]['terms']:
@@ -358,6 +359,9 @@ def _risk_terms_from_steps(original, tasks):
                 if not match:
                     continue
                 at = match.start()
+                # "훈제 연어", "통조림 참치": a ready-to-eat product named in the step is not raw food.
+                if any(text[:at].rstrip().endswith(q) for q in qualifiers):
+                    continue
                 found.append(ExtraIngredient(name=term, step=i, quote=text[max(0, at - 10):at + len(term) + 40],
                                              amount_text=None))
                 task = next((t for t in tasks if t.source_step == i), None)
