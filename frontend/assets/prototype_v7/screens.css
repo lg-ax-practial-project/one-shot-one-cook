@@ -166,7 +166,10 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .now-img .step-photo { object-fit: cover; }
 .step-photo-note { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; }
 .video-recipe-steps ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
-.link-loading .scr { justify-content: center; }
+.link-loading .scr {
+  justify-content: safe center;
+  padding-bottom: calc(20px + min(20dvh, 140px));
+}
 .uns { border: 1px dashed var(--accent); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: white; }
 .uns .yn { margin-left: auto; display: flex; gap: 6px; }
 .uns .yn .btn { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
