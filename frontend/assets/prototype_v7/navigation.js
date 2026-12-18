@@ -41,6 +41,8 @@ let historyItems = [];
 let referenceGuide;
 let preferenceGuide;
 const sessionVideos = new Map();
+// P0 TASK 2: per picked video (session + recipe), whether its step scenes are still being found.
+const videoSceneJobs = new Map();
 let cameraScrollPosition;
 let cookingModesSupported = !nativeHost;
 let triedWake = false;
@@ -2341,6 +2343,7 @@ function watchStepImages(data) {
       if (isCookingScreen(screenId)) {
         renderStepArtwork(screens.get(cookingScreen), session.tasks.find((item) => item.id === session.shown));
       }
+      refreshCookingVideo();
       if (!session.tasks.some((task) => task.imageStatus === 'pending')) {
         stepImageWatch = null;
         return;
@@ -3033,13 +3036,42 @@ function sessionVideoForStep() {
   const recipe = session?.recipes.find((item) => item.id === task?.recipeId) ?? session?.recipes[0];
   if (!recipe) return null;
   const guide = matchingReferenceGuide(session, recipe);
-  return guide?.videoUrl ? {title: '공유한 YouTube 영상', url: guide.videoUrl}
-    : sessionVideos.get(sessionVideoKey(session, recipe));
+  const key = sessionVideoKey(session, recipe);
+  const video = guide?.videoUrl ? {title: '공유한 YouTube 영상', url: guide.videoUrl} : sessionVideos.get(key);
+  return video ? {...video, key, recipeId: recipe.id} : null;
+}
+
+function youtubeVideoId(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.hostname === 'youtu.be' ? parsed.pathname.slice(1) : parsed.searchParams.get('v');
+  } catch { return null; }
+}
+
+// P0 TASK 2: what the current step can show from the picked video.
+// scene: this step's own scene · pending: scenes are still being found · unmatched: the video was analysed and
+// no scene fits this step (the step picture guides instead) · unknown: no analysis (the whole video, from 0:00).
+function stepSceneState(video) {
+  if (!video) return 'unknown';
+  if (stepVideoScene(video.url) !== null) return 'scene';
+  const job = videoSceneJobs.get(video.key);
+  const sameJob = job && youtubeVideoId(job.url) === youtubeVideoId(video.url);
+  if (sameJob && job.state === 'pending') return 'pending';
+  const analysed = (sameJob && job.state === 'done') || session?.tasks.some((task) =>
+    task.recipeId === video.recipeId && Number.isInteger(task.videoStartSec)
+    && youtubeVideoId(task.videoUrl) === youtubeVideoId(video.url));
+  return analysed ? 'unmatched' : 'unknown';
+}
+
+function refreshCookingVideo() {
+  if (session && isCookingScreen(screenId)) {
+    renderCookingVideo($('.cooking-video', screens.get(cookingScreen)), sessionVideoForStep());
+  }
 }
 
 function renderCookingVideo(node, video) {
-  node.hidden = !video;
-  if (!video) return;
+  node.hidden = !video || stepSceneState(video) === 'unmatched';
+  if (node.hidden) return;
   node.title = video.title;
   node.setAttribute('aria-label', '영상 보기 · ' + video.title);
   node.innerHTML = '<svg aria-hidden="true"><use href="#d1-play"/></svg>영상 보기';
@@ -3162,11 +3194,9 @@ function renderPlanVideos(data, guide) {
               const buttons = new Map($$('.video-choice', choices).map((choice) => [{url: choice.dataset.videoUrl}, choice]));
               select(video, buttons, false);
               saveSessionVideos(data);
-              session = {...session, tasks: session.tasks.map((task) => result.scenes?.[task.id]
-                ? {...task, ...result.scenes[task.id]} : task)};
-              if (isCookingScreen(screenId)) {
-                renderCookingVideo($('.cooking-video', screens.get(cookingScreen)), sessionVideoForStep());
-              }
+              applyVideoScenes(result);
+              videoSceneJobs.set(key, {url: video.url, state: 'done'});
+              refreshCookingVideo();
               automaticStatus.textContent = '자동 추천 · ' + video.title;
               return;
             }
@@ -3193,13 +3223,8 @@ function renderPlanVideos(data, guide) {
 function stepVideoScene(url) {
   const task = session?.tasks.find((item) => item.id === session.shown);
   if (!Number.isInteger(task?.videoStartSec) || !task.videoUrl) return null;
-  const id = (value) => {
-    try {
-      const parsed = new URL(value);
-      return parsed.hostname === 'youtu.be' ? parsed.pathname.slice(1) : parsed.searchParams.get('v');
-    } catch { return null; }
-  };
-  return id(task.videoUrl) && id(task.videoUrl) === id(url) ? task.videoStartSec : null;
+  const id = youtubeVideoId(task.videoUrl);
+  return id && id === youtubeVideoId(url) ? task.videoStartSec : null;
 }
 
 // F25: the end of the current step's scene, only when it belongs to the same scene.
@@ -3210,9 +3235,48 @@ function stepVideoSceneEnd(url) {
 }
 
 // Ask the server to map the picked video to this plan's steps; cooking never waits for it.
+// P0 TASK 2: the request is followed until its scenes are stored, and they are shown at once. Before, they
+// reached the page only with the next step move, so the first "영상 보기" played the video from 0:00.
 function linkStepVideo(data, recipeId, video) {
   if (!data?.sessionId || data.local || !data.detailedPlan || !video?.url) return;
-  void callFlutter('linkVideo', {recipeId, url: video.url}).catch(() => {});
+  const key = sessionVideoKey(data, {id: recipeId});
+  const job = {url: video.url, state: 'pending'};
+  const current = () => videoSceneJobs.get(key) === job;
+  videoSceneJobs.set(key, job);
+  refreshCookingVideo();
+  void (async () => {
+    try {
+      const {jobId} = await callFlutter('linkVideo', {recipeId, url: video.url});
+      if (!jobId) throw new Error('no scene job');
+      const result = await followVideoSceneJob(data.sessionId, jobId, current);
+      if (current()) job.state = result ? 'done' : 'failed';
+    } catch {
+      if (current()) job.state = 'failed';
+    }
+    if (current()) refreshCookingVideo();
+  })();
+}
+
+// Polls one video_link job; the result is applied only while it is still the latest request for its recipe.
+async function followVideoSceneJob(sessionId, jobId, current) {
+  const deadline = Date.now() + 245000;
+  while (current() && session?.sessionId === sessionId && Date.now() < deadline) {
+    const result = await callFlutter('referenceVideoJob', {sessionId, jobId});
+    if (!current() || session?.sessionId !== sessionId) return null;
+    if (result.status === 'completed') {
+      applyVideoScenes(result);
+      return result;
+    }
+    if (result.status === 'failed') return null;
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+  }
+  return null;
+}
+
+// Every step's stored scene from the server (null clears a scene of an earlier video).
+function applyVideoScenes(result) {
+  const tasks = result.tasks ?? result.scenes ?? {};
+  session = {...session, tasks: session.tasks.map((task) => tasks[task.id] ? {...task, ...tasks[task.id]} : task)};
 }
 
 async function openVideo(from) {
@@ -3223,6 +3287,12 @@ async function openVideo(from) {
     notice('조리 시작 전에 선택한 참고 영상이 없어요.');
     return;
   }
+  const state = stepSceneState(video);
+  if (state === 'unmatched') {
+    notice('이 단계와 맞는 영상 장면이 없어요. 단계 그림을 보고 따라 해 주세요.');
+    refreshCookingVideo();
+    return;
+  }
   cookingVideoOpen = true;
   try {
     if (voicePlaying) await stopVoice();
@@ -3231,10 +3301,13 @@ async function openVideo(from) {
       const scene = stepVideoScene(url);
       const label = $('.step', screens.get(from)).textContent;
       const sceneEnd = stepVideoSceneEnd(url);
-      const stepLabel = scene === null ? label
-        : `${label} · 이 단계 장면 ${videoTime(scene)}부터` + (sceneEnd === null ? '' : ` ${videoTime(sceneEnd)}까지`);
-      await callFlutter('playCookingVideo', {url, stepLabel,
-        ...(scene === null ? {} : {startSec: scene}), ...(sceneEnd === null ? {} : {endSec: sceneEnd})});
+      // Without this step's scene the video starts at 0:00, never at a position left by another step's scene.
+      const stepLabel = scene !== null
+        ? `${label} · 이 단계 장면 ${videoTime(scene)}부터` + (sceneEnd === null ? '' : ` ${videoTime(sceneEnd)}까지`)
+        : state === 'pending' ? `${label} · 이 단계 장면을 찾는 중이라 처음부터 보여 드려요`
+          : `${label} · 영상 처음부터`;
+      await callFlutter('playCookingVideo', {url, stepLabel, startSec: scene ?? 0,
+        ...(sceneEnd === null ? {} : {endSec: sceneEnd})});
     }
   } catch (error) {
     notice(error.message);

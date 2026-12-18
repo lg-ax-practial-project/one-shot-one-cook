@@ -308,6 +308,21 @@ class PrototypeFlow {
         return _closed ? null : jsonEncode(reply(error: _message(error)));
       }
     }
+    // P0 TASK 2: the step-scene request and its result poll run beside the cooking requests, like the picture
+    // poll. Through the single-request lock a poll refused the user's step moves, and a move refused the request.
+    if (_agreed && _videoSceneActions.contains(action)) {
+      try {
+        final result = await _dispatch(
+          action as String,
+          decoded['data'] as _Data,
+          updateVoice,
+          (_) {},
+        );
+        return _closed ? null : jsonEncode(reply(data: result));
+      } catch (error) {
+        return _closed ? null : jsonEncode(reply(error: _message(error)));
+      }
+    }
     if (_running) return jsonEncode(reply(error: '먼저 진행 중인 요청을 기다려 주세요.'));
     _running = true;
     try {
@@ -345,6 +360,8 @@ class PrototypeFlow {
               'imageUrl': ?entry.value.imageUrl,
               'imageAlt': ?entry.value.imageAlt,
               'imageStatus': ?entry.value.imageStatus,
+              // P0 TASK 2: the poll also carries each step's scene, so a refresh never drops a linked scene.
+              ..._sceneFields(entry.value),
             },
         },
       };
@@ -376,18 +393,23 @@ class PrototypeFlow {
       if (card == null ||
           (card.imageUrl == picture.imageUrl &&
               card.imageStatus == picture.imageStatus &&
-              card.imageAlt == picture.imageAlt)) {
+              card.imageAlt == picture.imageAlt &&
+              card.videoUrl == picture.videoUrl &&
+              card.videoStartSec == picture.videoStartSec &&
+              card.videoEndSec == picture.videoEndSec)) {
         continue;
       }
+      // P0 TASK 2: the scene comes from the server copy too. It used to keep this copy's scene, so a scene
+      // linked after the plan was made was lost again whenever pictures refreshed.
       cards[entry.key] = CookingTaskCard(
         title: card.title,
         ingredients: card.ingredients,
         imageUrl: picture.imageUrl,
         imageAlt: picture.imageAlt,
         imageStatus: picture.imageStatus,
-        videoUrl: card.videoUrl,
-        videoStartSec: card.videoStartSec,
-        videoEndSec: card.videoEndSec,
+        videoUrl: picture.videoUrl,
+        videoStartSec: picture.videoStartSec,
+        videoEndSec: picture.videoEndSec,
         preferenceNotes: card.preferenceNotes,
       );
       changed = true;
@@ -408,6 +430,24 @@ class PrototypeFlow {
       cooking: current.cooking,
       externalSources: current.externalSources,
     );
+  }
+
+  static const _videoSceneActions = {
+    'linkVideo',
+    'selectReferenceVideo',
+    'referenceVideoJob',
+  };
+
+  /// A step's scene as the page reads it; explicit nulls clear a scene of an earlier video.
+  static _Data _sceneFields(CookingTaskCard card) {
+    final start = card.videoStartSec;
+    final end = card.videoEndSec;
+    final linked = card.videoUrl != null && start != null;
+    return {
+      'videoUrl': linked ? card.videoUrl : null,
+      'videoStartSec': linked ? start : null,
+      'videoEndSec': linked && end != null && end > start ? end : null,
+    };
   }
 
   String _message(Object error) => switch (error) {
@@ -589,13 +629,15 @@ class PrototypeFlow {
           return {'linked': false};
         }
         final videoId = watch.queryParameters['v'];
-        await _plan.requestVideoLinks(
+        final jobId = await _plan.requestVideoLinks(
           sessionId: _sessionId!,
           recipeId: recipeId,
           url: 'https://www.youtube.com/watch?v=$videoId',
           requestKey: const Uuid().v4(),
         );
-        return {'linked': true};
+        // P0 TASK 2: the page follows this job (referenceVideoJob) and shows each step's scene as soon as it is
+        // stored, instead of only after the next step move.
+        return {'linked': true, 'jobId': jobId, 'sessionId': _sessionId};
       case 'selectReferenceVideo':
         final sessionId = _sessionId;
         final recipeId = data['recipeId'];
@@ -634,8 +676,11 @@ class PrototypeFlow {
         if (!validVideo) return {'status': 'completed'};
         final fresh = await _plan.getSession(sessionId);
         if (_sessionId != sessionId) return {'status': 'failed'};
+        // The app's own session copy gets the stored scenes too, so the next screen update keeps them.
+        _keepStepPictures(fresh);
         return {
           'status': 'completed',
+          'linkStatus': result['status'],
           'url': url,
           'title': result['video_title'],
           'scenes': {
@@ -648,6 +693,11 @@ class PrototypeFlow {
                   'videoStartSec': entry.value.videoStartSec,
                   'videoEndSec': entry.value.videoEndSec,
                 },
+          },
+          // Every step of this session with its current scene (or none), for steps that lost an earlier one.
+          'tasks': {
+            for (final entry in fresh.taskCards.entries)
+              entry.key: _sceneFields(entry.value),
           },
         };
       case 'openVideoSearch':
