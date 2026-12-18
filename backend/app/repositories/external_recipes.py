@@ -3,14 +3,21 @@
 STEP 6 handover REVIEW-R03: an external recipe must never be inserted into ``oneshot.recipes``.
 It is stored as the user's own runtime record (``records`` kind ``external_recipe``, same owner
 isolation as sessions and jobs) so a later session can plan and cook exactly the snapshot the
-user saw. The stored value is the Agent ``planning_source`` unchanged, plus a digest of it:
-a snapshot is never edited, and the same id with other content is refused.
+user saw. The stored value is the Agent ``planning_source`` plus a digest of it, and a snapshot is
+never edited. Searching the same page again keeps the stored snapshot when only the retrieval time
+differs; when the recipe itself came back different (another parse of the same page), it is kept as
+a separate snapshot ``<id>-<digest>`` so the id handed to the app always matches the preview shown.
 """
 
 import hashlib
 import json
+import logging
+from copy import deepcopy
 
 from app.repositories.db import Failure, find, now, put
+
+# Fields that change on every fetch without changing the recipe.
+VOLATILE_SOURCE_KEYS = ("retrieved_at",)
 
 KIND = "external_recipe"
 # Agent source kinds → stored origin. Web: external_recipe.planning_source_from_external. Shared video (R04,
@@ -59,15 +66,48 @@ def validate(source):
     return recipe_id
 
 
+def recipe_digest(source):
+    """Digest of what is cooked: the snapshot without its retrieval time."""
+    stable = deepcopy(source)
+    for key in VOLATILE_SOURCE_KEYS:
+        stable.get("source", {}).pop(key, None)
+    stable.pop("recipe_id", None)
+    return snapshot_digest(stable)
+
+
+def changed_fields(old, new):
+    """Top-level (and source.*) keys that differ, for the log only: never values."""
+    keys = sorted(k for k in set(old) | set(new) if k != "source" and old.get(k) != new.get(k))
+    old_meta, new_meta = old.get("source") or {}, new.get("source") or {}
+    keys += sorted("source." + k for k in set(old_meta) | set(new_meta) if old_meta.get(k) != new_meta.get(k))
+    return keys
+
+
+def _same_recipe(stored, source):
+    return recipe_digest(stored["planning_source"]) == recipe_digest(source)
+
+
 def save(db, owner, source):
-    """Store the snapshot once. Saving the same snapshot again returns the stored record."""
+    """Store the snapshot once and return the stored record the app should start from.
+
+    - Same id, same recipe (only ``source.retrieved_at`` differs): the stored snapshot is reused.
+    - Same id, other recipe: never overwritten; the new one is stored as ``<id>-<digest[:12]>``."""
     recipe_id = validate(source)
-    digest = snapshot_digest(source)
     stored = find(db, KIND, owner, recipe_id)
     if stored is not None:
-        if stored["snapshot_sha256"] != digest:
+        if _same_recipe(stored, source):
+            return stored
+        logging.getLogger(__name__).warning(
+            "External recipe variant base=%s changed=%s", recipe_id,
+            ",".join(changed_fields(stored["planning_source"], source)))
+        source = deepcopy(source)
+        source["recipe_id"] = recipe_id = f"{recipe_id}-{recipe_digest(source)[:12]}"
+        stored = find(db, KIND, owner, recipe_id)
+        if stored is not None:
+            if _same_recipe(stored, source):
+                return stored
             raise Failure(409, "EXTERNAL_RECIPE_CONFLICT", "같은 웹·영상 레시피가 다른 내용으로 저장돼 있어요.")
-        return stored
+    digest = snapshot_digest(source)
     meta = source["source"]
     record = {
         "recipe_id": recipe_id,

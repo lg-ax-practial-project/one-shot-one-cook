@@ -47,14 +47,38 @@ def test_same_snapshot_twice_is_one_record(db):
     assert rows["n"] == 1
 
 
-def test_same_id_with_other_content_is_refused(db):
+def test_same_recipe_fetched_later_reuses_the_stored_snapshot(db):
+    source = web_source()
+    first = external_recipes.save(db, "user_a", source)
+    later = deepcopy(source)
+    later["source"]["retrieved_at"] = "2026-12-18T09:00:00+00:00"
+    again = external_recipes.save(db, "user_a", later)
+    assert again == first and again["recipe_id"] == source["recipe_id"]
+    rows = query(db, "SELECT count(*) AS n FROM records WHERE kind='external_recipe'", ()).fetchone()
+    assert rows["n"] == 1
+
+
+def test_same_id_with_other_content_is_kept_as_a_separate_snapshot(db, caplog):
     source = web_source()
     external_recipes.save(db, "user_a", source)
     changed = deepcopy(source)
     changed["steps"][1]["instruction"] = "200도 기름에 튀긴다."
-    with pytest.raises(Failure) as error:
-        external_recipes.save(db, "user_a", changed)
-    assert error.value.status == 409 and error.value.code == "EXTERNAL_RECIPE_CONFLICT"
+    changed["source"]["retrieved_at"] = "2026-12-18T09:00:00+00:00"
+    with caplog.at_level("INFO"):
+        variant = external_recipes.save(db, "user_a", changed)
+    assert variant["recipe_id"].startswith(source["recipe_id"] + "-") and len(variant["recipe_id"]) <= 80
+    assert "changed=steps,source.retrieved_at" in caplog.text and "200도" not in caplog.text
+    # The original is untouched; the variant is exactly what was previewed, under its own id.
+    assert external_recipes.get(db, "user_a", source["recipe_id"])["planning_source"] == source
+    stored_variant = external_recipes.get(db, "user_a", variant["recipe_id"])["planning_source"]
+    assert stored_variant["steps"] == changed["steps"] and stored_variant["recipe_id"] == variant["recipe_id"]
+    assert changed["recipe_id"] == source["recipe_id"]  # the caller's dict is not modified
+    # The same variant again (even fetched later) is that one record, not a third.
+    later = deepcopy(changed)
+    later["source"]["retrieved_at"] = "2026-12-19T09:00:00+00:00"
+    assert external_recipes.save(db, "user_a", later)["recipe_id"] == variant["recipe_id"]
+    rows = query(db, "SELECT count(*) AS n FROM records WHERE kind='external_recipe'", ()).fetchone()
+    assert rows["n"] == 2
 
 
 def test_another_users_snapshot_is_not_found(db):
@@ -150,6 +174,28 @@ def test_same_web_recipe_twice_stays_one_snapshot(api, monkeypatch):
     second = preview_job(api, monkeypatch, PREVIEW, source)
     assert first["result"]["external_recipe_id"] == second["result"]["external_recipe_id"]
     assert len(stored("user_demo_01")) == 1
+
+
+def test_second_search_with_a_new_retrieval_time_still_gets_an_id(api, monkeypatch):
+    source = web_source()
+    first = preview_job(api, monkeypatch, PREVIEW, source)
+    later = deepcopy(source)
+    later["source"]["retrieved_at"] = "2026-12-18T09:00:00+00:00"
+    second = preview_job(api, monkeypatch, PREVIEW, later)
+    assert second["result"]["external_recipe_id"] == first["result"]["external_recipe_id"] == source["recipe_id"]
+    assert len(stored("user_demo_01")) == 1
+
+
+def test_second_search_with_another_parse_starts_from_what_it_showed(api, monkeypatch):
+    source = web_source()
+    preview_job(api, monkeypatch, PREVIEW, source)
+    changed = deepcopy(source)
+    changed["ingredients"][1]["amount_text"] = "2큰술"
+    second = preview_job(api, monkeypatch, PREVIEW, changed)
+    variant = second["result"]["external_recipe_id"]
+    assert variant and variant != source["recipe_id"] and sorted(stored("user_demo_01")) == sorted([source["recipe_id"], variant])
+    with transaction(False) as conn:
+        assert external_recipes.get(conn, "user_demo_01", variant)["planning_source"]["ingredients"] == changed["ingredients"]
 
 
 def test_db_recipe_preview_stores_nothing(api, monkeypatch):
