@@ -178,3 +178,22 @@ def test_a_number_the_model_could_not_quote_is_dropped_not_the_whole_analysis():
     out = analyze_candidates([video], reference_from_recipe(_keyed(curry())), provider)
     assert [n["value_text"] for n in out["observation"]["numeric_evidence"]] == ["200g"]
     assert any(m["video_start_sec"] is not None for m in out["step_map"])
+
+
+def test_plain_grilling_and_resting_in_seasoning_are_actions():
+    # Prod 12/18: 제육불고기's "고기 굽기" had no action, so its main cooking scene could never be matched.
+    from agent.step_images.actions import classify
+    assert classify("양념한 고기를 굽는다") == "pan_fry" and classify("팬에 고기를 구우세요") == "pan_fry"
+    assert classify("오븐에 20분 굽는다") == "bake" and classify("구운 고기를 접시에 담는다") == "plate"
+    assert classify("고기를 재워 둔다") == "marinate" and classify("버무려 둔 고기를 볶는다") == "stir_fry"
+
+
+def test_steps_with_nothing_to_show_are_not_counted_against_a_video():
+    from agent.reference_video.selection import judge
+    row = {"match_status": "UNMATCHED", "video_start_sec": None, "action": None, "unmatched_reason": "NO_VISIBLE_ACTION"}
+    shown = {"match_status": "MATCHED", "video_start_sec": 10, "action": "pan_fry", "unmatched_reason": None}
+    missed = {"match_status": "UNMATCHED", "video_start_sec": None, "action": "mix",
+              "unmatched_reason": "NO_SCENE_WITH_TASK_FOOD_AND_ACTION"}
+    verdict = judge([row, row, row, shown, missed, missed])
+    assert verdict["video_tasks"] == 3 and verdict["match_rate"] == 0.333 and verdict["fit"] is True
+    assert judge([row, missed, missed, missed])["fit"] is False  # an unshown step still counts

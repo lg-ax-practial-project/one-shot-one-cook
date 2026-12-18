@@ -27,7 +27,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 
 # v2 (P0 12/18): a Korean search with no usable candidate also widens to other languages, so v1 records that
 # settled on NO_CANDIDATES after the Korean search alone are not reused.
-SELECTION_VERSION = "reference-video-selection/v4"
+SELECTION_VERSION = "reference-video-selection/v5"
 MATCH_RATE_THRESHOLD = 0.30  # TASK 5.5: initial threshold, checked against the live comparison (report §8).
 GEMINI_CALL_CAP = 2
 # P0 12/18 TASK 3: when no Korean video fits, the search widens to English, then the dish's own language. Each wider
@@ -265,7 +265,9 @@ def task_matches(analysis, tasks, scene_texts=None):
 
 
 def judge(rows, threshold=MATCH_RATE_THRESHOLD):
-    explainable = [r for r in rows if r["match_status"] != "NOT_VIDEO_TASK"]
+    # A step with no action a video can show ("버터 나누기", "물기 빼기") can never match; counting it only lowered every
+    # video's rate (prod 12/18: 크림소스파스타 3 of 9 such steps). It is left out, like waits and checks.
+    explainable = [r for r in rows if r["match_status"] != "NOT_VIDEO_TASK" and r.get("unmatched_reason") != "NO_VISIBLE_ACTION"]
     matched = [r for r in explainable if r["video_start_sec"] is not None]
     heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS]
     heat_ok = not heat or any(r["video_start_sec"] is not None for r in heat)
