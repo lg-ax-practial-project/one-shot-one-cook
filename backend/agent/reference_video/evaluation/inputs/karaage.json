@@ -1,0 +1,247 @@
+{
+ "_note": "Offline replay of maff-chicken-karaage-v1 (2 servings), recorded planning responses; no live call.",
+ "recipe": {
+  "adjust_rules": {},
+  "base_servings": 1,
+  "dish_id": "dish-maff-chicken-karaage",
+  "ingredients": [
+   {
+    "amount_text": "150g",
+    "group": "주재료",
+    "key": "ing-1",
+    "name": "닭다리살"
+   },
+   {
+    "amount_text": "10g",
+    "key": "ing-2",
+    "name": "박력분"
+   },
+   {
+    "amount_text": "10g",
+    "key": "ing-3",
+    "name": "감자전분"
+   },
+   {
+    "amount_text": "1개",
+    "key": "ing-4",
+    "name": "달걀"
+   },
+   {
+    "amount_text": "5g",
+    "key": "ing-5",
+    "name": "생강"
+   },
+   {
+    "amount_text": "5g",
+    "key": "ing-6",
+    "name": "마늘"
+   },
+   {
+    "amount_text": "3큰술",
+    "key": "ing-7",
+    "name": "간장"
+   },
+   {
+    "amount_text": "한 꼬집",
+    "key": "ing-8",
+    "name": "소금"
+   },
+   {
+    "amount_text": "한 꼬집",
+    "key": "ing-9",
+    "name": "후추"
+   },
+   {
+    "amount_text": "1큰술",
+    "key": "ing-10",
+    "name": "참기름"
+   },
+   {
+    "amount_text": "원문에 분량 명시 없음",
+    "key": "ing-11",
+    "name": "튀김용 기름"
+   }
+  ],
+  "recipe_id": "maff-chicken-karaage-v1",
+  "source": {
+   "accessed_on": "2026-12-08",
+   "edited": true,
+   "name": "일본 농림수산성 Tori Karaage 레시피를 바탕으로 원샷원쿡 팀이 요약·번역",
+   "original_title": "Tori Karaage (Fried Chicken)",
+   "url": "https://www.maff.go.jp/e/policies/market/japan-cuisine/japan/3/index.html"
+  },
+  "steps": [
+   {
+    "instruction": "닭다리살을 손질해 준비한 양념에 버무리고 10분간 둬요.",
+    "label": "밑간",
+    "seq": 1,
+    "step_key": "step-1"
+   },
+   {
+    "instruction": "밑간한 닭에 푼 달걀을 섞어요.",
+    "label": "달걀 입히기",
+    "seq": 2,
+    "step_key": "step-2"
+   },
+   {
+    "instruction": "박력분과 감자전분을 섞어 닭에 고루 입혀요.",
+    "label": "튀김옷 입히기",
+    "seq": 3,
+    "step_key": "step-3"
+   },
+   {
+    "instruction": "기름에 튀겨요. 원문에서 가열 온도와 시간을 확인할 수 없어 실조리 검수가 필요해요.",
+    "label": "튀기기",
+    "seq": 4,
+    "step_key": "step-4"
+   },
+   {
+    "instruction": "닭고기가 완전히 익었는지 확인한 뒤 내요.",
+    "label": "익힘 확인",
+    "seq": 5,
+    "step_key": "step-5"
+   }
+  ],
+  "title": "치킨 가라아게",
+  "verification": "imported",
+  "version": 1
+ },
+ "plan": {
+  "cooking_tasks": [
+   {
+    "task_id": "maff-chicken-karaage-v1:prepare-tools",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "CHECK",
+    "instruction": "조리 전 필요한 도구를 확인하고 준비하세요: 칼, 도마, 그릇, 숟가락, 집게, 젓가락, 냄비, 접시. 표시한 자원 수량은 실제 보유 확인을 대신하지 않습니다."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-2",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "생강과 마늘을 손질한 뒤 간장, 소금, 후추, 참기름과 섞어 양념을 준비하세요. 사용량(원문 분량, 인분 환산 안 함): 생강 5g, 마늘 5g, 간장 3큰술, 소금 1꼬집, 후추 1꼬집, 참기름 1큰술"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-1",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "닭다리살을 손질해 준비하세요. 사용량(원문 분량, 인분 환산 안 함): 닭다리살 150g"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-3",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "손질한 닭다리살을 준비한 양념에 버무리세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-4",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "PASSIVE",
+    "instruction": "양념에 버무린 닭다리살을 두세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-5",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "달걀을 그릇에 깨뜨려 풀어 주세요. 사용량(원문 분량, 인분 환산 안 함): 달걀 1개"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-7",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "박력분과 감자전분을 섞으세요. 사용량(원문 분량, 인분 환산 안 함): 박력분 10g, 감자전분 10g"
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-6",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "밑간한 닭에 풀어 놓은 달걀을 섞으세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-8",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "섞어 놓은 가루를 닭에 고루 입히세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-9",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "MONITORED",
+    "instruction": "튀김용 기름을 달군 뒤 튀김옷을 입힌 닭을 넣고 튀기세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:safety-core-temperature",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "CHECK",
+    "instruction": "닭다리살 속까지 충분히 익었는지 직접 확인하세요. 확인 방법: 1) 깨끗한 칼로 가장 두꺼운 조각의 가장 두꺼운 부분을 갈라 보세요(뼈 주변 피함). 2) 자른 면에서 나오는 육즙이 맑은지 확인하세요. 3) 분홍빛이 도는 덜 익은 살이 남아 있지 않은지 확인하세요. 4) 자른 속까지 김이 날 만큼 뜨거운지 확인하세요. 하나라도 덜 익어 보이면 더 가열한 뒤 다시 확인하세요. 사진이나 겉색만으로 익었다고 판단하지 마세요."
+   },
+   {
+    "task_id": "maff-chicken-karaage-v1:task-10",
+    "recipe_id": "maff-chicken-karaage-v1",
+    "task_type": "ACTIVE",
+    "instruction": "튀긴 닭을 접시에 담아 내세요. 생고기·생선에 쓴 도구(집게)는 세척한 뒤 쓰거나 깨끗한 것으로 바꿔 담으세요."
+   }
+  ],
+  "recipe_analysis": [
+   {
+    "kind": "autogenerated-plan/v1",
+    "tasks": {
+     "maff-chicken-karaage-v1:task-1": {
+      "source_step": 1,
+      "action": "PREP",
+      "source_instruction": "닭다리살을 손질해 준비한 양념에 버무리고 10분간 둬요."
+     },
+     "maff-chicken-karaage-v1:task-2": {
+      "source_step": 1,
+      "action": "PREP",
+      "source_instruction": "닭다리살을 손질해 준비한 양념에 버무리고 10분간 둬요."
+     },
+     "maff-chicken-karaage-v1:task-3": {
+      "source_step": 1,
+      "action": "PREP",
+      "source_instruction": "닭다리살을 손질해 준비한 양념에 버무리고 10분간 둬요."
+     },
+     "maff-chicken-karaage-v1:task-4": {
+      "source_step": 1,
+      "action": "WAIT",
+      "source_instruction": "닭다리살을 손질해 준비한 양념에 버무리고 10분간 둬요."
+     },
+     "maff-chicken-karaage-v1:task-5": {
+      "source_step": 2,
+      "action": "PREP",
+      "source_instruction": "밑간한 닭에 푼 달걀을 섞어요."
+     },
+     "maff-chicken-karaage-v1:task-6": {
+      "source_step": 2,
+      "action": "PREP",
+      "source_instruction": "밑간한 닭에 푼 달걀을 섞어요."
+     },
+     "maff-chicken-karaage-v1:task-7": {
+      "source_step": 3,
+      "action": "PREP",
+      "source_instruction": "박력분과 감자전분을 섞어 닭에 고루 입혀요."
+     },
+     "maff-chicken-karaage-v1:task-8": {
+      "source_step": 3,
+      "action": "PREP",
+      "source_instruction": "박력분과 감자전분을 섞어 닭에 고루 입혀요."
+     },
+     "maff-chicken-karaage-v1:task-9": {
+      "source_step": 4,
+      "action": "COOK",
+      "source_instruction": "기름에 튀겨요. 원문에서 가열 온도와 시간을 확인할 수 없어 실조리 검수가 필요해요."
+     },
+     "maff-chicken-karaage-v1:task-10": {
+      "source_step": 5,
+      "action": "SERVE",
+      "source_instruction": "닭고기가 완전히 익었는지 확인한 뒤 내요."
+     },
+     "maff-chicken-karaage-v1:safety-core-temperature": {
+      "source_step": null,
+      "action": "SAFETY",
+      "source_instruction": null
+     }
+    }
+   }
+  ]
+ }
+}

@@ -212,16 +212,19 @@ class SearchService:
     def __init__(self, client, *, cache=None, clock=time):
         self.client, self.cache, self.clock = client, cache if cache is not None else {}, clock
 
-    def search(self, menu, *, synonyms=(), config=None, refresh=False):
+    def search(self, menu, *, synonyms=(), config=None, refresh=False, query=None):
+        """query: optional search text built by code from the recipe (selection.build_query); the default stays
+        "<menu> 만드는 법". Candidates are always filtered against the menu itself."""
         config = config or SearchConfig()
-        if not menu.strip() or len(menu) > 200:
+        if not menu.strip() or len(menu) > 200 or (query is not None and not 0 < len(query.strip()) <= 200):
             raise VideoError("MENU_INVALID")
-        key = hashlib.sha256(json.dumps([normalized(menu), sorted(synonyms), config.model_dump()], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        parts = [normalized(menu), sorted(synonyms), config.model_dump()] + ([normalized(query)] if query else [])
+        key = hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         cached = self.cache.get(key)
         if not refresh and cached and self.clock() - cached[0] < config.ttl_seconds:
             return {**cached[1], "cache_hit": True, "api_counts": {"search_calls": 0, "details_calls": 0}}
         started = monotonic()
-        query = menu.strip() + " 만드는 법"
+        query = query.strip() if query else menu.strip() + " 만드는 법"
         items = self.client.get("search", {"part": "snippet", "q": query, "type": "video",
                     "order": "relevance", "maxResults": config.max_results, "videoEmbeddable": "true",
                     "relevanceLanguage": config.language, "regionCode": config.region})

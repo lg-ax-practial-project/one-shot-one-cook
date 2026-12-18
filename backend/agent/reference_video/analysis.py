@@ -223,8 +223,10 @@ class GeminiVideoProvider:
         return observation
 
 
-def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_sec=180, call_timeout=90):
-    """Integrated cap: <=2 Gemini requests INCLUDING at most one schema recovery."""
+def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_sec=180, call_timeout=90, max_calls=2):
+    """Integrated cap: <=2 Gemini requests INCLUDING at most one schema recovery. max_calls lowers the cap when the
+    caller has already spent part of its per-request budget (selection.select_reference_video)."""
+    max_calls = max(0, min(2, max_calls))
     provider.ready()
     started, calls, recoveries, errors = monotonic(), 0, 0, []
     for raw in candidates[:2]:
@@ -234,7 +236,7 @@ def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_
         if cached:
             return {**cached, "cache_hit": True, "api_counts": {"gemini_calls": calls, "schema_recoveries": recoveries}}
         recovery = False
-        while calls < 2:
+        while calls < max_calls:
             remaining = deadline_sec - (monotonic() - started)
             if remaining <= 0:
                 errors.append("VIDEO_DEADLINE")
@@ -268,7 +270,7 @@ def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_
                     raise VideoAnalysisFailed(code, calls, recoveries) from None
                 if code == "VIDEO_TIMESTAMP_INVALID":
                     break  # Semantically invalid timing: try the next candidate within the same cap.
-                if recoveries < 1 and calls < 2:
+                if recoveries < 1 and calls < max_calls:
                     recoveries += 1
                     recovery = True
                     continue
@@ -276,7 +278,7 @@ def analyze_candidates(candidates, reference, provider, *, cache=None, deadline_
             except RecognitionPermanentError as exc:
                 errors.append(exc.code)
                 # Only malformed structured output can recover. Quota/auth/etc stop immediately.
-                if exc.code == "PROVIDER_RESPONSE_INVALID" and recoveries < 1 and calls < 2:
+                if exc.code == "PROVIDER_RESPONSE_INVALID" and recoveries < 1 and calls < max_calls:
                     recoveries += 1
                     recovery = True
                     continue
