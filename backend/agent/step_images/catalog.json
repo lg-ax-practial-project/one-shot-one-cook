@@ -1061,17 +1061,15 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "CHECKED",
-    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
-    "at": "2026-12-18",
-    "notes": "간장·참기름 그릇, 다진 마늘, 간 생강, 양념을 섞은 볼과 숟가락. 구석에 손질 전 통마늘 한 쪽과 생강 토막(자동 검수 FAIL 사유)."
+    "status": "NOT_CHECKED",
+    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
    },
-   "usable": false,
+   "usable": true,
    "origin": "generated",
    "model": "gpt-image-2.6-sunburst",
-   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 작은 볼에 간 생강, 다진 마늘, 간장, 참기름을 숟가락으로 섞어 밑간 양념 만들기\n- Ingredients: 간 생강, 다진 마늘, 간장, 참기름\n- Tools: 작은 볼, 숟가락, 도마\n- Before: 도마 위 생강·마늘과 간장\n- Expected look after: 갈색 간장 양념 속에 간 생강과 다진 마늘이 보이는 작은 볼 (고기는 없음)\n- Recipe step text (context only, never write it in the picture): 생강과 마늘을 다져 간장, 소금, 후추, 참기름과 섞어 양념을 만든다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
-   "made_at": "2026-12-18T03:48:11+00:00",
-   "sha256": "f077e226f294a426f6e63cb5d5f280d1064a5101ef0644c6305e7877bdd20e80",
+   "prompt": "Realistic food photography of a home kitchen: natural window light, real ingredients and real cookware, top-down or 45-degree angle, shallow depth of field, true-to-life colors and textures. Not an illustration, not a cartoon, not 3D render, not painted. Prefer showing the prepared result and the ingredients on the cutting board or in the pan; if a knife is shown it lies flat beside the board with the blade turned away; no hand close-ups. No text, letters, numbers, labels, logos, brands or watermarks: the picture must contain no writing of any kind. One single scene of the step (no panels, no arrows). Nothing unsafe.\n\nShow this cooking step (Korean description):\n- Action: 작은 볼에 간 생강, 다진 마늘, 간장, 참기름을 숟가락으로 섞어 밑간 양념 만들기\n- Ingredients: 간 생강, 다진 마늘, 간장, 참기름\n- Tools: 작은 볼, 숟가락, 도마\n- Before: 작은 그릇에 담아 둔 간 생강과 다진 마늘, 간장과 참기름 그릇 (통마늘·통생강은 화면에 없음)\n- Expected look after: 갈색 간장 양념 속에 간 생강과 다진 마늘이 보이는 작은 볼 (고기·통마늘·통생강은 없음)\n- Recipe step text (context only, never write it in the picture): 생강과 마늘을 다져 간장, 소금, 후추, 참기름과 섞어 양념을 만든다.\nShow only what is listed. Do not add other ingredients, garnish, tools or steps.",
+   "made_at": "2026-12-18T03:50:55+00:00",
+   "sha256": "d87e3409d122b95114647f22cd4379cd6fa3db873d3c3d77ca794904d4fe0be3",
    "auto_review": {
     "model": "gpt-4.1-mini",
     "ingredients_match": true,
@@ -1079,22 +1077,12 @@
     "tools_match": true,
     "state_match": true,
     "unsafe": false,
-    "extra_items": [
-     "whole ginger piece",
-     "whole garlic clove"
-    ],
+    "extra_items": [],
     "text_or_logo": false,
     "cartoon": false,
-    "verdict": "FAIL",
-    "notes": "전체적으로 적절하나 도마 위에 전체 생강과 마늘이 포함되어 있어 단계 재현과 다소 차이가 있습니다."
-   },
-   "depicted_ingredients": [
-    "생강",
-    "마늘"
-   ],
-   "ingredient_neutral": false,
-   "depicted_unidentified": false,
-   "menu_specific": true
+    "verdict": "PASS",
+    "notes": "양념 재료와 도구가 정확하게 보여져 있어 단계 설명과 일치합니다."
+   }
   },
   {
    "asset_id": "menu-maff-chicken-karaage-v2-s1-marinate",
