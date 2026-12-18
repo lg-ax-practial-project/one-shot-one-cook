@@ -171,6 +171,8 @@ class ApplianceSetting(Model):
     execution_type: Literal["manual", "automatic", "unsupported"] = "unsupported"
     requires_user_approval: bool = True
     limitation: str | None = None
+    # G03: the one setting value shown to the user ("인덕션 6단"); always the same value as final_setting.
+    display_text: str | None = Field(default=None, max_length=60)
     validation_issues: list[Issue] = Field(default_factory=list)
     data_mode: Literal["live", "fixture"] = "live"
     selection_origin: Literal["catalog", "registered", "fixture"] | None = None
@@ -187,6 +189,9 @@ class ApplianceSetting(Model):
             raise ValueError("verified result requires a final setting")
         if self.execution_type == "automatic":
             raise ValueError("phase two does not establish device control capability")
+        level = (self.final_setting or {}).get("heat_level")
+        if self.display_text is not None and (self.final_setting is None or (level is not None and f"{level}단" not in self.display_text)):
+            raise ValueError("display text must show the final setting")  # G03: shown value == transferred value
         return self
 
 

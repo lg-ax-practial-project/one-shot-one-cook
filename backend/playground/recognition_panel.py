@@ -488,9 +488,6 @@ def render_recognition(st):
         plan = st.session_state['recognition_plan']
         if plan.get('plan', {}).get('cooking_tasks') is not None and plan.get('plan', {}).get('ingredients') is not None:
             render_user_plan(st, plan, st.session_state.get('playground_user'))
-            from playground.user_flow_panel import render_induction_choice
-            render_induction_choice(st, plan, dict(st.session_state.get('recognition_induction_levels') or {}), 'user',
-                                    prefix='recognition')
             from playground.user_flow_panel import render_tool_capacity
             render_tool_capacity(st, plan, dict(st.session_state.get('recognition_tool_capacities') or {}), 'user',
                                  prefix='recognition')

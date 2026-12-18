@@ -182,34 +182,18 @@ def test_user_mode_without_catalog_shows_an_error_and_no_plan(monkeypatch):
     assert 'flow_plan' not in app.session_state
 
 
-def test_screen_induction_level_pick_replans_and_reset_on_change():
-    # STEP 5-B B12: the range is offered with nothing pre-selected; picking a level re-plans (a button press)
-    # and the new plan carries the user's choice as an approval-gated setting.
+def test_screen_shows_one_induction_level_and_no_range_picker():
+    # G03: the plan shows one decided level (the Mock setting's value); no range or level picker is offered.
     app = AppTest.from_file(str(APP)).run(timeout=60)
     app.selectbox(key='flow_mode').set_value('exact').run(timeout=60)
     app.selectbox(key='flow_recipe').set_value(KARAAGE).run(timeout=60)
     app.button(key='flow_plan_submit').click().run(timeout=120)
     assert not app.exception and 'flow_plan_error' not in app.session_state
-    choices = [s for s in app.selectbox if str(s.key).startswith('flow_induction_')]
-    assert len(choices) == 1 and choices[0].value == '기본 제안 사용'
-    assert choices[0].options == ['기본 제안 8단 (공식 범위 시작값)', '8단 (직접 선택)', '9단 (직접 선택)']
-    # Hotfix v4 T5: the start of the official range is already the (approval-gated) default proposal.
-    [default] = app.session_state['flow_plan']['output']['plan']['appliance_settings']
-    assert default['candidate_setting']['origin'] == 'OFFICIAL_RANGE_START'
-    runs = len(app.session_state['agent_runs'])
-    choices[0].set_value(8).run(timeout=60)
-    assert len(app.session_state['agent_runs']) == runs  # picking alone calls nothing
-    app.button(key='flow_induction_replan').click().run(timeout=120)
-    assert not app.exception and 'flow_plan_error' not in app.session_state
-    plan = app.session_state['flow_plan']
-    assert plan['request']['context']['induction_levels'] == {choices[0].key.removeprefix('flow_induction_'): 8}
-    [setting] = plan['output']['plan']['appliance_settings']
-    assert setting['final_setting'] == {'heat_level': 8} and setting['setting_id'].endswith(':induction-level-8')
-    assert setting['candidate_setting']['origin'] == 'USER_SELECTED'
-    assert len(app.session_state['agent_runs']) == runs + 1
-    # A different request (servings) drops the pick: nothing carries over silently.
-    app.select_slider(key='flow_servings').set_value(3).run(timeout=60)
-    assert 'flow_plan' not in app.session_state and 'flow_induction_levels' not in app.session_state
+    assert not [s for s in app.selectbox if str(s.key).startswith('flow_induction_')]
+    [setting] = app.session_state['flow_plan']['output']['plan']['appliance_settings']
+    assert setting['final_setting'] == {'heat_level': 8} and setting['display_text'] == '인덕션 8단'
+    shown = ' '.join(str(x.value) for x in app.markdown) + ' '.join(str(x.value) for x in app.caption)
+    assert '참고 범위' not in shown and '권장 시작' not in shown
 
 
 def test_screen_cooking_input_follows_the_plan_just_made():

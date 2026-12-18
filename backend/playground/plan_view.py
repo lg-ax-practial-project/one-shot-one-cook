@@ -146,10 +146,6 @@ BASIS_TEXT = {
     'OFFICIAL_USAGE_RANGE': '근거: 제조사 가이드',
     'APPROVED_SIMILAR_RULE': '근거: 개발팀 승인 대응 규칙',
 }
-START_RULE_TEXT = {
-    'OFFICIAL_RANGE_START': '시작값은 참고 범위의 가장 낮은 단계(서비스 규칙, 제조사 권장값 아님)',
-    'USER_SELECTED': '사용자가 범위 안에서 고른 단계',
-}
 
 
 def start_setting(setting):
@@ -161,6 +157,20 @@ def start_setting(setting):
     return level, origin
 
 
+def shown_level(guide, setting=None):
+    """G03: the one level the user sees. The Mock setting's final value wins (shown = transferred); otherwise the
+    Agent's decided level for the task. None when the Agent decided no level (manual guidance)."""
+    level, _ = start_setting(setting)
+    if level is not None:
+        return level
+    decided = (guide or {}).get('decided_setting')
+    if decided is None and (guide or {}).get('model_code'):
+        # A plan saved before G03 has no decided_setting: the same Agent rule decides it (no new number).
+        from agent.planning.appliance.guidance import decided_heat, load_guides
+        decided = decided_heat(guide, load_guides().get(guide['model_code']))
+    return (decided or {}).get('heat_level')
+
+
 def _stovetop_text(guide, setting=None):
     heat, model = guide['heat'], guide.get('model_code')
     parts = [f"인덕션 {model}" if model else '인덕션']
@@ -168,21 +178,21 @@ def _stovetop_text(guide, setting=None):
     codes = _codes(heat)
     ranged = [p for p in heat.get('phases') or [] if 'level_min' in p or p.get('level') == 'TURBO']
     level = heat.get('source_level')
-    start, start_rule = start_setting(setting)
-    if isinstance(level, int):
-        parts.append(f"권장 시작 {level}단 · 원문 {level}단 (모델 설정 범위 안) · {BASIS_TEXT['SOURCE']}")
-    elif ranged:
-        if start is not None:
-            parts.append(f"권장 시작 {start}단")
-        parts.append('참고 범위 ' + ', '.join(_phase_text(p) for p in ranged))
-        origins = {p.get('origin') or 'OFFICIAL_USAGE_RANGE' for p in ranged}
-        basis = [BASIS_TEXT[o] for o in ('APPROVED_SIMILAR_RULE', 'OFFICIAL_USAGE_RANGE') if o in origins]
-        rule = next((p.get('rule_id') for p in ranged if p.get('rule_id')), None)
-        if 'APPROVED_SIMILAR_RULE' in origins:
-            basis = [f"{BASIS_TEXT['APPROVED_SIMILAR_RULE']}({rule}) → 제조사 가이드 범주"]
-        if start is not None and start_rule in START_RULE_TEXT:
-            basis.append(START_RULE_TEXT[start_rule])
-        parts.append(' · '.join(basis))
+    # G03: one setting value; the official reference range and the start rule stay in the Agent's detail fields.
+    decided = shown_level(guide, setting)
+    if decided is not None:
+        parts.append(f"{decided}단")
+        if isinstance(level, int):
+            parts.append(BASIS_TEXT['SOURCE'])
+        else:
+            origins = {p.get('origin') or 'OFFICIAL_USAGE_RANGE' for p in ranged}
+            rule = next((p.get('rule_id') for p in ranged if p.get('rule_id')), None)
+            parts.append(f"{BASIS_TEXT['APPROVED_SIMILAR_RULE']}({rule})" if 'APPROVED_SIMILAR_RULE' in origins
+                         else BASIS_TEXT['OFFICIAL_USAGE_RANGE'])
+        if setting:
+            parts.append('승인하면 설정 전송(Mock)')
+    elif ranged and all(p.get('level') == 'TURBO' for p in ranged) and heat.get('status') == 'AI_SUGGESTED':
+        parts.append(_phase_text(ranged[0]))  # TURBO is one setting of its own, not a range
     if words:
         parts.append(('원문 ' if ranged or isinstance(level, int) else '원문 불 세기: ') +
                      ', '.join(f"'{w}'" if ranged or isinstance(level, int) else w for w in words))

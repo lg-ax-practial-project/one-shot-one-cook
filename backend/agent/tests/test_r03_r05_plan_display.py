@@ -45,17 +45,18 @@ def test_every_ingredient_has_an_amount_text_and_no_new_number(item, amount):
 
 def test_a_level_range_shows_the_official_range_and_the_source_heat_word():
     text = appliance_text(guide_for('팬에 기름을 두르고 중불에서 양파를 볶는다.'))
-    assert text.startswith('인덕션 BEF3WBQT · 참고 범위 볶음, 구이, 전 6~8단 · 근거: 제조사 가이드') and "원문 '중불'" in text
-    assert '권장 시작' not in text  # no approval-gated setting was made for this task: no start value is shown
+    # G03: one decided level, never the range; the source heat word stays beside it.
+    assert text.startswith('인덕션 BEF3WBQT · 6단 · 근거: 제조사 가이드') and "원문 '중불'" in text
+    assert '권장' not in text and '~' not in text and '참고 범위' not in text
 
 
 def test_the_start_value_and_its_rule_are_shown_apart_from_the_official_range():
     setting = {'final_setting': {'heat_level': 6}, 'candidate_setting': {'heat_level': 6, 'origin': 'OFFICIAL_RANGE_START'}}
     text = appliance_text(guide_for('팬에 버터를 넣고 양파를 볶는다.'), setting=setting)
-    assert text.startswith('인덕션 BEF3WBQT · 권장 시작 6단 · 참고 범위 볶음, 구이, 전 6~8단 · 근거: 제조사 가이드')
-    assert '서비스 규칙, 제조사 권장값 아님' in text and '원문' not in text
+    assert text == '인덕션 BEF3WBQT · 6단 · 근거: 제조사 가이드 · 승인하면 설정 전송(Mock)'
     picked = {'final_setting': {'heat_level': 7}, 'candidate_setting': {'heat_level': 7, 'origin': 'USER_SELECTED'}}
-    assert '권장 시작 7단' in appliance_text(guide_for('팬에 버터를 넣고 양파를 볶는다.'), setting=picked)
+    # The shown value is always the Mock setting's own value (G03: shown == transferred).
+    assert appliance_text(guide_for('팬에 버터를 넣고 양파를 볶는다.'), setting=picked).startswith('인덕션 BEF3WBQT · 7단 · ')
 
 
 def test_an_approved_similar_rule_is_labelled_as_the_team_rule():
@@ -65,7 +66,9 @@ def test_an_approved_similar_rule_is_labelled_as_the_team_rule():
     guide = stovetop_guidance('풀어 둔 카레를 냄비에 붓고 더 끓인다.', GUIDE, '풀어 둔 카레를 냄비에 붓고 더 끓인다.', similar_rules=(rule,))
     guide['model_code'] = 'BEF3WBQT'
     text = appliance_text(guide, setting={'final_setting': {'heat_level': 4}, 'candidate_setting': {'origin': 'OFFICIAL_RANGE_START'}})
-    assert '권장 시작 4단' in text and '죽, 스프 4~7단' in text and '개발팀 승인 대응 규칙(induction-thick-simmer)' in text
+    assert text.startswith('인덕션 BEF3WBQT · 4단 · 개발팀 승인 대응 규칙(induction-thick-simmer)') or \
+        text.startswith('인덕션 BEF3WBQT · 4단 · 근거: 개발팀 승인 대응 규칙(induction-thick-simmer)')
+    assert '4~7단' not in text and '권장' not in text
 
 
 def test_no_level_shows_the_source_heat_word_and_the_reason_in_user_words():
@@ -86,11 +89,11 @@ def test_the_reported_curry_simmer_step_no_longer_says_no_heat_category():
 
 def test_a_heat_change_in_the_source_is_explained_without_a_number():
     text = appliance_text(guide_for('센불에서 볶다가 약불로 줄여 익힌다.'))
-    assert '6~8단' in text and "'센불'" in text and '불 세기를 바꾸라고' in text
+    assert '단 ·' not in text and '~' not in text and "'센불'" in text and '불 세기를 바꾸라고' in text  # no number
 
 
 def test_validated_source_level_and_turbo_stay_as_before():
-    assert '원문 5단 (모델 설정 범위 안)' in appliance_text(guide_for('인덕션 5단에서 볶는다.'))
+    assert appliance_text(guide_for('인덕션 5단에서 볶는다.')).startswith('인덕션 BEF3WBQT · 5단 · 근거: 원문 단계')
     turbo = appliance_text(guide_for('끓는 물에 시금치를 데친다.'))
     assert '터보' in turbo and '~' not in turbo
 
@@ -110,7 +113,7 @@ def test_oven_mock_target_says_it_is_sent_from_the_app_as_mock():
 
 @pytest.mark.parametrize('step', ['팬에 반죽을 한 국자씩 올려 앞뒤로 부친다.', '두부를 노릇하게 지진다.'])
 def test_buchinda_and_jijinda_reach_the_official_pan_range(step):
-    assert '볶음, 구이, 전 6~8단' in appliance_text(guide_for(step))
+    assert appliance_text(guide_for(step)).startswith('인덕션 BEF3WBQT · 6단 · 근거: 제조사 가이드')  # G03: one level
 
 
 def test_a_finished_participle_is_not_this_steps_pan_action():
