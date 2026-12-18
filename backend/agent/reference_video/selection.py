@@ -126,10 +126,24 @@ def recipe_actions(recipe):
     return [classify(step.get("instruction") or "") for step in recipe.get("steps") or []]
 
 
+MENU_SUFFIX = re.compile(r"\s*(?:황금\s*)?(?:레시피|만들기|만드는\s*(?:법|방법)|요리법|맛있게\s*만드는\s*법)\s*$")
+
+
+def normalize_menu(title):
+    """Menu name for search and the title filter. A web page title may list several dishes and end in "레시피"
+    ("간장치킨, 양념치킨 레시피"): the first dish without the suffix is the menu. DB titles stay as they are."""
+    text = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", str(title or ""))
+    text = " ".join(text.split())
+    for _ in range(2):
+        text = MENU_SUFFIX.sub("", text).strip()
+    first = re.split(r"\s*(?:,|/|·|&|\s및\s|\s또는\s)\s*", text)[0].strip()
+    return MENU_SUFFIX.sub("", first).strip() or " ".join(str(title or "").split())
+
+
 def build_query(recipe, roles=None):
     """Search text made by code from the recipe: normalized menu + core ingredients (+ a characteristic method the
     menu name does not already say). No model call."""
-    menu = " ".join(str(recipe.get("title") or "").split())
+    menu = normalize_menu(recipe.get("title"))
     if not menu:
         raise VideoError("MENU_INVALID")
     core, basis = core_ingredients(recipe, roles)
@@ -243,8 +257,9 @@ def task_matches(analysis, tasks, scene_texts=None):
                         "evidence": (mapping or {}).get("evidence", "대응 장면 미확인")})
             continue
         scene = steps.get(chosen.get(t["step_key"])) or {}
-        text = " ".join([(scene_texts or {}).get(t["step_key"], ""), scene.get("action", ""), scene.get("visual_evidence", ""), scene.get("audio_evidence") or "",
-                         mapping.get("evidence", "")])
+        # What is SEEN in the scene only: narration ("썰어 넣어 주세요" over a stir-fry shot) or the model's own
+        # mapping note is not evidence that this task's action is on screen.
+        text = " ".join([(scene_texts or {}).get(t["step_key"], ""), scene.get("action", ""), scene.get("visual_evidence", "")])
         if sharing.get(t["step_key"], 0) > 1:
             words = ACTION_WORDS.get(t.get("action") or "")
             if not words or not re.search(words, text):
@@ -300,14 +315,14 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
     `analysis` in the result is the unchanged `analyze_candidates` output of the selected video, so
     `planning.video_link.link_result` links it exactly as before."""
     from agent.planning.video_link import analysis_from_video_recipe, recipe_fingerprint
-    from .analysis import VideoAnalysisFailed, analyze_candidates, reference_from_recipe
+    from .analysis import VideoAnalysisFailed, analysis_key, analyze_candidates, reference_from_recipe
 
     started = monotonic()
     recipe = _keyed(recipe)
     config = config or SearchConfig()
     if synonyms is None:
         from agent.recommendation.normalization import POLICY as NAMES
-        synonyms = tuple(NAMES.get("title_aliases", {}).get(_compact(recipe.get("title")), ()))
+        synonyms = tuple(NAMES.get("title_aliases", {}).get(_compact(normalize_menu(recipe.get("title"))), ()))
     tasks = explainable_tasks(recipe, plan)
     counts = {"youtube_search_calls": 0, "youtube_details_calls": 0, "gemini_calls": 0, "schema_recoveries": 0}
     query = build_query(recipe, roles)
@@ -330,9 +345,13 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         counts["youtube_search_calls"] += client.counts.get("search_calls", 0)
         counts["youtube_details_calls"] += client.counts.get("details_calls", 0)
 
-    def analyze(candidate, origin_name):
-        remaining = GEMINI_CALL_CAP - counts["gemini_calls"]
-        entry = {"video_id": candidate["video_id"], "origin": origin_name}
+    def cached(candidate):
+        return bool(cache is not None and cache.get(analysis_key(VideoCandidate.model_validate(candidate), reference, model)))
+
+    def analyze(candidate, origin_name, budget=GEMINI_CALL_CAP):
+        # A cached analysis costs no call, so it is read even when the budget is spent.
+        remaining = max(0, min(budget, GEMINI_CALL_CAP - counts["gemini_calls"]))
+        entry = {"video_id": candidate["video_id"], "origin": origin_name, "call_budget": remaining}
         try:
             analysis = analyze_candidates([candidate], reference, provider, cache=cache, max_calls=remaining,
                                           deadline_sec=max(1, deadline_sec - (monotonic() - started)))
@@ -392,7 +411,8 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
             result["source_video"] = {"url": candidate["url"], "origin": origin, "title": candidate["title"],
                                       "menu_relevant": relevant}
             if relevant:
-                analysis, entry = analyze(candidate, origin)
+                # A source link (not the user's own share) keeps one call for a searched candidate.
+                analysis, entry = analyze(candidate, origin, GEMINI_CALL_CAP if origin == "SHARED" else 1)
                 if analysis is not None and (origin == "SHARED" or entry["fit"]):
                     choose(analysis, entry, candidate, origin)
                     usage(client)
@@ -434,12 +454,17 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         return _finish(result, counts, started, selection_cache, key)
 
     # 4. Analyse the best candidate; the next one once when the first is not fit. Gemini cap includes step 2.
+    # Policy: a fresh candidate beats a schema-recovery retry of the same video, so the first candidate gets one
+    # call when a second one exists; recovery is used only by the last candidate that can still be analysed.
     tried = []
-    for candidate in ranked:
-        if counts["gemini_calls"] >= GEMINI_CALL_CAP or len(tried) >= 2:
+    for index, candidate in enumerate(ranked):
+        if len(tried) >= 2:
             break
         model_candidate = VideoCandidate.model_validate({k: v for k, v in candidate.items() if k in VideoCandidate.model_fields}).model_dump()
-        analysis, entry = analyze(model_candidate, "SEARCH")
+        if counts["gemini_calls"] >= GEMINI_CALL_CAP and not cached(model_candidate):
+            break
+        last = len(tried) == 1 or index == len(ranked) - 1
+        analysis, entry = analyze(model_candidate, "SEARCH", GEMINI_CALL_CAP if last else 1)
         tried.append((analysis, entry, model_candidate))
         if analysis is not None and entry["fit"]:
             break

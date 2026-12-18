@@ -190,14 +190,63 @@ def test_threshold_is_explicit_and_below_it_is_unfit():
     assert [a["unfit_reason"] for a in result["analyzed"]] == ["BELOW_MATCH_THRESHOLD"] * 2
 
 
-def test_schema_recovery_counts_against_the_request_cap():
+def test_invalid_first_answer_moves_to_the_next_candidate_instead_of_retrying_the_same_video():
     broken = observation(GOOD).model_dump()
     broken["step_map"][0]["recipe_step_id"] = "invented"
-    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken), VideoObservation.model_validate(broken)],
-                             IDS[2]: observation(GOOD)})
+    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken)], IDS[2]: observation(GOOD)})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube())
-    assert provider.calls == 2 and provider.seen == [IDS[1], IDS[1]]  # no third call for the next candidate
-    assert result["status"] == "NO_VIDEO" and result["api_counts"]["schema_recoveries"] == 1
+    assert provider.seen == [IDS[1], IDS[2]] and result["api_counts"]["gemini_calls"] == 2
+    assert result["api_counts"]["schema_recoveries"] == 0 and result["selected_video"]["video_id"] == IDS[2]
+    assert result["analyzed"][0]["call_budget"] == 1 and result["analyzed"][0]["unfit_reason"] == "ANALYSIS_FAILED"
+
+
+def test_schema_recovery_only_for_the_last_candidate_and_within_the_cap():
+    broken = observation(GOOD).model_dump()
+    broken["step_map"][0]["recipe_step_id"] = "invented"
+    only = FakeYouTube(items=[DEFAULT_ITEMS[1]])
+    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken), observation(GOOD)]})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=only)
+    assert provider.seen == [IDS[1], IDS[1]] and result["api_counts"] == {
+        "youtube_search_calls": 1, "youtube_details_calls": 1, "gemini_calls": 2, "schema_recoveries": 1}
+    assert result["status"] == "SELECTED"
+
+
+def test_cached_next_candidate_is_read_even_when_the_call_budget_is_spent():
+    video_cache = MemoryCache()
+    warm = FakeProvider({IDS[2]: observation(GOOD)})
+    select_reference_video(curry(), warm, plan=plan(), client_factory=FakeYouTube(items=[DEFAULT_ITEMS[2]]), cache=video_cache)
+    broken = observation(GOOD).model_dump()
+    broken["step_map"][0]["recipe_step_id"] = "invented"
+    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken)] * 2})
+    # the source video spends one call, the first searched candidate the second; the cached one costs nothing
+    youtube = FakeYouTube(source=item(IDS[3], "카레라이스 쉽게 만들기"))
+    provider.by_video[IDS[3]] = observation(POOR)
+    result = select_reference_video(curry(kind="external_web", url="https://youtu.be/" + IDS[3]), provider, plan=plan(),
+                                    client_factory=youtube, cache=video_cache)
+    assert provider.seen == [IDS[3], IDS[1]] and result["api_counts"]["gemini_calls"] == 2
+    assert result["selected_video"]["video_id"] == IDS[2] and result["analyzed"][-1]["cache_hit"] is True
+
+
+def test_narration_alone_does_not_put_a_cutting_task_on_a_stir_fry_scene():
+    scenes = [("v1", "00:10", "00:40", "감자를 깍둑썰기", "도마 위 감자"),
+              ("v2", "00:40", "01:30", "팬에 쇠고기와 채소를 넣어 볶는다", "팬에서 볶음"),
+              ("v3", "01:30", "03:00", "물을 붓고 끓인다", "냄비가 끓음"),
+              ("v4", "03:00", "03:30", "밥 위에 카레를 얹는다", "접시")]
+    raw = observation(GOOD, scenes).model_dump()
+    raw["video_steps"][1]["audio_evidence"] = "감자를 먹기 좋게 썰어 넣어 주세요"
+    raw["step_map"][0]["evidence"] = "감자를 썰어 볶는 과정 일치"
+    provider = FakeProvider({IDS[1]: VideoObservation.model_validate(raw)})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube())
+    rows = {r["task_id"].split(":")[1]: r for r in result["task_matches"]}
+    assert rows["t1"]["unmatched_reason"] == "ACTION_NOT_IN_SCENE" and rows["t2"]["video_start_sec"] == 40
+
+
+@pytest.mark.parametrize("title,menu", [("간장치킨, 양념치킨 레시피", "간장치킨"), ("하차푸리 만들기", "하차푸리"),
+                                        ("닭볶음탕(닭도리탕) 레시피", "닭볶음탕"), ("카레라이스", "카레라이스")])
+def test_web_page_titles_are_normalized_to_one_menu(title, menu):
+    recipe = {**curry(), "title": title}
+    query = build_query(recipe)
+    assert query["menu"] == menu and query["text"].startswith(menu + " ")
 
 
 def test_source_linked_video_first_no_search_when_fit():

@@ -2,7 +2,8 @@
 
 before: the existing path (search "<menu> 만드는 법", candidates by views, `analyze_candidates(candidates[:2])`).
 after:  `selection.select_reference_video` (recipe-built query, ranked candidates, match threshold, cap 2).
-Both use one in-memory analysis cache, so a video analysed by `before` is not paid for again by `after`.
+Both use one analysis cache (backend/.local/video_cache, LocalVideoCache), so a video analysed by `before` or by
+an earlier run is not paid for again. Full analyses are written to the output so results can be re-scored offline.
 Paid APIs: YouTube search.list <=1 + videos.list <=1 per side, Gemini video <=2 per side (minus cache hits).
 
 backend$ python -m agent.reference_video.evaluation.compare_selection --input agent/reference_video/evaluation/inputs/curry.json \
@@ -61,6 +62,7 @@ def main():
     parser.add_argument("--input", type=Path, required=True, help="JSON with 'recipe' and optional 'plan'")
     parser.add_argument("--model", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--no-disk-cache", action="store_true")
     parser.add_argument("--skip-before", action="store_true", help="Reuse an earlier before run (no paid call for it)")
     args = parser.parse_args()
     backend = Path(__file__).resolve().parents[3]
@@ -77,24 +79,34 @@ def main():
     recipe, plan = _keyed(data["recipe"]), data.get("plan")
     tasks = explainable_tasks(recipe, plan)
     synonyms = tuple(NAMES.get("title_aliases", {}).get(_compact(recipe["title"]), ()))
-    cache = MemoryCache()
+    from agent.reference_video.cache import LocalVideoCache
+    cache = MemoryCache() if args.no_disk_cache else LocalVideoCache()
+    analyses = {}  # every analysis read from or written to the cache in this run, by video id
+
+    class Recording:
+        def get(self, key):
+            value = cache.get(key)
+            if value and value.get("video", {}).get("video_id"):
+                analyses[value["video"]["video_id"]] = value
+            return value
+
+        def put(self, key, value):
+            analyses[value["video"]["video_id"]] = value
+            cache.put(key, value)
+    recording = Recording()
     result = {"input": str(args.input.name), "recipe_id": recipe["recipe_id"], "title": recipe["title"],
               "model": args.model, "video_tasks": sum(t["explainable"] for t in tasks), "plan_used": bool(plan)}
     provider = GeminiVideoProvider(model=args.model)
     if not args.skip_before:
-        result["before"] = before(recipe, tasks, provider, cache, synonyms)
+        result["before"] = before(recipe, tasks, provider, recording, synonyms)
     provider_after = GeminiVideoProvider(model=args.model)
     started = monotonic()
-    after = select_reference_video(recipe, provider_after, plan=plan, cache=cache, synonyms=synonyms)
+    after = select_reference_video(recipe, provider_after, plan=plan, cache=recording)
     after["elapsed_sec"] = round(monotonic() - started, 3)
-    after.pop("analysis", None)  # the selected analysis is summarised below
-    for entry in after.get("analyzed", []):
-        entry.setdefault("video_steps", None)
     result["after"] = after
     result["gemini_usage"] = {"before": provider.usage, "after": provider_after.usage}
-    result["analyses_in_cache"] = {k: summary(v, tasks)["video"] for k, v in cache.items()}
-    result["video_steps_by_video"] = {v["video"]["video_id"]: (v.get("observation") or {}).get("video_steps")
-                                      for v in cache.values()}
+    result["analyses"] = analyses  # full analyze_candidates results (no keys or credentials inside)
+    result["video_steps_by_video"] = {vid: (v.get("observation") or {}).get("video_steps") for vid, v in analyses.items()}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     b = result.get("before", {})
