@@ -565,6 +565,8 @@ class PrototypeFlow {
             return {
               'sentence': true,
               'status': result['status'],
+              'menu': result['menu'],
+              'webSearch': result['web_search_available'] == true,
               'message': result['message'],
               'safetyNotice': result['safety_notice'],
               'items': _storeReferenceRecipes(

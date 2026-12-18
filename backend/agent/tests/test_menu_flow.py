@@ -221,10 +221,12 @@ def test_all_candidates_fail_within_limits_with_reasons():
     web = DepthWeb(search=search(*[(u, '치킨 가라아게') for u in urls]), bodies={u: BODY for u in urls})
     llm = FakeLLM({**EXTRACTION, 'recipe_found': False, 'ingredients': [], 'steps': []})
     result = find_external_recipe('치킨 가라아게', runtime=ext(web, llm))
-    assert result['status'] == 'INSUFFICIENT' and len(result['candidates']) == 6
-    assert result['api_usage']['llm_calls'] == 3 and result['api_usage']['search_calls'] <= 2
-    assert result['api_usage']['documents'] <= 6 and 'CALL_LIMIT_REACHED' in result['issues']
-    assert result['failure_reasons'].get('RECIPE_NOT_FOUND_IN_PAGE') == 3
+    # P0 TASK 2 limits: 12 candidates, 8 results per search, 4 structuring calls, 8 documents.
+    assert result['status'] == 'INSUFFICIENT' and len(result['candidates']) == 8
+    assert result['failure_kind'] == 'VERIFICATION_REJECTED'
+    assert result['api_usage']['llm_calls'] == 4 and result['api_usage']['search_calls'] <= 3
+    assert result['api_usage']['documents'] <= 8 and 'CALL_LIMIT_REACHED' in result['issues']
+    assert result['failure_reasons'].get('RECIPE_NOT_FOUND_IN_PAGE') == 4
 
 
 def test_second_query_uses_rephrasing_when_first_finds_nothing_relevant():

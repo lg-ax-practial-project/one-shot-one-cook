@@ -156,6 +156,9 @@ class TextRecognitionResult(Model):
     decision: MenuDecision
     menu: str | None
     decision_reason: str | None
+    # P0 TASK 2: the sentence names one menu the catalog lacks; the app may offer the web recipe search
+    # (with the user's consent, as for a bare menu name). Never searched here.
+    web_search_available: bool = False
 
 
 class MenuResult(Model):

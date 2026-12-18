@@ -832,7 +832,10 @@ function searchMenu(name, firstRecipe) {
     const result = await callFlutter('searchMenu', { query: name });
     if (!current()) return;
     if (!result.items.length) {
-      if (result.message) notice(result.message);
+      // A sentence that names one menu the catalog lacks gets the same consented web search as a bare name.
+      if (result.sentence && result.webSearch && typeof result.menu === 'string' && result.menu.trim()) {
+        offerMenuPlan(result.menu.trim());
+      } else if (result.message) notice(result.message);
       else if (result.sentence) notice('조건에 맞는 레시피를 찾지 못했어요. 재료나 조건을 바꿔 다시 적어 주세요.');
       else if (firstRecipe) notice('추가할 메뉴를 찾지 못했어요. 메뉴 이름을 바꿔 다시 검색해 주세요.');
       else offerMenuPlan(name);
@@ -1975,15 +1978,24 @@ function showMenuPlanPreview(preview) {
     const issues = new Set(preview.source_issues ?? []);
     const unavailable = preview.source_status === 'UNAVAILABLE';
     const incomplete = issues.has('BODY_INCOMPLETE') || preview.source_status === 'INSUFFICIENT';
+    const failureMessages = {
+      NO_SEARCH_RESULTS: '웹 검색 결과가 없었어요. 메뉴 이름을 바꿔 다시 검색해 주세요.',
+      NO_MATCHING_RESULTS: '검색 결과에 입력한 메뉴와 같은 레시피가 없었어요.',
+      API_FAILED: '지금은 웹 검색을 할 수 없어요. 잠시 후 다시 시도해 주세요.',
+      EXTRACT_FAILED: '레시피 페이지를 찾았지만 본문을 읽지 못했어요. 잠시 후 다시 시도해 주세요.',
+      VERIFICATION_REJECTED: '웹에서 후보를 찾았지만 같은 메뉴의 재료와 조리 순서를 원문에서 확인하지 못했어요.',
+      INVALID_MENU: '메뉴 이름만 적어 주세요.',
+    };
     const message = issues.has('URL_DNS_FAILED')
       ? '검색 결과의 일부 페이지에 연결하지 못했어요. 레시피 본문을 확인할 수 없었어요.'
-      : unavailable ? '지금은 웹 검색 결과를 확인하기 어려워요. 잠시 후 다시 시도해 주세요.'
+      : failureMessages[preview.source_failure]
+      ?? (unavailable ? '지금은 웹 검색 결과를 확인하기 어려워요. 잠시 후 다시 시도해 주세요.'
       : incomplete ? '웹에서 후보를 찾았지만 재료와 조리 순서를 충분히 확인하지 못했어요.'
-      : '입력한 메뉴와 일치하는 레시피를 찾지 못했어요.';
+      : '입력한 메뉴와 일치하는 레시피를 찾지 못했어요.');
     children.push(el('p', 'mu', message));
     const similar = (preview.db_partial_titles ?? []).map((item) => item.title).filter(Boolean);
     if (similar.length) children.push(el('div', 'mu', `비슷한 등록 메뉴 · ${similar.join(', ')}`));
-    if (unavailable || issues.has('URL_DNS_FAILED')) {
+    if (unavailable || issues.has('URL_DNS_FAILED') || ['API_FAILED', 'EXTRACT_FAILED'].includes(preview.source_failure)) {
       children.push(button('다시 검색', 'btn g', () => menuPlanPreview(preview.menu)));
     }
     children.push(button('메뉴 이름 바꾸기', 'btn g', () =>

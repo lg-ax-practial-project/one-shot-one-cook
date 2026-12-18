@@ -31,6 +31,8 @@ def summarize(menu, servings, out):
         'origin': source.get('origin'), 'source_status': source.get('status'),
         'recipe_id': source.get('recipe_id'), 'recipe_version': source.get('recipe_version'),
         'title': source.get('title'), 'source_issues': list(source.get('issues') or []),
+        # P0 TASK 2: NO_SEARCH_RESULTS / NO_MATCHING_RESULTS / API_FAILED / EXTRACT_FAILED / VERIFICATION_REJECTED
+        'source_failure': source.get('failure_kind'),
         'db_partial_titles': list(source.get('db_partial_titles') or []),
         'external_source': {'url': external.get('url'), 'page_title': external.get('page_title'),
                             'retrieved_at': external.get('retrieved_at'), 'human_reviewed': False} if external else None,

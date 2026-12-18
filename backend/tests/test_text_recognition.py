@@ -97,3 +97,18 @@ def test_endpoint_returns_recognized_recipes(api, enabled, monkeypatch):  # noqa
     }
     assert [i["recipe_id"] for i in response.json()["items"]] == ["a"]
     assert api.post("/v1/recognitions/text", json={"text": "x" * 201}).status_code == 422
+
+
+def test_sentence_naming_an_unregistered_menu_offers_the_web_search(enabled):
+    """P0 TASK 2: "마라샹궈 만드는 법 알려줘" names one menu the catalog lacks. The search still runs only after the
+    user's consent in the app (allow_external stays False here)."""
+    out = text_recognition.recognize(
+        "마라샹궈 만드는 법 알려줘",
+        runner=lambda t: flow({"status": "NO_MATCH", "issues": [], "candidates": []}, menu="마라샹궈",
+                              reason="EXTERNAL_SEARCH_DISABLED"),
+        originals=lambda ids: {})
+    assert out["web_search_available"] is True and out["menu"] == "마라샹궈"
+    other = text_recognition.recognize(
+        "닭고기 요리", runner=lambda t: flow({"status": "NO_MATCH", "issues": [], "candidates": []},
+                                         reason="NOT_A_SPECIFIC_MENU"), originals=lambda ids: {})
+    assert other["web_search_available"] is False

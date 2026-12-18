@@ -51,6 +51,8 @@ def recognize(text, *, runner=None, originals=None):
         "issues": issues,
         "message": message,
         "safety_notice": ALLERGY_NOTICE if "ALLERGY_CHECK_REQUIRED" in issues else None,
+        "web_search_available": bool(not items and flow.get("menu")
+                                     and flow["decision_reason"] == "EXTERNAL_SEARCH_DISABLED"),
     }
 
 

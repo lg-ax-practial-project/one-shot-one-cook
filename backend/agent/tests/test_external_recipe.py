@@ -263,7 +263,7 @@ def test_recipe_like_body_is_structured_first_without_site_preference():
     assert len(llm.calls) == 1 and llm.calls[0]['page_url'] == 'https://m.blog.naver.com/a/1'
 
 
-def test_time_or_cut_text_is_not_accepted_as_amount_and_unmeasured_page_is_insufficient():
+def test_time_or_cut_text_is_not_accepted_as_amount_and_unmeasured_page_keeps_amounts_unknown():
     data = deepcopy(EXTRACTION)
     body = BODY + '\n- 우유 10분 정도\n'
     data['ingredients'].append({'name': '우유', 'amount_text': '10분 정도', 'group': None, 'quote': '우유 10분 정도'})
@@ -272,7 +272,9 @@ def test_time_or_cut_text_is_not_accepted_as_amount_and_unmeasured_page_is_insuf
     for item in data['ingredients']:
         item['amount_text'] = None
     parts, issues = verify_extraction(ExternalExtraction.model_validate(data), normalize_text(body), '치킨 가라아게')
-    assert parts is None and 'SOURCE_INSUFFICIENT' in issues
+    # P0 TASK 2: a page without amounts is no longer thrown away; no amount is invented and Planning decides.
+    assert parts is not None and 'AMOUNTS_INSUFFICIENT' in issues and 'SOURCE_INSUFFICIENT' not in issues
+    assert all(x.amount_text is None for x in parts['ingredients'])
 
 
 def test_page_title_proves_menu_when_dish_name_is_not_verbatim():
