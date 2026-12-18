@@ -94,6 +94,11 @@ class Task(Model):
     # Example picture for the step card (Agent step-images/v1): a reference only, never the user's food.
     image_url: str | None = Field(default=None, max_length=200)
     image_alt: str | None = Field(default=None, max_length=200)
+    # P0 TASK 3: existing = catalog picture, generated = AI picture made and checked for this step, pending = a guide
+    # drawing is shown while the picture is being made, fallback = guide drawing only. image_key identifies the step
+    # content the generated picture was made for.
+    image_status: Literal["existing", "generated", "pending", "fallback"] | None = None
+    image_key: str | None = Field(default=None, max_length=64)
     # Scene of the picked reference video for this step (Agent reference-video map). A reference only.
     video_url: str | None = Field(default=None, max_length=300)
     video_start_sec: int | None = Field(default=None, ge=0)
@@ -580,6 +585,11 @@ class PhotoOutput(Model):
         if self.judgement == "UNKNOWN" and self.next_action == "GO_NEXT":
             raise ValueError("unknown judgement cannot advance cooking")
         return self
+
+
+class StepImageFocus(Model):
+    """The step the user is looking at (parallel cooking): its picture is made next."""
+    task_id: str = Field(min_length=1, max_length=120)
 
 
 class VideoLinkRequest(Model):

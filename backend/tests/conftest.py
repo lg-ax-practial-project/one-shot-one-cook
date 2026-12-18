@@ -52,3 +52,14 @@ def isolated_runtime(runtime_database, monkeypatch):
         monkeypatch.setattr(config, "RECORDS_BACKEND", "postgresql")
         with transaction() as db:
             db.execute("TRUNCATE oneshot.outbox, oneshot.records, oneshot.guest_tokens, oneshot.receipts")
+
+
+@pytest.fixture(autouse=True)
+def picture_queue(monkeypatch):
+    """P0 TASK 3: no broker in tests. Records the step picture batches a request would queue."""
+    from app.services import step_image_jobs
+
+    calls = []
+    monkeypatch.setattr(step_image_jobs, "kick",
+                        lambda owner, session_id, countdown=0: calls.append((owner, session_id)) or True)
+    return calls

@@ -294,12 +294,15 @@ def test_playground_card_shows_picture_or_nothing(monkeypatch):
     st = St()
     assert step_image_view.render_step_image(st, curry_plan(), 'MF-8-v3:t5') is True
     assert '참고용 예시 그림' in st.calls[0][1]['caption']
-    assert step_image_view.render_step_image(st, curry_plan(), 'MF-8-v3:t6') is False  # 통후추 갈기: no picture
+    # P0 TASK 3: a step without a picture shows its guide drawing (no API key here, so nothing is generated)
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    assert step_image_view.render_step_image(st, curry_plan(), 'MF-8-v3:t6') is True
+    assert st.calls[-1][1]['caption'].startswith('단계 안내 그림')
 
     class Broken(St):
         def image(self, *a, **k): raise OSError('cannot read')
     assert step_image_view.render_step_image(Broken(), curry_plan(), 'MF-8-v3:t5') is False
-    monkeypatch.setattr(step_image_view, 'step_images', lambda plan: 1 / 0)
+    monkeypatch.setattr(step_image_view, 'complete_step_images', lambda plan: 1 / 0)
     assert step_image_view.render_step_image(St(), curry_plan(), 'MF-8-v3:t5') is False
 
 
@@ -417,3 +420,31 @@ def test_check_pictures_are_common_and_show_the_same_meat(tmp_path):
     assert got['MF-8-v3:prepare-tools'] == 'tools'
     assert got['MF-8-v3:safety-core-temperature'] == 'done-beef'
     assert 'MF-8-v3:wash-t1' not in got
+
+
+# P0 TASK 3-A: every step the user sees has a picture (existing, else a guide drawing standing in for a generated one).
+def test_every_step_of_the_representative_menus_gets_a_picture():
+    from agent.step_images.fallback import GROUPS, complete_step_images
+    plan = curry_plan()
+    pictures = complete_step_images(plan)
+    assert set(pictures) == {t['task_id'] for t in plan['cooking_tasks']}
+    for task_id, pic in pictures.items():
+        assert local_file(pic['image_url']) is not None, task_id
+    existing = step_images(plan)
+    assert {k for k, p in pictures.items() if p['image_source'] != 'fallback'} == set(existing)
+    checks = [k for k in pictures if k.endswith(('safety-core-temperature', 'prepare-tools')) or ':wash-' in k]
+    assert all(not pictures[k]['needs_generation'] for k in checks)  # checks never get a generated picture
+    for group in GROUPS:  # every guide drawing ships
+        assert local_file('step-images/fallback/' + group + '.svg') is not None
+
+
+def test_generation_key_follows_step_content_and_model():
+    from agent.step_images.generation import cache_key, spec_for
+    plan = curry_plan()
+    task = next(t for t in plan['cooking_tasks'] if t['task_id'] == 'MF-8-v3:t6')
+    key = cache_key(task, plan)
+    assert key == cache_key({**task, 'title': 'other title', 'duration_sec': 99}, plan)  # display fields do not matter
+    assert key != cache_key({**task, 'instruction': task['instruction'] + ' 더'}, plan)
+    assert key != cache_key(task, plan, model='other-image-model')
+    spec = spec_for(task, plan)
+    assert spec['instruction'] and spec['ingredients'] and spec['tools']

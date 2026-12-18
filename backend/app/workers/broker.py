@@ -3,7 +3,7 @@ from app.repositories.db import Failure
 from celery import Celery
 from kombu.exceptions import OperationalError
 
-queue = Celery("oneshotcook", broker=BROKER, include=["app.workers.jobs"])
+queue = Celery("oneshotcook", broker=BROKER, include=["app.workers.jobs", "app.workers.step_images"])
 queue.conf.update(
     task_default_queue="oneshotcook",
     task_serializer="json",

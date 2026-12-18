@@ -308,6 +308,10 @@ def process(self, owner, job_id, attempt):
                     put(db, "job", owner, job_id, job)
                 else:
                     apply(db, owner, s, job, result.model_dump())
+        if job and job["type"] == "plan" and s is not None:
+            from app.services import step_image_jobs
+            if step_image_jobs.pending(s):
+                step_image_jobs.kick(owner, s["session_id"])  # after commit: the image worker reads the stored plan
         return
     except (TimeoutError, ConnectionError, SoftTimeLimitExceeded) as exc:
         if not detailed and self.request.retries < 2 and time.time() + 2 < job["deadline"]:

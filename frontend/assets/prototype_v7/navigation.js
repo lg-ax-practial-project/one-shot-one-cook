@@ -2210,12 +2210,17 @@ function renderStepArtwork(viewport, task) {
     const image = el('img', 'illustration step-photo');
     image.src = photo;
     image.alt = task.imageAlt || '조리 단계 참고 예시 사진';
+    image.classList.toggle('step-guide-drawing', task.imageStatus === 'pending' || task.imageStatus === 'fallback');
     image.addEventListener('error', () => {
       image.remove();
       $('.step-photo-note', picture)?.remove();
       mascot.hidden = false;
     }, {once: true});
-    mascot.after(image, el('small', 'step-photo-note', '참고 예시 사진'));
+    const note = task.imageStatus === 'pending' ? '단계 안내 그림 · 예시 사진을 준비하고 있어요'
+      : task.imageStatus === 'fallback' ? '단계 안내 그림'
+      : task.imageStatus === 'generated' ? 'AI 생성 예시 그림 · 실제 음식 상태 판단에 쓰지 않아요'
+      : '참고 예시 사진';
+    mascot.after(image, el('small', 'step-photo-note', note));
   } else if (artwork) {
     mascot.after(illustration(key, artwork[2] + ' 예시'));
   }
@@ -2348,12 +2353,53 @@ function preparationHelpToggle(task) {
   return panel;
 }
 
+// P0 TASK 3: steps whose picture is still being made show a guide drawing; the made picture replaces it here
+// without a reload. Polling stops when no step is pending, the session changes or after 15 minutes.
+let stepImageWatch = null;
+function watchStepImages(data) {
+  const pending = !data.local && data.sessionId && data.tasks?.some((task) => task.imageStatus === 'pending');
+  if (!pending) return;
+  if (stepImageWatch?.sessionId === data.sessionId) return;
+  const watch = {sessionId: data.sessionId, until: Date.now() + 15 * 60 * 1000};
+  stepImageWatch = watch;
+  const tick = async () => {
+    if (stepImageWatch !== watch || session?.sessionId !== watch.sessionId || Date.now() > watch.until) {
+      if (stepImageWatch === watch) stepImageWatch = null;
+      return;
+    }
+    try {
+      const {tasks} = await callFlutter('stepImages', {sessionId: watch.sessionId});
+      if (stepImageWatch !== watch || session?.sessionId !== watch.sessionId) return;
+      session = {...session, tasks: session.tasks.map((task) => tasks?.[task.id] ? {...task, ...tasks[task.id]} : task)};
+      if (isCookingScreen(screenId)) {
+        renderStepArtwork(screens.get(cookingScreen), session.tasks.find((item) => item.id === session.shown));
+      }
+      if (!session.tasks.some((task) => task.imageStatus === 'pending')) {
+        stepImageWatch = null;
+        return;
+      }
+    } catch {}
+    setTimeout(tick, 8000);
+  };
+  setTimeout(tick, 8000);
+}
+
+function focusStepImage(data) {
+  const task = data.tasks?.find((item) => item.id === data.shown);
+  if (data.local || !data.sessionId || task?.imageStatus !== 'pending') return;
+  void callFlutter('stepImageFocus', {sessionId: data.sessionId, taskId: task.id}).catch(() => {});
+}
+
 function renderSession(data, replace = false) {
   const previousStep = session?.shown;
   if (data.state === 'cooking' && data.shown !== previousStep && isCookingScreen(screenId)) {
     void stopVoice(true).catch(() => {});
   }
   session = data;
+  if (['ready', 'cooking'].includes(data.state)) {
+    watchStepImages(data);
+    if (data.state === 'cooking' && data.shown !== previousStep) focusStepImage(data);
+  }
   if (!data.local) updateActiveSession(['ready', 'cooking'].includes(data.state) ? data.state : null);
   else resumeButton.hidden = data.state !== 'cooking' && !canResumeCooking;
   if (data.recipes.length) selected = data.recipes;

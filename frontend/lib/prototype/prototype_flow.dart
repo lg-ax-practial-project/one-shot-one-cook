@@ -503,6 +503,37 @@ class PrototypeFlow {
           requestKey: const Uuid().v4(),
         );
         return {'linked': true};
+      case 'stepImages':
+        // P0 TASK 3: pictures made after planning replace the guide drawings
+        // without a reload. Only this session's tasks are returned.
+        final sessionId = _sessionId;
+        if (sessionId == null || sessionId != data['sessionId']) {
+          return {'tasks': <String, Object?>{}};
+        }
+        final fresh = await _plan.getSession(sessionId);
+        if (_sessionId != sessionId) return {'tasks': <String, Object?>{}};
+        return {
+          'tasks': {
+            for (final entry in fresh.taskCards.entries)
+              entry.key: {
+                'imageUrl': ?entry.value.imageUrl,
+                'imageAlt': ?entry.value.imageAlt,
+                'imageStatus': ?entry.value.imageStatus,
+              },
+          },
+        };
+      case 'stepImageFocus':
+        final sessionId = _sessionId;
+        final taskId = data['taskId'];
+        if (sessionId == null || sessionId != data['sessionId'] || taskId is! String) {
+          return {'ok': false};
+        }
+        try {
+          await _plan.focusStepImage(sessionId: sessionId, taskId: taskId);
+        } catch (_) {
+          return {'ok': false};
+        }
+        return {'ok': true};
       case 'selectReferenceVideo':
         final sessionId = _sessionId;
         final recipeId = data['recipeId'];
@@ -1673,6 +1704,8 @@ class PrototypeFlow {
               'imageUrl': image,
             if (session.taskCards[task.id]?.imageAlt case final String alt)
               'imageAlt': alt,
+            if (session.taskCards[task.id]?.imageStatus case final String status)
+              'imageStatus': status,
             if (session.taskCards[task.id] case CookingTaskCard(
               videoUrl: final String videoUrl,
               videoStartSec: final int start,

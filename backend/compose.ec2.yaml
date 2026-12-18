@@ -71,3 +71,5 @@ services:
       timeout: 4s
   worker:
     <<: *ec2-runtime
+  image-worker:
+    <<: *ec2-runtime
