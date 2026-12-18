@@ -261,7 +261,11 @@ def process(self, owner, job_id, attempt):
             result = PlanOutput.model_validate(
                 agent.run_plan(AgentPlanInput.model_validate(data).model_dump(exclude={"auto_generate"}))
             )
-        elif s.get("guide_mode") == "reference" or s.get("cooking_engine") == "agent":
+        elif (
+            s.get("guide_mode") == "reference"
+            or s.get("cooking_engine") == "agent"
+            or task_for(s, job["task_id"])["state"] == "done"
+        ):
             task = task_for(s, job["task_id"])
             title = s.get("recipe_title")
             if not title:

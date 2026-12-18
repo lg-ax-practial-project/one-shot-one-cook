@@ -330,6 +330,7 @@ def test_reference_session_photo_uses_current_step_and_supports_retake(api, monk
     provider.observe.side_effect = [
         '{"visibility":"blur","cue":null}',
         '{"visibility":"clear","cue":"small_bubbles"}',
+        '{"visibility":"clear","cue":"small_bubbles"}',
     ]
     monkeypatch.setattr(reference_photo, "OpenAIVisionProvider", lambda: provider)
     created = post(api, "/v1/sessions", {
@@ -379,6 +380,24 @@ def test_reference_session_photo_uses_current_step_and_supports_retake(api, monk
         assert "카레라이스" in call.args[1]
         assert "소스를 끓인다" in call.args[1]
         assert "밥에 소스를 얹는다" not in call.args[1]
+
+    latest = api.get(path).json()
+    advanced = post(api, path + "/events", {
+        "type": "task_completed", "event_id": str(uuid4()),
+        "task_id": task_id, "plan_version": latest["plan_version"],
+    })
+    assert advanced.status_code == 200
+    reviewed = result(upload(task_id, advanced.json()["plan_version"]))
+    assert reviewed["result"]["next_action"] == "MEASURE"
+    assert "소스를 끓인다" in provider.observe.call_args.args[1]
+    latest = api.get(path).json()
+    acknowledged = post(api, path + "/events", {
+        "type": "photo_result_acknowledged", "event_id": str(uuid4()),
+        "task_id": task_id, "job_id": reviewed["job_id"],
+        "plan_version": latest["plan_version"],
+    })
+    assert acknowledged.status_code == 200
+    assert [task["state"] for task in acknowledged.json()["tasks"]] == ["done", "active"]
 
 
 def test_reference_video_ranks_embeddable_candidates_and_caches_results(api, monkeypatch):

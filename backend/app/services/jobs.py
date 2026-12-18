@@ -105,7 +105,7 @@ def apply(db, owner, s, job, result):
         task = task_for(s, job["task_id"])
         demand(
             s["state"] == "cooking"
-            and task["state"] == "active"
+            and task["state"] in {"active", "done"}
             and job["job_id"] in s["active_jobs"]
             and task["task_revision"] == job["input"]["task_revision"],
             "STALE_JOB",

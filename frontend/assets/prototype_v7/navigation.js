@@ -3375,7 +3375,8 @@ control($('.photo-check-capture', cameraGuide), () => checkCookingPhoto(), '카�
 control($('.camera-back', cameraHeader), () => { if (!busy) go(cookingScreen, true); });
 
 function canCheckCookingPhoto() {
-  return Boolean(session?.active && !session.local && !session.reviewing && session.photoAllowed === true && (!session.hold || session.hold === 'none'));
+  return Boolean(session?.state === 'cooking' && session.shown && !session.local &&
+    session.photoAllowed === true && (!session.hold || session.hold === 'none'));
 }
 
 function openCamera() {
@@ -3388,7 +3389,7 @@ function openCamera() {
     cameraScrollPosition = {step: session.shown, top: $('.scr', screens.get(screenId)).scrollTop};
   }
   resetPhotoResult();
-  const task = session.tasks.find((item) => item.id === session.active);
+  const task = session.tasks.find((item) => item.id === session.shown);
   const recipe = session.recipes.find((item) => item.id === task?.recipeId);
   $('.photo-check-subject', cameraGuide).textContent =
     [recipe?.label, task?.title || task?.label].filter(Boolean).join(' · ');
