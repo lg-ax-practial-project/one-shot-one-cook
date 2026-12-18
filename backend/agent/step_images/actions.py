@@ -62,6 +62,8 @@ def classify(text):
     found = {name for _, _, name in hits}
     action = min(hits)[2]
     meat = MEAT.search(body)
+    if action == 'plate' and 'dissolve' in found:
+        return 'dissolve'  # G04: "그릇에 카레를 담고 찬물로 풀어 놓는다" - the bowl only holds the roux being dissolved
     if action == 'mix' and 'marinate' in found and meat:
         return 'marinate'  # seasoning made and the meat tossed in it: the meat in its seasoning is what to show
     if action == 'cut' and re.search(r'베이컨|햄|소시지', body):
