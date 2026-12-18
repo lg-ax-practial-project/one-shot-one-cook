@@ -69,6 +69,56 @@ void main() {
     );
   });
 
+  test('단계 그림 확인은 다른 요청을 막지 않고 막히지도 않는다', () async {
+    final load = Completer<void>();
+    final client = MockClient((request) async {
+      if (request.url.path == '/v1/me') {
+        return http.Response(
+          jsonEncode({
+            'user_id': 'user-test',
+            'appliance_ids': [],
+            'consent': {
+              'items': {'privacy': true},
+            },
+          }),
+          200,
+        );
+      }
+      await load.future;
+      return http.Response('{"items":[]}', 200);
+    });
+    final flow = PrototypeFlow(client: client, readGuestToken: () => 'test-token');
+    addTearDown(flow.dispose);
+    var id = 0;
+    Future<Map<String, dynamic>> action(
+      String name, [
+      Map<String, String> data = const {},
+    ]) async {
+      final reply = await flow.handle(
+        jsonEncode({
+          'channel': 'oneCookRequest',
+          'id': ++id,
+          'action': name,
+          'data': data,
+        }),
+      );
+      return jsonDecode(reply!) as Map<String, dynamic>;
+    }
+
+    expect((await action('restoreGuest'))['data']['restored'], true);
+    // A request holds the single-request lock (as a step move would) ...
+    final search = action('searchMenu', {'query': '카레'});
+    // ... and the picture poll and focus call still answer instead of being refused.
+    final poll = await action('stepImages', {'sessionId': 'other'});
+    final focus = await action('stepImageFocus', {'sessionId': 'other', 'taskId': 't1'});
+    expect(poll['error'], isNull);
+    expect(poll['data']['tasks'], isEmpty);
+    expect(focus['error'], isNull);
+    expect(focus['data']['ok'], isFalse);
+    load.complete();
+    expect((await search)['error'], isNull);
+  });
+
   test('문장과 조건은 문장 분석으로, 메뉴 이름은 제목 검색으로 보낸다', () {
     for (final text in ['닭고기로 안 매운 요리', '땅콩 알레르기 있어', '감자, 양파', '두부로 뭐 해먹지']) {
       expect(isMenuSentence(text), isTrue, reason: text);
