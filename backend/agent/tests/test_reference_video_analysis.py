@@ -23,7 +23,7 @@ def recipe():
 
 def observation():
     return {"media_observed":True,"observed_menu":"밥","menu_matched":True,"menu_evidence":"팬의 볶음밥",
-            "ingredients":["밥"],"video_steps":[{"video_step_id":"v1","start_timestamp":"00:10","end_timestamp":"00:20","action":"볶기","visual_evidence":"팬에서 주걱으로 볶음","audio_evidence":None}],
+            "ingredients":["밥"],"video_steps":[{"video_step_id":"v1","start_timestamp":"00:10","end_timestamp":"00:20","action":"볶기","visual_evidence":"팬에서 주걱으로 볶음","audio_evidence":None,"ingredients":["밥"],"actions":["stir_fry"],"confidence":"HIGH"}],
             "step_map":[{"recipe_step_id":"s1","video_step_id":"v1","confidence":"HIGH","evidence":"같은 행동"}],"numeric_evidence":[],"unconfirmed":[]}
 
 

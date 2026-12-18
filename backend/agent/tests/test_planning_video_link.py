@@ -39,6 +39,12 @@ STEP_MAP = [{'recipe_step_id': 'step-1', 'video_start_sec': 30, 'video_end_sec':
             {'recipe_step_id': 'step-2', 'video_start_sec': None, 'video_end_sec': None, 'evidence': '대응 장면 미확인'}]
 
 
+def scene(video_step_id, start, end, actions, foods=('쇠고기', '감자', '당근'), confidence='HIGH'):
+    return {'video_step_id': video_step_id, 'start_timestamp': start, 'end_timestamp': end, 'action': '조리',
+            'visual_evidence': '화면', 'audio_evidence': None, 'ingredients': list(foods), 'actions': actions,
+            'confidence': confidence}
+
+
 def current_of(request_snapshot, job):
     return {'plan_version': job['plan_version'], 'plan_fingerprint': request_snapshot['plan_fingerprint'],
             'tasks': {k: v['task_version'] for k, v in request_snapshot['tasks'].items()},
@@ -60,15 +66,26 @@ def test_fresh_result_links_tasks_with_required_fields():
     snap = analysis['video_link_request']
     job = start_job(snap, 'ses-1', 3)
     out = link_result(job, result(STEP_MAP), current_of(snap, job))
-    assert out['status'] == 'LINKED' and out['blocking'] is False
+    assert out['status'] == 'NO_MATCH' and out['blocking'] is False
     links = {l['task_id']: l for l in out['links']}
     cook = links['unit-source:cook']
     for field in ('session_id', 'plan_version', 'task_id', 'task_version', 'video_id', 'url', 'start_sec', 'end_sec',
                   'match_status', 'evidence', 'source'):
         assert field in cook
-    assert (cook['start_sec'], cook['end_sec'], cook['plan_version']) == (30, 95, 3)
-    assert cook['match_status'] == 'MATCHED_STEP_SHARED'       # step-1 was split into several tasks
+    # G02: step-1 was split into several tasks and this analysis has no scene details: no blind sharing.
+    assert cook['match_status'] == 'UNMATCHED' and cook['start_sec'] is None and cook['plan_version'] == 3
+    assert cook['unmatched_reason'] == 'TASK_NOT_SHOWN_IN_SHARED_STEP_SCENE'
     assert links['unit-source:serve']['match_status'] == 'UNMATCHED' and links['unit-source:serve']['start_sec'] is None
+    # With scene details (v1.3) each split task gets the scene that shows its own food and action.
+    seen = result(STEP_MAP, observation={'video_steps': [
+        scene('v1', '00:10', '00:30', ['cut']), scene('v2', '00:30', '01:35', ['stir_fry'])],
+        'step_map': [{'recipe_step_id': 'step-1', 'video_step_id': 'v2', 'confidence': 'HIGH', 'evidence': '볶음'}]})
+    out = link_result(job, seen, current_of(snap, job))
+    links = {l['task_id']: l for l in out['links']}
+    assert out['status'] == 'LINKED'
+    assert (links['unit-source:prep']['start_sec'], links['unit-source:prep']['end_sec']) == (10, 30)
+    assert (links['unit-source:cook']['start_sec'], links['unit-source:cook']['end_sec']) == (30, 95)
+    assert links['unit-source:cook']['match_basis'] == 'SOURCE_STEP_SCENE' and links['unit-source:prep']['match_status'] == 'MATCHED'
 
 
 def test_old_plan_other_recipe_version_or_changed_task_never_link():

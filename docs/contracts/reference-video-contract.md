@@ -91,7 +91,7 @@ backend에서 `python -m streamlit run playground/main.py --server.address 127.0
 | `query` | `{text, menu, core_ingredients, method, basis}` |
 | `candidates[]` | `video_id, url, title, channel, duration_sec, view_count, selection_rank, selection_score, score_reasons[]` |
 | `analyzed[]` | 분석한 영상별 `video_id, origin, call_budget, cache_hit, video_tasks, matched_tasks, match_rate, threshold, main_cooking_tasks, main_cooking_matched, fit, unfit_reason, error, task_matches` |
-| `task_matches[]` | 선택 영상의 Task별 `task_id, recipe_step_id, action, video_start_sec, video_end_sec, match_status(MATCHED\|MATCHED_STEP_SHARED\|UNMATCHED\|NOT_VIDEO_TASK), unmatched_reason(NO_VALID_SCENE\|ACTION_NOT_IN_SCENE\|ACTION_UNVERIFIED\|NO_SOURCE_STEP\|WAIT_OR_CHECK), evidence` |
+| `task_matches[]` | 선택 영상의 Task별 `task_id, recipe_step_id, action, targets, video_start_sec, video_end_sec, match_status(MATCHED\|UNMATCHED\|NOT_VIDEO_TASK), match_basis(SOURCE_STEP_SCENE\|NEIGHBOR_SCENE\|VIDEO_SCENE), scene_id, shared_scene_with, unmatched_reason(NO_VISIBLE_ACTION\|NO_SCENE_WITH_TASK_FOOD_AND_ACTION\|NO_VALID_SCENE\|TASK_NOT_SHOWN_IN_SHARED_STEP_SCENE 또는 제외 사유), evidence`. G02: `MATCHED_STEP_SHARED` 폐지, 장면 스키마 `reference-video-map/v1.3`의 `ingredients·actions·confidence`로 Task별 검증 |
 | `match` | 선택 영상의 매칭률 요약 |
 | `analysis` | 선택 영상의 기존 `analyze_candidates` 결과(그대로 `link_result`에 사용) |
 | `api_counts` | `youtube_search_calls, youtube_details_calls, gemini_calls, schema_recoveries` |
