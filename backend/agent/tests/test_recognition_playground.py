@@ -170,13 +170,14 @@ def test_unregistered_menu_shows_web_recipe_and_plans_it_without_recalling(monke
     """Text menu -> NO_MATCH -> Agent common path's web recipe (fakes) -> [웹] choice -> Planning with its snapshot."""
     import playground.recognition_panel as panel
     from agent.recognition.menu_flow import run_menu_request
-    from agent.tests.test_menu_flow import Repo, ext
+    from agent.tests.test_menu_flow import Repo, ext, menu_intent
     from agent.tests.test_external_recipe import FakeWeb
     app,calls=setup(monkeypatch,tmp_path)
     web=FakeWeb()
     def menu_request(data,**options):
         calls['recommend']+=1;calls['allow']=options.get('allow_external')
-        return run_menu_request(data,repository=Repo(),external_runtime=ext(web),allow_external=options['allow_external'])
+        return run_menu_request(data,repository=Repo(),external_runtime=ext(web),allow_external=options['allow_external'],
+                                recognition_runtime=menu_intent())
     monkeypatch.setattr(panel,'run_menu_request',menu_request)
     app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
     app.checkbox(key='recognition_allow_web').check().run(timeout=25)  # U-03: the user allows the web search
@@ -200,11 +201,11 @@ def test_unregistered_menu_shows_web_recipe_and_plans_it_without_recalling(monke
 def test_web_fallback_can_be_turned_off(monkeypatch,tmp_path):
     import playground.recognition_panel as panel
     from agent.recognition.menu_flow import run_menu_request
-    from agent.tests.test_menu_flow import Repo, ext
+    from agent.tests.test_menu_flow import Repo, ext, menu_intent
     from agent.tests.test_external_recipe import FakeWeb
     app,calls=setup(monkeypatch,tmp_path)
     web=FakeWeb()
-    monkeypatch.setattr(panel,'run_menu_request',lambda data,**o:run_menu_request(data,repository=Repo(),external_runtime=ext(web),
+    monkeypatch.setattr(panel,'run_menu_request',lambda data,**o:run_menu_request(data,repository=Repo(),external_runtime=ext(web),recognition_runtime=menu_intent(),
                                                                                 allow_external=o['allow_external']))
     app.selectbox(key='recognition_kind').set_value('텍스트 (메뉴명·자연어 추천)').run(timeout=25)
     app.checkbox(key='recognition_allow_web').uncheck().run(timeout=25)

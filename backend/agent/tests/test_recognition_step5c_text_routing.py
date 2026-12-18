@@ -61,8 +61,15 @@ class Repo:
         return None
 
 
-def ask(text, repo=None):
-    return run_menu_request({'kind': 'TEXT', 'text': text}, repository=repo or Repo(), allow_external=True)
+def ask(text, repo=None, runtime=None):
+    return run_menu_request({'kind': 'TEXT', 'text': text}, repository=repo or Repo(), allow_external=True,
+                            recognition_runtime=runtime)
+
+
+def menu_intent(name):
+    from agent.recognition.runtime import recognition_runtime
+    from agent.tests.test_recognition_text_conditions import LLM
+    return recognition_runtime(llm=LLM(intent='MENU', menu_name=name))
 
 
 @pytest.mark.parametrize('text', ['마늘', '간장', '소금', '소금 간장', '마늘 간장 소금'])
@@ -94,12 +101,12 @@ def test_a_menu_name_stays_a_menu_even_when_it_contains_ingredient_words(text, r
 
 
 def test_a_word_that_is_not_an_ingredient_keeps_the_menu_path():
-    out = ask('바질페스토')
+    out = ask('바질페스토', runtime=menu_intent('바질페스토'))  # G01: the intent step names it a menu
     assert out['menu'] == '바질페스토' and out['decision'] in {'WEB_FALLBACK', 'NO_FALLBACK'}
 
 
 def test_without_ingredient_knowledge_the_old_menu_path_is_kept():
     old = type('OldRepo', (), {k: v for k, v in vars(Repo).items() if k != 'ingredient_keys'})()
     old.rows, old.title_calls = deepcopy(ROWS), []
-    out = ask('마늘', old)
+    out = ask('마늘', old, runtime=menu_intent('마늘'))  # G01: without ingredient knowledge the intent step decides
     assert out['menu'] == '마늘'

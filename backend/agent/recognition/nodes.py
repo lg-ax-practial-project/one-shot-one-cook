@@ -1,4 +1,6 @@
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from agent.planning.llm.provider import OpenAIProvider, strict_schema
 from agent.planning.runtime import ExternalFailure,cache_key
 from .schemas import MenuRecognitionInput, MenuRecognitionOutput, TextIntent
@@ -63,6 +65,36 @@ def off_topic(text):
     return bool(re.search(NON_FOOD_TOPICS, text)) and not re.search(FOOD_CONTEXT, text)
 
 
+def confirmed_menu(text, rows, repository):
+    """G01: a bare text is a menu without asking the intent step only when it IS a menu: a title or dish name
+    identical to it, or a reviewed alias (name_policy menu_aliases/query_defaults, e.g. 카레 -> 카레라이스).
+    A title that merely contains the text ("사랑" in "사랑의 초코쿠키", "엄마" in "엄마표 김치찌개") is not."""
+    from .quality import title_order
+    if any(title_order(row, text)[0] <= 1 for row in rows):
+        return True
+    # Dish names are matched by the exact lookup only (titles may all be longer: "차돌 된장찌개" for 된장찌개).
+    return bool(rows) and bool(repository.by_title(text, exact=True))
+
+
+_IDENTIFIED = ContextVar('recognition_identified_menus', default=frozenset())
+
+
+@contextmanager
+def identified_menus(*names):
+    """G01: dish names an earlier model step already identified from the media (finished-dish photo, shared cooking
+    video). Their lookup keeps the title search without a second intent call; the user still confirms the menu."""
+    token = _IDENTIFIED.set(_IDENTIFIED.get() | {compact_text(n) for n in names if n})
+    try:
+        yield
+    finally:
+        _IDENTIFIED.reset(token)
+
+
+def unclear_single_letter(text):
+    """One Hangul/Latin letter that is neither a menu nor an ingredient ("가", "a"): nothing to ask a model about."""
+    return len(re.sub(r'\s+', '', text)) == 1
+
+
 def inspect_text(state, repository, runtime):
     text=state['request'].text.strip()
     if off_topic(text):
@@ -75,18 +107,17 @@ def inspect_text(state, repository, runtime):
             # ingredients, not a menu name. Same path as a comma list, so they are never sent to the web
             # recipe search and 계란/달걀 compare as one ingredient.
             return {'ingredients': names, 'query': '요리: . 재료: ' + ', '.join(names), 'route': 'recommendation_prepare'}
-        title_only = {'rows': rows, 'method': 'title', 'query': text, 'route': 'validate_candidates'}
-        if rows:
+        if confirmed_menu(text, rows, repository) or compact_text(text) in _IDENTIFIED.get():
             # A menu name without lexical/alias evidence must not be silently
             # replaced by a semantically nearby dish (e.g. beef karaage for chicken).
-            return title_only
-        # No menu title and not catalog ingredients ("바보", a menu the DB lacks): the existing intent step decides
-        # whether it is a menu at all, so a non-food word never reaches the web recipe search. When the intent
-        # step is unavailable the earlier behaviour (title lookup only) is kept.
-        classified = classify_text_intent(text, repository, runtime)
-        if classified is None or 'TEXT_INTENT_UNAVAILABLE' in classified.get('issues', []):
-            return title_only
-        return classified
+            return {'rows': rows, 'method': 'title', 'query': text, 'route': 'validate_candidates'}
+        if unclear_single_letter(text):
+            return {'route':'finalize','issues':['UNRELATED_OR_UNCLEAR_INPUT']}
+        # G01: a title that only contains the text ("사랑", "엄마", "오늘", "게임") or no title at all ("바보", a menu the
+        # DB lacks): the existing intent step decides whether it is a menu. A non-food word never reaches the
+        # candidate or web recipe search. When the intent step is unavailable the text is not treated as food
+        # (TEXT_INTENT_UNAVAILABLE asks for a menu name); the former title-only fallback is removed.
+        return classify_text_intent(text, repository, runtime, title_rows=rows)
     rows=repository.by_title(text,exact=True)
     if rows:
         return {'rows':rows,'method':'exact_title','route':'validate_candidates'}
@@ -95,15 +126,14 @@ def inspect_text(state, repository, runtime):
         if parts and len(parts)<=60 and all(re.fullmatch(r'[가-힣A-Za-z ]{1,60}',x) for x in parts):
             return {'ingredients':parts,'query':'요리: . 재료: '+', '.join(parts),'route':'recommendation_prepare'}
         return {'route':'finalize','issues':['INVALID_INGREDIENT_LIST']}
-    if len(text)<=40 and not re.search(REQUEST_WORDS,text):
-        rows=repository.by_title(text,exact=False)
-        return {'rows':rows,'query':text,'method':'title' if rows else 'vector',
-                'route':'validate_candidates' if rows else 'retrieve_candidates'}
-    # Anything else is classified by the intent step (it returns UNRELATED for non-food requests).
+    if unclear_single_letter(text):
+        return {'route':'finalize','issues':['UNRELATED_OR_UNCLEAR_INPUT']}
+    # Anything else (a partial title, an unknown word, a sentence) is classified by the intent step
+    # (it returns UNRELATED for non-food requests). G01: no substring or vector search before it.
     return classify_text_intent(text, repository, runtime)
 
 
-def classify_text_intent(text, repository, runtime):
+def classify_text_intent(text, repository, runtime, title_rows=None):
     runtime.llm=runtime.llm or OpenAIProvider()
     try:
         runtime.llm.ready()
@@ -134,7 +164,9 @@ def classify_text_intent(text, repository, runtime):
         if hasattr(repository,'search_titles'):
             # A named menu is matched lexically (title/alias). A semantically nearby dish is never substituted:
             # an unknown menu ends as NO_MATCH so the app can offer its web-recipe search instead.
-            rows=repository.search_titles(intent.menu_name)
+            # The bare text's own title lookup is reused when the menu is that text (no second DB query).
+            same=title_rows is not None and compact_text(intent.menu_name)==compact_text(text)
+            rows=list(title_rows) if same else repository.search_titles(intent.menu_name)
             if making_condiment(intent.menu_name,text):
                 # D-1 (U-05): "간장 만드는 법" asks for soy sauce itself, so 간장게장·간장닭조림 are not that menu.
                 rows=condiment_titles(rows,intent.menu_name)

@@ -89,8 +89,11 @@ def run_menu_request(data, *, allow_external=False, repository=None, resolver=No
             out['decision_reason'] = 'DISH_RETAKE' if observed['status'] == 'retake' else 'DISH_UNCLEAR'
             return out
         recognition_input = {'kind': 'TEXT', 'text': observed['dish_name']}
-    result, state = _timed(trace, 'recognition_graph', lambda: _recognize(
-        recognition_input, repository=repository, resolver=resolver, provider=provider, runtime=recognition_runtime))
+    from .nodes import identified_menus
+    identified = [recognition_input['text']] if data.get('kind') == DISH_PHOTO else []
+    with identified_menus(*identified):  # G01: a dish the photo step identified needs no second intent call
+        result, state = _timed(trace, 'recognition_graph', lambda: _recognize(
+            recognition_input, repository=repository, resolver=resolver, provider=provider, runtime=recognition_runtime))
     out['recognition'] = result
     menu = _specific_menu(state, result)
     out['menu'] = menu
@@ -134,7 +137,8 @@ def run_menu_request(data, *, allow_external=False, repository=None, resolver=No
                        component_lookup={k: lookup.get(k) for k in ('identified_menu', 'components', 'candidates',
                                                                       'requires_user_confirmation')})
             return out
-    title_rows = state.get('rows') if state.get('method') == 'title' and not conditions else None
+    # Recognition's title rows are reused unless a user condition filtered them (an empty condition record is none).
+    title_rows = state.get('rows') if state.get('method') == 'title' and not any(conditions.values()) else None
     from .menu_plan import resolve_menu_source
     try:
         resolved = _timed(trace, 'resolve_menu_source', lambda: resolve_menu_source(

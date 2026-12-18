@@ -29,9 +29,17 @@ def same_menu(menu_name, text):
 
 
 def db_lookup(identity, recognize):
+    from agent.recognition.nodes import identified_menus
+
     name = identity["menu_name"]
-    lookup = recognize({"kind": "TEXT", "text": name})
     tokens = name.split()
+    with identified_menus(name, " ".join(tokens[:-1]), tokens[-1] if tokens else ""):
+        # G01: the name comes from the video media itself, so its title lookup needs no second intent call.
+        return _db_lookup(identity, recognize, name, tokens)
+
+
+def _db_lookup(identity, recognize, name, tokens):
+    lookup = recognize({"kind": "TEXT", "text": name})
     if lookup.get("status") != "NO_MATCH" or len(tokens) < 2 or identity.get("uncertain") is not False:
         return {**lookup, "lookup_basis": "EXACT_MENU"}
     components = []
