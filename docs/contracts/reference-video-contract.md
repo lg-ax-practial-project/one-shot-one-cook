@@ -66,3 +66,34 @@ backend에서 `python -m streamlit run playground/main.py --server.address 127.0
 ## 재생 조건 (v1.7 확인)
 
 공식 iframe `https://www.youtube.com/embed/<video_id>?start=<s>&end=<e>`를 웹 페이지 안에 넣으면 재생된다(Streamlit에서 확인). Referer 없이 embed URL을 최상위로 열면 YouTube 오류 153이 난다. Flutter는 origin이 있는 WebView iframe 또는 공식 플레이어 SDK를 쓴다. start/end가 null이면 전체 영상만 제공한다.
+
+## 최종 잔여 개선 TASK 5 — 레시피 기반 자동 선정 (Agent 전용, 선택 필드)
+
+`agent.reference_video.selection.select_reference_video(recipe, GeminiVideoProvider(), plan=None, roles=None, shared_url=None, cache=..., selection_cache=...)`.
+Agent 함수만 추가했다. Backend `reference_video.find`(메뉴 검색 3개 제시)와 `video_links`(사용자가 고른 영상 분석) 경로와 Flutter 화면은 바꾸지 않았다. 앱에서 자동 선정을 쓰려면 Backend가 이 함수를 Worker에서 호출하고 결과의 `analysis`를 기존 `planning.video_link.link_result`에 그대로 넘기면 된다(인계 사항, 이번 작업에서 연동하지 않음).
+
+순서: ① 사용자가 공유한 YouTube(항상 사용, 검색으로 대체하지 않음) 또는 레시피 원문 `source.url`의 YouTube(메뉴 관련성 확인 후 분석, 기준 통과 시 검색 생략). 공유 영상 레시피(`source.kind=shared_video`, `step_times`)는 추가 영상 호출 없이 그 장면을 쓴다. ② 검색어는 코드가 만든다: 정규화 메뉴명(웹 제목의 "레시피/만들기" 접미어 제거, 여러 메뉴 나열 시 첫 메뉴) + 핵심 재료 1~2개(`roles` = recipe_ingredient_roles의 MAIN/SUB 우선, 없으면 원문 group 주재료/부재료, 둘 다 없으면 첫 재료 1개; 기본 양념·밥·물·메뉴명에 이미 있는 재료 제외) + 메뉴명에 없는 특징 조리법(튀김/오븐/구이). 검색어 생성 LLM 호출 없음. YouTube search.list는 요청당 최대 1회. ③ 후보 점수: 제목 메뉴명(+5)/별칭(+3), 핵심 재료 제목(+2)·설명(+1), 주요 조리 행동(+1), 3~15분(+1), 레시피에 없는 주재료 계열이 제목에 있음(-4), 변형·비조리 표현(-2). 설명에 재료가 없다는 것은 감점하지 않는다. 같은 점수는 조회수로만 정렬. 점수는 분석 순서만 정한다. ④ 1순위 분석 → 유효 Task 매칭률이 `MATCH_RATE_THRESHOLD = 0.30` 미만이거나 주요 가열 Task(볶기·끓이기·튀기기·부치기·굽기)가 하나도 맞지 않으면 차순위를 한 번 더 분석. 기준을 넘는 영상 중 매칭률이 높은 것을 고르고, 모두 미달이면 영상 없이 진행(`status=NO_VIDEO`).
+
+호출 상한: Gemini 영상 분석은 원문 영상과 스키마 복구를 포함해 요청당 최대 2회(`GEMINI_CALL_CAP`). 후보가 여럿이면 첫 후보는 1회만 쓰고(같은 영상 재시도보다 다음 후보 우선), 스키마 복구는 마지막으로 분석할 수 있는 후보에만 쓴다. 원문 영상(사용자 공유 제외)도 1회만 쓴다. 캐시된 분석은 호출 0이므로 상한과 관계없이 읽는다. 상한 초과는 코드에서 예외로 막는다.
+
+유효 Task: 계획의 Task 중 원문 단계에 연결된 것. 위생·도구 준비(원문 단계 없음), 안전 확인(CHECK), 대기(PASSIVE·WAIT)는 분모에서 뺀다. 계획이 없으면 원문 단계 하나를 Task 하나로 센다. 원문 한 단계가 여러 Task로 나뉜 경우, 장면의 행동·화면 근거(`action`, `visual_evidence`)에 그 Task의 행동이 보일 때만 같은 구간을 연결한다. 음성 설명이나 모델의 매핑 근거 문구만으로는 연결하지 않는다.
+
+결과(모두 선택 필드, 기존 필드 의미·타입 변경 없음):
+
+| 필드 | 의미 |
+|---|---|
+| `schema_version` | `reference-video-selection/v1` |
+| `status` | `SELECTED` 또는 `NO_VIDEO` |
+| `selected_video` | `{video_id, url, title, channel, duration_sec, origin: SHARED\|SOURCE\|SEARCH\|SHARED_VIDEO_RECIPE}` 또는 null |
+| `unselected_reason` | `NO_FIT_VIDEO`, `NO_CANDIDATES`, `SEARCH_FAILED`, `SHARED_VIDEO_UNUSABLE`, `ANALYSIS_BUDGET_SPENT` |
+| `query` | `{text, menu, core_ingredients, method, basis}` |
+| `candidates[]` | `video_id, url, title, channel, duration_sec, view_count, selection_rank, selection_score, score_reasons[]` |
+| `analyzed[]` | 분석한 영상별 `video_id, origin, call_budget, cache_hit, video_tasks, matched_tasks, match_rate, threshold, main_cooking_tasks, main_cooking_matched, fit, unfit_reason, error, task_matches` |
+| `task_matches[]` | 선택 영상의 Task별 `task_id, recipe_step_id, action, video_start_sec, video_end_sec, match_status(MATCHED\|MATCHED_STEP_SHARED\|UNMATCHED\|NOT_VIDEO_TASK), unmatched_reason(NO_VALID_SCENE\|ACTION_NOT_IN_SCENE\|ACTION_UNVERIFIED\|NO_SOURCE_STEP\|WAIT_OR_CHECK), evidence` |
+| `match` | 선택 영상의 매칭률 요약 |
+| `analysis` | 선택 영상의 기존 `analyze_candidates` 결과(그대로 `link_result`에 사용) |
+| `api_counts` | `youtube_search_calls, youtube_details_calls, gemini_calls, schema_recoveries` |
+
+캐시: 영상 분석 캐시(`analysis_key`, 기존)와 선정 캐시(`selection_key` = 선정 버전·recipe_id/version·recipe fingerprint·모델·검색어·공유 URL·유효 Task 목록·기준값)를 분리했다. 인분 변경은 원문 단계·재료명이 같아 fingerprint가 같으므로 재분석하지 않는다. 다른 레시피의 선정 결과는 fingerprint가 달라 재사용하지 않는다. 실패(할당량·네트워크)는 캐시하지 않는다. 링크는 검증된 장면(HIGH, 영상 범위 안, 시작<끝)만 만들고, 영상 전체를 성공으로 연결하지 않으며, 영상에 맞추려고 레시피·계획을 바꾸지 않는다.
+
+비교 실행: `python -m agent.reference_video.evaluation.compare_selection --input agent/reference_video/evaluation/inputs/curry.json --model gemini-3.5-flash-lite --output .local/video-compare-curry.json` (출력은 새 .local 파일, 분석은 `.local/video_cache`에 남아 재실행 비용 0).
