@@ -822,6 +822,10 @@ function sameMenu(left, right) {
 }
 
 function chooseMeal(recipes) {
+  if (new Set(recipes.map((recipe) => recipe.recipe_id)).size !== recipes.length) {
+    notice('서로 다른 메뉴의 레시피를 선택해 주세요.');
+    return;
+  }
   if (recipes.some((recipe) => !recipe.recipe_id || !referenceSteps(recipe).length)) {
     notice('조리 단계가 있는 메뉴를 선택해 주세요.');
     return;
@@ -1372,12 +1376,7 @@ control(cookPhotoDishesButton, () => {
   const recipes = dishPhotoGroups.filter((group) => checkedPhotoDishes.has(group))
     .map((group) => group.recipe);
   if (recipes.length === 1) selectReferenceRecipe(recipes[0], 's03c');
-  if (recipes.length === 2) {
-    if (!dishPhotoResults.classList.contains('featured')) return openCombinedRecipe(recipes);
-    preferenceGuide = {menuScreen: 's03c'};
-    selected = recipes.map((recipe) => ({id: recipe.recipe_id, label: recipe.title}));
-    preferences();
-  }
+  if (recipes.length === 2) chooseMeal(recipes);
 });
 
 function recipeMatch(recipe) {
@@ -2063,64 +2062,6 @@ function referenceSteps(recipe) {
     .sort((a, b) => (a.seq ?? a.index + 1) - (b.seq ?? b.index + 1));
 }
 
-function openCombinedRecipe(recipes) {
-  if (new Set(recipes.map((recipe) => recipe.recipe_id)).size !== recipes.length) {
-    notice('서로 다른 메뉴의 레시피를 선택해 주세요.');
-    return;
-  }
-  referenceGuide = null;
-  preferenceGuide = null;
-  sessionVideos.clear();
-  renderSession({
-    local: true, reference: true, sessionId: 'combined-photo-recipes', state: 'ready',
-    recipes: recipes.map((recipe) => ({
-      id: recipe.recipe_id,
-      label: recipe.title,
-      ingredients: (recipe.ingredients ?? []).filter((item) => item.name),
-    })),
-    tasks: recipes.flatMap((recipe) => referenceSteps(recipe).map((step) => ({
-      id: `${recipe.recipe_id}:${step.index}`,
-      recipeId: recipe.recipe_id,
-      stepIndex: step.index,
-      label: step.instruction,
-      state: 'pending',
-    }))),
-    active: null, shown: null, reviewing: false, canSave: false,
-  });
-}
-
-function applyCombinedAction(data, action) {
-  const tasks = data.tasks;
-  const active = tasks.findIndex((task) => task.id === data.active);
-  if (action === 'previous') {
-    const shown = data.shown == null && tasks.every((task) => task.state === 'done')
-      ? tasks.length : tasks.findIndex((task) => task.id === data.shown);
-    return shown <= 0 ? data : {...data, shown: tasks[shown - 1].id, reviewing: true};
-  }
-  if (action === 'finish' && tasks.every((task) => task.state === 'done')) {
-    return {...data, state: 'finished'};
-  }
-  if (action !== 'start' && action !== 'next') return data;
-  if (action === 'start' && data.state !== 'ready') return data;
-  if (action === 'next' && data.reviewing) {
-    const shown = tasks.findIndex((task) => task.id === data.shown);
-    const next = tasks[shown + 1]?.id;
-    return {...data, shown: next ?? data.active, reviewing: Boolean(next && next !== data.active)};
-  }
-  if (action === 'next' && active < 0) return data;
-  const next = active + 1;
-  const nextId = tasks[next]?.id ?? null;
-  return {
-    ...data,
-    state: 'cooking',
-    active: nextId,
-    shown: nextId,
-    tasks: tasks.map((task, index) => index === active
-      ? {...task, state: 'done'}
-      : index === next ? {...task, state: 'active'} : task),
-  };
-}
-
 function selectReferenceRecipe(recipe, menuScreen, videoUrl) {
   const steps = referenceSteps(recipe);
   if (!recipe.recipe_id || !steps.length) {
@@ -2534,10 +2475,6 @@ function sessionAction(action, payload = {}) {
     const target = index + (action === 'next' ? 1 : -1);
     if (target === session.tasks.length) returnToCompletion();
     else if (target >= 0) renderSession({...session, shown: session.tasks[target].id});
-    return;
-  }
-  if (session?.local && ['start', 'previous', 'next', 'finish'].includes(action)) {
-    if (!busy) renderSession(applyCombinedAction(session, action));
     return;
   }
   return run(async (current) => {
