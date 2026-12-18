@@ -133,7 +133,10 @@ def hygiene_violations(tasks, stages, raw, details=None):
 
 
 def known_seconds(task, details):
-    time = (details.get(task.task_id) or {}).get('time')
+    """Seconds used only to order parallel work (never shown, never a timer): the source time, the step timer,
+    else the model's internal estimate (final agent fixes TASK 3)."""
+    detail = details.get(task.task_id) or {}
+    time = detail.get('time') or detail.get('internal_time_estimate')
     if time:
         return int(time['max_sec'])
     return task.duration_sec
@@ -213,9 +216,9 @@ def stage_summary(tasks, stages, details):
         rows.append({'stage_id': stage.stage_id, 'task_ids': stage.task_ids,
                      'recipes': sorted({by_id[t].recipe_id for t in stage.task_ids}),
                      'parallel': len(stage.task_ids) > 1, 'longest_known_sec': longest or None})
-    return {'stages': rows, 'serial_known_sec': serial, 'stage_sum_known_sec': parallel,
-            'tasks_without_time': unknown,
-            'time_basis': '작업별 원문 시간 또는 AI 추정 최대값의 합. 시간이 없는 작업은 제외했으며 실제 조리 시간을 보장하지 않습니다.'}
+    # TASK 3: no expected total or finish time is output; per-stage values are source/timer times only.
+    return {'stages': rows, 'tasks_without_time': unknown,
+            'time_basis': '원문에 적힌 조리·대기 시간만 표시합니다. 예상 소요시간과 완료 시각은 계산하지 않습니다.'}
 
 
 def plan_parallel(tasks, tools, details, order, capacities, appliance_ids):
@@ -227,10 +230,6 @@ def plan_parallel(tasks, tools, details, order, capacities, appliance_ids):
     priority, tails = critical_priority(tasks, details)
     scheduled, stages, issues, extra = schedule_parallel(tasks, order, limits, raw, priority, details)
     summary = stage_summary(scheduled, stages, details) if stages else {'stages': []}
-    if stages:
-        total, _ = timeline(scheduled, details)
-        summary['dag_known_finish_sec'] = total
-        summary['serial_known_sec'] = sum(known_seconds(t, details) or 0 for t in scheduled)
     overlap = Counter(len(s.task_ids) for s in stages)
     return scheduled, stages, issues, {
         'schema_version': 'parallel-cooking/v1', 'recipe_order': list(order),

@@ -152,9 +152,9 @@ def bind_source_supplements(proposal,original):
     for task in proposal.tasks:
         if '원문에 지정된 형태' in task.instruction:
             listed=', '.join(clean_name(names[k]) or names[k] for k in task.ingredient_keys if k in names and cuttable(k)) or '재료'
-            task.instruction=(f'{listed}{josa(listed,("을","를"))} 원문대로 손질해 생고기·생선과 닿지 않게 다른 용기에 담아 두세요.'
+            task.instruction=(f'{listed}{josa(listed,("을","를"))} 원문대로 손질해 다른 용기에 담아 두세요.'
                               if task.local_id.endswith('-veg') else
-                              f'{listed}{josa(listed,("을","를"))} 원문대로 손질하고 다른 식재료와 닿지 않게 전용 용기에 담으세요.')
+                              f'{listed}{josa(listed,("을","를"))} 원문대로 손질하고 전용 용기에 담으세요.')
     expanded=[]
     for task in proposal.tasks:
         # Numeric ingredient doses proposed in free text are discarded rather
@@ -174,7 +174,7 @@ def bind_source_supplements(proposal,original):
             vegetable.local_id=task.local_id[:35]+'-veg';vegetable.ingredient_keys=cut_other
             listed=', '.join(clean_name(names[k]) or names[k] for k in cut_other)
             raw_listed=', '.join(clean_name(names[k]) or names[k] for k in raw)
-            vegetable.instruction=f'{listed}부터 원문대로 손질해 생고기·생선과 닿지 않게 다른 용기에 담아 두세요.'
+            vegetable.instruction=f'{listed}부터 원문대로 손질해 다른 용기에 담아 두세요.'  # TASK 2: order, not a hygiene line
             vegetable.tools=list(dict.fromkeys(vegetable.tools+['다른 식재료 전용 용기']))
             vegetable.estimated_min_sec=vegetable.estimated_max_sec=None
             # Hotfix v4 T2: the two halves are named by what each actually cuts. Keeping the model's title on both
@@ -467,8 +467,13 @@ def compose_recipe(original, proposal, request):
                 if high==int(high):time={'min_sec':float(low),'max_sec':float(high),'origin':'SOURCE','quote':wait[0]}
         if time and sum(x.action=='COOK' and x.source_step==p.source_step for x in ordered)>1:
             notes.append(notice('SHARED_SOURCE_TIME',rid+':'+p.local_id,'원문 시간의 하위 작업별 배분은 미확인입니다.'));time=None
+        # Final agent fixes TASK 3: only a time written in the source (or a source wait) is a step time and a
+        # timer. The model's own estimate never becomes duration_sec or the user-facing 'time'; it is kept apart
+        # (internal_time_estimate) for the internal ordering of parallel work only.
+        estimate=None
         if time is None and p.estimated_min_sec is not None:
-            time={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED','quote':None}
+            estimate={'min_sec':p.estimated_min_sec,'max_sec':p.estimated_max_sec,'origin':'AI_ESTIMATED',
+                      'use':'INTERNAL_ORDERING_ONLY'}
         duration=int(time['max_sec']) if time and float(time['max_sec']).is_integer() else None
         # G2 card (planning-step-card/v1): source step amount for split use, list amount on first use,
         # None for reuse or no source amount. The instruction's amount suffix lists the same amounts.
@@ -507,7 +512,8 @@ def compose_recipe(original, proposal, request):
             'ingredient_amounts':[{'key':why['key'],'name':item.name,'text':item.amount_text or '원문량 미기재',
                                    'scaled':serving['mode']!='KEEP_ORIGINAL','basis':why['basis'],
                                    'reference_total':amount_reference(by_ingredient[why['key']])}
-                                  for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'}],'time':time,'completion_condition':p.completion_condition,
+                                  for item,why in zip(card,card_basis) if why['basis'] not in {'REUSED','SPLIT_IN_SOURCE'}],'time':time,
+            **({'internal_time_estimate':estimate} if estimate else {}),'completion_condition':p.completion_condition,
             'completion_origin':'SOURCE' if grounded_completion else 'AI_SUGGESTED',
             'completion_quote':p.completion_quote if grounded_completion else None,
             'action':p.action,'safety_requirements':[],
@@ -529,7 +535,9 @@ def compose_recipe(original, proposal, request):
             details[rid+':'+p.local_id]['time']=None
             tasks.append(CookingTask(task_id=rest_id,recipe_id=rid,seq=index+1,label='WAIT',task_type='PASSIVE',
                 depends_on=[p.local_id],duration_sec=int(rest['max_sec']),parallel_safe=True,
-                instruction=f'원문대로 {rest["quote"]} 상태로 둡니다. 계속 손을 쓸 필요는 없습니다. 날고기·생선은 덮어서 다른 식재료와 닿지 않게 두세요.'))
+                instruction=f'원문대로 {rest["quote"]} 상태로 둡니다. 계속 손을 쓸 필요는 없습니다.'
+                            +(' 날고기·생선은 덮어 두세요.' if any(risk_rule({'ingredients':[{'name':by_ingredient[k].get('name','')}]})
+                                                              for k in p.ingredient_keys if k in by_ingredient) else '')))
             step_of[rest_id]=p.source_step;step_last[p.source_step]=rest_id
             details[rid+':'+rest_id]={'source_step':p.source_step,'source_instruction':source,'ingredient_keys':list(p.ingredient_keys),
                 'time':rest,'completion_condition':'원문에 적힌 시간이 지남','completion_origin':'SOURCE','completion_quote':rest['quote'],
@@ -988,9 +996,8 @@ def generate(state,runtime):
             if schedule_issues:raise ValueError('branch schedule failed')
             in_recipe=summarize(tasks,details,branch_log,caps)
             in_recipe['hygiene_merges']=hygiene_merges
-            for merge in hygiene_merges:
+            for merge in hygiene_merges:  # none since hand-wash tasks are not made (#292); no user notice either
                 details.pop(merge['removed'],None)
-                notes.append(notice('HANDWASH_MERGED',merge['removed'],'같은 생고기·생선을 이어서 다루는 단계라 중간 손 씻기를 합치고, 마지막 취급 뒤에 한 번 씻도록 안내합니다.','INFO'))
             if in_recipe['resource_questions']:
                 asked=', '.join(f"{q['name']} {q['needed']}개" for q in in_recipe['resource_questions'])
                 notes.append(notice('PARALLEL_RESOURCE_QUESTION','in_recipe_parallel',f'{asked}가 있으면 기다리는 동안 다른 준비를 함께 할 수 있어요. 보유 개수를 알려 주시면 반영합니다. 확인 전에는 순서대로 안내합니다.','INFO'))
