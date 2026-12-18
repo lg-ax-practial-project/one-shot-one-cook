@@ -281,7 +281,8 @@ def ready_to_eat(name, amount_text=''):
     """A product already cooked or processed to be eaten as it is (훈제연어, 참치캔, 훈제오리, 삶은 새우, "참치 1/2캔"):
     the name, or a can as the amount, says so. Such an ingredient is not raw meat/fish that needs heating.
     One rule for every recipe (safety_rules.json ready_to_eat)."""
-    return (any(word in (name or '') for word in SAFETY['ready_to_eat']['qualifiers'])
+    # "훈제용 연어" is raw salmon bought for smoking: a qualifier followed by 용 names a purpose, not the product.
+    return (any(re.search(re.escape(word)+r'(?!\s*용)',name or '') for word in SAFETY['ready_to_eat']['qualifiers'])
             or bool(CANNED_AMOUNT.search(amount_text or '')))
 
 
