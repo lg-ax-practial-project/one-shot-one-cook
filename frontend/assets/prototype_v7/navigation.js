@@ -225,16 +225,18 @@ function handleSafetyVoice(words) {
     void sessionAction('next', {safetyConfirmed: true});
     return;
   }
-  status.textContent = '직접 확인했다면 “원쿡, 확인했어”라고 말하거나 확인 버튼을 눌러 주세요.';
+  status.textContent = '확인 후 “원쿡, 확인했어”라고 말해 주세요.';
   resumeWakeListening();
 }
 
 function askSafetyConfirmation({kind, instruction}) {
-  const text = el('p', 'mu', instruction || '');
+  const text = el('p', 'safety-confirmation-copy', formatSafetyInstruction(
+    instruction || '현재 단계의 안전 기준을 직접 확인해 주세요.',
+  ));
   if (kind !== 'MEASUREMENT') {
     const voiceStatus = el('p', 'safety-voice-status');
     voiceStatus.setAttribute('role', 'status');
-    voiceStatus.textContent = '직접 확인한 뒤 말해 주세요. “원쿡! 확인했어”';
+    voiceStatus.textContent = '음성으로 확인 · “원쿡, 확인했어”';
     openDialog('안전 확인', [text, ...(wakeEnabled ? [voiceStatus] : []), button('직접 확인했어요', 'btn', () => {
       dialog.close();
       sessionAction('next', {safetyConfirmed: true});
@@ -268,10 +270,10 @@ function askSafetyConfirmation({kind, instruction}) {
   speakSafetyNotice();
 }
 
-function openDialog(title, children) {
+function openDialog(title, children, closeLabel = '취소') {
   const header = el('div', 'hd', title);
   header.id = 'dialog-title';
-  dialog.replaceChildren(header, ...children, button('취소', 'btn t', () => dialog.close()));
+  dialog.replaceChildren(header, ...children, button(closeLabel, 'btn t', () => dialog.close()));
   if (!dialog.open) dialog.showModal();
 }
 
@@ -1963,15 +1965,28 @@ function externalSourceCard(source) {
 
 function showMenuPlanPreview(preview) {
   const children = [];
-  if (!preview.plan_status) {
-    children.push(el('div', 'mu', '웹에서도 믿을 만한 레시피를 찾지 못했어요. 다른 메뉴 이름으로 찾아보세요.'));
+  const external = preview.external_source;
+  if (!preview.plan_status && !external) {
+    const issues = new Set(preview.source_issues ?? []);
+    const unavailable = preview.source_status === 'UNAVAILABLE';
+    const incomplete = issues.has('BODY_INCOMPLETE') || preview.source_status === 'INSUFFICIENT';
+    const message = issues.has('URL_DNS_FAILED')
+      ? '검색 결과의 일부 페이지에 연결하지 못했어요. 레시피 본문을 확인할 수 없었어요.'
+      : unavailable ? '지금은 웹 검색 결과를 확인하기 어려워요. 잠시 후 다시 시도해 주세요.'
+      : incomplete ? '웹에서 후보를 찾았지만 재료와 조리 순서를 충분히 확인하지 못했어요.'
+      : '입력한 메뉴와 일치하는 레시피를 찾지 못했어요.';
+    children.push(el('p', 'mu', message));
     const similar = (preview.db_partial_titles ?? []).map((item) => item.title).filter(Boolean);
     if (similar.length) children.push(el('div', 'mu', `비슷한 등록 메뉴 · ${similar.join(', ')}`));
-    openDialog(preview.menu, children);
+    if (unavailable || issues.has('URL_DNS_FAILED')) {
+      children.push(button('다시 검색', 'btn g', () => menuPlanPreview(preview.menu)));
+    }
+    children.push(button('메뉴 이름 바꾸기', 'btn g', () =>
+      inputDialog('메뉴 이름 바꾸기', '검색할 메뉴 이름', preview.menu, menuPlanPreview, 60)));
+    openDialog(preview.menu, children, '닫기');
     return;
   }
-  children.push(el('b', '', planStatusLabels[preview.plan_status] ?? preview.plan_status));
-  const external = preview.external_source;
+  children.push(el('b', '', planStatusLabels[preview.plan_status] ?? '레시피 원문 확인'));
   children.push(el('div', 'mu', external
     ? '웹 레시피 · 검수 전 자료예요. 분량과 순서를 직접 확인해 주세요.'
     : '등록된 기준 레시피로 만든 계획이에요.'));
@@ -2184,14 +2199,16 @@ function renderStepArtwork(viewport, task) {
   }
 }
 
+function formatSafetyInstruction(instruction) {
+  return instruction.trim()
+    .replace(/\s*확인 방법\s*[:：]\s*/u, '\n\n확인 방법\n')
+    .replace(/[^\S\n]+(?=[2-9]\)\s)/gu, '\n')
+    .replace(/\s+(?=하나라도 덜 익|사진이나 갈색만으로)/gu, '\n\n');
+}
+
 function cookingStepDetail(task) {
   if (!task?.title || task.title === task.label) return '';
-  if (/확인 방법\s*[:：]\s*1\)/u.test(task.label)) {
-    return task.label
-      .replace(/\s*확인 방법\s*[:：]\s*/u, '\n\n확인 방법\n')
-      .replace(/[^\S\n]+(?=[2-9]\)\s)/gu, '\n')
-      .replace(/\s+(?=하나라도 덜 익)/u, '\n\n');
-  }
+  if (/확인 방법\s*[:：]\s*1\)/u.test(task.label)) return formatSafetyInstruction(task.label);
   const usage = task.label.match(/\s+사용량\s*[:：]\s*(.+)$/su);
   if (!usage || !task.ingredients?.length) return task.label;
   const normalize = (value) => value.trim().replace(/\s+/gu, ' ');
@@ -2249,9 +2266,6 @@ function preparationHelpArtwork(item) {
 
 function preparationHelpToggle(task) {
   if (!task) return null;
-  const instruction = [task.title, task.label].filter(Boolean).join(' ')
-    .replace(/썰어\s*(?:놓은|둔|준비한)|썬\s*(?:재료|채소|양파|감자|당근)|다진\s+마늘(?:을|를)?/gu, '');
-  if (!/썰|썬|다지|다져|다질|돌려\s*[깎깍]/u.test(instruction)) return null;
   const panel = el('details', 'card preparation-help');
   const summary = el('summary', '', '손질 도움말');
   const arrow = el('span', 'disclosure-arrow', '▼');
@@ -2369,7 +2383,6 @@ function renderSession(data, replace = false) {
   $('.step', viewport).textContent = !data.reviewing && readyToFinish ? '모든 조리 단계를 완료했어요.' : task?.title ?? task?.label ?? '현재 단계를 확인해 주세요.';
   const stepDetails = $('.cooking-step-details', viewport);
   const detail = cookingStepDetail(task);
-  const prepHelp = !data.local && preparationHelpToggle(task);
   const ingredients = task?.ingredients ?? [];
   const equipment = task ? planTools(data).filter((tool) => tool.taskIds.includes(task.id)) : [];
   const toolsList = ingredientList(equipment);
@@ -2382,9 +2395,6 @@ function renderSession(data, replace = false) {
       ingredientList(ingredients),
     ] : []),
   );
-  const helpSlot = $('.cooking-help-slot', viewport);
-  helpSlot.replaceChildren(...(prepHelp ? [prepHelp] : []));
-  helpSlot.hidden = !prepHelp;
   if (equipment.length) stepDetails.append(toolsList);
   const tasteNotes = (task?.preferenceNotes ?? []).filter(Boolean);
   if (tasteNotes.length) {
@@ -2472,25 +2482,33 @@ function arrangeCookingControls(screen) {
   const gestureStatus = el('p', 'mu gesture-status');
   wakeStatus.setAttribute('role', 'status');
   gestureStatus.setAttribute('role', 'status');
-  tools.replaceWith(details, setting, wakeStatus, gestureStatus, el('div', 'cooking-help-slot'));
+  tools.replaceWith(details, setting, wakeStatus, gestureStatus);
 
   const heading = el('div', 'cooking-topbar');
   const previewSlot = el('span', 'gesture-preview-slot');
   previewSlot.hidden = true;
   previewSlot.setAttribute('aria-hidden', 'true');
-  const danger = button('', 'screen-back danger-guide', openDangerGuide);
-  danger.innerHTML = '<svg aria-hidden="true"><use href="#d1-warn"/></svg>';
-  danger.setAttribute('aria-label', '위험 안내');
-  heading.append(el('b', 'cooking-count'), previewSlot, el('span', 'chip review-step-number'), danger);
+  const help = button('', 'screen-back cooking-guide', openCookingHelp);
+  help.innerHTML = '<svg aria-hidden="true"><use href="#d1-warn"/></svg>';
+  help.setAttribute('aria-label', '조리 도움말');
+  heading.append(el('b', 'cooking-count'), previewSlot, el('span', 'chip review-step-number'), help);
   $('.scr', screen).prepend(heading);
 }
 
-function openDangerGuide() {
+function openCookingHelp() {
   if (dialog.open) return;
-  openDialog('위험한 일이 생겼나요?', [
+  const task = session?.tasks.find((item) => item.id === session.shown);
+  const help = !session?.local && preparationHelpToggle(task);
+  const safety = el('details', 'card preparation-help-item');
+  safety.append(el('summary', '', '위험 상황 안내'),
     el('p', 'mu', '불꽃이나 연기가 나면 조리를 멈추고 안전을 먼저 확인해 주세요.'),
-    el('p', 'card', '화재가 발생하면 안전한 곳으로 대피한 뒤 119에 신고해 주세요.'),
-  ]);
+    el('p', '', '화재가 발생하면 안전한 곳으로 대피한 뒤 119에 신고해 주세요.'));
+  openDialog('조리 도움말', [
+    ...(task ? [el('p', 'mu', task.title || task.label)] : []),
+    ...(help ? [help] : [el('p', 'mu', '이 단계에 표시할 손질 도움말이 없어요.')]),
+    safety,
+  ], '닫기');
+  if (help) help.open = true;
   void stopVoice(true).catch(() => {});
   if (wakeEnabled) void stopWakeListening();
   if (gestureEnabled) void stopGestureMode();
@@ -2893,11 +2911,7 @@ async function handleCookingSpeech(words) {
   if (localCommand === 'closeVideo' && cookingVideoOpen) {
     void callFlutter('closeCookingVideo').catch((error) => notice(error.message));
   }
-  if (localCommand === 'preparationHelp') {
-    const help = $('.preparation-help', screen);
-    if (help) { help.open = true; help.scrollIntoView({block: 'nearest'}); }
-    else showVoiceStatus(screen, '이 단계에는 손질 도움말이 없어요.');
-  }
+  if (localCommand === 'preparationHelp') openCookingHelp();
   if (localCommand === 'photo') notice('두 메뉴 조리에서는 사진 확인을 사용할 수 없어요.');
 }
 

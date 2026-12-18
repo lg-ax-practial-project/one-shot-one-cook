@@ -602,7 +602,8 @@ class PrototypeFlow {
           requestKey: const Uuid().v4(),
           allowExternal: allowExternal,
         );
-        for (var attempt = 0; attempt < 150; attempt++) {
+        final search = Stopwatch()..start();
+        while (search.elapsed < const Duration(seconds: 305) && !_closed) {
           final job = await _menu.getJobData(jobId);
           final status = job['status'];
           if (status == 'completed') {
