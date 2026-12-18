@@ -17,7 +17,8 @@ from app.services.jobs import enqueue
 
 log = logging.getLogger(__name__)
 KIND = "video_link"
-DEADLINE_SEC = 240  # One video, at most two Gemini calls (analysis cap 180 s) plus YouTube metadata.
+DEADLINE_SEC = 280  # Worker hard limit is 300 s: Korean search (<=2 analyses), then English/native (1 each), 240 s cap.
+SELECTION_SECONDS = 240
 
 
 def _plan(session):
@@ -101,6 +102,7 @@ def analyze(owner, data, *, client=None, provider=None, caches=None):
     from agent.planning.video_link import analysis_from_video_recipe, recipe_fingerprint
     from agent.recognition.video_link import VideoLinkError, youtube_video
     from agent.reference_video.analysis import GeminiVideoProvider, analyze_candidates, reference_from_recipe
+    from agent.reference_video.languages import search_languages
     from agent.reference_video.search import VideoError, YouTubeClient, video_id_from_url
     from agent.reference_video.selection import select_reference_video
 
@@ -116,20 +118,37 @@ def analyze(owner, data, *, client=None, provider=None, caches=None):
         url = data.get("url")
         if url is None:
             verified_url, info = preferred_video(recipe, chosen)
+            video_provider = provider or GeminiVideoProvider()
             selection = select_reference_video(
-                recipe, provider or GeminiVideoProvider(), plan=_plan(session),
+                recipe, video_provider, plan=_plan(session),
                 client_factory=lambda: client or YouTubeClient(timeout=8),
                 cache=analysis_cache, selection_cache=selection_cache,
-                verified_url=verified_url, verified_info=info,
+                verified_url=verified_url, verified_info=info, deadline_sec=SELECTION_SECONDS,
+                # P0 TASK 3: Korean first, then English and the dish's own language when no Korean video fits.
+                languages=lambda menu, core: search_languages(menu, core, model=getattr(video_provider, "model", None),
+                                                              cache=analysis_cache),
             )
             picked = selection.get("selected_video") or {}
             if selection.get("status") == "SELECTED" and picked.get("origin") == "SEARCH":
                 chosen.put(recipe_fingerprint(recipe), {k: picked.get(k) for k in
                                                         ("video_id", "url", "title", "channel", "duration_sec")})
-            log.info("Reference video selection recipe=%s status=%s origin=%s video=%s cache_hit=%s gemini=%s",
-                     recipe.get("recipe_id"), selection.get("status"), picked.get("origin"), picked.get("video_id"),
-                     selection.get("cache_hit"), (selection.get("api_counts") or {}).get("gemini_calls"))
-            return selection["analysis"]
+            counts = selection.get("api_counts") or {}
+            log.info("Reference video selection recipe=%s status=%s reason=%s origin=%s video=%s cache_hit=%s "
+                     "youtube_search=%s youtube_details=%s gemini=%s translation=%s languages=%s elapsed=%.1fs",
+                     recipe.get("recipe_id"), selection.get("status"), selection.get("unselected_reason"),
+                     picked.get("origin"), picked.get("video_id"), selection.get("cache_hit"),
+                     counts.get("youtube_search_calls"), counts.get("youtube_details_calls"), counts.get("gemini_calls"),
+                     counts.get("translation_calls", 0),
+                     ",".join(["ko"] + [w.get("language", "?") for w in selection.get("wider_searches") or []]),
+                     selection.get("request_elapsed_sec") or 0.0)
+            # Kept with the job result so the measured calls and time can be read without server logs.
+            metrics = {"api_counts": counts, "elapsed_sec": selection.get("request_elapsed_sec"),
+                       "cache_hit": bool(selection.get("cache_hit")), "origin": picked.get("origin"),
+                       "video_id": picked.get("video_id"), "reason": selection.get("unselected_reason"),
+                       "languages": ["ko"] + [w.get("language") for w in selection.get("wider_searches") or []]}
+            if selection.get("analysis") is None:
+                return {"no_video": True, "selection_metrics": metrics}
+            return {**selection["analysis"], "selection_metrics": metrics}
         shared_analysis = analysis_from_video_recipe(recipe)
         if shared_analysis and video_id_from_url(url) == shared_analysis["video"]["video_id"]:
             return shared_analysis
@@ -182,8 +201,9 @@ def store(db, owner, job, analysis):
         return {"status": "STALE_PLAN", "linked_tasks": 0}
     if recipe_id not in {r.get("recipe_id") for r in originals(_plan(session))}:
         return {"status": "STALE_PLAN", "linked_tasks": 0}
-    if analysis is None:
-        return {"status": "NO_MATCH", "linked_tasks": 0}
+    metrics = (analysis or {}).get("selection_metrics")
+    if analysis is None or analysis.get("no_video"):
+        return {"status": "NO_MATCH", "linked_tasks": 0, "metrics": metrics}
 
     outcome, task_ids = _link(session, recipe_id, analysis)
     if outcome["status"] not in {"LINKED", "NO_MATCH"}:
@@ -194,7 +214,7 @@ def store(db, owner, job, analysis):
     write_session(db, owner, session, bump=False)
     video = analysis["video"]
     return {"status": outcome["status"], "linked_tasks": linked,
-            "video_url": video["url"], "video_title": video.get("title")}
+            "video_url": video["url"], "video_title": video.get("title"), "metrics": metrics}
 
 
 def relink(session):

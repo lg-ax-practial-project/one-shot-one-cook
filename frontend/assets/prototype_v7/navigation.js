@@ -3230,7 +3230,7 @@ function renderPlanVideos(data, guide) {
             recipeId: recipe.id, sessionId: data.sessionId,
           });
           if (!jobId) throw new Error('이 계획에서는 자동으로 영상을 찾을 수 없어요.');
-          const deadline = Date.now() + 245000;
+          const deadline = Date.now() + 290000;
           while (current() && Date.now() < deadline) {
             const result = await callFlutter('referenceVideoJob', {sessionId: data.sessionId, jobId});
             if (!current()) return;
@@ -3257,6 +3257,10 @@ function renderPlanVideos(data, guide) {
         }
       });
       group.append(automatic, automaticStatus);
+      // P0 TASK 3: every input path (menu name, ingredients, photos, recommendations, web recipes) starts the same
+      // recipe-based search and scene analysis on its own, in the background. A video picked earlier for this
+      // session is kept; cooking never waits for the search.
+      if (!currentVideo()) queueMicrotask(() => automatic.click());
     }
     group.append(status, choices);
     section.append(group);
@@ -3304,7 +3308,7 @@ function linkStepVideo(data, recipeId, video) {
 
 // Polls one video_link job; the result is applied only while it is still the latest request for its recipe.
 async function followVideoSceneJob(sessionId, jobId, current) {
-  const deadline = Date.now() + 245000;
+  const deadline = Date.now() + 290000;
   while (current() && session?.sessionId === sessionId && Date.now() < deadline) {
     const result = await callFlutter('referenceVideoJob', {sessionId, jobId});
     if (!current() || session?.sessionId !== sessionId) return null;
