@@ -578,6 +578,130 @@
      "meat"
     ]
    }
+  },
+  "common-dice-potato-onion-carrot": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "4d5c019143f3236aa3bb00c8c345396c9d6f93843885476538d20b4b5d6cab12",
+   "action": "dice",
+   "depicted_ingredients": [
+    "감자",
+    "양파",
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false,
+   "notes": "도마 위 깍둑썬 감자·양파·당근이 재료별로 나뉘어 있고 칼은 옆에 놓임. 세 재료 모두 분명함.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s3-add-peas": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "099a007c73d1140b79039e46cb0f5cbf0311f2a4a2be19b36eae3b1146a9d42b",
+   "action": "boil",
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "냄비 속 맑은 국물(카레색 없음)에 쇠고기·감자·양파·당근·완두콩이 끓고 나무 주걱.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s4-reduce": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "74c7b3d617304e3996400217c1aa3685c44b506a09a5cfafda15590ab54b35ce",
+   "action": "boil",
+   "depicted_ingredients": [
+    "카레",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "걸쭉하게 졸인 카레(쇠고기·감자·당근·완두콩·양파)를 나무 주걱으로 뜬 모습.",
+   "previous_tags": null
+  },
+  "menu-MF-8-v3-s4-season": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f8c879d27456411b4107357b7a93f15afa433e2ca74504b0dc56d9b4c09c8ddd",
+   "action": "season",
+   "depicted_ingredients": [
+    "카레",
+    "우유",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "되직한 카레 냄비에 우유를 붓는 모습, 옆에 소금병과 통후추 그라인더.",
+   "previous_tags": null
+  },
+  "menu-maff-chicken-karaage-v2-s1-seasoning": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "f077e226f294a426f6e63cb5d5f280d1064a5101ef0644c6305e7877bdd20e80",
+   "action": "mix",
+   "depicted_ingredients": [
+    "생강",
+    "마늘"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "간장·참기름 그릇, 다진 마늘, 간 생강, 양념을 섞은 볼과 숟가락. 구석에 손질 전 통마늘 한 쪽과 생강 토막(자동 검수 FAIL 사유).",
+   "previous_tags": null
+  },
+  "menu-maff-chicken-karaage-v2-s1-marinate": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "9a1fb67655e3b1056ceca7462bde0ba101871968d92f2a7badf73592271478e3",
+   "action": "marinate",
+   "depicted_ingredients": [
+    "닭다리살"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "유리 볼에 간장·생강·마늘 양념을 버무린 생 닭다리살 조각과 젓가락, 옆에 간장·간 생강·다진 마늘 그릇.",
+   "previous_tags": null
+  },
+  "menu-maff-chicken-karaage-v2-s3-mix-flour": {
+   "status": "CHECKED",
+   "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+   "at": "2026-12-18",
+   "sha256": "607fe3a0996cc0f77e2b50b094a6302c3f9fce43e9f3a24bc55cb09b149448a8",
+   "action": "mix",
+   "depicted_ingredients": [
+    "박력분",
+    "감자전분"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true,
+   "notes": "넓은 그릇의 흰 가루 두 종류를 젓가락으로 섞는 모습. 고기 없음.",
+   "previous_tags": null
   }
  }
 }

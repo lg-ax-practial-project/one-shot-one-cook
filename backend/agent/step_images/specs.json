@@ -82,7 +82,7 @@
     {"asset_id": "menu-maff-chicken-karaage-v2-s1-seasoning", "kind": "menu", "action": "mix", "recipe_id": "maff-chicken-karaage-v2", "recipe_version": 2, "source_step": 1, "ingredients_any": ["양념"],
      "file": "menu/maff-chicken-karaage-v2-s1-seasoning.jpg", "alt": "다진 생강·마늘과 간장으로 밑간 양념을 만드는 예시", "ingredient_tags": ["생강", "마늘"], "category_tags": ["vegetable"],
      "action_ko": "작은 볼에 간 생강, 다진 마늘, 간장, 참기름을 숟가락으로 섞어 밑간 양념 만들기", "ingredients": ["간 생강", "다진 마늘", "간장", "참기름"], "tools": ["작은 볼", "숟가락", "도마"],
-     "before": "도마 위 생강·마늘과 간장", "after": "갈색 간장 양념 속에 간 생강과 다진 마늘이 보이는 작은 볼 (고기는 없음)", "instruction": "생강과 마늘을 다져 간장, 소금, 후추, 참기름과 섞어 양념을 만든다.",
+     "before": "작은 그릇에 담아 둔 간 생강과 다진 마늘, 간장과 참기름 그릇 (통마늘·통생강은 화면에 없음)", "after": "갈색 간장 양념 속에 간 생강과 다진 마늘이 보이는 작은 볼 (고기·통마늘·통생강은 없음)", "instruction": "생강과 마늘을 다져 간장, 소금, 후추, 참기름과 섞어 양념을 만든다.",
      "expected_ingredients": ["생강", "마늘"]},
     {"asset_id": "menu-maff-chicken-karaage-v2-s1-marinate", "kind": "menu", "action": "marinate", "recipe_id": "maff-chicken-karaage-v2", "recipe_version": 2, "source_step": 1,
      "file": "menu/maff-chicken-karaage-v2-s1-marinate.jpg", "alt": "닭다리살을 간장 양념에 버무려 두는 예시", "ingredient_tags": ["닭다리살"], "category_tags": ["meat"],

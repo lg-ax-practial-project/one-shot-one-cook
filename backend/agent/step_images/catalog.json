@@ -825,8 +825,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "도마 위 깍둑썬 감자·양파·당근이 재료별로 나뉘어 있고 칼은 옆에 놓임. 세 재료 모두 분명함."
    },
    "usable": true,
    "origin": "generated",
@@ -846,7 +848,15 @@
     "verdict": "PASS",
     "notes": "감자, 양파, 당근이 도마 위에 깍둑썬 상태로 잘 나뉘어져 있고 칼도 적절히 배치되어 있습니다."
    },
-   "sha256": "4d5c019143f3236aa3bb00c8c345396c9d6f93843885476538d20b4b5d6cab12"
+   "sha256": "4d5c019143f3236aa3bb00c8c345396c9d6f93843885476538d20b4b5d6cab12",
+   "depicted_ingredients": [
+    "감자",
+    "양파",
+    "당근"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": false
   },
   {
    "asset_id": "menu-MF-8-v3-s3-add-peas",
@@ -873,8 +883,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "냄비 속 맑은 국물(카레색 없음)에 쇠고기·감자·양파·당근·완두콩이 끓고 나무 주걱."
    },
    "usable": true,
    "origin": "generated",
@@ -894,7 +906,17 @@
     "verdict": "PASS",
     "notes": "재료와 도구가 명확히 보이며, 조리 상태와 동작이 적절하게 표현되었습니다."
    },
-   "sha256": "099a007c73d1140b79039e46cb0f5cbf0311f2a4a2be19b36eae3b1146a9d42b"
+   "sha256": "099a007c73d1140b79039e46cb0f5cbf0311f2a4a2be19b36eae3b1146a9d42b",
+   "depicted_ingredients": [
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true
   },
   {
    "asset_id": "menu-MF-8-v3-s4-reduce",
@@ -923,8 +945,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "걸쭉하게 졸인 카레(쇠고기·감자·당근·완두콩·양파)를 나무 주걱으로 뜬 모습."
    },
    "usable": true,
    "origin": "generated",
@@ -944,7 +968,18 @@
     "verdict": "PASS",
     "notes": "걸쭉하고 되직한 카레가 나무 주걱과 냄비에 잘 표현되어 있습니다."
    },
-   "sha256": "74c7b3d617304e3996400217c1aa3685c44b506a09a5cfafda15590ab54b35ce"
+   "sha256": "74c7b3d617304e3996400217c1aa3685c44b506a09a5cfafda15590ab54b35ce",
+   "depicted_ingredients": [
+    "카레",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true
   },
   {
    "asset_id": "menu-MF-8-v3-s4-season",
@@ -968,8 +1003,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "되직한 카레 냄비에 우유를 붓는 모습, 옆에 소금병과 통후추 그라인더."
    },
    "usable": true,
    "origin": "generated",
@@ -989,7 +1026,19 @@
     "verdict": "PASS",
     "notes": "카레 재료와 도구가 모두 잘 보이고 우유 붓기 동작이 자연스럽게 표현되었습니다."
    },
-   "sha256": "f8c879d27456411b4107357b7a93f15afa433e2ca74504b0dc56d9b4c09c8ddd"
+   "sha256": "f8c879d27456411b4107357b7a93f15afa433e2ca74504b0dc56d9b4c09c8ddd",
+   "depicted_ingredients": [
+    "카레",
+    "우유",
+    "쇠고기",
+    "감자",
+    "양파",
+    "당근",
+    "완두콩"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true
   },
   {
    "asset_id": "menu-maff-chicken-karaage-v2-s1-seasoning",
@@ -1012,8 +1061,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "간장·참기름 그릇, 다진 마늘, 간 생강, 양념을 섞은 볼과 숟가락. 구석에 손질 전 통마늘 한 쪽과 생강 토막(자동 검수 FAIL 사유)."
    },
    "usable": false,
    "origin": "generated",
@@ -1036,7 +1087,14 @@
     "cartoon": false,
     "verdict": "FAIL",
     "notes": "전체적으로 적절하나 도마 위에 전체 생강과 마늘이 포함되어 있어 단계 재현과 다소 차이가 있습니다."
-   }
+   },
+   "depicted_ingredients": [
+    "생강",
+    "마늘"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true
   },
   {
    "asset_id": "menu-maff-chicken-karaage-v2-s1-marinate",
@@ -1055,8 +1113,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "유리 볼에 간장·생강·마늘 양념을 버무린 생 닭다리살 조각과 젓가락, 옆에 간장·간 생강·다진 마늘 그릇."
    },
    "usable": true,
    "origin": "generated",
@@ -1076,7 +1136,13 @@
     "verdict": "PASS",
     "notes": "사진이 양념된 닭다리살 조각과 젓가락, 볼을 잘 보여주고 있습니다."
    },
-   "sha256": "9a1fb67655e3b1056ceca7462bde0ba101871968d92f2a7badf73592271478e3"
+   "sha256": "9a1fb67655e3b1056ceca7462bde0ba101871968d92f2a7badf73592271478e3",
+   "depicted_ingredients": [
+    "닭다리살"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true
   },
   {
    "asset_id": "menu-maff-chicken-karaage-v2-s3-mix-flour",
@@ -1100,8 +1166,10 @@
    ],
    "human_review": "NOT_REVIEWED",
    "content_review": {
-    "status": "NOT_CHECKED",
-    "notes": "그림 내용 확인 기록 없음(또는 파일이 바뀜): 매칭에 쓰지 않음"
+    "status": "CHECKED",
+    "by": "AI 육안 검수(Claude, 이미지 파일 직접 확인)",
+    "at": "2026-12-18",
+    "notes": "넓은 그릇의 흰 가루 두 종류를 젓가락으로 섞는 모습. 고기 없음."
    },
    "usable": true,
    "origin": "generated",
@@ -1121,7 +1189,14 @@
     "verdict": "PASS",
     "notes": "재료와 도구가 정확히 일치하며, 상태와 동작이 적절하게 표현되어 있습니다."
    },
-   "sha256": "607fe3a0996cc0f77e2b50b094a6302c3f9fce43e9f3a24bc55cb09b149448a8"
+   "sha256": "607fe3a0996cc0f77e2b50b094a6302c3f9fce43e9f3a24bc55cb09b149448a8",
+   "depicted_ingredients": [
+    "박력분",
+    "감자전분"
+   ],
+   "ingredient_neutral": false,
+   "depicted_unidentified": false,
+   "menu_specific": true
   },
   {
    "asset_id": "menu-MF-8-v3-s1-stir-fry",
