@@ -50,7 +50,8 @@ def test_stir_fry_gets_official_range_as_ai_suggestion_and_manual_execution():
 
 
 def test_simmer_and_heat_change_are_manual_without_numbers():
-    simmer = stovetop_guidance('국물이 걸쭉해질 때까지 끓인다.', induction(), '걸쭉해질 때까지 끓인다.')
+    # Without an approved F16 similar-cooking rule (the approved case is in test_appliance_similar_rules_f16).
+    simmer = stovetop_guidance('국물이 걸쭉해질 때까지 끓인다.', induction(), '걸쭉해질 때까지 끓인다.', similar_rules=())
     assert simmer['status'] == 'MANUAL_GUIDANCE' and not simmer['heat']['phases']
     assert 'USAGE_CATEGORY_NOT_IN_OFFICIAL_GUIDE' in codes(simmer)
     change = stovetop_guidance('물이 끓으면 무를 넣고 불을 줄여 끓인다.', induction(), '물이 끓으면 무를 넣고 불을 줄여 끓인다.')

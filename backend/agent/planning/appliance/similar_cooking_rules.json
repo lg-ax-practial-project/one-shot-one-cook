@@ -29,9 +29,9 @@
    ],
    "verification_status": "DRAFTED_BY_AGENT",
    "approval": {
-    "status": "PENDING",
-    "approved_by": null,
-    "approved_on": null
+    "status": "APPROVED",
+    "approved_by": "김민",
+    "approved_on": "2026-12-18"
    }
   },
   {
