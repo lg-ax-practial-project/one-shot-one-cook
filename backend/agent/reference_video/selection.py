@@ -30,7 +30,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 # v6 (TASK 1-2, 12/19): six searches in order, up to ten videos watched (three at once), A/B/C grade, failed searches
 # kept only FAILURE_TTL_SEC. Earlier records (failures settled under the old title filter and single match score) are
 # not reused.
-SELECTION_VERSION = "reference-video-selection/v8"  # v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
+SELECTION_VERSION = "reference-video-selection/v9"  # v9: assembled dishes (plate as core method); v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
 MATCH_RATE_THRESHOLD = 0.30  # A grade bar (unchanged): valid per-task match rate with the main cooking task matched
 MAX_SEARCHES = 6             # YouTube search.list per request (100 units each)
 MAX_ANALYSES = 10            # videos watched per request, one Gemini call each (no schema retry)
@@ -244,6 +244,9 @@ def explainable_tasks(recipe, plan=None):
         for k, s in zip(keys, recipe.get("steps") or []):
             task = {"task_id": k, "recipe_id": recipe.get("recipe_id"), "instruction": s.get("instruction") or "", "ingredients": []}
             action = classify(task["instruction"])
+            from agent.planning.video_link import ASSEMBLE, ASSEMBLY_ACTION
+            if action is None and ASSEMBLE.search(task["instruction"]):
+                action = ASSEMBLY_ACTION
             plan_like = {"ingredients": [{"name": i.get("name"), "recipe_id": recipe.get("recipe_id")}
                                          for i in recipe.get("ingredients") or [] if isinstance(i, dict)]}
             from agent.planning.video_link import other_actions
@@ -355,6 +358,15 @@ def grade_video(analysis, rows, recipe, tasks, core=None):
     actions = {t.get("action") for t in tasks if t.get("explainable", True) and t.get("action")}
     heat = actions & HEAT_ACTIONS
     reasons = []
+    # An assembled dish (open sandwich, canapé): most steps put foods together on a base and a light heat step
+    # ("바게트를 살짝 토스트") is not its core method. Its core method is the assembly, shown as 'plate' scenes.
+    plan_actions = [t.get("action") for t in tasks if t.get("explainable", True) and t.get("action")]
+    assembled = plan_actions.count("plate") > sum(a in HEAT_ACTIONS for a in plan_actions) + 1
+    if assembled:
+        if "plate" not in scene_actions:
+            return "C", ["CORE_METHOD_NOT_SEEN:plate"], verdict
+        heat = set()
+        actions = {"plate"}
     video_methods = {f for a in scene_actions for f in [_method_family(a)]}
     if heat:
         missing = {a for a in heat & DISTINCTIVE_METHODS if a not in scene_actions}

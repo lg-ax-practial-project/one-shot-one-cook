@@ -157,3 +157,45 @@ def test_coarse_salt_is_still_salt():
     from agent.planning.video_link import foreign_in_scene
     assert foreign_in_scene({"ingredients": ["꽃소금", "새우"], "actions": []},
                             {"ingredient_keys": ["새우"], "actions": []}) is None
+
+
+# --- v9: assembled dishes (12/19 prod 연어오픈샌드위치: every sandwich video was C on "toast the bread") ---------------
+
+def test_spreading_layering_and_topping_steps_are_assembly():
+    from agent.planning.video_link import ASSEMBLE
+    for text in ["바게트 빵 위에 머스터드를 살짝 바르고 상추 등을 깔아 훈제연어를 보기 좋게 올려놓는다.",
+                 "오픈샌드위치에 체리알, 사워크림으로 장식한다"]:
+        assert ASSEMBLE.search(text)
+    assert not ASSEMBLE.search("양파를 채 썬다")
+
+
+SALMON_SCOPE = {"ingredient_keys": ["바게트", "훈제연어", "상추", "사워크림", "머스터드"],
+                "core_keys": ["훈제연어", "바게트"], "actions": ["pan_fry", "plate"]}
+SANDWICH = [scene(1, 196, 220, ["plate"], ["바게트", "훈제연어", "루콜라", "양파"])]  # IoBl1_Q6hj4 3:16-3:40
+
+
+def _salmon_tasks():
+    return [task("toast", "pan_fry", ["바게트"], step="s2"),
+            task("top1", "plate", ["바게트", "상추", "훈제연어"], step="s3"),
+            task("top2", "plate", ["바게트", "상추", "훈제연어"], step="s4"),
+            task("deco", "plate", ["사워크림"], step="s5")]
+
+
+def test_an_assembly_step_needs_the_base_foods_not_the_same_toppings():
+    rows = rows_by_id(match_tasks(analysis(SANDWICH), _salmon_tasks(), recipe_scope=SALMON_SCOPE))
+    assert sum(r["video_start_sec"] == 196 for r in rows.values()) == 1  # one step per segment
+    assert rows["toast"]["video_start_sec"] is None
+
+
+def test_an_assembled_dish_is_judged_by_its_assembly_not_by_a_light_toast():
+    from agent.reference_video.selection import grade_video
+    obs = analysis(SANDWICH)["observation"]
+    obs["ingredients"] = ["바게트", "훈제연어"]
+    tasks = _salmon_tasks()
+    rows = match_tasks(analysis(SANDWICH), tasks, recipe_scope=SALMON_SCOPE)
+    grade, reasons, _ = grade_video({"observation": obs}, rows, {}, tasks, core=["훈제연어", "바게트"])
+    assert grade == "B" and not any(r.startswith("CORE_METHOD_NOT_SEEN") for r in reasons)
+    no_assembly = analysis([scene(1, 10, 40, ["cut"], ["바게트"])])["observation"]
+    assert grade_video({"observation": no_assembly}, [], {}, tasks, core=["훈제연어"])[0] == "C"
+    cooked = [task("fry", "pan_fry", ["닭고기"]), task("plate", "plate", ["닭고기"])]  # an ordinary dish keeps its heat
+    assert grade_video({"observation": obs}, [], {}, cooked, core=["닭고기"])[1][0].startswith("CORE_METHOD_NOT_SEEN:pan_fry")
