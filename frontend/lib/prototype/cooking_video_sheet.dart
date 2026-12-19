@@ -46,7 +46,7 @@ Future<void> showCookingVideoSheet(
             Navigator.of(context).pop();
           }
         };
-        return SafeArea(
+        final content = SafeArea(
           top: false,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
@@ -140,9 +140,53 @@ Future<void> showCookingVideoSheet(
             ),
           ),
         );
+        return Stack(
+          children: [
+            content,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: gestures.wakeListeningText,
+                  builder: (context, text, child) {
+                    if (text == null) return const SizedBox.shrink();
+                    return ColoredBox(
+                      color: Colors.black45,
+                      child: Center(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.mic_rounded),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '듣고 있어요',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(text, textAlign: TextAlign.center),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
       },
     );
   } finally {
+    gestures.updateWakeStatus('off', '');
     gestures.dismissVideo = null;
     gestures.videoOpen = false;
   }

@@ -222,6 +222,7 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
       final gesture = channel == 'oneCookGestureControl';
       final emit = ((JSString type, JSString text) {
         if (!mounted || (gesture && _videoGestures.route(type.toDart))) return;
+        if (!gesture) _videoGestures.updateWakeStatus(type.toDart, text.toDart);
         reply(
           jsonEncode({
             'channel': gesture ? 'oneCookGestureEvent' : 'oneCookWakeEvent',

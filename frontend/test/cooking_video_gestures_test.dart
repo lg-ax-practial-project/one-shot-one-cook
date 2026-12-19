@@ -2,6 +2,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:onecook/prototype/cooking_video_gestures.dart';
 
 void main() {
+  test('shows wake feedback over video independently of playback', () {
+    final gestures = CookingVideoGestures();
+    addTearDown(gestures.dispose);
+    gestures.addListener(() => fail('Wake feedback must not control playback'));
+
+    gestures.updateWakeStatus('listening', '');
+    expect(gestures.wakeListeningText.value, isNull);
+    gestures.videoOpen = true;
+    for (final terminalEvent in ['waiting', 'command', 'off']) {
+      gestures.updateWakeStatus('listening', '');
+      expect(gestures.wakeListeningText.value, isNotEmpty);
+      gestures.updateWakeStatus('transcript', '영상 닫아줘');
+      expect(gestures.wakeListeningText.value, '영상 닫아줘');
+      gestures.updateWakeStatus(terminalEvent, '');
+      expect(gestures.wakeListeningText.value, isNull);
+    }
+  });
+
   test('remembers each video position independently', () {
     final gestures = CookingVideoGestures();
     addTearDown(gestures.dispose);
