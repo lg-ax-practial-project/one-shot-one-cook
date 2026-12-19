@@ -136,6 +136,9 @@ class _PrototypeSurfaceState extends State<PrototypeSurface>
   }
 
   void _emitMode(String channel, String type, String text) {
+    if (channel == 'oneCookWakeEvent') {
+      _videoGestures.updateWakeStatus(type, text);
+    }
     unawaited(
       _send(jsonEncode({'channel': channel, 'type': type, 'text': text})),
     );

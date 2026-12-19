@@ -3,6 +3,28 @@ import 'package:flutter/foundation.dart';
 class CookingVideoGestures extends ChangeNotifier {
   bool videoOpen = false;
   VoidCallback? dismissVideo;
+  final wakeListeningText = ValueNotifier<String?>(null);
+
+  void updateWakeStatus(String type, String text) {
+    if (!videoOpen) return;
+    switch (type) {
+      case 'listening':
+        wakeListeningText.value = '“영상 닫아줘”라고 말해 주세요.';
+      case 'transcript':
+        if (text.trim().isNotEmpty) wakeListeningText.value = text;
+      case 'command':
+      case 'waiting':
+      case 'off':
+        wakeListeningText.value = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    videoOpen = false;
+    wakeListeningText.dispose();
+    super.dispose();
+  }
 
   void closeVideo() => dismissVideo?.call();
   bool _shouldPlay = false;
