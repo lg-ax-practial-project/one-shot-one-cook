@@ -30,7 +30,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 # v6 (TASK 1-2, 12/19): six searches in order, up to ten videos watched (three at once), A/B/C grade, failed searches
 # kept only FAILURE_TTL_SEC. Earlier records (failures settled under the old title filter and single match score) are
 # not reused.
-SELECTION_VERSION = "reference-video-selection/v9"  # v9: assembled dishes (plate as core method); v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
+SELECTION_VERSION = "reference-video-selection/v10"  # v10: scene text, food fit; v9: assembled dishes (plate as core method); v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
 MATCH_RATE_THRESHOLD = 0.30  # A grade bar (unchanged): valid per-task match rate with the main cooking task matched
 MAX_SEARCHES = 6             # YouTube search.list per request (100 units each)
 MAX_ANALYSES = 10            # videos watched per request, one Gemini call each (no schema retry)
@@ -244,8 +244,8 @@ def explainable_tasks(recipe, plan=None):
         for k, s in zip(keys, recipe.get("steps") or []):
             task = {"task_id": k, "recipe_id": recipe.get("recipe_id"), "instruction": s.get("instruction") or "", "ingredients": []}
             action = classify(task["instruction"])
-            from agent.planning.video_link import ASSEMBLE, ASSEMBLY_ACTION
-            if action is None and ASSEMBLE.search(task["instruction"]):
+            from agent.planning.video_link import ASSEMBLE, ASSEMBLY_ACTION, COOKING_SETUP
+            if action is None and ASSEMBLE.search(task["instruction"]) and not COOKING_SETUP.search(task["instruction"]):
                 action = ASSEMBLY_ACTION
             plan_like = {"ingredients": [{"name": i.get("name"), "recipe_id": recipe.get("recipe_id")}
                                          for i in recipe.get("ingredients") or [] if isinstance(i, dict)]}
@@ -279,12 +279,12 @@ def task_matches(analysis, tasks, scene_texts=None, recipe_scope=None):
     return match_tasks(analysis, tasks, scene_texts=scene_texts, recipe_scope=recipe_scope)
 
 
-def judge(rows, threshold=MATCH_RATE_THRESHOLD):
+def judge(rows, threshold=MATCH_RATE_THRESHOLD, heat_required=True):
     # A step with no action a video can show ("버터 나누기", "물기 빼기") can never match; counting it only lowered every
     # video's rate (prod 12/18: 크림소스파스타 3 of 9 such steps). It is left out, like waits and checks.
     explainable = [r for r in rows if r["match_status"] != "NOT_VIDEO_TASK" and r.get("unmatched_reason") != "NO_VISIBLE_ACTION"]
     matched = [r for r in explainable if r["video_start_sec"] is not None]
-    heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS]
+    heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS] if heat_required else []
     heat_ok = not heat or any(r["video_start_sec"] is not None for r in heat)
     rate = round(len(matched) / len(explainable), 3) if explainable else 0.0
     fit = bool(explainable) and rate >= threshold and heat_ok
@@ -367,6 +367,7 @@ def grade_video(analysis, rows, recipe, tasks, core=None):
             return "C", ["CORE_METHOD_NOT_SEEN:plate"], verdict
         heat = set()
         actions = {"plate"}
+        verdict = judge(rows, heat_required=False)  # a light toast is not the main cooking scene of a sandwich
     video_methods = {f for a in scene_actions for f in [_method_family(a)]}
     if heat:
         missing = {a for a in heat & DISTINCTIVE_METHODS if a not in scene_actions}

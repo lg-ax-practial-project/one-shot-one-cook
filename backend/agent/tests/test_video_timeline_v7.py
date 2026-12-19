@@ -7,7 +7,7 @@ from agent.reference_video import selection
 from agent.reference_video.search import VideoError, YouTubeClient
 from agent.reference_video.selection import select_reference_video
 from agent.tests.test_final_reference_video import FakeProvider, MemoryCache, curry, plan
-from agent.tests.test_video_recommendation_v6 import analysis, scene, task
+from agent.tests.test_video_recommendation_v6 import JEYUK_SCOPE, analysis, scene, task
 
 SCOPE = {"ingredient_keys": ["파스타", "베이컨", "양파", "생크림", "마늘", "물"], "core_keys": ["파스타", "생크림"],
          "actions": ["boil", "stir_fry", "julienne", "dice", "mix"]}
@@ -199,3 +199,91 @@ def test_an_assembled_dish_is_judged_by_its_assembly_not_by_a_light_toast():
     assert grade_video({"observation": no_assembly}, [], {}, tasks, core=["훈제연어"])[0] == "C"
     cooked = [task("fry", "pan_fry", ["닭고기"]), task("plate", "plate", ["닭고기"])]  # an ordinary dish keeps its heat
     assert grade_video({"observation": obs}, [], {}, cooked, core=["닭고기"])[1][0].startswith("CORE_METHOD_NOT_SEEN:pan_fry")
+
+
+# --- v10: the scene's own description, and which step a shared clip explains best -----------------------------------
+
+def _texted(n, start, end, actions, foods, text):
+    return {**scene(n, start, end, actions, foods), "action": text, "visual_evidence": text}
+
+
+def test_when_the_analysis_own_scene_is_rejected_no_other_scene_is_guessed():
+    # 12/19 replay (김치볶음밥 4 "밥을 넣고 볶는다"): its HIGH scene showed spam, and the next step's sesame-oil clip was used
+    scenes = [_texted(7, 135, 152, ["stir_fry"], ["밥", "김치", "스팸"], "볶아진 김치와 스팸에 밥을 넣고 볶고 있습니다"),
+              _texted(8, 156, 169, ["stir_fry"], ["참기름", "밥"], "불을 끄고 참기름을 넣은 뒤 볶음밥과 잘 섞이도록 볶고 있습니다")]
+    scope = {"ingredient_keys": ["밥", "김치", "참기름", "햄"], "core_keys": ["밥", "김치"], "actions": ["stir_fry"]}
+    obs = analysis(scenes, [("s4", "s7")])
+    obs["step_map"] = []  # as stored on prod: the validated step map had no times ("전체 단계 일치 미확인")
+    rows = match_tasks(obs, [task("t3", "stir_fry", ["밥"], step="s4")], recipe_scope=scope)
+    assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"].startswith("SCENE_ADDS_FOOD_NOT_IN_RECIPE")
+
+
+def test_a_cut_step_is_not_shown_by_hands_showing_the_cut_meat():
+    # 12/19 prod (제육불고기 2): summary "돼지고기를 얇게 썰어 확인한다", but what is seen is hands showing the slices
+    shown = {**scene(2, 21, 26, ["slice"], ["돼지고기"]), "action": "돼지고기를 얇게 썰어 확인한다.",
+             "visual_evidence": "손으로 돼지고기 두께를 보여주며 만지는 모습."}
+    rows = match_tasks(analysis([shown]), [task("t1", "cut_meat", ["돼지고기"], step="s2")], recipe_scope=JEYUK_SCOPE)
+    assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"] == "SCENE_TEXT_SHOWS_OTHER_ACTION"
+
+
+def test_a_scene_described_as_another_action_is_not_used_outside_the_step():
+    scenes = [_texted(1, 156, 169, ["stir_fry"], ["밥", "김치"], "불을 끄고 참기름을 넣어 섞는다"),
+              _texted(2, 120, 150, ["stir_fry"], ["밥", "김치"], "밥과 김치를 함께 볶고 있습니다")]
+    scope = {"ingredient_keys": ["밥", "김치", "참기름"], "core_keys": ["밥", "김치"], "actions": ["stir_fry"]}
+    rows = match_tasks(analysis(scenes), [task("t4", "stir_fry", ["밥"], step="s4")], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (120, 150)
+
+
+def test_a_shared_clip_goes_to_the_step_whose_foods_explain_it():
+    # 12/19 v9 replay (규동 4·6): the onion step took the beef-and-onion simmer the beef step explains fully
+    clip = [scene(1, 166, 189, ["boil"], ["양파", "쇠고기"])]
+    onion = {**task("onion", "boil", ["양파"], step="s4"), "mentions": ["양파"]}
+    beef = {**task("beef", "boil", ["쇠고기"], step="s6"), "mentions": ["쇠고기", "양파"]}
+    rows = rows_by_id(match_tasks(analysis(clip, [("s4", "s1"), ("s6", "s1")]), [onion, beef], recipe_scope=GYU_SCOPE))
+    assert rows["beef"]["video_start_sec"] == 166 and rows["onion"]["video_start_sec"] is None
+
+
+def test_layering_with_ni_is_assembly_and_a_sandwich_needs_no_toast_scene_for_its_verdict():
+    from agent.planning.video_link import ASSEMBLE
+    from agent.reference_video.selection import judge
+    from agent.planning.video_link import COOKING_SETUP
+    assert ASSEMBLE.search("바게트에 상추를 깔고 훈제연어를 보기 좋게 올리세요")
+    gambas = "마늘 위에 밑간한 새우를 올리고 올리브유를 부어 새우가 잠기게 합니다."  # 12/19 replay: a pan set-up
+    assert ASSEMBLE.search(gambas) and COOKING_SETUP.search(gambas)
+    rows = [{"match_status": "MATCHED", "action": "plate", "video_start_sec": 1, "video_end_sec": 9},
+            {"match_status": "UNMATCHED", "action": "pan_fry", "video_start_sec": None, "video_end_sec": None}]
+    assert judge(rows)["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"
+    assert judge(rows, heat_required=False)["fit"]
+
+
+def test_the_base_named_in_an_assembly_scene_counts_as_seen():
+    # 12/19 replay (IoBl1_Q6hj4 3:16-3:40): the baguette is in the description, not in the ingredient list
+    topped = {**scene(3, 196, 220, ["plate"], ["훈제연어", "루콜라", "양파"]),
+              "visual_evidence": "크림치즈를 바른 바게트에 훈제연어, 루콜라, 양파를 올린다."}
+    rows = match_tasks(analysis([topped]), [task("top", "plate", ["바게트", "상추", "훈제연어"], step="s3")],
+                       recipe_scope=SALMON_SCOPE)
+    assert rows[0]["video_start_sec"] == 196
+
+
+def test_frying_oil_is_not_a_food_the_recipe_lacks():
+    from agent.planning.video_link import foreign_in_scene
+    assert foreign_in_scene({"ingredients": ["닭다리살", "튀김기름"], "actions": ["deep_fry"]},
+                            {"ingredient_keys": ["닭고기"], "actions": ["deep_fry"]}) is None
+
+
+def test_a_step_without_its_own_food_keeps_to_its_own_scene_when_the_analysis_mapped_one():
+    # 12/19 replay (제육 6 "재워 둔 고기에 양념장을 넣고 버무려 두세요"): linked to the sugar-only clip by "pork + marinate"
+    scenes = [_texted(4, 43, 53, ["marinate"], ["돼지고기", "백설탕"], "볼에 담긴 고기에 백설탕을 넣고 조물조물 무친다"),
+              _texted(5, 60, 75, ["marinate"], ["돼지고기", "고추장"], "고기에 양념장을 넣고 버무린다")]
+    rows = match_tasks(analysis(scenes, [("s6", "s5")]), [{**task("t5", "marinate", [], step="s6"), "generic_food": True}],
+                       recipe_scope=JEYUK_SCOPE)
+    assert (rows[0]["video_start_sec"], rows[0]["match_basis"]) == (60, "SOURCE_STEP_SCENE")
+
+
+def test_a_step_without_its_own_food_leaves_the_clip_of_another_task_of_its_step():
+    # 12/19 replay (크림소스파스타 t8 "더 끓인 뒤 소금과 후춧가루로 간한다"): took t7's cream-and-milk clip
+    clip = [_texted(10, 230, 243, ["boil", "season"], ["생크림", "우유", "소금"], "생크림과 우유를 팬에 붓고 끓이는 모습")]
+    rows = rows_by_id(match_tasks(analysis(clip, [("s3", "s10")]), [
+        task("t7", "boil", ["우유", "생크림", "바질"], step="s3"),
+        {**task("t8", "boil", [], step="s3"), "generic_food": False}], recipe_scope=SCOPE))
+    assert rows["t8"]["video_start_sec"] is None
