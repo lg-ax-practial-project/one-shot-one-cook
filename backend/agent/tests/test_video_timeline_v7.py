@@ -7,7 +7,7 @@ from agent.reference_video import selection
 from agent.reference_video.search import VideoError, YouTubeClient
 from agent.reference_video.selection import select_reference_video
 from agent.tests.test_final_reference_video import FakeProvider, MemoryCache, curry, plan
-from agent.tests.test_video_recommendation_v6 import analysis, scene, task
+from agent.tests.test_video_recommendation_v6 import JEYUK_SCOPE, analysis, scene, task
 
 SCOPE = {"ingredient_keys": ["파스타", "베이컨", "양파", "생크림", "마늘", "물"], "core_keys": ["파스타", "생크림"],
          "actions": ["boil", "stir_fry", "julienne", "dice", "mix"]}
@@ -199,3 +199,44 @@ def test_an_assembled_dish_is_judged_by_its_assembly_not_by_a_light_toast():
     assert grade_video({"observation": no_assembly}, [], {}, tasks, core=["훈제연어"])[0] == "C"
     cooked = [task("fry", "pan_fry", ["닭고기"]), task("plate", "plate", ["닭고기"])]  # an ordinary dish keeps its heat
     assert grade_video({"observation": obs}, [], {}, cooked, core=["닭고기"])[1][0].startswith("CORE_METHOD_NOT_SEEN:pan_fry")
+
+
+# --- v10: the scene's own description, and which step a shared clip explains best -----------------------------------
+
+def _texted(n, start, end, actions, foods, text):
+    return {**scene(n, start, end, actions, foods), "action": text, "visual_evidence": text}
+
+
+def test_a_scene_described_as_another_action_is_not_used_outside_the_step():
+    # 12/19 prod (김치볶음밥 4 "밥을 볶는다"): the clip was the heat turned off and sesame oil added
+    scenes = [_texted(1, 156, 169, ["stir_fry"], ["밥", "김치"], "불을 끄고 참기름을 넣어 섞는다"),
+              _texted(2, 120, 150, ["stir_fry"], ["밥", "김치"], "밥과 김치를 함께 볶는다")]
+    scope = {"ingredient_keys": ["밥", "김치", "참기름"], "core_keys": ["밥", "김치"], "actions": ["stir_fry"]}
+    rows = match_tasks(analysis(scenes), [task("t4", "stir_fry", ["밥"], step="s4")], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (120, 150)
+
+
+def test_a_cut_step_is_not_shown_by_food_already_cut():
+    # 12/19 prod (제육불고기 2): pork already sliced on a plate, no cutting
+    scenes = [_texted(1, 21, 26, ["cut_meat"], ["돼지고기"], "썰어 둔 돼지고기가 접시에 놓여 있다")]
+    rows = match_tasks(analysis(scenes), [task("t2", "cut_meat", ["돼지고기"], step="s2")], recipe_scope=JEYUK_SCOPE)
+    assert rows[0]["video_start_sec"] is None
+
+
+def test_a_shared_clip_goes_to_the_step_whose_foods_explain_it():
+    # 12/19 v9 replay (규동 4·6): the onion step took the beef-and-onion simmer the beef step explains fully
+    clip = [scene(1, 166, 189, ["boil"], ["양파", "쇠고기"])]
+    onion = {**task("onion", "boil", ["양파"], step="s4"), "mentions": ["양파"]}
+    beef = {**task("beef", "boil", ["쇠고기"], step="s6"), "mentions": ["쇠고기", "양파"]}
+    rows = rows_by_id(match_tasks(analysis(clip, [("s4", "s1"), ("s6", "s1")]), [onion, beef], recipe_scope=GYU_SCOPE))
+    assert rows["beef"]["video_start_sec"] == 166 and rows["onion"]["video_start_sec"] is None
+
+
+def test_layering_with_ni_is_assembly_and_a_sandwich_needs_no_toast_scene_for_its_verdict():
+    from agent.planning.video_link import ASSEMBLE
+    from agent.reference_video.selection import judge
+    assert ASSEMBLE.search("바게트에 상추를 깔고 훈제연어를 보기 좋게 올리세요")
+    rows = [{"match_status": "MATCHED", "action": "plate", "video_start_sec": 1, "video_end_sec": 9},
+            {"match_status": "UNMATCHED", "action": "pan_fry", "video_start_sec": None, "video_end_sec": None}]
+    assert judge(rows)["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"
+    assert judge(rows, heat_required=False)["fit"]
