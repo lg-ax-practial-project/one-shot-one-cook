@@ -3103,7 +3103,8 @@ function youtubeVideoId(value) {
 
 // P0 TASK 2: what the current step can show from the picked video.
 // scene: this step's own scene · pending: scenes are still being found · unmatched: the video was analysed and
-// no scene fits this step (the step picture guides instead) · unknown: no analysis (the whole video, from 0:00).
+// no scene fits this step (the step picture guides instead) · unknown: no analysis.
+// 12/19 TASK 4: only a verified scene is played; a step without one is never played from 0:00.
 function stepSceneState(video) {
   if (!video) return 'unknown';
   if (stepVideoScene(video.url) !== null) return 'scene';
@@ -3123,7 +3124,8 @@ function refreshCookingVideo() {
 }
 
 function renderCookingVideo(node, video) {
-  node.hidden = !video || stepSceneState(video) === 'unmatched';
+  const state = video ? stepSceneState(video) : 'unknown';
+  node.hidden = state !== 'scene' && state !== 'pending';
   if (node.hidden) return;
   node.title = video.title;
   node.setAttribute('aria-label', '영상 보기 · ' + video.title);
@@ -3345,7 +3347,11 @@ async function openVideo(from) {
     return;
   }
   const state = stepSceneState(video);
-  if (state === 'unmatched') {
+  if (state === 'pending') {
+    notice('이 단계에 맞는 영상 장면을 찾고 있어요. 잠시 후 다시 눌러 주세요.');
+    return;
+  }
+  if (state !== 'scene') {
     notice('이 단계와 맞는 영상 장면이 없어요. 단계 그림을 보고 따라 해 주세요.');
     refreshCookingVideo();
     return;
@@ -3358,12 +3364,13 @@ async function openVideo(from) {
       const scene = stepVideoScene(url);
       const label = $('.step', screens.get(from)).textContent;
       const sceneEnd = stepVideoSceneEnd(url);
-      // Without this step's scene the video starts at 0:00, never at a position left by another step's scene.
-      const stepLabel = scene !== null
-        ? `${label} · 이 단계 장면 ${videoTime(scene)}부터` + (sceneEnd === null ? '' : ` ${videoTime(sceneEnd)}까지`)
-        : state === 'pending' ? `${label} · 이 단계 장면을 찾는 중이라 처음부터 보여 드려요`
-          : `${label} · 영상 처음부터`;
-      await callFlutter('playCookingVideo', {url, stepLabel, startSec: scene ?? 0,
+      // Read again at play time: the step (or its scene) may have changed while the voice stopped.
+      if (scene === null) {
+        notice('이 단계와 맞는 영상 장면이 없어요. 단계 그림을 보고 따라 해 주세요.');
+        return;
+      }
+      const stepLabel = `${label} · 이 단계 장면 ${videoTime(scene)}부터` + (sceneEnd === null ? '' : ` ${videoTime(sceneEnd)}까지`);
+      await callFlutter('playCookingVideo', {url, stepLabel, startSec: scene,
         ...(sceneEnd === null ? {} : {endSec: sceneEnd})});
     }
   } catch (error) {

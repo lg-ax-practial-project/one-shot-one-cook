@@ -10,6 +10,7 @@ plays from the start, as before.
 """
 import copy
 import logging
+import os
 
 from app.core import config
 from app.repositories.db import Failure, demand, put, read, write_session
@@ -17,8 +18,19 @@ from app.services.jobs import enqueue
 
 log = logging.getLogger(__name__)
 KIND = "video_link"
-DEADLINE_SEC = 280  # Worker hard limit is 300 s: Korean search (<=2 analyses), then English/native (1 each), 240 s cap.
-SELECTION_SECONDS = 240
+DEADLINE_SEC = 280  # Worker hard limit is 300 s; the selection itself has its own, shorter budget below.
+
+
+def _seconds(name, default):
+    try:
+        return max(20, min(240, int(os.getenv(name, "") or default)))
+    except ValueError:
+        return default
+
+
+# TASK 1-3: per-request budget. Measured 12/18-19 on prod: one video analysis took about 10-25 s, so 60 s covers about
+# three rounds of three videos watched at once. Adjustable without a code change (20-240 s).
+SELECTION_SECONDS = _seconds("VIDEO_SELECTION_SECONDS", 60)
 
 
 def _plan(session):
@@ -72,6 +84,8 @@ def submit(db, owner, session, body):
 ANALYSIS_CACHE = "video_analysis"    # Gemini scene analysis per (video, recipe content, model, prompt version)
 SELECTION_CACHE = "video_selection"  # settled selection per (recipe, plan tasks, query)
 CHOSEN_VIDEO = "recipe_video"        # video a selection settled on per recipe fingerprint, reused next time
+SEARCH_CACHE = "video_search"        # YouTube candidate list per search text and filter (TASK 1-4, apart from analyses)
+QUOTA_CACHE = "video_quota"          # server-wide daily YouTube units / Gemini video calls (TASK 1-3)
 
 
 def _caches():
@@ -80,21 +94,36 @@ def _caches():
     return RecordCache(ANALYSIS_CACHE), RecordCache(SELECTION_CACHE), RecordCache(CHOSEN_VIDEO)
 
 
+def daily_quota():
+    from agent.reference_video.quota import DailyQuota
+    from app.repositories.shared_cache import RecordCache
+
+    return DailyQuota(RecordCache(QUOTA_CACHE))
+
+
+def search_cache():
+    from app.repositories.shared_cache import RecordCache
+
+    return RecordCache(SEARCH_CACHE)
+
+
 def preferred_video(recipe, chosen=None):
-    """(url, info) for the recipe's verified video, else the video an earlier selection settled on."""
+    """(url, info) for the recipe's verified video, else the video an earlier selection settled on under the current
+    selection policy (an older choice, made by the single match score, is chosen again by the current grading)."""
     from agent.planning.video_link import recipe_fingerprint
+    from agent.reference_video.selection import SELECTION_VERSION
     from agent.reference_video.verified import for_recipe
 
     entry = for_recipe(recipe)
     if entry:
         return entry["url"], entry
     remembered = chosen.get(recipe_fingerprint(recipe)) if chosen is not None else None
-    if isinstance(remembered, dict) and remembered.get("url"):
+    if isinstance(remembered, dict) and remembered.get("url") and remembered.get("policy") == SELECTION_VERSION:
         return remembered["url"], remembered
     return None, None
 
 
-def analyze(owner, data, *, client=None, provider=None, caches=None):
+def analyze(owner, data, *, client=None, provider=None, caches=None, quota=None, searches=None):
     """Reuse shared-video scenes, analyze a picked video, or select one for the recipe.
 
     Scene analyses are kept server-wide (shared records), so the same video for the same recipe is analysed once;
@@ -104,7 +133,7 @@ def analyze(owner, data, *, client=None, provider=None, caches=None):
     from agent.reference_video.analysis import GeminiVideoProvider, analyze_candidates, reference_from_recipe
     from agent.reference_video.languages import search_languages
     from agent.reference_video.search import VideoError, YouTubeClient, video_id_from_url
-    from agent.reference_video.selection import select_reference_video
+    from agent.reference_video.selection import SELECTION_VERSION, select_reference_video
 
     from app.repositories.db import transaction
 
@@ -124,36 +153,45 @@ def analyze(owner, data, *, client=None, provider=None, caches=None):
                 client_factory=lambda: client or YouTubeClient(timeout=8),
                 cache=analysis_cache, selection_cache=selection_cache,
                 verified_url=verified_url, verified_info=info, deadline_sec=SELECTION_SECONDS,
-                # P0 TASK 3: Korean first, then English and the dish's own language when no Korean video fits.
+                search_cache=searches if searches is not None else (search_cache() if caches is None else None),
+                quota=quota if quota is not None else (daily_quota() if caches is None else None),
+                # TASK 1-2: Korean aliases, English and the dish's own name, decided from this recipe's content.
                 languages=lambda menu, core: search_languages(menu, core, model=getattr(video_provider, "model", None),
-                                                              cache=analysis_cache),
+                                                              cache=analysis_cache, recipe=recipe),
             )
             picked = selection.get("selected_video") or {}
-            if selection.get("status") == "SELECTED" and picked.get("origin") == "SEARCH":
-                chosen.put(recipe_fingerprint(recipe), {k: picked.get(k) for k in
-                                                        ("video_id", "url", "title", "channel", "duration_sec")})
+            grade = (selection.get("match") or {}).get("grade")
+            if selection.get("status") == "SELECTED" and picked.get("origin", "").startswith("SEARCH") and grade == "A":
+                # Only an A is remembered as the recipe's video; a B is chosen again later, looking for an A.
+                chosen.put(recipe_fingerprint(recipe), {**{k: picked.get(k) for k in
+                                                           ("video_id", "url", "title", "channel", "duration_sec")},
+                                                        "policy": SELECTION_VERSION, "grade": grade})
             counts = selection.get("api_counts") or {}
-            log.info("Reference video selection recipe=%s status=%s reason=%s origin=%s video=%s cache_hit=%s "
-                     "youtube_search=%s youtube_details=%s gemini=%s translation=%s languages=%s elapsed=%.1fs",
-                     recipe.get("recipe_id"), selection.get("status"), selection.get("unselected_reason"),
+            log.info("Reference video selection recipe=%s status=%s grade=%s reason=%s origin=%s video=%s cache_hit=%s "
+                     "youtube_search=%s youtube_details=%s gemini=%s translation=%s searches=%s elapsed=%.1fs",
+                     recipe.get("recipe_id"), selection.get("status"), grade, selection.get("unselected_reason"),
                      picked.get("origin"), picked.get("video_id"), selection.get("cache_hit"),
                      counts.get("youtube_search_calls"), counts.get("youtube_details_calls"), counts.get("gemini_calls"),
                      counts.get("translation_calls", 0),
-                     ",".join(["ko"] + [w.get("language", "?") for w in selection.get("wider_searches") or []]),
+                     ",".join(f"{s.get('kind')}:{s.get('language')}" for s in selection.get("searches") or []),
                      selection.get("request_elapsed_sec") or 0.0)
             # Kept with the job result so the measured calls and time can be read without server logs.
             metrics = {"api_counts": counts, "elapsed_sec": selection.get("request_elapsed_sec"),
                        "cache_hit": bool(selection.get("cache_hit")), "origin": picked.get("origin"),
                        "video_id": picked.get("video_id"), "reason": selection.get("unselected_reason"),
-                       "languages": ["ko"] + [w.get("language") for w in selection.get("wider_searches") or []],
-                       "searches": [{"language": "ko", **{k: (selection.get("search") or {}).get(k) for k in
-                                                          ("query", "results", "passed_filter", "rejected_by_reason")}}]
-                       + [{k: w.get(k) for k in ("language", "query", "results", "passed_filter", "rejected_by_reason",
-                                                 "error", "skipped")} for w in selection.get("wider_searches") or []],
-                       # Why each watched video was or was not used (match rate against the threshold, or an error).
-                       "analyzed": [{k: a.get(k) for k in ("video_id", "origin", "language", "video_tasks", "matched_tasks",
+                       "grade": grade, "grade_reasons": (selection.get("match") or {}).get("grade_reasons"),
+                       "policy": SELECTION_VERSION, "daily_quota": selection.get("daily_quota"),
+                       "quota_limited": bool(selection.get("quota_limited")),
+                       "languages": list(dict.fromkeys(s.get("language") for s in selection.get("searches") or [])),
+                       "searches": [{k: s.get(k) for k in ("kind", "language", "query", "results", "passed_filter",
+                                                           "rejected_by_reason", "cache_hit", "error", "skipped")}
+                                    for s in selection.get("searches") or []],
+                       # Why each watched video was or was not used (grade and its reasons, match rate, or an error).
+                       "analyzed": [{k: a.get(k) for k in ("video_id", "origin", "language", "title", "grade",
+                                                           "grade_reasons", "video_tasks", "matched_tasks",
                                                            "match_rate", "threshold", "main_cooking_tasks",
-                                                           "main_cooking_matched", "fit", "unfit_reason", "error")}
+                                                           "main_cooking_matched", "fit", "unfit_reason", "error",
+                                                           "cache_hit")}
                                     for a in selection.get("analyzed") or []]}
             if selection.get("analysis") is None:
                 return {"no_video": True, "selection_metrics": metrics}

@@ -128,6 +128,8 @@ def normalized(value):
 
 
 SPELLING_VARIANTS = (("뭇국", "무국"),)
+# v2 (TASK 1-2): titles naming a related word of the recipe are kept as weaker candidates; v1 cached lists lack them.
+FILTER_VERSION = "reference-video-filter/v2"
 
 
 def video_terms(value):
@@ -212,16 +214,24 @@ class SearchService:
     def __init__(self, client, *, cache=None, clock=time):
         self.client, self.cache, self.clock = client, cache if cache is not None else {}, clock
 
-    def search(self, menu, *, synonyms=(), config=None, refresh=False, query=None):
+    def search(self, menu, *, synonyms=(), config=None, refresh=False, query=None, related=(), empty_ttl=None):
         """query: optional search text built by code from the recipe (selection.build_query); the default stays
-        "<menu> 만드는 법". Candidates are always filtered against the menu itself."""
+        "<menu> 만드는 법". Candidates are always filtered against the menu itself.
+
+        related: words of the same recipe (its main ingredient, translated names). A video whose title does not
+        name the menu but names one of them is kept as a weaker candidate (menu_match=False): whether it is the same
+        dish is decided by watching it, not by its title. empty_ttl: shorter life for a search that kept nothing, so
+        a failed search is not reused for a whole day."""
         config = config or SearchConfig()
         if not menu.strip() or len(menu) > 200 or (query is not None and not 0 < len(query.strip()) <= 200):
             raise VideoError("MENU_INVALID")
-        parts = [normalized(menu), sorted(synonyms), config.model_dump()] + ([normalized(query)] if query else [])
+        related = tuple(dict.fromkeys(w for w in related if isinstance(w, str) and len(video_terms(w)) >= 2))
+        parts = [FILTER_VERSION, normalized(menu), sorted(synonyms), config.model_dump(), sorted(related)] + \
+            ([normalized(query)] if query else [])
         key = hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         cached = self.cache.get(key)
-        if not refresh and cached and self.clock() - cached[0] < config.ttl_seconds:
+        if not refresh and cached and self.clock() - cached[0] < (
+                config.ttl_seconds if cached[1].get("candidates") or empty_ttl is None else empty_ttl):
             return {**cached[1], "cache_hit": True, "api_counts": {"search_calls": 0, "details_calls": 0}}
         started = monotonic()
         query = query.strip() if query else menu.strip() + " 만드는 법"
@@ -233,12 +243,12 @@ class SearchService:
         details = self.client.details(ids, config.region) if ids else []
         candidates, rejected = [], []
         for item in details:
-            candidate, reason = filter_candidate(item, menu, synonyms, config)
+            candidate, reason = filter_candidate(item, menu, synonyms, config, related)
             if candidate:
                 candidates.append(candidate)
             else:
                 rejected.append({"video_id": item.get("id"), "reason": reason})
-        candidates.sort(key=lambda c: (-c.view_count, -c.like_count, c.video_id))
+        candidates.sort(key=lambda c: (not c.menu_match, -c.view_count, -c.like_count, c.video_id))
         for rank, candidate in enumerate(candidates, 1):
             candidate.rank = rank
         reasons = {}
@@ -249,11 +259,14 @@ class SearchService:
                        "basis": "YOUTUBE_METADATA_ONLY"}
         result = {"menu": menu, "candidates": [c.model_dump() for c in candidates], "rejected": rejected, "diagnostics": diagnostics,
                   "cache_hit": False, "api_counts": dict(self.client.counts), "elapsed_sec": round(monotonic() - started, 3)}
-        self.cache[key] = (self.clock(), result)
+        if hasattr(self.cache, "put"):
+            self.cache.put(key, (self.clock(), result))
+        else:
+            self.cache[key] = (self.clock(), result)
         return result
 
 
-def filter_candidate(item, menu, synonyms, config):
+def filter_candidate(item, menu, synonyms, config, related=()):
     snippet, status, content = (item.get(x, {}) for x in ("snippet", "status", "contentDetails"))
     title, description = snippet.get("title", ""), snippet.get("description", "")
     text = (title + " " + description).casefold()
@@ -271,6 +284,12 @@ def filter_candidate(item, menu, synonyms, config):
         return None, "EXCLUDED_TOPIC"
     # Title must name the dish; description-only matches are too broad.
     match = menu_title_match(menu, title, description, synonyms)
+    if not match and related:
+        # TASK 1-2: a title may call the same dish by another name (제육볶음 for 제육불고기) or name only its main
+        # ingredient; kept as a weaker candidate, the analysis decides whether it is the same dish.
+        title_terms = video_terms(title)
+        word = next((w for w in related if video_terms(w) in title_terms), None)
+        match = f"RELATED_WORD_IN_TITLE({word})" if word else None
     if not match:
         return None, "MENU_MISMATCH"
     if not any(word.casefold() in text for word in config.cooking_terms):
@@ -281,7 +300,7 @@ def filter_candidate(item, menu, synonyms, config):
                     title=title, channel=snippet.get("channelTitle", ""), description=description,
                     view_count=max(0, int(statistics.get("viewCount") or 0)),
                     like_count=max(0, int(statistics.get("likeCount") or 0)), duration_sec=seconds,
-                    embeddable=True, menu_match=True, selection_reason=f"메뉴({match})·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님.",
+                    embeddable=True, menu_match=not match.startswith("RELATED_WORD"), selection_reason=f"메뉴({match})·조리·공개 재생 조건 통과 후 조회수·좋아요순. 메타데이터 기준이며 영상 내용 분석·안전성 보증 아님.",
                     fetched_at=datetime.now(timezone.utc).isoformat(), rank=1)
     except (ValueError, KeyError, TypeError):
         return None, "INVALID_METADATA"

@@ -32,13 +32,16 @@ def find(query: str, *, cache: Redis) -> ReferenceVideos:
                 pass
 
         verified, failed = for_menu(menu), False
+        client = YouTubeClient(timeout=8)
         try:
-            result = SearchService(YouTubeClient(timeout=8)).search(menu, config=SEARCH_CONFIG)
+            result = SearchService(client).search(menu, config=SEARCH_CONFIG)
         except VideoError as exc:
             if verified is None:
                 status = 503 if exc.code in SERVICE_ERRORS else 502
                 raise Failure(status, exc.code, "참고 영상을 찾지 못했어요.") from None
             result, failed = {"candidates": []}, True  # verified video still offered; not cached so search is retried
+        finally:
+            _record_quota(client)
 
         listed = ([{"title": verified["title"], "url": verified["url"]}] if verified else []) + [
             video for video in result["candidates"] if not verified or video["url"] != verified["url"]]
@@ -52,3 +55,15 @@ def find(query: str, *, cache: Redis) -> ReferenceVideos:
         return videos
     except RedisError:
         raise Failure(503, "QUEUE_UNAVAILABLE", "Redis에 연결할 수 없어요.") from None
+
+
+def _record_quota(client):
+    """The menu-title list spends the same daily YouTube quota as the recipe-based selection (TASK 1-3)."""
+    try:
+        from agent.reference_video.quota import YOUTUBE_DETAILS_UNITS, YOUTUBE_SEARCH_UNITS
+        from app.services.video_links import daily_quota
+
+        daily_quota().record("youtube_units", client.counts.get("search_calls", 0) * YOUTUBE_SEARCH_UNITS
+                             + client.counts.get("details_calls", 0) * YOUTUBE_DETAILS_UNITS)
+    except Exception:  # noqa: BLE001 - bookkeeping only
+        pass

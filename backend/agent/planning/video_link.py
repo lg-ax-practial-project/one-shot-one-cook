@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v2'  # G02: per-task scene verification, no blind step sharing
+LINK_VERSION = 'planning-video-link/v3'  # v3: scenes adding food the recipe lacks or another core method are skipped
 
 
 def _digest(value):
@@ -46,7 +46,21 @@ def task_facts(task, detail, plan):
     if task.get('task_type') == 'PASSIVE' or detail.get('action') in {'WAIT', 'SAFETY', 'CHECK'}:
         return {'action': None, 'targets': []}
     action = task_action(task, detail.get('source_instruction'))
-    return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else []}
+    return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else [],
+            'alt_actions': other_actions(task.get('instruction'), action) if action else []}
+
+
+ALT_ACTIONS = {'dissolve', 'mix', 'boil', 'stir_fry', 'pan_fry', 'marinate', 'coat'}
+
+
+def other_actions(text, primary):
+    """TASK 3: other cooking actions the task's own text names ("물이 끓으면 미소된장을 풀어준다": boil and dissolve). A
+    scene showing one of them with the task's food shows the task. Cuts, plating and seasoning are never added."""
+    from agent.step_images.actions import COMPILED, clean
+    if primary not in ALT_ACTIONS:
+        return []  # a cutting step that also stir-fries is shown by its cut, never by the stir-fry that follows
+    body = clean(text or '')
+    return sorted({name for name, pattern in COMPILED if name in ALT_ACTIONS and name != primary and pattern.search(body)})
 
 
 def link_request(plan, originals, shared_video=None):
@@ -70,11 +84,27 @@ def link_request(plan, originals, shared_video=None):
             entries[task['task_id']] = {'recipe_id': task['recipe_id'], 'step_key': step_key,
                                         'task_version': task_version(task, detail), **task_facts(task, detail, plan)}
     return {'schema_version': LINK_VERSION, 'plan_fingerprint': fp, 'plan_version': None,
-            'recipes': {raw['recipe_id']: {'recipe_version': raw.get('version'), 'recipe_fingerprint': recipe_fingerprint(raw)}
+            'recipes': {raw['recipe_id']: {'recipe_version': raw.get('version'), 'recipe_fingerprint': recipe_fingerprint(raw),
+                                           'scope': recipe_scope(raw, [e for e in entries.values()
+                                                                       if e['recipe_id'] == raw['recipe_id']])}
                         for raw in originals},
             'tasks': entries,
             'shared_video': shared_video,
             'critical_path': False}
+
+
+def recipe_scope(raw, entries):
+    """TASK 3: what a linked scene may show besides the task's own food (the recipe's ingredients and actions), and the
+    recipe's core ingredients (a task with no food of its own is shown by a scene of one of them)."""
+    from agent.reference_video.selection import core_ingredients
+    names = [i.get('name') for i in (raw or {}).get('ingredients') or [] if isinstance(i, dict)]
+    try:
+        core = core_ingredients(raw)[0]
+    except Exception:  # noqa: BLE001 - a recipe without usable ingredients: no core foods
+        core = []
+    own = _keys(names) | {k for e in entries for k in e.get('targets') or []}  # plan foods (버터 added by Planning)
+    return {'ingredient_keys': sorted(own), 'core_keys': sorted(_keys(core)),
+            'actions': sorted({a for e in entries for a in [e.get('action'), *(e.get('alt_actions') or [])] if a})}
 
 
 def start_job(request, session_id, plan_version):
@@ -106,8 +136,10 @@ def link_result(job, analysis_result, current):
                  if entry['recipe_id'] == rid and current.get('tasks', {}).get(task_id) == entry['task_version']}
         rows = {r['task_id']: r for r in match_tasks(analysis_result, [
             {'task_id': task_id, 'step_key': entry['step_key'], 'action': entry.get('action'),
-             'targets': entry.get('targets'), 'facts_known': 'action' in entry, 'explainable': True}
-            for task_id, entry in fresh.items()], scene_texts=analysis_result.get('scene_texts'))}
+             'targets': entry.get('targets'), 'alt_actions': entry.get('alt_actions'), 'facts_known': 'action' in entry,
+             'explainable': True}
+            for task_id, entry in fresh.items()], scene_texts=analysis_result.get('scene_texts'),
+            recipe_scope=recipe.get('scope'))}
         links = []
         for task_id, entry in fresh.items():
             row = rows[task_id]
@@ -160,7 +192,37 @@ def _text_shows(text, action, targets):
     return set(targets) <= found
 
 
-def match_tasks(analysis, tasks, scene_texts=None):
+DISTINCTIVE_METHODS = {'deep_fry', 'bake'}
+
+
+def foreign_in_scene(scene, scope):
+    """TASK 3: why a scene cannot illustrate this recipe even though it shows the task's food and action: it adds a
+    food the recipe does not use (carrot, corn, peppers tipped into a plain onion sauté), or it goes on to a core
+    method the recipe never uses (deep frying for a stir-fry). Seasonings, water and oil are not foods here.
+    None when the scene fits (or when the recipe's scope is unknown, as in a job stored before v3)."""
+    if not scope:
+        return None
+    from agent.recommendation.engine import is_pantry
+    own = set(scope.get('ingredient_keys') or [])
+    extra = []
+    for name in scene.get('ingredients') or []:
+        if not isinstance(name, str) or is_pantry(name):
+            continue
+        key = next(iter(_keys([name])), None)
+        if not key or key in {'물', '얼음', '소금', '후추', '설탕', '식용유', '기름'} or is_pantry(key):
+            continue
+        if any(key == k or (len(key) >= 2 and len(k) >= 2 and (key in k or k in key)) for k in own):
+            continue
+        extra.append(name)
+    if extra:
+        return 'SCENE_ADDS_FOOD_NOT_IN_RECIPE:' + ','.join(extra[:3])
+    methods = (set(scene.get('actions') or []) & DISTINCTIVE_METHODS) - set(scope.get('actions') or [])
+    if methods:
+        return 'SCENE_USES_OTHER_METHOD:' + ','.join(sorted(methods))
+    return None
+
+
+def match_tasks(analysis, tasks, scene_texts=None, recipe_scope=None):
     """G02: per task, the one scene that really shows it, from the existing analysis (no new video call).
 
     tasks: [{task_id, step_key, action, targets, explainable, excluded_reason?, facts_known?}].
@@ -199,28 +261,10 @@ def match_tasks(analysis, tasks, scene_texts=None):
             continue
         if rich and t.get('facts_known', True):
             mapped = index.get(chosen.get(t.get('step_key'))) if valid_segment(video, mapping) else None
-            order = list(range(len(scenes)))
-            if mapped is not None:
-                order.sort(key=lambda i: (i != mapped, abs(i - mapped) > 1, abs(i - mapped), i))
-            found = None
-            for i in order:
-                scene = scenes[i]
-                segment = {'video_start_sec': _sec(scene.get('start_timestamp')), 'video_end_sec': _sec(scene.get('end_timestamp'))}
-                if scene.get('confidence') != 'HIGH' or not valid_segment(video, segment):
-                    continue
-                if not _same_action(t['action'], scene.get('actions')):
-                    continue
-                targets = set(t.get('targets') or [])
-                if targets and not targets <= _keys(scene.get('ingredients')):
-                    continue
-                if not targets and i != mapped:
-                    continue  # no food to check: only the scene of the task's own source step can show it
-                basis = 'SOURCE_STEP_SCENE' if i == mapped else 'NEIGHBOR_SCENE' if mapped is not None and abs(i - mapped) == 1 else 'VIDEO_SCENE'
-                found = {**segment, 'match_status': 'MATCHED', 'match_basis': basis, 'scene_id': scene.get('video_step_id'),
-                         'evidence': '화면 근거: ' + str(scene.get('visual_evidence') or '')[:200]}
-                break
-            out.append({**row, **found} if found else {**row, 'unmatched_reason': 'NO_SCENE_WITH_TASK_FOOD_AND_ACTION',
-                                                      'evidence': '이 Task의 재료와 행동이 함께 보이는 장면 없음'})
+            found, rejected = _find_scene(video, scenes, mapped, t, recipe_scope)
+            out.append({**row, **found} if found else {**row, 'unmatched_reason': rejected or 'NO_SCENE_WITH_TASK_FOOD_AND_ACTION',
+                                                      'evidence': '맞는 장면이 레시피에 없는 재료·조리법을 함께 보여 제외'
+                                                      if rejected else '이 Task의 재료와 행동이 함께 보이는 장면 없음'})
             continue
         if not valid_segment(video, mapping):
             out.append({**row, 'unmatched_reason': 'NO_VALID_SCENE', 'evidence': (mapping or {}).get('evidence', '대응 장면 미확인')})
@@ -243,6 +287,87 @@ def match_tasks(analysis, tasks, scene_texts=None):
         users = scene_users.get((r['video_start_sec'], r['video_end_sec']), []) if r['video_start_sec'] is not None else []
         r['shared_scene_with'] = [u for u in users if u != r['task_id']]
     return out
+
+
+MIN_SCENE_SEC = 3  # an intro montage cut (1-2 s) cannot show a step; the same action later in the video can
+MAX_RUN_SCENES = 4
+
+
+def _covers(targets, keys):
+    """Every target food is on screen (same food key, or one name containing the other: 미소 / 미소된장)."""
+    return all(any(t == k or (len(t) >= 2 and len(k) >= 2 and (t in k or k in t)) for k in keys) for t in targets)
+
+
+def _scene_action(task, scene):
+    actions = scene.get('actions')
+    return _same_action(task['action'], actions) or any(_same_action(a, actions) for a in task.get('alt_actions') or [])
+
+
+def _find_scene(video, scenes, mapped, task, scope):
+    """TASK 3: the segment that shows this task. Order: the scene mapped to the task's source step, its neighbours, then
+    every other scene. A scene fits when it is HIGH, at least MIN_SCENE_SEC long, shows the task's action (or another
+    action the task's own text names: "끓으면 된장을 풀어" is boiling and dissolving), shows every target food, and
+    adds nothing the recipe does not use. A task whose foods are cut or added one per scene (감자, 당근, 양파 in turn)
+    gets the run of consecutive fitting scenes that together show all of them, start of the first to end of the last.
+    A task with no target food needs a scene of its own source step, or a scene showing one of the recipe's core
+    ingredients with the same action. Returns (found, rejected_reason)."""
+    order = list(range(len(scenes)))
+    if mapped is not None:
+        order.sort(key=lambda i: (i != mapped, abs(i - mapped) > 1, abs(i - mapped), i))
+    targets = set(task.get('targets') or [])
+    core = set((scope or {}).get('core_keys') or [])
+    rejected = None
+
+    def usable(i):
+        nonlocal rejected
+        scene = scenes[i]
+        segment = {'video_start_sec': _sec(scene.get('start_timestamp')), 'video_end_sec': _sec(scene.get('end_timestamp'))}
+        if scene.get('confidence') != 'HIGH' or not valid_segment(video, segment) or \
+                segment['video_end_sec'] - segment['video_start_sec'] < MIN_SCENE_SEC or not _scene_action(task, scene):
+            return None
+        foreign = foreign_in_scene(scene, scope)
+        if foreign:
+            rejected = rejected or foreign
+            return None
+        return segment
+
+    def found(i, segment, last=None):
+        basis = 'SOURCE_STEP_SCENE' if i == mapped else 'NEIGHBOR_SCENE' if mapped is not None and abs(i - mapped) == 1 else 'VIDEO_SCENE'
+        scene = scenes[i]
+        ids = [scene.get('video_step_id')] + ([scenes[j].get('video_step_id') for j in range(i + 1, last + 1)] if last else [])
+        evidence = ' / '.join(str(scenes[j].get('visual_evidence') or '') for j in range(i, (last or i) + 1))
+        return {**segment, 'match_status': 'MATCHED', 'match_basis': basis if not last else 'CONSECUTIVE_SCENES',
+                'scene_id': ids[0] if not last else ','.join(ids), 'evidence': '화면 근거: ' + evidence[:200]}
+
+    for i in order:
+        segment = usable(i)
+        if segment is None:
+            continue
+        keys = _keys(scenes[i].get('ingredients'))
+        if targets and _covers(targets, keys):
+            return found(i, segment), None
+        if not targets and (i == mapped or any(_covers({k}, keys) for k in core)):
+            return found(i, segment), None
+    if len(targets) >= 2:
+        for i in range(len(scenes)):
+            first = usable(i)
+            if first is None or not _covers_any(targets, scenes[i]):
+                continue
+            seen, end = set(_keys(scenes[i].get('ingredients'))), first['video_end_sec']
+            for j in range(i + 1, min(len(scenes), i + MAX_RUN_SCENES)):
+                nxt = usable(j)
+                if nxt is None or not _covers_any(targets, scenes[j]) or nxt['video_start_sec'] - end > 10:
+                    break
+                seen |= _keys(scenes[j].get('ingredients'))
+                end = nxt['video_end_sec']
+                if _covers(targets, seen):
+                    return found(i, {'video_start_sec': first['video_start_sec'], 'video_end_sec': end}, j), None
+    return None, rejected
+
+
+def _covers_any(targets, scene):
+    keys = _keys(scene.get('ingredients'))
+    return any(_covers({t}, keys) for t in targets)
 
 
 def _sec(stamp):

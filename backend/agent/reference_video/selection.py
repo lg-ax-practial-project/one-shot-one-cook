@@ -1,40 +1,50 @@
-"""Recipe-based reference video selection (final Agent fixes, TASK 5). Rules in code, no model call of its own.
+"""Recipe-based reference video selection. Rules in code; the only model calls are the existing video analysis
+(`analysis.analyze_candidates`) and the cached translation (`languages.search_languages`).
 
 Order of sources for one request:
-1. A YouTube link the user shared, or the one the recipe source itself links to (`source.url`), is tried first.
-   A user's shared video is always kept; a source link is kept when its analysis passes the match threshold.
-2. Otherwise ONE YouTube search with a query built from the structured recipe (menu + 1-2 core ingredients,
-   basic seasonings excluded). No search when the source video already passed.
-3. Candidates are ranked by title/description/metadata (menu, core ingredients, characteristic action, penalties
-   for another main ingredient or variant). Views only break ties. The score only orders what is analysed.
-4. The best candidate is analysed with the existing `analysis.analyze_candidates` (Gemini, `REFERENCE_VIDEO_MODEL`).
-   When its valid task match rate is below MATCH_RATE_THRESHOLD, or no main cooking (heat) task matched, the next
-   candidate is analysed once. Gemini video analyses per request: at most GEMINI_CALL_CAP, source video and schema
-   recovery included. When neither video is fit, the plan goes on without a video.
+1. A YouTube link the user shared is always kept (original-video policy). A verified or remembered video, or the
+   video the recipe source links to, is watched first and kept at once when it grades A.
+2. Otherwise up to MAX_SEARCHES YouTube searches in order (TASK 1-2): the Korean menu name, its Korean aliases, the
+   English and the dish's own name, then menu + core ingredients + method. Domestic and foreign videos alike; region
+   stays KR so every result plays here. A title that does not spell the menu but names an alias or (last search) a
+   core ingredient is a weaker candidate, never dropped for its title alone.
+3. Candidates are ordered by cheap metadata (title, description, length); the best of each search are watched, up to
+   MAX_ANALYSES videos, ANALYSIS_BATCH at once, within the request deadline and the server's daily quota reserve.
+4. Each watched video is graded A/B/C (`grade_video`): C (another dish or another core method) is never offered;
+   the first A ends the request; with only B the next searches still look for an A.
 
 Only validated scenes (HIGH, inside the video, start < end) are linked, and each task only to a scene that shows its
-own food and action (G02, `planning.video_link.match_tasks`); a source step split into several tasks never shares a
-scene blindly. Nothing here changes the recipe or plan.
+own food and action and nothing the recipe does not use (`planning.video_link.match_tasks`). Nothing here changes the
+recipe or plan.
 """
 import copy
 import hashlib
 import json
 import re
-from time import monotonic
+from concurrent.futures import ThreadPoolExecutor
+from time import monotonic, sleep, time
 
 from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, YouTubeClient, filter_candidate,
                      menu_title_match, shared_video_config, video_id_from_url)
 
-# v2 (P0 12/18): a Korean search with no usable candidate also widens to other languages, so v1 records that
-# settled on NO_CANDIDATES after the Korean search alone are not reused.
-SELECTION_VERSION = "reference-video-selection/v5"
-MATCH_RATE_THRESHOLD = 0.30  # TASK 5.5: initial threshold, checked against the live comparison (report §8).
-GEMINI_CALL_CAP = 2
-# P0 12/18 TASK 3: when no Korean video fits, the search widens to English, then the dish's own language. Each wider
-# language gets one YouTube search and one video analysis; the request never exceeds these totals.
-LANGUAGE_GEMINI_CAP = 2  # per wider language: its best candidate, then the next one when the first is not fit
-MAX_SEARCHES = 3
-MIN_SECONDS_FOR_ANOTHER_LANGUAGE = 60
+# v6 (TASK 1-2, 12/19): six searches in order, up to ten videos watched (three at once), A/B/C grade, failed searches
+# kept only FAILURE_TTL_SEC. Earlier records (failures settled under the old title filter and single match score) are
+# not reused.
+SELECTION_VERSION = "reference-video-selection/v6"
+MATCH_RATE_THRESHOLD = 0.30  # A grade bar (unchanged): valid per-task match rate with the main cooking task matched
+MAX_SEARCHES = 6             # YouTube search.list per request (100 units each)
+MAX_ANALYSES = 10            # videos watched per request, one Gemini call each (no schema retry)
+GEMINI_CALL_CAP = MAX_ANALYSES
+ANALYSIS_BATCH = 3           # videos watched in parallel
+FIRST_BATCH = 1              # the Korean menu search: its best one first (often enough; saves calls)
+ROUND_BATCH = 2              # each later search: its best two new ones; the rest when budget is left at the end
+DEFAULT_DEADLINE_SEC = 60    # per request; Backend may set another value from measured response times
+MIN_SECONDS_FOR_ANALYSIS = 15
+FAILURE_TTL_SEC = 6 * 3600   # a complete search that found nothing is retried after this
+VARIANT_TTL_SEC = 24 * 3600  # a B (variant) choice is reviewed again after this, looking for an A
+EMPTY_SEARCH_TTL_SEC = 3600  # a YouTube result list with no usable candidate
+LEASE_GRACE_SEC = 30
+LEASE_POLL_SEC = 2
 MAX_CORE_INGREDIENTS = 2
 HEAT_ACTIONS = {"stir_fry", "boil", "deep_fry", "pan_fry", "bake"}
 NOT_EXPLAINABLE_ACTIONS = {"WAIT", "SAFETY", "CHECK"}
@@ -235,10 +245,11 @@ def explainable_tasks(recipe, plan=None):
             action = classify(task["instruction"])
             plan_like = {"ingredients": [{"name": i.get("name"), "recipe_id": recipe.get("recipe_id")}
                                          for i in recipe.get("ingredients") or [] if isinstance(i, dict)]}
+            from agent.planning.video_link import other_actions
             out.append({"task_id": k, "step_key": k, "action": action, "explainable": True,
-                        "targets": sorted(targets(task, plan_like, action)) if action else []})
+                        "targets": sorted(targets(task, plan_like, action)) if action else [],
+                        "alt_actions": other_actions(task["instruction"], action) if action else []})
         return out
-    from agent.step_images.actions import task_action
     details = next((x for x in plan.get("recipe_analysis", []) if x.get("kind") == "autogenerated-plan/v1"), {}).get("tasks", {})
     out = []
     for task in plan.get("cooking_tasks", []):
@@ -255,13 +266,13 @@ def explainable_tasks(recipe, plan=None):
     return out
 
 
-def task_matches(analysis, tasks, scene_texts=None):
+def task_matches(analysis, tasks, scene_texts=None, recipe_scope=None):
     """Per task start/end and match status from one validated analysis (start/end None when not matched).
     G02: the same per-task scene check as the link (`planning.video_link.match_tasks`), so a candidate's match rate
     counts only scenes that show the task's own food and action. scene_texts: recipe_step_id -> text of the scene
     when the analysis has no observation (a shared video recipe, whose steps were written from that same video)."""
     from agent.planning.video_link import match_tasks
-    return match_tasks(analysis, tasks, scene_texts=scene_texts)
+    return match_tasks(analysis, tasks, scene_texts=scene_texts, recipe_scope=recipe_scope)
 
 
 def judge(rows, threshold=MATCH_RATE_THRESHOLD):
@@ -303,19 +314,125 @@ def _source_url(recipe, shared_url, verified_url=None):
     return None, None
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# TASK 2: same-dish judgement and recommendation grade (A/B/C), by code from the one analysis of the video.
+# The analysis prompt is unchanged, so stored analyses are graded again without watching the video again.
+DISTINCTIVE_METHODS = {"deep_fry", "bake"}
+METHOD_FAMILIES = [frozenset({"stir_fry", "pan_fry"}), frozenset({"boil"}), frozenset({"deep_fry"}), frozenset({"bake"})]
+
+
+def _method_family(action):
+    return next((f for f in METHOD_FAMILIES if action in f), frozenset({action}))
+
+
+def _key_set(names):
+    from agent.step_images.match import ingredient_key
+    return {k for k in (ingredient_key(n) for n in names or [] if isinstance(n, str)) if k}
+
+
+def _seen(key, seen):
+    return any(key == s or (len(key) >= 2 and len(s) >= 2 and (key in s or s in key)) for s in seen)
+
+
+def grade_video(analysis, rows, recipe, tasks, core=None):
+    """A / B / C with reasons (TASK 2-3). C: another dish (the analysis says the menu differs), or the core cooking
+    method differs (a fried video for a stir-fried recipe, no scene of the recipe's own heat method). A: same dish,
+    every core ingredient seen and the per-task scene check passes the unchanged match bar (MATCH_RATE_THRESHOLD and a
+    matched main cooking task). B: same dish with the same core method, but a main ingredient or the step coverage
+    differs (a variant), and at least one task has its own verified scene. Scores never decide C or A alone."""
+    observation = (analysis or {}).get("observation") or {}
+    verdict = judge(rows)
+    if not observation:
+        return None, ["NO_SCENE_ANALYSIS"], verdict
+    if not observation.get("media_observed") or not observation.get("menu_matched"):
+        return "C", ["DIFFERENT_DISH"], verdict
+    scenes = [s for s in observation.get("video_steps") or [] if s.get("confidence") == "HIGH"]
+    scene_actions = {a for s in scenes for a in s.get("actions") or []}
+    seen = _key_set(list(observation.get("ingredients") or []) + [i for s in scenes for i in s.get("ingredients") or []])
+    core = core if core is not None else core_ingredients(recipe)[0]
+    core_keys = _key_set(core)
+    actions = {t.get("action") for t in tasks if t.get("explainable", True) and t.get("action")}
+    heat = actions & HEAT_ACTIONS
+    reasons = []
+    video_methods = {f for a in scene_actions for f in [_method_family(a)]}
+    if heat:
+        missing = {a for a in heat & DISTINCTIVE_METHODS if a not in scene_actions}
+        if missing:
+            return "C", ["CORE_METHOD_NOT_SEEN:" + ",".join(sorted(missing))], verdict
+        if not any(_method_family(a) in video_methods for a in heat):
+            return "C", ["CORE_METHOD_NOT_SEEN:" + ",".join(sorted(heat))], verdict
+    elif actions and not any(_same_scene_action(a, scene_actions) for a in actions):
+        return "C", ["CORE_METHOD_NOT_SEEN"], verdict
+    # A distinctive method the recipe never uses, done to a core ingredient (fried instead of stir-fried).
+    other = {a for s in scenes for a in s.get("actions") or [] if a in DISTINCTIVE_METHODS and a not in heat
+             and (not core_keys or any(_seen(k, _key_set(s.get("ingredients"))) for k in core_keys))}
+    if other:
+        return "C", ["OTHER_CORE_METHOD:" + ",".join(sorted(other))], verdict
+    core_missing = sorted(k for k in core_keys if not _seen(k, seen))
+    if core_missing:
+        reasons.append("CORE_INGREDIENT_NOT_SEEN:" + ",".join(core_missing))
+    if not verdict["fit"]:
+        reasons.append(verdict["unfit_reason"] or "BELOW_MATCH_THRESHOLD")
+    if not reasons:
+        return "A", ["SAME_DISH_CORE_INGREDIENTS_AND_METHOD"], verdict
+    if verdict["matched_tasks"] < 1:
+        return "C", reasons + ["NO_VERIFIED_STEP_SCENE"], verdict
+    return "B", reasons, verdict
+
+
+def _same_scene_action(action, scene_actions):
+    from agent.planning.video_link import _same_action
+    return _same_action(action, scene_actions)
+
+
+def search_plan(query, words, base_synonyms=()):
+    """TASK 1-2 order: the Korean menu name; its Korean aliases, the English and the dish's own name; then menu + core
+    ingredients + characteristic method. At most MAX_SEARCHES; a search the plan already holds is not repeated."""
+    from .languages import COOKING_TERMS, EXCLUDED_TERMS
+    menu = query["menu"]
+    aliases = tuple(words.korean_aliases[:2]) if words is not None else ()
+    korean = tuple(dict.fromkeys(tuple(base_synonyms) + aliases))
+    plan = [{"kind": "MENU", "language": "ko", "menu": menu, "text": menu + " 만드는 법", "synonyms": korean, "related": ()}]
+    for alias in aliases:
+        plan.append({"kind": "ALIAS", "language": "ko", "menu": menu, "text": alias + " 만드는 법", "synonyms": korean,
+                     "related": ()})
+    for kind, lang in (("ENGLISH", words.english if words else None), ("NATIVE", words.native if words else None)):
+        if lang is None:
+            continue
+        text = lang.menu + (" recipe" if lang.language == "en" else "")
+        plan.append({"kind": kind, "language": lang.language, "menu": lang.menu, "text": text[:200],
+                     "synonyms": (menu,) + aliases, "related": (), "terms": (COOKING_TERMS, EXCLUDED_TERMS)})
+    # Last: the recipe's own words (menu + core ingredients + method). Titles naming a core ingredient stay as weaker
+    # candidates here; the analysis decides whether the video is the same dish.
+    plan.append({"kind": "MENU_INGREDIENT_METHOD", "language": "ko", "menu": menu, "text": query["text"],
+                 "synonyms": korean, "related": tuple(query["core_ingredients"])})
+    unique, seen = [], set()
+    for entry in plan:
+        mark = (entry["language"], _compact(entry["text"]))
+        if mark not in seen:
+            seen.add(mark)
+            unique.append(entry)
+    return unique[:MAX_SEARCHES]
+
+
+STOP_CODES = {"PROVIDER_QUOTA_EXHAUSTED", "PROVIDER_AUTHENTICATION", "PROVIDER_MODEL_INVALID"}
+
+
 def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_url=None, client_factory=YouTubeClient,
-                           cache=None, selection_cache=None, search_cache=None, config=None, synonyms=None, deadline_sec=180,
-                           verified_url=None, verified_info=None, languages=None):
+                           cache=None, selection_cache=None, search_cache=None, config=None, synonyms=None,
+                           deadline_sec=DEFAULT_DEADLINE_SEC, verified_url=None, verified_info=None, languages=None,
+                           quota=None, clock=time):
     """One request: returns the selection record (never raises for a video problem; cooking never waits on it).
 
     `analysis` in the result is the unchanged `analyze_candidates` output of the selected video, so
     `planning.video_link.link_result` links it exactly as before.
 
-    languages: optional `(menu, core_ingredients) -> (SearchLanguages | None, model_calls)` (languages.search_languages).
-    With it, a request whose Korean search found no fit video searches once in English and once in the dish's own
-    language, analysing the best candidate of each; without it only Korean is searched (as before)."""
+    languages: optional `(menu, core_ingredients) -> (SearchLanguages | None, model_calls)` (languages.search_languages)
+    for the Korean aliases, the English and the dish's own name. quota: optional `quota.DailyQuota`, the server-wide
+    daily budget; under its reserve no new search or video analysis starts and only stored results are used."""
     from agent.planning.video_link import analysis_from_video_recipe, recipe_fingerprint
     from .analysis import VideoAnalysisFailed, analysis_key, analyze_candidates, reference_from_recipe
+    from .quota import YOUTUBE_DETAILS_UNITS, YOUTUBE_SEARCH_UNITS
 
     started = monotonic()
     recipe = _keyed(recipe)
@@ -325,77 +442,151 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         synonyms = tuple(NAMES.get("title_aliases", {}).get(_compact(recipe_menu(recipe)), ()))
     tasks = explainable_tasks(recipe, plan)
     counts = {"youtube_search_calls": 0, "youtube_details_calls": 0, "gemini_calls": 0, "schema_recoveries": 0}
-    cap = {"gemini": GEMINI_CALL_CAP}
     query = build_query(recipe, roles)
     model = getattr(provider, "model", None)
     source_url, origin = _source_url(recipe, shared_url, verified_url)
     key = selection_key(recipe, tasks, model, query["text"], shared_url or ("verified:" + verified_url if verified_url else None))
+    lease_key = "lease:" + key
+
+    def stored_result():
+        stored = selection_cache.get(key) if selection_cache is not None else None
+        if not stored or stored.get("recipe_id") != recipe["recipe_id"] or stored.get("selection_key") != key:
+            return None
+        # TASK 1-4: a failed search or a variant (B) is reused only for a while, so a later request tries again.
+        ttl = FAILURE_TTL_SEC if stored.get("status") != "SELECTED" else \
+            VARIANT_TTL_SEC if (stored.get("match") or {}).get("grade") == "B" else None
+        if ttl is not None and clock() - float(stored.get("settled_at") or 0) > ttl:
+            return None
+        return {**stored, "cache_hit": True, "api_counts": {k: 0 for k in counts},
+                "request_elapsed_sec": round(monotonic() - started, 3)}
+
+    hit = stored_result()
+    if hit:
+        return hit
     if selection_cache is not None:
-        stored = selection_cache.get(key)
-        if stored and stored.get("recipe_id") == recipe["recipe_id"] and stored.get("selection_key") == key:
-            return {**stored, "cache_hit": True, "api_counts": {k: 0 for k in counts},
-                    "request_elapsed_sec": round(monotonic() - started, 3)}
+        # TASK 1-4: the same selection already running elsewhere (another session of the same recipe) is waited for
+        # instead of searched and watched twice.
+        lease = selection_cache.get(lease_key)
+        while isinstance(lease, dict) and float(lease.get("until") or 0) > clock() and \
+                monotonic() - started < deadline_sec + LEASE_GRACE_SEC:
+            sleep(LEASE_POLL_SEC)
+            hit = stored_result()
+            if hit:
+                return {**hit, "waited_for_running_selection": True}
+            lease = selection_cache.get(lease_key)
+        selection_cache.put(lease_key, {"until": clock() + deadline_sec + LEASE_GRACE_SEC})
     reference = reference_from_recipe(recipe)
+    core = query["core_ingredients"]
     result = {"schema_version": SELECTION_VERSION, "selection_key": key, "recipe_id": recipe["recipe_id"],
               "recipe_version": recipe.get("version"), "recipe_fingerprint": recipe_fingerprint(recipe),
               "query": None, "threshold": MATCH_RATE_THRESHOLD, "source_video": None, "candidates": [],
               "analyzed": [], "selected_video": None, "analysis": None, "task_matches": [], "match": None,
-              "status": "NO_VIDEO", "unselected_reason": None, "errors": [], "cache_hit": False}
+              "status": "NO_VIDEO", "unselected_reason": None, "errors": [], "cache_hit": False, "searches": [],
+              "search_complete": False}
+    graded = []  # (analysis, entry, candidate, origin) of A/B videos
+    analyses = {}  # video_id -> analysis of every video watched in this request
+
+    def remaining():
+        return deadline_sec - (monotonic() - started)
 
     def usage(client):
-        counts["youtube_search_calls"] += client.counts.get("search_calls", 0)
-        counts["youtube_details_calls"] += client.counts.get("details_calls", 0)
+        searches = client.counts.get("search_calls", 0)
+        details = client.counts.get("details_calls", 0)
+        counts["youtube_search_calls"] += searches
+        counts["youtube_details_calls"] += details
+        if quota is not None:
+            quota.record("youtube_units", searches * YOUTUBE_SEARCH_UNITS + details * YOUTUBE_DETAILS_UNITS)
 
     def cached(candidate):
         return bool(cache is not None and cache.get(analysis_key(VideoCandidate.model_validate(candidate), reference, model)))
 
-    def analyze(candidate, origin_name, budget=GEMINI_CALL_CAP):
-        # A cached analysis costs no call, so it is read even when the budget is spent.
-        remaining = max(0, min(budget, cap["gemini"] - counts["gemini_calls"]))
-        entry = {"video_id": candidate["video_id"], "origin": origin_name, "call_budget": remaining}
+    def watch(candidate):
+        """One video, one Gemini call at most (no schema retry: a fresh candidate is worth more). Thread-safe."""
         try:
-            analysis = analyze_candidates([candidate], reference, provider, cache=cache, max_calls=remaining,
-                                          deadline_sec=max(1, deadline_sec - (monotonic() - started)))
-            spent = analysis.get("api_counts", {}) if not analysis.get("cache_hit") else {}
+            analysis = analyze_candidates([candidate], reference, provider, cache=cache, max_calls=1,
+                                          deadline_sec=max(1, remaining()), call_timeout=max(1, min(90, remaining())))
+            return analysis, ({} if analysis.get("cache_hit") else analysis.get("api_counts", {})), None, False
         except VideoAnalysisFailed as exc:
-            spent = exc.api_counts
-            entry.update(error=exc.code, fit=False, unfit_reason="ANALYSIS_FAILED")
-            analysis = None
+            return None, exc.api_counts, exc.code, exc.code in STOP_CODES
         except VideoError as exc:  # model not configured, key missing: no call was made
-            spent, analysis = {}, None
-            entry.update(error=exc.code, fit=False, unfit_reason="ANALYSIS_UNAVAILABLE", stop=True)
+            return None, {}, exc.code, True
         except Exception as exc:  # noqa: BLE001 - a timeout/rate limit escaped after one sent call: stop here
-            spent, analysis = {"gemini_calls": 1}, None
-            entry.update(error=getattr(exc, "code", type(exc).__name__), fit=False, unfit_reason="ANALYSIS_FAILED", stop=True)
+            return None, {"gemini_calls": 1}, getattr(exc, "code", type(exc).__name__), True
+
+    def record(candidate, origin_name, outcome, language=None):
+        analysis, spent, error, stop = outcome
         counts["gemini_calls"] += spent.get("gemini_calls", 0)
         counts["schema_recoveries"] += spent.get("schema_recoveries", 0)
-        if analysis is not None:
-            rows = task_matches(analysis, tasks)
-            entry.update(judge(rows), cache_hit=bool(analysis.get("cache_hit")), task_matches=rows)
+        if quota is not None:
+            quota.record("gemini_video_calls", spent.get("gemini_calls", 0))
+        entry = {"video_id": candidate["video_id"], "origin": origin_name, "title": candidate.get("title"),
+                 "menu_match_title": candidate.get("menu_match")}
+        if language:
+            entry["language"] = language
+        if analysis is None:
+            entry.update(error=error, fit=False, grade="C" if error == "VIDEO_MEDIA_OR_MENU_UNCONFIRMED" else None,
+                         unfit_reason="DIFFERENT_DISH_OR_NOT_SEEN" if error == "VIDEO_MEDIA_OR_MENU_UNCONFIRMED"
+                         else "ANALYSIS_FAILED" if spent else "ANALYSIS_UNAVAILABLE", stop=stop)
+        else:
+            analyses[candidate["video_id"]] = analysis
+            rows = task_matches(analysis, tasks, recipe_scope=scope)
+            grade, reasons, verdict = grade_video(analysis, rows, recipe, tasks, core)
+            entry.update(verdict, grade=grade, grade_reasons=reasons, cache_hit=bool(analysis.get("cache_hit")),
+                         task_matches=rows)
+            if grade in {"A", "B"}:
+                graded.append((analysis, entry, candidate, origin_name))
         result["analyzed"].append(entry)
-        return analysis, entry
+        return entry
+
+    def watch_many(batch):
+        """Watch up to ANALYSIS_BATCH videos at once (each its own Gemini call); returns the entries in order."""
+        if len(batch) == 1:
+            return [record(batch[0][0], batch[0][1], watch(batch[0][0]), batch[0][2])]
+        with ThreadPoolExecutor(max_workers=len(batch)) as pool:
+            outcomes = list(pool.map(lambda b: watch(b[0]), batch))
+        return [record(c, o, outcome, lang) for (c, o, lang), outcome in zip(batch, outcomes)]
+
+    def best_a():
+        return next((g for g in graded if g[1]["grade"] == "A"), None)
 
     def choose(analysis, entry, candidate, origin_name):
         result.update(selected_video={**{k: candidate.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec")},
                                       "origin": origin_name},
                       analysis=analysis, task_matches=entry["task_matches"],
-                      match={k: entry[k] for k in ("video_tasks", "matched_tasks", "match_rate", "threshold",
-                                                    "main_cooking_tasks", "main_cooking_matched", "fit")},
+                      match={**{k: entry.get(k) for k in ("video_tasks", "matched_tasks", "match_rate", "threshold",
+                                                          "main_cooking_tasks", "main_cooking_matched", "fit")},
+                             "grade": entry.get("grade"), "grade_reasons": entry.get("grade_reasons")},
                       status="SELECTED")
 
-    def keep_without_scenes(candidate, entry, record=False):
-        """A verified video whose analysis is unavailable: offered with no step segments (pictures guide instead).
-        Not cached as settled, so a later request analyses it again."""
+    def choose_best():
+        """A first (higher match rate), then B (more matched tasks); nothing when only C was found."""
+        if not graded:
+            return False
+        rank = {"A": 0, "B": 1}
+        best = min(graded, key=lambda g: (rank[g[1]["grade"]], -g[1]["match_rate"], -g[1]["matched_tasks"],
+                                          -g[1]["main_cooking_matched"]))
+        choose(*best)
+        return True
+
+    def keep_without_scenes(candidate, entry, record_entry=False):
+        """A verified video whose analysis is unavailable (quota, network): offered with no step segments (pictures
+        guide instead). Not cached as settled, so a later request analyses it again."""
         empty = {"schema_version": "verified-video-without-scenes/v1", "recipe_id": recipe["recipe_id"],
                  "recipe_version": recipe.get("version"), "recipe_fingerprint": recipe_fingerprint(recipe),
                  "video": {k: candidate.get(k) for k in ("video_id", "url", "title", "duration_sec")},
                  "step_map": [], "observation": {}, "model": None, "prompt_version": None, "cache_key": None}
         rows = task_matches(empty, tasks)
-        entry = {**entry, **judge(rows), "task_matches": rows}
-        if record:
+        entry = {**entry, **judge(rows), "task_matches": rows, "grade": None, "grade_reasons": ["NO_SCENE_ANALYSIS"]}
+        if record_entry:
             result["analyzed"].append(entry)
         choose(empty, entry, candidate, "VERIFIED")
         result["scenes_unavailable"] = True
+
+    def finish():
+        return _finish(result, counts, started, selection_cache, key, lease_key, clock, quota)
+
+    from agent.planning.video_link import recipe_scope
+    scope = recipe_scope(recipe, tasks)
 
     # 1. A shared video recipe already carries its scenes (no second video call).
     linked = analysis_from_video_recipe(recipe)
@@ -403,13 +594,13 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         rows = task_matches({**linked, "observation": {}}, tasks,
                             {s["step_key"]: s.get("instruction") or "" for s in recipe.get("steps") or []})
         entry = {"video_id": linked["video"]["video_id"], "origin": "SHARED_VIDEO_RECIPE", **judge(rows),
-                 "cache_hit": False, "task_matches": rows}
+                 "cache_hit": False, "task_matches": rows, "grade": None, "grade_reasons": ["USER_SHARED_VIDEO"]}
         result["analyzed"].append(entry)
         result["source_video"] = {"url": linked["video"]["url"], "origin": "SHARED_VIDEO_RECIPE"}
         choose(linked, entry, linked["video"], "SHARED_VIDEO_RECIPE")
-        return _finish(result, counts, started, selection_cache, key)
+        return finish()
 
-    # 2. Shared link / source-linked video first.
+    # 2. Shared link / verified or remembered video / source-linked video first.
     if source_url:
         client = client_factory()
         try:
@@ -421,184 +612,171 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
             if candidate is None:
                 raise VideoError(reason)
             candidate = candidate.model_dump()
-            keep = origin in {"SHARED", "VERIFIED"}
-            relevant = keep or bool(menu_title_match(query["menu"], candidate["title"],
-                                                                   candidate.get("description", ""), synonyms))
+            keep = origin == "SHARED"
+            relevant = origin in {"SHARED", "VERIFIED"} or bool(
+                menu_title_match(query["menu"], candidate["title"], candidate.get("description", ""), synonyms))
             result["source_video"] = {"url": candidate["url"], "origin": origin, "title": candidate["title"],
                                       "menu_relevant": relevant}
             if relevant:
-                # A source link (not the user's own share) keeps one call for a searched candidate.
-                analysis, entry = analyze(candidate, origin, GEMINI_CALL_CAP if keep else 1)
-                if analysis is not None and (keep or entry["fit"]):
-                    choose(analysis, entry, candidate, origin)
+                entry = record(candidate, origin, watch(candidate))
+                if keep and candidate["video_id"] in analyses:
+                    # The user's own video is always kept (original-video policy); only verified scenes are linked.
+                    choose(analyses[candidate["video_id"]], entry, candidate, origin)
                     usage(client)
-                    return _finish(result, counts, started, selection_cache, key)
-                if origin == "VERIFIED":  # verified video kept; only steps with a validated scene get a segment
-                    keep_without_scenes(candidate, entry)
+                    return finish()
+                if entry.get("grade") == "A":
+                    choose(*best_a())
                     usage(client)
-                    return _finish(result, counts, started, selection_cache, key)
+                    return finish()
+                if origin == "VERIFIED" and entry.get("task_matches") is None and entry.get("grade") is None:
+                    keep_without_scenes(candidate, entry)  # analysis unavailable: offered without segments
+                    usage(client)
+                    return finish()
             if origin == "SHARED":  # the user's own video is never replaced by a searched one
                 result["unselected_reason"] = "SHARED_VIDEO_UNUSABLE"
                 usage(client)
-                return _finish(result, counts, started, selection_cache, key)
+                return finish()
         except VideoError as exc:
             result["errors"].append(exc.code)
             result["source_video"] = result["source_video"] or {"url": source_url, "origin": origin, "error": exc.code}
             if origin == "VERIFIED" and verified_info:
                 # YouTube metadata unavailable (quota, network): the verified video is still the one offered.
                 keep_without_scenes({k: verified_info.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec")},
-                                    {"video_id": verified_info.get("video_id"), "origin": origin, "error": exc.code}, record=True)
+                                    {"video_id": verified_info.get("video_id"), "origin": origin, "error": exc.code},
+                                    record_entry=True)
                 usage(client)
-                return _finish(result, counts, started, selection_cache, key)
+                return finish()
             if origin == "SHARED":
                 result["unselected_reason"] = "SHARED_VIDEO_UNUSABLE"
                 usage(client)
-                return _finish(result, counts, started, selection_cache, key)
+                return finish()
         usage(client)
 
-    # 3. One search with the recipe-built query.
+    # 3. Searches in order (TASK 1-2), each followed by watching its best new candidates; stop at the first A.
     result["query"] = query
-    client = client_factory()
-    try:
-        found = SearchService(client, cache=search_cache if search_cache is not None else {}).search(
-            query["menu"], synonyms=synonyms, config=config, query=query["text"])
-    except VideoError as exc:
-        usage(client)
-        result["errors"].append(exc.code)
-        result["unselected_reason"] = "SEARCH_FAILED"
-        return _finish(result, counts, started, selection_cache, key)
-    usage(client)
-    result["search"] = {"query": found["diagnostics"]["query"], "results": found["diagnostics"]["search_results"],
-                        "passed_filter": len(found["candidates"]),
-                        "rejected_by_reason": found["diagnostics"]["rejected_by_reason"], "cache_hit": found.get("cache_hit")}
-    seen = {a["video_id"] for a in result["analyzed"]}
-    ranked = rank_candidates([c for c in found["candidates"] if c["video_id"] not in seen], recipe, query, synonyms=synonyms)
-    result["candidates"] = [{k: c.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec", "view_count",
-                                                   "selection_rank", "selection_score", "score_reasons")} for c in ranked]
-    if not ranked:
-        # P0 TASK 3: no Korean video passed the filters (e.g. the exact title is rare in Korean video titles):
-        # widen to English and the dish's own language instead of stopping.
-        fit = _wider_languages(recipe, query, languages, result, counts, cap, started, deadline_sec, config,
-                               client_factory, search_cache, analyze, usage, []) if languages is not None else []
-        if fit:
-            choose(*fit[0], "SEARCH")
-        else:
-            result["unselected_reason"] = "NO_FIT_VIDEO" if any(a.get("language") for a in result["analyzed"]) \
-                else "NO_CANDIDATES"
-        return _finish(result, counts, started, selection_cache, key)
+    words = None
+    if languages is not None:
+        words, calls = languages(query["menu"], core)
+        counts["translation_calls"] = calls
+        result["languages"] = words.model_dump() if words is not None else None
+    plan_searches = search_plan(query, words, synonyms)
+    pending = {}  # video_id -> (ranked candidate, language)
+    analyzed_ids = {a["video_id"] for a in result["analyzed"]}
+    stop = False
 
-    # 4. Analyse the best candidate; the next one once when the first is not fit. Gemini cap includes step 2.
-    # Policy: a fresh candidate beats a schema-recovery retry of the same video, so the first candidate gets one
-    # call when a second one exists; recovery is used only by the last candidate that can still be analysed.
-    tried = []
-    for index, candidate in enumerate(ranked):
-        if len(tried) >= 2:
-            break
-        model_candidate = VideoCandidate.model_validate({k: v for k, v in candidate.items() if k in VideoCandidate.model_fields}).model_dump()
-        if counts["gemini_calls"] >= cap["gemini"] and not cached(model_candidate):
-            break
-        last = len(tried) == 1 or index == len(ranked) - 1
-        analysis, entry = analyze(model_candidate, "SEARCH", GEMINI_CALL_CAP if last else 1)
-        tried.append((analysis, entry, model_candidate))
-        if analysis is not None and entry["fit"]:
-            break
-        if entry.get("stop") or entry.get("error") in {"PROVIDER_QUOTA_EXHAUSTED", "PROVIDER_AUTHENTICATION",
-                                                       "PROVIDER_MODEL_INVALID"}:
-            break
-    fit = [t for t in tried if t[0] is not None and t[1]["fit"]]
-    stopped = any(t[1].get("stop") or t[1].get("error") in {"PROVIDER_QUOTA_EXHAUSTED", "PROVIDER_AUTHENTICATION",
-                                                            "PROVIDER_MODEL_INVALID"} for t in tried)
-    # 5. P0 TASK 3: no Korean video fits -> one search in English, then one in the dish's own language.
-    if not fit and languages is not None and not stopped:
-        fit = _wider_languages(recipe, query, languages, result, counts, cap, started, deadline_sec, config,
-                               client_factory, search_cache, analyze, usage, tried)
-    if fit:
-        best = max(fit, key=lambda t: (t[1]["match_rate"], t[1]["main_cooking_matched"], -t[1].get("video_tasks", 0)))
-        choose(*best, "SEARCH")
-    else:
-        result["unselected_reason"] = "NO_FIT_VIDEO" if tried else "ANALYSIS_BUDGET_SPENT"
-    return _finish(result, counts, started, selection_cache, key)
+    def watch_next(limit):
+        nonlocal stop
+        order = sorted(pending.values(), key=lambda p: (not p[0].get("menu_match", True), -p[0]["selection_score"],
+                                                        p[0]["selection_rank"], p[0]["video_id"]))
+        batch = []
+        for raw, lang in order:
+            if len(batch) >= limit:
+                break
+            candidate = VideoCandidate.model_validate({k: v for k, v in raw.items() if k in VideoCandidate.model_fields}).model_dump()
+            free = cached(candidate)
+            if not free:
+                if counts["gemini_calls"] + sum(1 for b in batch if not b[3]) >= GEMINI_CALL_CAP:
+                    continue
+                if remaining() < MIN_SECONDS_FOR_ANALYSIS:
+                    result.setdefault("skipped", []).append("DEADLINE")
+                    continue
+                if quota is not None and not quota.allows("gemini_video_calls", 1 + sum(1 for b in batch if not b[3])):
+                    result["quota_limited"] = True
+                    continue
+            batch.append((candidate, "SEARCH" if lang == "ko" else "SEARCH_" + lang.upper(), lang, free))
+        for candidate, _, _, _ in batch:
+            pending.pop(candidate["video_id"], None)
+            analyzed_ids.add(candidate["video_id"])
+        if not batch:
+            return False
+        entries = watch_many([(c, o, lang if lang != "ko" else None) for c, o, lang, _ in batch])
+        if any(e.get("stop") for e in entries):
+            stop = True
+        return True
 
-
-def _wider_languages(recipe, query, languages, result, counts, cap, started, deadline_sec, config, client_factory,
-                     search_cache, analyze, usage, tried):
-    """Search once per wider language (English, then the dish's own) and analyse its best new candidate. The video is
-    still judged only by watching it; titles in another language only decide what is analysed."""
-    from .languages import COOKING_TERMS, EXCLUDED_TERMS
-    words, calls = languages(query["menu"], query["core_ingredients"])
-    counts["translation_calls"] = counts.get("translation_calls", 0) + calls
-    result["languages"] = words.model_dump() if words is not None else None
-    if words is None:
-        return []
-    base = config or SearchConfig()
-    seen = {a["video_id"] for a in result["analyzed"]}
-    result.setdefault("wider_searches", [])
-    for lang in [words.english, words.native]:
-        if lang is None or counts["youtube_search_calls"] >= MAX_SEARCHES:
-            continue
-        if deadline_sec - (monotonic() - started) < MIN_SECONDS_FOR_ANOTHER_LANGUAGE:
-            result["wider_searches"].append({"language": lang.language, "skipped": "DEADLINE"})
+    for index, spec in enumerate(plan_searches):
+        if stop or best_a() or counts["youtube_search_calls"] >= MAX_SEARCHES:
             break
-        # Region stays KR: a video must be playable here. Only the language of the results changes.
-        lang_config = base.model_copy(update={"language": lang.language,
-                                              "cooking_terms": tuple(dict.fromkeys(base.cooking_terms + COOKING_TERMS)),
-                                              "excluded_terms": tuple(dict.fromkeys(base.excluded_terms + EXCLUDED_TERMS))})
-        text = " ".join([lang.menu] + [w for w in lang.ingredients if w.casefold() not in lang.menu.casefold()]
-                        + (["recipe"] if lang.language == "en" else []))
+        if remaining() < MIN_SECONDS_FOR_ANALYSIS:
+            result["searches"].append({"kind": spec["kind"], "language": spec["language"], "skipped": "DEADLINE"})
+            break
+        if quota is not None and not quota.allows("youtube_units", YOUTUBE_SEARCH_UNITS + YOUTUBE_DETAILS_UNITS):
+            result["quota_limited"] = True
+            result["searches"].append({"kind": spec["kind"], "language": spec["language"], "skipped": "DAILY_RESERVE"})
+            break
+        lang_config = config if spec["language"] == "ko" else config.model_copy(update={
+            "language": spec["language"],
+            "cooking_terms": tuple(dict.fromkeys(config.cooking_terms + spec["terms"][0])),
+            "excluded_terms": tuple(dict.fromkeys(config.excluded_terms + spec["terms"][1]))})
         client = client_factory()
         try:
             found = SearchService(client, cache=search_cache if search_cache is not None else {}).search(
-                lang.menu, synonyms=(query["menu"],), config=lang_config, query=text[:200])
+                spec["menu"], synonyms=spec["synonyms"], config=lang_config, query=spec["text"],
+                related=spec["related"], empty_ttl=EMPTY_SEARCH_TTL_SEC)
         except VideoError as exc:
             usage(client)
-            result["wider_searches"].append({"language": lang.language, "query": text, "error": exc.code})
+            result["errors"].append(exc.code)
+            result["searches"].append({"kind": spec["kind"], "language": spec["language"], "query": spec["text"],
+                                       "error": exc.code})
             if exc.code in {"YOUTUBE_QUOTA_EXHAUSTED", "YOUTUBE_KEY_INVALID", "YOUTUBE_API_DISABLED", "YOUTUBE_NOT_CONFIGURED"}:
                 break
             continue
         usage(client)
-        local = {"menu": lang.menu, "core_ingredients": list(lang.ingredients)}
-        ranked = rank_candidates([c for c in found["candidates"] if c["video_id"] not in seen], recipe, local,
-                                 synonyms=(query["menu"],))
-        record = {"language": lang.language, "query": found["diagnostics"]["query"],
-                  "results": found["diagnostics"]["search_results"], "passed_filter": len(found["candidates"]),
-                  "rejected_by_reason": found["diagnostics"]["rejected_by_reason"], "cache_hit": found.get("cache_hit"),
-                  "candidates": [{k: c.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec",
-                                                        "selection_score")} for c in ranked[:3]]}
-        result["wider_searches"].append(record)
-        if not ranked:
-            continue
-        cap["gemini"] += LANGUAGE_GEMINI_CAP
-        stop = False
-        # Prod 12/18: the first video of a language often failed analysis (menu unconfirmed) while 5-6 others had
-        # passed the filters; the next one is now watched too, one call each, within this language's cap.
-        for index, raw in enumerate(ranked[:LANGUAGE_GEMINI_CAP]):
-            if index and deadline_sec - (monotonic() - started) < MIN_SECONDS_FOR_ANOTHER_LANGUAGE:
-                break
-            candidate = VideoCandidate.model_validate({k: v for k, v in raw.items()
-                                                       if k in VideoCandidate.model_fields}).model_dump()
-            seen.add(candidate["video_id"])
-            analysis, entry = analyze(candidate, "SEARCH_" + lang.language.upper(), 1)
-            entry["language"] = lang.language
-            tried.append((analysis, entry, candidate))
-            if analysis is not None and entry["fit"]:
-                return [(analysis, entry, candidate)]
-            if entry.get("stop") or entry.get("error") in {"PROVIDER_QUOTA_EXHAUSTED", "PROVIDER_AUTHENTICATION",
-                                                           "PROVIDER_MODEL_INVALID"}:
-                stop = True
-                break
-        if stop:
+        local = query if spec["language"] == "ko" else {"menu": spec["menu"], "core_ingredients": list(
+            (words.english if spec["kind"] == "ENGLISH" else words.native).ingredients)}
+        ranked = rank_candidates([c for c in found["candidates"] if c["video_id"] not in analyzed_ids], recipe, local,
+                                 synonyms=spec["synonyms"])
+        record_search = {"kind": spec["kind"], "language": spec["language"], "query": found["diagnostics"]["query"],
+                         "results": found["diagnostics"]["search_results"], "passed_filter": len(found["candidates"]),
+                         "rejected_by_reason": found["diagnostics"]["rejected_by_reason"],
+                         "cache_hit": found.get("cache_hit"),
+                         "candidates": [{k: c.get(k) for k in ("video_id", "title", "duration_sec", "selection_score",
+                                                               "menu_match")} for c in ranked[:5]]}
+        result["searches"].append(record_search)
+        if index == 0:
+            result["search"] = record_search  # kept for readers of the first (Korean) search
+        for c in ranked:
+            pending.setdefault(c["video_id"], (c, spec["language"]))
+            result["candidates"].append({k: c.get(k) for k in ("video_id", "url", "title", "channel", "duration_sec",
+                                                               "view_count", "selection_rank", "selection_score",
+                                                               "score_reasons", "menu_match")})
+        watch_next(FIRST_BATCH if index == 0 else ROUND_BATCH)
+    else:
+        result["search_complete"] = True
+    if result["searches"] and len(result["searches"]) == len(plan_searches) and not any(
+            s.get("skipped") or s.get("error") for s in result["searches"]):
+        result["search_complete"] = True
+    # 4. Budget left and still no A: watch the remaining candidates, best first.
+    while not stop and not best_a() and pending and counts["gemini_calls"] < GEMINI_CALL_CAP and \
+            remaining() >= MIN_SECONDS_FOR_ANALYSIS and not result.get("quota_limited"):
+        if not watch_next(ANALYSIS_BATCH):
             break
-    return []
+    if pending and not best_a():
+        result["search_complete"] = False if (counts["gemini_calls"] < GEMINI_CALL_CAP and not stop) else result["search_complete"]
+    if choose_best():
+        return finish()
+    result["unselected_reason"] = "NO_FIT_VIDEO" if result["analyzed"] else \
+        "NO_CANDIDATES" if result["searches"] and not result.get("quota_limited") else "ANALYSIS_BUDGET_SPENT"
+    return finish()
 
 
-def _finish(result, counts, started, selection_cache, key):
+def _finish(result, counts, started, selection_cache, key, lease_key=None, clock=time, quota=None):
     result["api_counts"] = dict(counts)
     result["request_elapsed_sec"] = round(monotonic() - started, 3)
-    if counts["gemini_calls"] > GEMINI_CALL_CAP + 2 * LANGUAGE_GEMINI_CAP or counts["youtube_search_calls"] > MAX_SEARCHES:
+    if quota is not None:
+        result["daily_quota"] = quota.snapshot()
+    if counts["gemini_calls"] > GEMINI_CALL_CAP or counts["youtube_search_calls"] > MAX_SEARCHES:
         raise AssertionError("reference video request budget exceeded")  # programming error, never expected
-    # Only settled outcomes are kept; a failure (quota, network, budget) is retried by a later request.
+    # Only settled outcomes are kept. A failure (quota, network, deadline, unfinished search) is retried by a later
+    # request; a complete search that found nothing is kept only for FAILURE_TTL_SEC (stored_result checks it).
     settled = (result["status"] == "SELECTED" and not result.get("scenes_unavailable")) or \
-        result["unselected_reason"] in {"NO_FIT_VIDEO", "NO_CANDIDATES"}
-    if selection_cache is not None and settled:
-        selection_cache.put(key, {k: v for k, v in result.items() if k not in {"api_counts", "request_elapsed_sec"}})
+        (result["unselected_reason"] in {"NO_FIT_VIDEO", "NO_CANDIDATES"} and result.get("search_complete")
+         and not result.get("quota_limited"))
+    if selection_cache is not None:
+        if settled:
+            selection_cache.put(key, {**{k: v for k, v in result.items() if k not in {"api_counts", "request_elapsed_sec",
+                                                                                      "daily_quota"}},
+                                      "settled_at": clock()})
+        if lease_key:
+            selection_cache.put(lease_key, {"until": 0})
     return result

@@ -1,5 +1,5 @@
-"""P0 12/18 TASK 3: when no Korean video fits, the reference-video search widens to English, then to the dish's own
-language, with one search and one analysis each and fixed totals. Offline fakes, no real API."""
+"""Reference-video search order (TASK 1-2, 12/19): Korean menu name, Korean aliases, English and the dish's own name,
+then menu + core ingredients + method, at most six searches and ten watched videos. Offline fakes, no real API."""
 import json
 from urllib.parse import parse_qs, urlparse
 
@@ -7,7 +7,7 @@ import httpx
 
 from agent.reference_video.languages import LanguageWords, SearchLanguages, search_languages
 from agent.reference_video.search import YouTubeClient
-from agent.reference_video.selection import GEMINI_CALL_CAP, LANGUAGE_GEMINI_CAP, MAX_SEARCHES, select_reference_video
+from agent.reference_video.selection import GEMINI_CALL_CAP, MAX_ANALYSES, MAX_SEARCHES, select_reference_video
 from agent.tests.test_final_reference_video import (GOOD, IDS, DEFAULT_ITEMS, FakeProvider, MemoryCache, curry, item,
                                                     observation, plan, poor)
 
@@ -35,49 +35,53 @@ class LanguageYouTube:
         return YouTubeClient(client=httpx.Client(transport=httpx.MockTransport(self.respond)), api_key="test-only")
 
 
-def words(native=True):
+def words(native=True, aliases=()):
     return SearchLanguages(english=LanguageWords(language="en", menu="Curry Rice", ingredients=["beef", "potato"]),
-                           native=LanguageWords(language="ja", menu="カレーライス", ingredients=["牛肉"]) if native else None)
+                           native=LanguageWords(language="ja", menu="カレーライス", ingredients=["牛肉"]) if native else None,
+                           korean_aliases=list(aliases))
 
 
 def test_korean_fit_never_searches_another_language():
-    asked = []
     youtube = LanguageYouTube({"ko": DEFAULT_ITEMS, "en": EN})
     provider = FakeProvider({IDS[1]: observation(GOOD)})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube,
-                                    languages=lambda m, c: asked.append(m) or (words(), 1))
-    assert result["status"] == "SELECTED" and [s[0] for s in youtube.searches] == ["ko"] and asked == []
+                                    languages=lambda m, c: (words(), 1))
+    assert result["status"] == "SELECTED" and result["match"]["grade"] == "A"
+    assert [s[0] for s in youtube.searches] == ["ko"] and youtube.searches[0][1] == "카레라이스 만드는 법"
 
 
 def test_no_korean_fit_then_english_video_is_selected():
     youtube = LanguageYouTube({"ko": DEFAULT_ITEMS, "en": EN, "ja": JA})
-    provider = FakeProvider({IDS[1]: poor(), IDS[2]: poor(), "vidE0000005": observation(GOOD)})
+    provider = FakeProvider({IDS[0]: poor(), IDS[1]: poor(), IDS[2]: poor(), "vidE0000005": observation(GOOD)})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube, languages=lambda m, c: (words(), 1))
     assert [s[0] for s in youtube.searches] == ["ko", "en"]
     assert all(s[2] == "KR" for s in youtube.searches)  # the video must be playable in Korea
-    assert youtube.searches[1][1] == "Curry Rice beef potato recipe"
+    assert youtube.searches[1][1] == "Curry Rice recipe"
     assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == "vidE0000005"
-    assert result["selected_video"]["origin"] == "SEARCH" and result["analyzed"][-1]["language"] == "en"
-    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + 1  # one English video was enough
+    assert result["selected_video"]["origin"] == "SEARCH_EN"
+    assert next(a for a in result["analyzed"] if a["video_id"] == "vidE0000005")["language"] == "en"
     assert result["api_counts"]["translation_calls"] == 1
     assert any(r["video_start_sec"] is not None for r in result["task_matches"])
 
 
-def test_then_the_dish_language_and_nothing_forced_when_none_fits():
+def test_full_search_order_and_nothing_forced_when_none_fits():
     youtube = LanguageYouTube({"ko": DEFAULT_ITEMS, "en": EN, "ja": JA})
-    provider = FakeProvider({IDS[1]: poor(), IDS[2]: poor(), "vidE0000005": poor(), "vidJ0000006": poor()})
-    result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube, languages=lambda m, c: (words(), 1))
-    assert [s[0] for s in youtube.searches] == ["ko", "en", "ja"]
+    provider = FakeProvider({IDS[0]: poor(), IDS[1]: poor(), IDS[2]: poor(), "vidE0000005": poor(), "vidJ0000006": poor()})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube,
+                                    languages=lambda m, c: (words(aliases=["카레밥", "일본식 카레"]), 1))
+    # menu, two Korean aliases, English, the dish's own language, then menu + core ingredients (six at most)
+    assert [r["kind"] for r in result["searches"]] == ["MENU", "ALIAS", "ALIAS", "ENGLISH", "NATIVE", "MENU_INGREDIENT_METHOD"]
+    assert [q for _, q, _ in youtube.searches][:3] == ["카레라이스 만드는 법", "카레밥 만드는 법", "일본식 카레 만드는 법"]
     assert result["status"] == "NO_VIDEO" and result["unselected_reason"] == "NO_FIT_VIDEO" and result["analysis"] is None
-    assert result["api_counts"]["youtube_search_calls"] == MAX_SEARCHES
-    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + 2  # one candidate per language here
+    assert result["api_counts"]["youtube_search_calls"] == MAX_SEARCHES == 6
+    assert result["api_counts"]["gemini_calls"] == 5  # every distinct candidate watched once, never twice
 
 
 def test_no_translation_means_korean_only_and_a_failure_never_raises():
     youtube = LanguageYouTube({"ko": DEFAULT_ITEMS, "en": EN})
-    provider = FakeProvider({IDS[1]: poor(), IDS[2]: poor()})
+    provider = FakeProvider({IDS[0]: poor(), IDS[1]: poor(), IDS[2]: poor()})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube, languages=lambda m, c: (None, 1))
-    assert [s[0] for s in youtube.searches] == ["ko"] and result["status"] == "NO_VIDEO"
+    assert {s[0] for s in youtube.searches} == {"ko"} and result["status"] == "NO_VIDEO"
 
 
 def test_search_words_come_from_one_cached_call():
@@ -119,7 +123,7 @@ def test_no_usable_korean_candidate_still_widens_to_other_languages():
     none = select_reference_video(curry(), FakeProvider({}), plan=plan(), client_factory=LanguageYouTube({"ko": other}),
                                   languages=lambda m, c: (words(), 1))
     assert none["status"] == "NO_VIDEO" and none["unselected_reason"] == "NO_CANDIDATES"
-    assert none["api_counts"]["youtube_search_calls"] == MAX_SEARCHES and none["api_counts"]["gemini_calls"] == 0
+    assert none["api_counts"]["youtube_search_calls"] == 4 and none["api_counts"]["gemini_calls"] == 0
 
 
 def test_web_recipe_searches_the_requested_menu_not_the_blog_headline():
@@ -154,13 +158,13 @@ def test_next_video_of_a_language_is_watched_when_the_first_is_not_the_dish():
            item("vidE0000007", "Curry Rice Recipe with beef and potato", description="recipe", views=10),
            item("vidE0000008", "Easy Curry Rice Recipe", description="recipe", views=5)]
     youtube = LanguageYouTube({"ko": DEFAULT_ITEMS, "en": two})
-    provider = FakeProvider({IDS[1]: poor(), IDS[2]: poor(), "vidE0000007": observation(GOOD, menu=False),
+    provider = FakeProvider({IDS[0]: poor(), IDS[1]: poor(), IDS[2]: poor(), "vidE0000007": observation(GOOD, menu=False),
                              "vidE0000005": observation(GOOD), "vidE0000008": observation(GOOD)})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube, languages=lambda m, c: (words(False), 1))
     english = [a for a in result["analyzed"] if a.get("language") == "en"]
-    assert len(english) == 2 and english[0]["fit"] is False and english[1]["fit"] is True
-    assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == english[1]["video_id"]
-    assert result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP + LANGUAGE_GEMINI_CAP
+    assert english and english[0]["grade"] == "C" and any(a["grade"] == "A" for a in english)
+    assert result["status"] == "SELECTED" and result["match"]["grade"] == "A"
+    assert result["api_counts"]["gemini_calls"] <= MAX_ANALYSES
 
 
 def test_a_number_the_model_could_not_quote_is_dropped_not_the_whole_analysis():
