@@ -418,4 +418,37 @@ void main() {
       'job_v',
     );
   });
+  test('영상 장면 찾기 요청이 502면 같은 키로 한 번 더 요청한다', () async {
+    final keys = <String?>[];
+    final client = MockClient((request) async {
+      keys.add(request.headers['Idempotency-Key']);
+      if (keys.length == 1) return http.Response('bad gateway', 502);
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({'job_id': 'job_v', 'session_id': 'ses_test', 'plan_version': 2})),
+        202,
+      );
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    expect(
+      await api.requestVideoLinks(sessionId: 'ses_test', recipeId: 'r1', requestKey: 'video-key'),
+      'job_v',
+    );
+    expect(keys, ['video-key', 'video-key']);
+  });
+
+  test('영상 장면 찾기 요청은 502가 두 번이면 실패를 그대로 알린다', () async {
+    var calls = 0;
+    final client = MockClient((request) async {
+      calls++;
+      return http.Response('bad gateway', 502);
+    });
+    addTearDown(client.close);
+    final api = CookingPlanApi(client: client, token: 'test-token');
+    await expectLater(
+      api.requestVideoLinks(sessionId: 'ses_test', recipeId: 'r1', requestKey: 'video-key'),
+      throwsA(isA<CookingPlanException>()),
+    );
+    expect(calls, 2);
+  });
 }

@@ -13,7 +13,7 @@ from app.schemas.contracts import ReferenceVideo, ReferenceVideos
 SEARCH_CONFIG = SearchConfig()
 SERVICE_ERRORS = {
     "YOUTUBE_NOT_CONFIGURED", "YOUTUBE_QUOTA_EXHAUSTED", "YOUTUBE_KEY_INVALID",
-    "YOUTUBE_API_DISABLED", "YOUTUBE_KEY_RESTRICTION", "YOUTUBE_FORBIDDEN",
+    "YOUTUBE_API_DISABLED", "YOUTUBE_KEY_RESTRICTION", "YOUTUBE_FORBIDDEN", "YOUTUBE_QUOTA_RESERVED",
 }
 
 
@@ -34,6 +34,9 @@ def find(query: str, *, cache: Redis) -> ReferenceVideos:
         verified, failed = for_menu(menu), False
         client = YouTubeClient(timeout=8)
         try:
+            if not _quota_allows():
+                # v8 (12/19 prod): this title list searched past the daily reserve kept for recipe-based selection.
+                raise VideoError("YOUTUBE_QUOTA_RESERVED")
             result = SearchService(client).search(menu, config=SEARCH_CONFIG)
         except VideoError as exc:
             if verified is None:
@@ -55,6 +58,17 @@ def find(query: str, *, cache: Redis) -> ReferenceVideos:
         return videos
     except RedisError:
         raise Failure(503, "QUEUE_UNAVAILABLE", "Redis에 연결할 수 없어요.") from None
+
+
+def _quota_allows():
+    """One search and its details call must leave the server-wide daily reserve (same counter as the selection)."""
+    try:
+        from agent.reference_video.quota import YOUTUBE_DETAILS_UNITS, YOUTUBE_SEARCH_UNITS
+        from app.services.video_links import daily_quota
+
+        return daily_quota().allows("youtube_units", YOUTUBE_SEARCH_UNITS + YOUTUBE_DETAILS_UNITS)
+    except Exception:  # noqa: BLE001 - bookkeeping never blocks the list
+        return True
 
 
 def _record_quota(client):

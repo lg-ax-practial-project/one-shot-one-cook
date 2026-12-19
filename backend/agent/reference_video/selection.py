@@ -30,7 +30,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 # v6 (TASK 1-2, 12/19): six searches in order, up to ten videos watched (three at once), A/B/C grade, failed searches
 # kept only FAILURE_TTL_SEC. Earlier records (failures settled under the old title filter and single match score) are
 # not reused.
-SELECTION_VERSION = "reference-video-selection/v7"  # v7: 429 never settles; one segment per step; scene rules
+SELECTION_VERSION = "reference-video-selection/v8"  # v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
 MATCH_RATE_THRESHOLD = 0.30  # A grade bar (unchanged): valid per-task match rate with the main cooking task matched
 MAX_SEARCHES = 6             # YouTube search.list per request (100 units each)
 MAX_ANALYSES = 10            # videos watched per request, one Gemini call each (no schema retry)

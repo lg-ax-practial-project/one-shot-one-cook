@@ -315,13 +315,24 @@ class CookingPlanApi {
     String? url,
     required String requestKey,
   }) async {
-    final data = await _post(
-      ['sessions', sessionId, 'video-links'],
-      requestKey,
-      {'recipe_id': recipeId, 'url': ?url},
-      const {202},
-    );
-    return data['job_id'] as String;
+    // A gateway error (502/503/504, 12/19 prod) left the cook without a video: ask once more with the same
+    // Idempotency-Key, so the server never starts two jobs for one request.
+    for (var attempt = 0; ; attempt++) {
+      try {
+        final data = await _post(
+          ['sessions', sessionId, 'video-links'],
+          requestKey,
+          {'recipe_id': recipeId, 'url': ?url},
+          const {202},
+        );
+        return data['job_id'] as String;
+      } on CookingPlanException catch (error) {
+        if (attempt > 0 || ![502, 503, 504].contains(error.statusCode)) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+    }
   }
 
   Future<Map<String, dynamic>> _post(
