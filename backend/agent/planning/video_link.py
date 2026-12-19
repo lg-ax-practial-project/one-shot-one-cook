@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v5'  # v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
+LINK_VERSION = 'planning-video-link/v6'  # v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
 
 
 def _digest(value):
@@ -46,9 +46,18 @@ def task_facts(task, detail, plan):
     if task.get('task_type') == 'PASSIVE' or detail.get('action') in {'WAIT', 'SAFETY', 'CHECK'}:
         return {'action': None, 'targets': []}
     action = task_action(task, detail.get('source_instruction'))
+    if action is None and ASSEMBLE.search(task.get('instruction') or ''):
+        # v8 (12/19 prod, 연어오픈샌드위치): spreading, layering and topping steps had no action, so a sandwich video
+        # was judged only by "toast the bread". The video analysis calls these scenes 'plate'.
+        action = 'plate'
     return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else [],
             'alt_actions': other_actions(task.get('instruction'), action) if action else [],
             'mentions': sorted(mentioned_foods(task, plan)), 'generic_food': bool(GENERIC_FOOD.search(task.get('instruction') or ''))}
+
+
+# Assembling on a base: "빵 위에 머스터드를 바르고 상추를 깔아 연어를 올려놓는다", "체리알로 장식한다".
+ASSEMBLE = re.compile(r'위에[^.。]{0,40}?(?:올려|올리|얹|깔|바르|발라)|(?:바르|발라)(?:고|서|준다|주세요|요|세요)|장식')
+ASSEMBLY_ACTION = 'plate'
 
 
 # A step that names its food only generically ("양념된 고기를 굽는다", "반죽을 치댄다"); "물을 끓인다" is not one.
@@ -368,6 +377,9 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
         order.sort(key=lambda i: (i != mapped, abs(i - mapped) > 1, abs(i - mapped), i))
     targets = set(task.get('targets') or [])
     core = set((scope or {}).get('core_keys') or [])
+    assembly = task.get('action') == ASSEMBLY_ACTION
+    if assembly and targets & core:
+        targets = targets & core  # toppings vary between versions of an assembled dish (상추 / 루콜라); the base does not
     rejected = None
 
     def usable(i):
@@ -401,7 +413,7 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
             rejected = rejected or 'SCENE_CUT_SHAPE_DIFFERS'
             return None
         foreign = foreign_in_scene(scene, scope)
-        if foreign:
+        if foreign and not (assembly and foreign.startswith('SCENE_ADDS_FOOD_NOT_IN_RECIPE')):
             rejected = rejected or foreign
             return None
         future = [k for k in task.get('later_foods') or [] if _covers({k}, _keys(scene.get('ingredients')))]
