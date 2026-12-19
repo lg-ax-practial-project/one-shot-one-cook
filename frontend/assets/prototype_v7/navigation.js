@@ -2628,6 +2628,7 @@ function showVoiceStatus(screen, message = '') {
 
 function showAppDialog() {
   dialog.showModal();
+  updateGesturePreviewPosition();
   if (voiceOverlay) raiseVoiceOverlay();
 }
 
@@ -2738,7 +2739,7 @@ function updateGesturePreviewPosition() {
   const slot = $('.gesture-preview-slot', screen);
   const bounds = slot.getBoundingClientRect();
   const content = $('.scr', screen).getBoundingClientRect();
-  const visible = bounds.width > 0 && bounds.top >= Math.max(0, content.top)
+  const visible = !dialog.open && bounds.width > 0 && bounds.top >= Math.max(0, content.top)
     && bounds.bottom <= Math.min(window.innerHeight, content.bottom);
   const position = JSON.stringify({
     channel: 'oneCookGesturePreview',
@@ -2750,6 +2751,7 @@ function updateGesturePreviewPosition() {
 
 window.addEventListener('resize', updateGesturePreviewPosition);
 document.addEventListener('scroll', updateGesturePreviewPosition, {capture: true, passive: true});
+dialog.addEventListener('close', updateGesturePreviewPosition);
 
 function renderGestureStatus(message) {
   for (const slot of $$('.gesture-preview-slot')) slot.hidden = !gestureEnabled;
