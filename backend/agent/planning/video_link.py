@@ -219,7 +219,7 @@ def _text_shows(text, action, targets):
 
 
 DISTINCTIVE_METHODS = {'deep_fry', 'bake'}
-BASIC_SEASONINGS = ('소금', '후추', '설탕')
+BASIC_SEASONINGS = ('소금', '후추', '설탕', '기름', '식용유')  # 튀김기름 is frying oil (12/19, 가라아게 t9)
 
 
 def foreign_in_scene(scene, scope):
@@ -434,21 +434,29 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
         return segment
 
     def found(i, segment, last=None):
-        basis = 'SOURCE_STEP_SCENE' if i == mapped else 'NEIGHBOR_SCENE' if mapped is not None and abs(i - mapped) == 1 else 'VIDEO_SCENE'
+        basis = 'SOURCE_STEP_SCENE' if i == mapped or i in own_high else 'NEIGHBOR_SCENE' if mapped is not None and abs(i - mapped) == 1 else 'VIDEO_SCENE'
         scene = scenes[i]
         ids = [scene.get('video_step_id')] + ([scenes[j].get('video_step_id') for j in range(i + 1, last + 1)] if last else [])
         evidence = ' / '.join(str(scenes[j].get('visual_evidence') or '') for j in range(i, (last or i) + 1))
         return {**segment, 'match_status': 'MATCHED', 'match_basis': basis if not last else 'CONSECUTIVE_SCENES',
                 'scene_id': ids[0] if not last else ','.join(ids), 'evidence': '화면 근거: ' + evidence[:200]}
 
+    own_high = sorted(i for i, owner in (owners or {}).items() if task.get('step_key') in owner)
+    for i in own_high:
+        # v10 (12/19 replay, 김치볶음밥 4): the analysis' own HIGH scene for this step shows its action and food, but
+        # with a food or method the recipe lacks. Another scene that merely passes the rules is a guess (it was the
+        # next step's sesame-oil clip), so the reason stands.
+        if not _scene_action(task, scenes[i]) or (targets and not _covers(targets, _keys(scenes[i].get('ingredients')))):
+            continue
+        rejected = None
+        segment = usable(i)
+        if segment is not None:
+            return found(i, segment), None
+        if rejected and rejected.startswith(('SCENE_ADDS_FOOD_NOT_IN_RECIPE', 'SCENE_USES_OTHER_METHOD')):
+            return None, rejected  # a shape or step-order rejection can still be met by another scene of the step
     for i in order:
-        before = rejected
         segment = usable(i)
         if segment is None:
-            if i == mapped and rejected != before:
-                # v10 (12/19, 김치볶음밥 4): the analysis' own scene for this step shows it, but with a food or method
-                # the recipe lacks. Another scene that merely passes the rules is a guess (it was the next step).
-                return None, rejected
             continue
         keys = _keys(scenes[i].get('ingredients'))
         if assembly:
@@ -456,7 +464,10 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
             keys |= {t for t in targets if t in text}  # "크림치즈를 바른 바게트에 훈제연어를 올린다": the base is in view
         if targets and _covers(targets, keys):
             return found(i, segment), None
-        if not targets and (i == mapped or (task.get('generic_food', True) and any(_covers({k}, keys) for k in core))):
+        if not targets and (i == mapped or i in own_high or (not own_high and task.get('generic_food', True) and
+                                                             any(_covers({k}, keys) for k in core))):
+            # a step with no food of its own and its own HIGH scene elsewhere is not shown by any core-ingredient
+            # scene of the same action (12/19, 제육 6: "양념장에 버무린다" on the sugar-only clip)
             return found(i, segment), None
     if len(targets) >= 2:
         for i in range(len(scenes)):

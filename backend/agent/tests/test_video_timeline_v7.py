@@ -213,7 +213,7 @@ def test_when_the_analysis_own_scene_is_rejected_no_other_scene_is_guessed():
               _texted(8, 156, 169, ["stir_fry"], ["참기름", "밥"], "불을 끄고 참기름을 넣은 뒤 볶음밥과 잘 섞이도록 볶고 있습니다")]
     scope = {"ingredient_keys": ["밥", "김치", "참기름", "햄"], "core_keys": ["밥", "김치"], "actions": ["stir_fry"]}
     obs = analysis(scenes, [("s4", "s7")])
-    obs["step_map"] = [{"recipe_step_id": "s4", "video_start_sec": 135, "video_end_sec": 152, "evidence": "x"}]
+    obs["step_map"] = []  # as stored on prod: the validated step map had no times ("전체 단계 일치 미확인")
     rows = match_tasks(obs, [task("t3", "stir_fry", ["밥"], step="s4")], recipe_scope=scope)
     assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"].startswith("SCENE_ADDS_FOOD_NOT_IN_RECIPE")
 
@@ -263,3 +263,18 @@ def test_the_base_named_in_an_assembly_scene_counts_as_seen():
     rows = match_tasks(analysis([topped]), [task("top", "plate", ["바게트", "상추", "훈제연어"], step="s3")],
                        recipe_scope=SALMON_SCOPE)
     assert rows[0]["video_start_sec"] == 196
+
+
+def test_frying_oil_is_not_a_food_the_recipe_lacks():
+    from agent.planning.video_link import foreign_in_scene
+    assert foreign_in_scene({"ingredients": ["닭다리살", "튀김기름"], "actions": ["deep_fry"]},
+                            {"ingredient_keys": ["닭고기"], "actions": ["deep_fry"]}) is None
+
+
+def test_a_step_without_its_own_food_keeps_to_its_own_scene_when_the_analysis_mapped_one():
+    # 12/19 replay (제육 6 "재워 둔 고기에 양념장을 넣고 버무려 두세요"): linked to the sugar-only clip by "pork + marinate"
+    scenes = [_texted(4, 43, 53, ["marinate"], ["돼지고기", "백설탕"], "볼에 담긴 고기에 백설탕을 넣고 조물조물 무친다"),
+              _texted(5, 60, 75, ["marinate"], ["돼지고기", "고추장"], "고기에 양념장을 넣고 버무린다")]
+    rows = match_tasks(analysis(scenes, [("s6", "s5")]), [{**task("t5", "marinate", [], step="s6"), "generic_food": True}],
+                       recipe_scope=JEYUK_SCOPE)
+    assert (rows[0]["video_start_sec"], rows[0]["match_basis"]) == (60, "SOURCE_STEP_SCENE")
