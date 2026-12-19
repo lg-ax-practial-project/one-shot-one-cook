@@ -166,8 +166,14 @@ def menu_title_match(menu, title, description="", synonyms=()):
     return None
 
 
+RATE_LIMIT_RETRIES = 1
+RATE_LIMIT_PAUSE_SEC = 2.0
+
+
 class YouTubeClient:
-    def __init__(self, *, client=None, api_key=None, timeout=20):
+    def __init__(self, *, client=None, api_key=None, timeout=20, sleep=None):
+        import time as _time
+        self.sleep = sleep or _time.sleep
         self.client = client
         self.api_key = api_key if api_key is not None else os.getenv("YOUTUBE_API_KEY", "")
         self.timeout = timeout
@@ -183,9 +189,16 @@ class YouTubeClient:
         owned = self.client is None
         client = self.client or httpx.Client(transport=httpx.HTTPTransport(retries=0))
         try:
-            response = client.get("https://www.googleapis.com/youtube/v3/" + operation,
-                                  params=params, headers={"X-Goog-Api-Key": self.api_key},
-                                  timeout=self.timeout if timeout is None else timeout)
+            for attempt in range(RATE_LIMIT_RETRIES + 1):
+                response = client.get("https://www.googleapis.com/youtube/v3/" + operation,
+                                      params=params, headers={"X-Goog-Api-Key": self.api_key},
+                                      timeout=self.timeout if timeout is None else timeout)
+                if response.status_code != 429 or attempt == RATE_LIMIT_RETRIES:
+                    break
+                # 12/19 prod: 21 of 41 searches answered 429 (short-term rate limit, not the daily quota). One
+                # retry after a pause; the request is still counted once.
+                self.counts["rate_limit_retries"] = self.counts.get("rate_limit_retries", 0) + 1
+                self.sleep(RATE_LIMIT_PAUSE_SEC * (attempt + 1))
             if response.status_code >= 400:
                 try:
                     reason = response.json().get("error", {}).get("errors", [{}])[0].get("reason", "")
@@ -193,7 +206,10 @@ class YouTubeClient:
                     reason = ""
                 code = {"quotaExceeded": "YOUTUBE_QUOTA_EXHAUSTED", "dailyLimitExceeded": "YOUTUBE_QUOTA_EXHAUSTED",
                         "accessNotConfigured": "YOUTUBE_API_DISABLED", "keyInvalid": "YOUTUBE_KEY_INVALID",
-                        "ipRefererBlocked": "YOUTUBE_KEY_RESTRICTION", "forbidden": "YOUTUBE_FORBIDDEN"}.get(reason)
+                        "ipRefererBlocked": "YOUTUBE_KEY_RESTRICTION", "forbidden": "YOUTUBE_FORBIDDEN",
+                        "rateLimitExceeded": "YOUTUBE_RATE_LIMITED", "userRateLimitExceeded": "YOUTUBE_RATE_LIMITED"}.get(reason)
+                if code is None and response.status_code == 429:
+                    code = "YOUTUBE_RATE_LIMITED"
                 raise VideoError(code or f"YOUTUBE_HTTP_{response.status_code}")
             value = response.json()
             if not isinstance(value, dict) or not isinstance(value.get("items"), list):

@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v3'  # v3: scenes adding food the recipe lacks or another core method are skipped
+LINK_VERSION = 'planning-video-link/v4'  # v4: one segment per step, later-step foods, exact julienne/mince shapes
 
 
 def _digest(value):
@@ -47,7 +47,22 @@ def task_facts(task, detail, plan):
         return {'action': None, 'targets': []}
     action = task_action(task, detail.get('source_instruction'))
     return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else [],
-            'alt_actions': other_actions(task.get('instruction'), action) if action else []}
+            'alt_actions': other_actions(task.get('instruction'), action) if action else [],
+            'mentions': sorted(mentioned_foods(task, plan)), 'generic_food': bool(GENERIC_FOOD.search(task.get('instruction') or ''))}
+
+
+# A step that names its food only generically ("양념된 고기를 굽는다", "반죽을 치댄다"); "물을 끓인다" is not one.
+GENERIC_FOOD = re.compile(r'고기|재료|반죽|패티|면을|면이|건더기|속재료')
+
+
+def mentioned_foods(task, plan):
+    """TASK 3: every food (not seasoning) the task works on or names, as comparison keys, for the step-order rule."""
+    from agent.step_images.match import _mentioned, _recipe_names, clean, ingredient_key, is_seasoning
+    recipe_id = task.get('recipe_id') or (task.get('task_id') or '').split(':', 1)[0]
+    listed = [i.get('name') for i in task.get('ingredients') or [] if isinstance(i, dict) and i.get('name')]
+    text = clean(re.split(r'사용량\s*\(|사용량\s*:', task.get('instruction') or '')[0])
+    named = _mentioned(text, set(_recipe_names(plan or {}, recipe_id)) | set(listed))
+    return {k for k in (ingredient_key(n) for n in list(listed) + list(named) if not is_seasoning(n)) if k}
 
 
 ALT_ACTIONS = {'dissolve', 'mix', 'boil', 'stir_fry', 'pan_fry', 'marinate', 'coat'}
@@ -137,7 +152,7 @@ def link_result(job, analysis_result, current):
         rows = {r['task_id']: r for r in match_tasks(analysis_result, [
             {'task_id': task_id, 'step_key': entry['step_key'], 'action': entry.get('action'),
              'targets': entry.get('targets'), 'alt_actions': entry.get('alt_actions'), 'facts_known': 'action' in entry,
-             'explainable': True}
+             'mentions': entry.get('mentions'), 'generic_food': entry.get('generic_food'), 'explainable': True}
             for task_id, entry in fresh.items()], scene_texts=analysis_result.get('scene_texts'),
             recipe_scope=recipe.get('scope'))}
         links = []
@@ -245,6 +260,7 @@ def match_tasks(analysis, tasks, scene_texts=None, recipe_scope=None):
     for t in tasks:
         if t.get('explainable', True):
             per_step[t.get('step_key')] = per_step.get(t.get('step_key'), 0) + 1
+    later = later_foods(tasks)
     out = []
     for t in tasks:
         row = {'task_id': t['task_id'], 'recipe_step_id': t.get('step_key'), 'action': t.get('action'),
@@ -261,7 +277,9 @@ def match_tasks(analysis, tasks, scene_texts=None, recipe_scope=None):
             continue
         if rich and t.get('facts_known', True):
             mapped = index.get(chosen.get(t.get('step_key'))) if valid_segment(video, mapping) else None
-            found, rejected = _find_scene(video, scenes, mapped, t, recipe_scope)
+            found, rejected = _find_scene(video, scenes, mapped, {**t, 'later_foods': later.get(t['task_id'])}, recipe_scope)
+            if found:
+                found['_mapped'] = mapped
             out.append({**row, **found} if found else {**row, 'unmatched_reason': rejected or 'NO_SCENE_WITH_TASK_FOOD_AND_ACTION',
                                                       'evidence': '맞는 장면이 레시피에 없는 재료·조리법을 함께 보여 제외'
                                                       if rejected else '이 Task의 재료와 행동이 함께 보이는 장면 없음'})
@@ -279,6 +297,10 @@ def match_tasks(analysis, tasks, scene_texts=None, recipe_scope=None):
         out.append({**row, 'video_start_sec': mapping['video_start_sec'], 'video_end_sec': mapping['video_end_sec'],
                     'match_status': 'MATCHED', 'match_basis': 'SOURCE_STEP_SCENE', 'scene_id': chosen.get(t.get('step_key')),
                     'evidence': mapping.get('evidence')})
+    if rich:
+        _one_segment_per_step(out, tasks, video, scenes, index, chosen, by_step, later, recipe_scope)
+    for r in out:
+        r.pop('_mapped', None)
     scene_users = {}
     for r in out:
         if r['video_start_sec'] is not None:
@@ -303,7 +325,28 @@ def _scene_action(task, scene):
     return _same_action(task['action'], actions) or any(_same_action(a, actions) for a in task.get('alt_actions') or [])
 
 
-def _find_scene(video, scenes, mapped, task, scope):
+def later_foods(tasks):
+    """task_id -> foods first named only by a later task of the same recipe (plan order). A scene already showing one
+    of them is a later moment of the dish (beef already in the pan when the onion goes in), not this step."""
+    out, seen = {}, set()
+    known = [t for t in tasks if t.get('mentions') is not None]
+    for i, t in enumerate(known):
+        seen |= set(t.get('mentions') or []) | set(t.get('targets') or [])
+        future = set().union(*[set(x.get('mentions') or []) for x in known[i + 1:]]) if i + 1 < len(known) else set()
+        out[t['task_id']] = sorted(k for k in future - seen if not any(k in m or m in k for m in seen if len(k) >= 2 and len(m) >= 2))
+    return out
+
+
+EXACT_SHAPES = {'julienne', 'mince'}  # a strip or mince cut must be seen as such; a plain chop is another cut
+SHAPES = {'dice', 'julienne', 'mince', 'slice', 'bias_slice', 'round_slice', 'half_moon'}
+
+
+def _overlap(a, b):
+    lo, hi = max(a[0], b[0]), min(a[1], b[1])
+    return hi > lo and (hi - lo) >= 0.5 * min(a[1] - a[0], b[1] - b[0])
+
+
+def _find_scene(video, scenes, mapped, task, scope, exclude=()):
     """TASK 3: the segment that shows this task. Order: the scene mapped to the task's source step, its neighbours, then
     every other scene. A scene fits when it is HIGH, at least MIN_SCENE_SEC long, shows the task's action (or another
     action the task's own text names: "끓으면 된장을 풀어" is boiling and dissolving), shows every target food, and
@@ -325,9 +368,23 @@ def _find_scene(video, scenes, mapped, task, scope):
         if scene.get('confidence') != 'HIGH' or not valid_segment(video, segment) or \
                 segment['video_end_sec'] - segment['video_start_sec'] < MIN_SCENE_SEC or not _scene_action(task, scene):
             return None
+        if any(_overlap((segment['video_start_sec'], segment['video_end_sec']), e) for e in exclude):
+            return None
+        shapes = set(scene.get('actions') or []) & SHAPES
+        if task['action'] in EXACT_SHAPES and task['action'] not in shapes:
+            rejected = rejected or 'SCENE_CUT_SHAPE_DIFFERS'
+            return None
+        if task['action'] in SHAPES and shapes and task['action'] not in shapes and not (
+                task['action'] in {'slice', 'bias_slice', 'round_slice', 'half_moon'} and shapes & {'slice'}):
+            rejected = rejected or 'SCENE_CUT_SHAPE_DIFFERS'
+            return None
         foreign = foreign_in_scene(scene, scope)
         if foreign:
             rejected = rejected or foreign
+            return None
+        future = [k for k in task.get('later_foods') or [] if _covers({k}, _keys(scene.get('ingredients')))]
+        if future:
+            rejected = rejected or 'SCENE_SHOWS_LATER_STEP:' + ','.join(future[:3])
             return None
         return segment
 
@@ -346,7 +403,7 @@ def _find_scene(video, scenes, mapped, task, scope):
         keys = _keys(scenes[i].get('ingredients'))
         if targets and _covers(targets, keys):
             return found(i, segment), None
-        if not targets and (i == mapped or any(_covers({k}, keys) for k in core)):
+        if not targets and (i == mapped or (task.get('generic_food', True) and any(_covers({k}, keys) for k in core))):
             return found(i, segment), None
     if len(targets) >= 2:
         for i in range(len(scenes)):
@@ -363,6 +420,66 @@ def _find_scene(video, scenes, mapped, task, scope):
                 if _covers(targets, seen):
                     return found(i, {'video_start_sec': first['video_start_sec'], 'video_end_sec': end}, j), None
     return None, rejected
+
+
+def _one_segment_per_step(out, tasks, video, scenes, index, chosen, by_step, later, scope):
+    """TASK 3 (12/19 prod: 6 of 10 wrong segments): one segment showed several different steps (water boiling, pasta
+    boiling and tossing the sauce all on the pasta-boiling clip). Overlapping segments now go to one task: the one
+    whose food the scene shows most specifically, then its own mapped scene, then the scene's first action, then plan
+    order. Each other task looks once more for a segment of its own, never an overlapping one."""
+    by_id = {t['task_id']: t for t in tasks}
+    for _ in range(2):
+        matched = [r for r in out if r['video_start_sec'] is not None and r.get('match_basis') != 'SOURCE_STEP_SCENE_TEXT']
+        losers = []
+        for r in matched:
+            if r in losers:
+                continue
+            seg = (r['video_start_sec'], r['video_end_sec'])
+            group = [x for x in matched if x not in losers and _overlap(seg, (x['video_start_sec'], x['video_end_sec']))]
+            if len(group) < 2:
+                continue
+            def rank(x):
+                t = by_id.get(x['task_id'], {})
+                first = next((s.get('actions') or [None] for s in scenes
+                              if _sec(s.get('start_timestamp')) == x['video_start_sec']), [None])[0]
+                order = next(n for n, tt in enumerate(tasks) if tt['task_id'] == x['task_id'])
+                targets = set(t.get('targets') or [])
+                return (bool(targets) and targets <= COOKING_MEDIA, -len(targets), x.get('_mapped') is None or x.get('match_basis') != 'SOURCE_STEP_SCENE',
+                        not (first and _same_action(t.get('action'), [first])), order)
+            keep = min(group, key=rank)
+            losers += [x for x in group if x is not keep and not _shares_scene(keep, x, by_id, scenes)]
+        if not losers:
+            return
+        taken = [(r['video_start_sec'], r['video_end_sec']) for r in matched if r not in losers]
+        for r in losers:
+            t = by_id[r['task_id']]
+            mapping = by_step.get(t.get('step_key'))
+            mapped = index.get(chosen.get(t.get('step_key'))) if valid_segment(video, mapping) else None
+            found, _ = _find_scene(video, scenes, mapped, {**t, 'later_foods': later.get(t['task_id'])}, scope, taken)
+            r.update({'video_start_sec': None, 'video_end_sec': None, 'match_status': 'UNMATCHED', 'match_basis': None,
+                      'scene_id': None, 'unmatched_reason': 'SCENE_USED_BY_ANOTHER_STEP',
+                      'evidence': '이 장면은 다른 단계에 더 맞아 그 단계에만 연결', '_mapped': None})
+            if found:
+                r.update({**found, 'unmatched_reason': None, '_mapped': mapped})
+                taken.append((found['video_start_sec'], found['video_end_sec']))
+
+
+COOKING_MEDIA = {'물', '육수', '식용유', '기름', '올리브유'}
+
+
+def _shares_scene(keep, other, by_id, scenes):
+    """One clip may show two steps only when it is the same action on different foods and the clip shows each of them
+    ("양파와 당근 깍둑썰기" for the onion and the carrot steps)."""
+    a, b = by_id.get(keep['task_id'], {}), by_id.get(other['task_id'], {})
+    ta, tb = set(a.get('targets') or []), set(b.get('targets') or [])
+    if not ta or not tb or ta & tb or a.get('action') != b.get('action') or ta <= COOKING_MEDIA or tb <= COOKING_MEDIA:
+        return False  # water boiling and pasta boiling in that water are two steps, never one clip
+    keys = set()
+    for s in scenes:
+        start, end = _sec(s.get('start_timestamp')), _sec(s.get('end_timestamp'))
+        if start is not None and end is not None and _overlap((start, end), (other['video_start_sec'], other['video_end_sec'])):
+            keys |= set(_keys(s.get('ingredients')))
+    return _covers(ta | tb, keys)
 
 
 def _covers_any(targets, scene):

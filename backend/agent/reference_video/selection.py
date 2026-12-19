@@ -30,7 +30,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 # v6 (TASK 1-2, 12/19): six searches in order, up to ten videos watched (three at once), A/B/C grade, failed searches
 # kept only FAILURE_TTL_SEC. Earlier records (failures settled under the old title filter and single match score) are
 # not reused.
-SELECTION_VERSION = "reference-video-selection/v6"
+SELECTION_VERSION = "reference-video-selection/v7"  # v7: 429 never settles; one segment per step; scene rules
 MATCH_RATE_THRESHOLD = 0.30  # A grade bar (unchanged): valid per-task match rate with the main cooking task matched
 MAX_SEARCHES = 6             # YouTube search.list per request (100 units each)
 MAX_ANALYSES = 10            # videos watched per request, one Gemini call each (no schema retry)
@@ -44,6 +44,7 @@ FAILURE_TTL_SEC = 6 * 3600   # a complete search that found nothing is retried a
 VARIANT_TTL_SEC = 24 * 3600  # a B (variant) choice is reviewed again after this, looking for an A
 EMPTY_SEARCH_TTL_SEC = 3600  # a YouTube result list with no usable candidate
 LEASE_GRACE_SEC = 30
+RATE_LIMIT_BACKOFF_SEC = 3
 LEASE_POLL_SEC = 2
 MAX_CORE_INGREDIENTS = 2
 HEAT_ACTIONS = {"stir_fry", "boil", "deep_fry", "pan_fry", "bake"}
@@ -720,6 +721,8 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
                                        "error": exc.code})
             if exc.code in {"YOUTUBE_QUOTA_EXHAUSTED", "YOUTUBE_KEY_INVALID", "YOUTUBE_API_DISABLED", "YOUTUBE_NOT_CONFIGURED"}:
                 break
+            if exc.code == "YOUTUBE_RATE_LIMITED" and remaining() > MIN_SECONDS_FOR_ANALYSIS + RATE_LIMIT_BACKOFF_SEC:
+                sleep(RATE_LIMIT_BACKOFF_SEC)  # still limited after the client's own retry: slow down before the next
             continue
         usage(client)
         local = query if spec["language"] == "ko" else {"menu": spec["menu"], "core_ingredients": list(
@@ -741,11 +744,10 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
                                                                "view_count", "selection_rank", "selection_score",
                                                                "score_reasons", "menu_match")})
         watch_next(FIRST_BATCH if index == 0 else ROUND_BATCH)
-    else:
-        result["search_complete"] = True
-    if result["searches"] and len(result["searches"]) == len(plan_searches) and not any(
-            s.get("skipped") or s.get("error") for s in result["searches"]):
-        result["search_complete"] = True
+    # Complete only when every planned search really ran: an error (429, network) or a skip is never settled as
+    # "no video" (12/19 prod: three menus whose searches all answered 429 were stored as NO_CANDIDATES for 6 h).
+    result["search_complete"] = bool(result["searches"]) and len(result["searches"]) == len(plan_searches) and not any(
+        s.get("skipped") or s.get("error") for s in result["searches"])
     # 4. Budget left and still no A: watch the remaining candidates, best first.
     while not stop and not best_a() and pending and counts["gemini_calls"] < GEMINI_CALL_CAP and \
             remaining() >= MIN_SECONDS_FOR_ANALYSIS and not result.get("quota_limited"):
@@ -755,8 +757,10 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         result["search_complete"] = False if (counts["gemini_calls"] < GEMINI_CALL_CAP and not stop) else result["search_complete"]
     if choose_best():
         return finish()
+    searched = [s for s in result["searches"] if not s.get("error") and not s.get("skipped")]
     result["unselected_reason"] = "NO_FIT_VIDEO" if result["analyzed"] else \
-        "NO_CANDIDATES" if result["searches"] and not result.get("quota_limited") else "ANALYSIS_BUDGET_SPENT"
+        "SEARCH_FAILED" if result["searches"] and not searched else \
+        "NO_CANDIDATES" if searched and not result.get("quota_limited") else "ANALYSIS_BUDGET_SPENT"
     return finish()
 
 
