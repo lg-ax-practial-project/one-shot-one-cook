@@ -287,7 +287,6 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
   Future<void> _pickPhoto({ImageSource source = ImageSource.gallery}) async {
     if (_busy) return;
 
-    final replacingRetake = _retake != null;
     setState(() {
       _picking = true;
       _error = null;
@@ -327,10 +326,6 @@ class _IngredientPhotoPageState extends State<IngredientPhotoPage> {
       }
     } finally {
       if (mounted) setState(() => _picking = false);
-    }
-
-    if (mounted && replacingRetake && _retake == null) {
-      await _analyzePhoto();
     }
   }
 

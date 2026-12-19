@@ -161,7 +161,7 @@ class PrototypeFlow {
   String? _menuJob;
   _Query? _menuQuery;
   _Photo? _menuPhoto;
-  _Photo? _pendingIngredientPhoto;
+  _Photo? _pendingMenuPhoto;
   _Photo? _taskPhoto;
   String? _photoJob;
   String? _photoTask;
@@ -561,18 +561,18 @@ class PrototypeFlow {
           }
           rethrow;
         }
-      case 'pickIngredientPhoto':
-        _pendingIngredientPhoto = null;
+      case 'pickMenuPhoto':
+        _pendingMenuPhoto = null;
         final photo = await _readPhoto(data);
         if (photo == null) return {'cancelled': true};
         final preview = await _preview(photo);
         if (preview == null) {
           throw const FormatException('사진을 미리 볼 수 없어요. 다른 사진을 선택해 주세요.');
         }
-        _pendingIngredientPhoto = photo;
+        _pendingMenuPhoto = photo;
         return {'photo': preview};
-      case 'discardIngredientPhoto':
-        _pendingIngredientPhoto = null;
+      case 'discardMenuPhoto':
+        _pendingMenuPhoto = null;
         return {};
       case 'photoMenu':
         final kind = data['kind'];
@@ -580,12 +580,11 @@ class PrototypeFlow {
           throw const FormatException('사진 종류를 확인해 주세요.');
         }
         if (data['retry'] != true) {
-          final usePending = kind == 'ingredients_photo' &&
-              data['confirmedNativePhoto'] == true;
+          final usePending = data['confirmedNativePhoto'] == true;
           final photo = usePending
-              ? _pendingIngredientPhoto
+              ? _pendingMenuPhoto
               : await _readPhoto(data);
-          if (usePending) _pendingIngredientPhoto = null;
+          if (usePending) _pendingMenuPhoto = null;
           if (photo == null) return {'cancelled': true};
           _menuPhoto = photo;
           _menuQuery = (kind: kind as String, value: '');
@@ -961,7 +960,7 @@ class PrototypeFlow {
           words.trim(),
           updateVoice,
           reference: reference,
-          narrationEnabled: data['narrationEnabled'] != false,
+          narrationEnabled: data['narrationEnabled'] == true,
         );
       case 'listenReference':
         return _listen(updateVoice, reference: true);
@@ -1224,7 +1223,7 @@ class PrototypeFlow {
     _menuJob = null;
     _menuQuery = null;
     _menuPhoto = null;
-    _pendingIngredientPhoto = null;
+    _pendingMenuPhoto = null;
     _recommendationSetId = null;
     _recommendationRevision++;
     _labels.clear();
@@ -2075,7 +2074,7 @@ class PrototypeFlow {
     String words,
     void Function(String)? update, {
     bool reference = false,
-    bool narrationEnabled = true,
+    bool narrationEnabled = false,
   }) async {
     final revision = _voiceRevision;
     final sessionId = _sessionId;

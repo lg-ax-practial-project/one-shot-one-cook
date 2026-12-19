@@ -44,7 +44,7 @@ class AndroidHandGestures {
         );
         final camera = CameraController(
           selected,
-          ResolutionPreset.low,
+          ResolutionPreset.medium,
           enableAudio: false,
           imageFormatGroup: ImageFormatGroup.nv21,
         );

@@ -36,6 +36,8 @@ internal class HandRecognition(context: Context, messenger: BinaryMessenger) {
                                     .setBaseOptions(base)
                                     .setRunningMode(RunningMode.VIDEO)
                                     .setNumHands(2)
+                                    .setMinHandDetectionConfidence(0.40f)
+                                    .setMinHandPresenceConfidence(0.45f)
                                     .build()
                                 recognizer = GestureRecognizer.createFromOptions(context, options)
                             }
@@ -80,16 +82,63 @@ internal class HandRecognition(context: Context, messenger: BinaryMessenger) {
                     "Closed_Fist" -> "pauseVideo"
                     else -> continue
                 }
-                val threshold = if (action == "playVideo") 0.60f else 0.75f
+                val threshold = when (action) {
+                    "playVideo" -> 0.60f
+                    "next" -> 0.65f
+                    else -> 0.75f
+                }
                 if (gesture.score() >= threshold && gesture.score() > score) {
                     best = action
                     score = gesture.score()
                 }
             }
+            if ((best == null || best == "pauseVideo") &&
+                result.landmarks().any { isThumbUp(it, rotation) }
+            ) {
+                return "next"
+            }
             return best ?: if (result.landmarks().any(::isOpenPalm)) "playVideo" else null
         } finally {
             image.close()
             bitmap.recycle()
+        }
+    }
+
+    private fun isThumbUp(points: List<NormalizedLandmark>, rotation: Int): Boolean {
+        if (points.size < 21) return false
+        fun distance(a: NormalizedLandmark, b: NormalizedLandmark): Double {
+            val x = (a.x() - b.x()).toDouble()
+            val y = (a.y() - b.y()).toDouble()
+            val z = (a.z() - b.z()).toDouble()
+            return kotlin.math.sqrt(x * x + y * y + z * z)
+        }
+        val palm = distance(points[0], points[9])
+        val joint = points[2]
+        val tip = points[4]
+        // MediaPipe projects landmarks back to the camera frame.
+        val dx = tip.x() - joint.x()
+        val dy = tip.y() - joint.y()
+        val (side, rise) = when (rotation) {
+            90 -> -dy to -dx
+            180 -> -dx to dy
+            270 -> dy to dx
+            else -> dx to -dy
+        }
+        val thumb = distance(joint, tip)
+        if (palm <= 0 || rise < palm * 0.28 ||
+            rise < kotlin.math.abs(side) * 0.4 ||
+            thumb < palm * 0.45 ||
+            thumb < (distance(joint, points[3]) + distance(points[3], tip)) * 0.82
+        ) return false
+
+        // Distances are independent of the user's handedness and camera mirroring.
+        return listOf(5, 9, 13, 17).all { base ->
+            val root = points[base]
+            val middle = points[base + 1]
+            val end = points[base + 2]
+            val fingerTip = points[base + 3]
+            val length = distance(root, middle) + distance(middle, end) + distance(end, fingerTip)
+            length > 0 && distance(root, fingerTip) <= length * 0.79
         }
     }
 
