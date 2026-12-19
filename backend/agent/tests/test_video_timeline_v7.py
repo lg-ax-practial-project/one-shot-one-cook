@@ -115,3 +115,45 @@ def test_boiling_water_with_no_food_named_does_not_take_a_core_ingredient_scene(
     assert match_tasks(analysis(scenes), [water], recipe_scope=SCOPE)[0]["video_start_sec"] is None
     meat = {**task("m", "boil", [], step="s9"), "generic_food": True}
     assert match_tasks(analysis(scenes), [meat], recipe_scope=SCOPE)[0]["video_start_sec"] == 60
+
+
+# --- v8: scenes outside the task's own step --------------------------------------------------------------------------
+
+GYUDON = [scene(1, 100, 130, ["stir_fry"], ["양파"]),
+          scene(2, 140, 160, ["cut_meat"], ["쇠고기"]),
+          scene(3, 166, 189, ["boil"], ["양파", "쇠고기"])]
+GYU_SCOPE = {"ingredient_keys": ["양파", "쇠고기", "간장"], "core_keys": ["쇠고기"], "actions": ["boil", "stir_fry"]}
+
+
+def test_a_scene_mapped_to_another_step_is_not_borrowed():
+    # 12/19 prod (규동 4·6): the beef simmer, mapped to step 6, was also linked to step 4 (onion simmer)
+    rows = rows_by_id(match_tasks(analysis(GYUDON, [("s6", "s3")]), [
+        task("onion", "boil", ["양파"], step="s4"),
+        task("beef", "boil", ["쇠고기"], step="s6")], recipe_scope=GYU_SCOPE))
+    assert rows["beef"]["video_start_sec"] == 166
+    assert rows["onion"]["video_start_sec"] is None
+    assert rows["onion"]["unmatched_reason"] == "SCENE_BELONGS_TO_ANOTHER_STEP"
+
+
+def test_a_scene_found_elsewhere_needs_the_task_action_as_its_main_action():
+    # 12/19 prod (프렌치토스트 5): soaking bread, then an empty pan, was linked to "식빵을 굽는다"
+    soak = [scene(1, 194, 212, ["soak", "pan_fry"], ["식빵", "달걀"]), scene(2, 230, 260, ["pan_fry"], ["식빵"])]
+    scope = {"ingredient_keys": ["식빵", "달걀", "우유", "버터"], "core_keys": ["식빵"], "actions": ["pan_fry"]}
+    rows = match_tasks(analysis(soak), [task("t5", "pan_fry", ["식빵"], step="s5")], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (230, 260)
+    only_soak = match_tasks(analysis(soak[:1]), [task("t5", "pan_fry", ["식빵"], step="s5")], recipe_scope=scope)
+    assert only_soak[0]["video_start_sec"] is None
+
+
+def test_only_a_cutting_clip_is_shared_by_two_steps():
+    both = [scene(1, 10, 40, ["boil"], ["양파", "쇠고기"])]
+    rows = rows_by_id(match_tasks(analysis(both, [("s4", "s1"), ("s6", "s1")]), [
+        task("onion", "boil", ["양파"], step="s4"),
+        task("beef", "boil", ["쇠고기"], step="s6")], recipe_scope=GYU_SCOPE))
+    assert sum(r["video_start_sec"] is not None for r in rows.values()) == 1
+
+
+def test_coarse_salt_is_still_salt():
+    from agent.planning.video_link import foreign_in_scene
+    assert foreign_in_scene({"ingredients": ["꽃소금", "새우"], "actions": []},
+                            {"ingredient_keys": ["새우"], "actions": []}) is None

@@ -472,6 +472,36 @@ def test_reference_video_lists_the_verified_video_first_even_when_search_is_down
     cache.setex.assert_not_called()
 
 
+def test_reference_video_title_list_keeps_the_daily_reserve(api, monkeypatch):
+    from agent.reference_video.quota import DailyQuota
+    from app.services import video_links
+
+    class Store(dict):
+        def put(self, key, value):
+            self[key] = value
+
+    class NoYouTube:
+        counts = {}
+
+        def __init__(self, **kwargs):
+            pass
+
+        def get(self, *args, **kwargs):
+            raise AssertionError("no YouTube call past the daily reserve")
+
+    quota = DailyQuota(Store(), youtube_units=1000, youtube_reserve=900, gemini_calls=0, day=lambda: "d")
+    quota.record("youtube_units", 50)
+    monkeypatch.setattr(video_links, "daily_quota", lambda: quota)
+    monkeypatch.setattr(reference_video, "YouTubeClient", NoYouTube)
+    cache = Mock()
+    cache.get.return_value = None
+    monkeypatch.setattr(main, "redis", cache)
+    response = api.get("/v1/reference-video", params={"q": "감자조림"})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "YOUTUBE_QUOTA_RESERVED"
+    cache.setex.assert_not_called()
+
+
 def test_reference_video_reports_missing_provider_config(api, monkeypatch):
     monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
     cache = Mock()
