@@ -244,8 +244,8 @@ def explainable_tasks(recipe, plan=None):
         for k, s in zip(keys, recipe.get("steps") or []):
             task = {"task_id": k, "recipe_id": recipe.get("recipe_id"), "instruction": s.get("instruction") or "", "ingredients": []}
             action = classify(task["instruction"])
-            from agent.planning.video_link import ASSEMBLE, ASSEMBLY_ACTION
-            if action is None and ASSEMBLE.search(task["instruction"]):
+            from agent.planning.video_link import ASSEMBLE, ASSEMBLY_ACTION, COOKING_SETUP
+            if action is None and ASSEMBLE.search(task["instruction"]) and not COOKING_SETUP.search(task["instruction"]):
                 action = ASSEMBLY_ACTION
             plan_like = {"ingredients": [{"name": i.get("name"), "recipe_id": recipe.get("recipe_id")}
                                          for i in recipe.get("ingredients") or [] if isinstance(i, dict)]}

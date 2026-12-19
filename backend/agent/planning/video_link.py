@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v7'  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
+LINK_VERSION = 'planning-video-link/v8'  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
 
 
 def _digest(value):
@@ -46,7 +46,7 @@ def task_facts(task, detail, plan):
     if task.get('task_type') == 'PASSIVE' or detail.get('action') in {'WAIT', 'SAFETY', 'CHECK'}:
         return {'action': None, 'targets': []}
     action = task_action(task, detail.get('source_instruction'))
-    if action is None and ASSEMBLE.search(task.get('instruction') or ''):
+    if action is None and ASSEMBLE.search(task.get('instruction') or '') and not COOKING_SETUP.search(task.get('instruction') or ''):
         # v8 (12/19 prod, 연어오픈샌드위치): spreading, layering and topping steps had no action, so a sandwich video
         # was judged only by "toast the bread". The video analysis calls these scenes 'plate'.
         action = 'plate'
@@ -58,6 +58,8 @@ def task_facts(task, detail, plan):
 # Assembling on a base: "빵 위에 머스터드를 바르고 상추를 깔아 연어를 올려놓는다", "체리알로 장식한다".
 ASSEMBLE = re.compile(r'(?:위|에)[^.。]{0,40}?(?:올려|올리|올린|얹|깔)|(?:바르|발라)(?:고|서|준다|주세요|요|세요|ㄴ다)|바른다|장식')
 ASSEMBLY_ACTION = 'plate'
+# "마늘 위에 새우를 올리고 올리브유를 부어" is setting up a pan, not assembling a dish.
+COOKING_SETUP = re.compile(r'팬|냄비|솥|불을|불에|부어|붓고|붓는|오븐|에어프라이어|찜기')
 
 
 # A step that names its food only generically ("양념된 고기를 굽는다", "반죽을 치댄다"); "물을 끓인다" is not one.
@@ -399,15 +401,16 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
             if owner and task.get('step_key') not in owner:
                 rejected = rejected or 'SCENE_BELONGS_TO_ANOTHER_STEP'
                 return None
-            said = _scene_text_actions(scene)
+            mine = bool(owner)  # the analysis mapped this task's own step here with HIGH confidence
+            said = set() if mine else _scene_text_actions(scene)
             task_actions = {task['action']} | set(task.get('alt_actions') or [])
-            if (task['action'] in CUT_ACTIONS and not said & CUT_ACTIONS and (said or _scene_text_done(scene))) or (
+            if not mine and (task['action'] in CUT_ACTIONS and not said & CUT_ACTIONS and (said or _shows_only(scene))) or (
                     task['action'] not in CUT_ACTIONS and said and not any(_same_action(a, [h]) for a in task_actions for h in said)):
                 # v10 (12/19 prod: 제육 2 showed meat already cut, 김치볶음밥 4 the heat off and sesame oil): outside the
                 # task's own step, the model's own words for the scene must name the task's action.
                 rejected = rejected or 'SCENE_TEXT_SHOWS_OTHER_ACTION'
                 return None
-            if mapped is None or abs(i - mapped) > 1:
+            if not mine and (mapped is None or abs(i - mapped) > 1):
                 first = (scene.get('actions') or [None])[0]
                 if not first or not (_same_action(task['action'], [first]) or
                                      any(_same_action(a, [first]) for a in task.get('alt_actions') or [])):
@@ -439,10 +442,18 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
                 'scene_id': ids[0] if not last else ','.join(ids), 'evidence': '화면 근거: ' + evidence[:200]}
 
     for i in order:
+        before = rejected
         segment = usable(i)
         if segment is None:
+            if i == mapped and rejected != before:
+                # v10 (12/19, 김치볶음밥 4): the analysis' own scene for this step shows it, but with a food or method
+                # the recipe lacks. Another scene that merely passes the rules is a guess (it was the next step).
+                return None, rejected
             continue
         keys = _keys(scenes[i].get('ingredients'))
+        if assembly:
+            text = re.sub(r'\s+', '', ' '.join(str(scenes[i].get(k) or '') for k in ('action', 'visual_evidence')))
+            keys |= {t for t in targets if t in text}  # "크림치즈를 바른 바게트에 훈제연어를 올린다": the base is in view
         if targets and _covers(targets, keys):
             return found(i, segment), None
         if not targets and (i == mapped or (task.get('generic_food', True) and any(_covers({k}, keys) for k in core))):
@@ -486,7 +497,10 @@ def _one_segment_per_step(out, tasks, video, scenes, index, chosen, by_step, lat
                               if _sec(s.get('start_timestamp')) == x['video_start_sec']), [None])[0]
                 order = next(n for n, tt in enumerate(tasks) if tt['task_id'] == x['task_id'])
                 targets = set(t.get('targets') or [])
-                return (bool(targets) and targets <= COOKING_MEDIA, _unexplained(x, t, scenes), -len(targets), x.get('_mapped') is None or x.get('match_basis') != 'SOURCE_STEP_SCENE',
+                scene_id = next((sc.get('video_step_id') for sc in scenes
+                                 if _sec(sc.get('start_timestamp')) == x['video_start_sec']), None)
+                return (bool(targets) and targets <= COOKING_MEDIA, _unexplained(x, t, scenes),
+                        chosen.get(t.get('step_key')) != scene_id, -len(targets), x.get('_mapped') is None or x.get('match_basis') != 'SOURCE_STEP_SCENE',
                         not (first and _same_action(t.get('action'), [first])), order)
             keep = min(group, key=rank)
             losers += [x for x in group if x is not keep and not _shares_scene(keep, x, by_id, scenes)]
@@ -540,17 +554,22 @@ def _shares_scene(keep, other, by_id, scenes):
 
 
 def _scene_text_actions(scene):
-    """Every action the analysis' own description of the scene names, by the step-text rules (a past state such as
+    """Every action the analysis' description of what is seen (visual_evidence; the summary 'action' can repeat the
+    recipe: "돼지고기를 얇게 썰어 확인한다" for hands showing sliced pork) names, by the step-text rules (a past state such as
     '썰어 둔 고기' is not an action)."""
     from agent.step_images.actions import COMPILED, clean
-    body = clean(' '.join(str(scene.get(k) or '') for k in ('action', 'visual_evidence')))
+    body = clean(str(scene.get('visual_evidence') or scene.get('action') or ''))
     return {name for name, pattern in COMPILED if pattern.search(body)}
 
 
-def _scene_text_done(scene):
-    """The description shows food already prepared ('썰어 둔 돼지고기', '썬 양파'), not the preparing."""
+DISPLAY = re.compile(r'보여\s*주|보이며|들어\s*보|만지|확인')
+
+
+def _shows_only(scene):
+    """What is seen is food already prepared ('썰어 둔 돼지고기') or being shown ('두께를 보여주며 만지는 모습')."""
     from agent.step_images.actions import DONE_STATE
-    return bool(DONE_STATE.search(' '.join(str(scene.get(k) or '') for k in ('action', 'visual_evidence'))))
+    seen = str(scene.get('visual_evidence') or '')
+    return bool(DONE_STATE.search(seen) or DISPLAY.search(seen))
 
 
 def _covers_any(targets, scene):

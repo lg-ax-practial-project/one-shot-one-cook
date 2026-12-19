@@ -207,20 +207,31 @@ def _texted(n, start, end, actions, foods, text):
     return {**scene(n, start, end, actions, foods), "action": text, "visual_evidence": text}
 
 
+def test_when_the_analysis_own_scene_is_rejected_no_other_scene_is_guessed():
+    # 12/19 replay (김치볶음밥 4 "밥을 넣고 볶는다"): its HIGH scene showed spam, and the next step's sesame-oil clip was used
+    scenes = [_texted(7, 135, 152, ["stir_fry"], ["밥", "김치", "스팸"], "볶아진 김치와 스팸에 밥을 넣고 볶고 있습니다"),
+              _texted(8, 156, 169, ["stir_fry"], ["참기름", "밥"], "불을 끄고 참기름을 넣은 뒤 볶음밥과 잘 섞이도록 볶고 있습니다")]
+    scope = {"ingredient_keys": ["밥", "김치", "참기름", "햄"], "core_keys": ["밥", "김치"], "actions": ["stir_fry"]}
+    obs = analysis(scenes, [("s4", "s7")])
+    obs["step_map"] = [{"recipe_step_id": "s4", "video_start_sec": 135, "video_end_sec": 152, "evidence": "x"}]
+    rows = match_tasks(obs, [task("t3", "stir_fry", ["밥"], step="s4")], recipe_scope=scope)
+    assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"].startswith("SCENE_ADDS_FOOD_NOT_IN_RECIPE")
+
+
+def test_a_cut_step_is_not_shown_by_hands_showing_the_cut_meat():
+    # 12/19 prod (제육불고기 2): summary "돼지고기를 얇게 썰어 확인한다", but what is seen is hands showing the slices
+    shown = {**scene(2, 21, 26, ["slice"], ["돼지고기"]), "action": "돼지고기를 얇게 썰어 확인한다.",
+             "visual_evidence": "손으로 돼지고기 두께를 보여주며 만지는 모습."}
+    rows = match_tasks(analysis([shown]), [task("t1", "cut_meat", ["돼지고기"], step="s2")], recipe_scope=JEYUK_SCOPE)
+    assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"] == "SCENE_TEXT_SHOWS_OTHER_ACTION"
+
+
 def test_a_scene_described_as_another_action_is_not_used_outside_the_step():
-    # 12/19 prod (김치볶음밥 4 "밥을 볶는다"): the clip was the heat turned off and sesame oil added
     scenes = [_texted(1, 156, 169, ["stir_fry"], ["밥", "김치"], "불을 끄고 참기름을 넣어 섞는다"),
-              _texted(2, 120, 150, ["stir_fry"], ["밥", "김치"], "밥과 김치를 함께 볶는다")]
+              _texted(2, 120, 150, ["stir_fry"], ["밥", "김치"], "밥과 김치를 함께 볶고 있습니다")]
     scope = {"ingredient_keys": ["밥", "김치", "참기름"], "core_keys": ["밥", "김치"], "actions": ["stir_fry"]}
     rows = match_tasks(analysis(scenes), [task("t4", "stir_fry", ["밥"], step="s4")], recipe_scope=scope)
     assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (120, 150)
-
-
-def test_a_cut_step_is_not_shown_by_food_already_cut():
-    # 12/19 prod (제육불고기 2): pork already sliced on a plate, no cutting
-    scenes = [_texted(1, 21, 26, ["cut_meat"], ["돼지고기"], "썰어 둔 돼지고기가 접시에 놓여 있다")]
-    rows = match_tasks(analysis(scenes), [task("t2", "cut_meat", ["돼지고기"], step="s2")], recipe_scope=JEYUK_SCOPE)
-    assert rows[0]["video_start_sec"] is None
 
 
 def test_a_shared_clip_goes_to_the_step_whose_foods_explain_it():
@@ -235,8 +246,20 @@ def test_a_shared_clip_goes_to_the_step_whose_foods_explain_it():
 def test_layering_with_ni_is_assembly_and_a_sandwich_needs_no_toast_scene_for_its_verdict():
     from agent.planning.video_link import ASSEMBLE
     from agent.reference_video.selection import judge
+    from agent.planning.video_link import COOKING_SETUP
     assert ASSEMBLE.search("바게트에 상추를 깔고 훈제연어를 보기 좋게 올리세요")
+    gambas = "마늘 위에 밑간한 새우를 올리고 올리브유를 부어 새우가 잠기게 합니다."  # 12/19 replay: a pan set-up
+    assert ASSEMBLE.search(gambas) and COOKING_SETUP.search(gambas)
     rows = [{"match_status": "MATCHED", "action": "plate", "video_start_sec": 1, "video_end_sec": 9},
             {"match_status": "UNMATCHED", "action": "pan_fry", "video_start_sec": None, "video_end_sec": None}]
     assert judge(rows)["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"
     assert judge(rows, heat_required=False)["fit"]
+
+
+def test_the_base_named_in_an_assembly_scene_counts_as_seen():
+    # 12/19 replay (IoBl1_Q6hj4 3:16-3:40): the baguette is in the description, not in the ingredient list
+    topped = {**scene(3, 196, 220, ["plate"], ["훈제연어", "루콜라", "양파"]),
+              "visual_evidence": "크림치즈를 바른 바게트에 훈제연어, 루콜라, 양파를 올린다."}
+    rows = match_tasks(analysis([topped]), [task("top", "plate", ["바게트", "상추", "훈제연어"], step="s3")],
+                       recipe_scope=SALMON_SCOPE)
+    assert rows[0]["video_start_sec"] == 196
