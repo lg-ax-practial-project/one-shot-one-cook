@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .gemini import generate_structured
 
-PROMPT_VERSION = "reference-video-languages/1"
+PROMPT_VERSION = "reference-video-languages/2"  # v2: Korean aliases, decided from the recipe content
 # YouTube relevanceLanguage / regionCode for each language a native search may use. Unknown codes are skipped.
 REGIONS = {"en": "US", "ja": "JP", "zh": "TW", "th": "TH", "vi": "VN", "it": "IT", "fr": "FR", "es": "ES",
            "de": "DE", "id": "ID", "hi": "IN", "tr": "TR", "el": "GR", "pt": "BR", "ru": "RU", "ar": "AE",
@@ -57,17 +57,39 @@ class SearchLanguages(BaseModel):
     english: LanguageWords
     # The dish's own language when it is neither Korean nor English (null for 된장찌개 or a burger).
     native: LanguageWords | None = None
+    # TASK 1-2: other Korean names Korean video titles use for this same dish (제육볶음 for 제육불고기), from the recipe
+    # content; never another dish. They widen the Korean search and keep titles that do not spell the menu exactly.
+    korean_aliases: list[str] = Field(default_factory=list)
+
+    @field_validator("korean_aliases", mode="before")
+    @classmethod
+    def _aliases(cls, value):
+        if not isinstance(value, list):
+            return []
+        names = [" ".join(str(v).split())[:40] for v in value if isinstance(v, str) and re.search(r"[가-힣]", v)]
+        return list(dict.fromkeys(n for n in names if n))[:3]
 
 
-def cache_key(menu, core, model):
-    data = [PROMPT_VERSION, model, menu, list(core)]
+def recipe_context(recipe):
+    """What the translation is decided from: the recipe's ingredients and step texts (bounded), not the name alone."""
+    if not isinstance(recipe, dict):
+        return None
+    ingredients = [str(i.get("name"))[:30] for i in recipe.get("ingredients") or [] if isinstance(i, dict) and i.get("name")]
+    steps = [str(s.get("instruction"))[:120] for s in recipe.get("steps") or [] if isinstance(s, dict) and s.get("instruction")]
+    return {"ingredients": ingredients[:20], "steps": steps[:10]}
+
+
+def cache_key(menu, core, model, context=None):
+    data = [PROMPT_VERSION, model, menu, list(core)] + ([context] if context else [])
     return hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()
 
 
-def search_languages(menu, core, *, model=None, cache=None, client=None, timeout=20):
-    """(SearchLanguages | None, gemini_calls). Never raises: a failure only means no wider search."""
+def search_languages(menu, core, *, model=None, cache=None, client=None, timeout=20, recipe=None):
+    """(SearchLanguages | None, gemini_calls). Never raises: a failure only means no wider search.
+    recipe: the confirmed recipe; its ingredients and steps decide the translated names and Korean aliases."""
     model = model if model is not None else os.getenv("REFERENCE_VIDEO_MODEL", "")
-    key = cache_key(menu, core, model)
+    context = recipe_context(recipe)
+    key = cache_key(menu, core, model, context)
     if cache is not None:
         stored = cache.get(key)
         if isinstance(stored, dict) and stored.get("cache_key") == key:
@@ -81,11 +103,14 @@ def search_languages(menu, core, *, model=None, cache=None, client=None, timeout
               "english: 영어권 요리 영상 제목에 실제로 쓰는 메뉴 이름과 재료 이름(최대 2개). "
               "native: 이 요리가 한국·영어권이 아닌 특정 나라의 요리면 그 나라 언어 코드(ISO 639-1)와 현지 표기 메뉴 이름·재료 이름. "
               "한국 요리이거나 영어권 요리, 또는 원산지가 분명하지 않으면 null. 추측으로 다른 요리 이름을 만들지 않는다. "
-              + json.dumps({"menu": menu, "core_ingredients": list(core)}, ensure_ascii=False))
+              "korean_aliases: 아래 레시피(재료·조리 과정)와 같은 요리를 한국어 요리 영상 제목에서 부르는 다른 이름(표기 변형·흔한 별칭, 최대 3개). "
+              "메뉴 이름 그대로는 넣지 않고, 재료나 조리법이 다른 요리 이름은 넣지 않는다. 없으면 빈 목록. "
+              "번역과 별칭은 메뉴 이름이 아니라 실제 레시피 내용을 기준으로 정한다. "
+              + json.dumps({"menu": menu, "core_ingredients": list(core), "recipe": context}, ensure_ascii=False))
     schema = SearchLanguages.model_json_schema()
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": _wire(schema),
-                                 "maxOutputTokens": 512, "temperature": 0}}
+                                 "maxOutputTokens": 768, "temperature": 0}}
     try:
         text = generate_structured(model, body, timeout=timeout, client=client)
         languages = SearchLanguages.model_validate_json(text)
@@ -94,6 +119,10 @@ def search_languages(menu, core, *, model=None, cache=None, client=None, timeout
     if languages.native is not None and (languages.native.language in {"ko", "en"} or
                                          languages.native.language not in REGIONS):
         languages = languages.model_copy(update={"native": None})
+    if languages.korean_aliases:
+        own = re.sub(r"\s+", "", menu)
+        languages = languages.model_copy(update={"korean_aliases": [a for a in languages.korean_aliases
+                                                                    if re.sub(r"\s+", "", a) != own]})
     if cache is not None:
         cache.put(key, {"cache_key": key, "languages": languages.model_dump()})
     return languages, 1

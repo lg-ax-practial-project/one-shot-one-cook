@@ -7,8 +7,9 @@ import re
 # Words that describe an ingredient's earlier state ("다진 마늘", "썰어 둔 채소", "튀긴 닭") are not this step's action.
 DONE_STATE = re.compile(
     # "둔다" is this step's own action ("양념장에 버무려 둔다"), only "둔" before a noun is a past state (12/18).
-    r'다진(?=\s)|다져\s*(?:둔(?!다)|놓은|준비한)|버무리지\s*않|버무리는\s*방법|(?:썰어|썬|깍[둑뚝]썰어|채\s*썰어)\s*(?:둔(?!다)|놓은|준비한)|'
-    r'(?:섞어|풀어|볶아|버무려|데쳐|삶아|익혀|불려|갈아|씻어|손질해|재워|잘라)\s*(?:둔(?!다)|놓은|준비한)|'
+    # 12/19: "깍둑썰어 준비한다" is this step's own cut ("준비한다"); only "준비한 + noun" is a past state.
+    r'다진(?=\s)|다져\s*(?:둔(?!다)|놓은|준비한(?!다))|버무리지\s*않|버무리는\s*방법|(?:썰어|썬|깍[둑뚝]썰어|채\s*썰어)\s*(?:둔(?!다)|놓은|준비한(?!다))|'
+    r'(?:섞어|풀어|볶아|버무려|데쳐|삶아|익혀|불려|갈아|씻어|손질해|재워|잘라)\s*(?:둔(?!다)|놓은|준비한(?!다))|'
     r'(?:튀긴|볶은|삶은|데친|구운|찐|버무린|섞은|푼|손질한|밑간한|입힌|부친|익힌|불린|간|썬)(?=\s)|튀김용|볶음용|부침용')
 
 # (action, pattern). Earliest match in the cleaned text wins; equal positions follow this order.

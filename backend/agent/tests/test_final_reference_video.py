@@ -164,9 +164,10 @@ def test_video_tasks_exclude_hygiene_check_and_wait():
 def test_first_fit_candidate_one_search_one_analysis_and_scene_rules():
     youtube, provider = FakeYouTube(), FakeProvider({IDS[1]: observation(GOOD)})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube)
-    assert youtube.queries == ["카레라이스 쇠고기 감자 만드는 법"]
+    # TASK 1-2: the Korean menu name is searched first; its best candidate is an A, so nothing more is searched.
+    assert youtube.queries == ["카레라이스 만드는 법"]
     assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == IDS[1]
-    assert result["selected_video"]["origin"] == "SEARCH"
+    assert result["selected_video"]["origin"] == "SEARCH" and result["match"]["grade"] == "A"
     assert result["api_counts"] == {"youtube_search_calls": 1, "youtube_details_calls": 1, "gemini_calls": 1, "schema_recoveries": 0}
     rows = {r["task_id"].split(":")[1]: r for r in result["task_matches"]}
     # G02: step 1 is split into a cutting and a stir-fry task. Its mapped scene only shows stir-frying, so the cutting
@@ -182,66 +183,69 @@ def test_first_fit_candidate_one_search_one_analysis_and_scene_rules():
     assert result["candidates"][0]["score_reasons"] and result["analysis"]["video"]["video_id"] == IDS[1]
 
 
-def test_below_threshold_analyses_next_candidate_once_and_keeps_the_better_one():
+def test_another_method_is_grade_c_and_the_next_search_finds_an_a():
     youtube = FakeYouTube()
-    provider = FakeProvider({IDS[1]: poor(), IDS[2]: observation(GOOD)})
+    provider = FakeProvider({IDS[1]: poor(), IDS[2]: observation(GOOD), IDS[0]: poor()})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=youtube)
-    assert provider.seen == [IDS[1], IDS[2]] and result["api_counts"]["gemini_calls"] == GEMINI_CALL_CAP
-    assert result["analyzed"][0]["fit"] is False and result["analyzed"][0]["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"
-    assert result["selected_video"]["video_id"] == IDS[2]
+    # only plating is clearly seen in the first video: no stir-fry or boiling scene, so it is not the recipe's method
+    assert result["analyzed"][0]["grade"] == "C" and result["analyzed"][0]["grade_reasons"][0].startswith("CORE_METHOD_NOT_SEEN")
+    assert youtube.queries == ["카레라이스 만드는 법", "카레라이스 쇠고기 감자 만드는 법"]
+    assert result["selected_video"]["video_id"] == IDS[2] and result["match"]["grade"] == "A"
+    assert result["api_counts"]["gemini_calls"] <= selection.MAX_ANALYSES
 
 
-def test_both_unfit_goes_on_without_a_video():
-    provider = FakeProvider({IDS[1]: poor(), IDS[2]: observation(GOOD, menu=False)})
+def test_only_grade_c_goes_on_without_a_video():
+    provider = FakeProvider({IDS[1]: poor(), IDS[2]: observation(GOOD, menu=False), IDS[0]: poor()})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube())
     assert result["status"] == "NO_VIDEO" and result["selected_video"] is None and result["analysis"] is None
-    assert result["unselected_reason"] == "NO_FIT_VIDEO" and result["api_counts"]["gemini_calls"] == 2
-    assert result["task_matches"] == []  # nothing is linked
+    assert result["unselected_reason"] == "NO_FIT_VIDEO" and result["api_counts"]["gemini_calls"] == 3
+    assert {a["video_id"]: a["grade"] for a in result["analyzed"]} == {IDS[1]: "C", IDS[2]: "C", IDS[0]: "C"}
+    assert result["task_matches"] == []  # nothing is linked; a different dish is never offered
 
 
-def test_threshold_is_explicit_and_below_it_is_unfit():
+def test_threshold_is_explicit_and_below_it_is_a_variant_not_an_a():
     assert MATCH_RATE_THRESHOLD == 0.30
     one_heat = [("step-1", None), ("step-2", "v3"), ("step-3", None)]  # 1 of 4 video tasks = 25 %
-    provider = FakeProvider({IDS[1]: observation(one_heat, high=("v3",)), IDS[2]: observation(one_heat, high=("v3",))})
+    provider = FakeProvider({i: observation(one_heat, high=("v3",)) for i in IDS[:3]})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube())
-    assert [a["unfit_reason"] for a in result["analyzed"]] == ["BELOW_MATCH_THRESHOLD"] * 2
+    assert {a["unfit_reason"] for a in result["analyzed"]} == {"BELOW_MATCH_THRESHOLD"}
+    assert {a["grade"] for a in result["analyzed"]} == {"B"}  # same dish and boiling seen, too few verified steps
+    # B: offered as a similar-recipe video; the searches went on looking for an A within the budget
+    assert result["status"] == "SELECTED" and result["match"]["grade"] == "B" and len(result["searches"]) == 2
+    assert [r["task_id"].split(":")[1] for r in result["task_matches"] if r["video_start_sec"] is not None] == ["t3"]
 
 
 def test_invalid_first_answer_moves_to_the_next_candidate_instead_of_retrying_the_same_video():
     broken = observation(GOOD).model_dump()
     broken["step_map"][0]["recipe_step_id"] = "invented"
-    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken)], IDS[2]: observation(GOOD)})
+    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken)], IDS[2]: observation(GOOD),
+                             IDS[0]: poor()})
     result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube())
-    assert provider.seen == [IDS[1], IDS[2]] and result["api_counts"]["gemini_calls"] == 2
+    assert provider.seen[:2] == [IDS[1], IDS[2]] and IDS[1] not in provider.seen[1:]
     assert result["api_counts"]["schema_recoveries"] == 0 and result["selected_video"]["video_id"] == IDS[2]
-    assert result["analyzed"][0]["call_budget"] == 1 and result["analyzed"][0]["unfit_reason"] == "ANALYSIS_FAILED"
+    assert result["analyzed"][0]["unfit_reason"] == "ANALYSIS_FAILED"
 
 
-def test_schema_recovery_only_for_the_last_candidate_and_within_the_cap():
+def test_no_schema_retry_of_the_same_video_and_ten_videos_at_most():
     broken = observation(GOOD).model_dump()
     broken["step_map"][0]["recipe_step_id"] = "invented"
-    only = FakeYouTube(items=[DEFAULT_ITEMS[1]])
-    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken), observation(GOOD)]})
-    result = select_reference_video(curry(), provider, plan=plan(), client_factory=only)
-    assert provider.seen == [IDS[1], IDS[1]] and result["api_counts"] == {
-        "youtube_search_calls": 1, "youtube_details_calls": 1, "gemini_calls": 2, "schema_recoveries": 1}
-    assert result["status"] == "SELECTED"
+    many = [item(f"vidM{n:07d}", f"카레라이스 만들기 {n}") for n in range(14)]
+    provider = FakeProvider({i["id"]: [VideoObservation.model_validate(broken)] for i in many})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube(items=many))
+    assert result["api_counts"]["schema_recoveries"] == 0 and len(provider.seen) == len(set(provider.seen))
+    assert result["api_counts"]["gemini_calls"] == selection.MAX_ANALYSES == 10
+    assert result["status"] == "NO_VIDEO"
 
 
-def test_cached_next_candidate_is_read_even_when_the_call_budget_is_spent():
+def test_a_stored_analysis_costs_no_call():
     video_cache = MemoryCache()
     warm = FakeProvider({IDS[2]: observation(GOOD)})
     select_reference_video(curry(), warm, plan=plan(), client_factory=FakeYouTube(items=[DEFAULT_ITEMS[2]]), cache=video_cache)
-    broken = observation(GOOD).model_dump()
-    broken["step_map"][0]["recipe_step_id"] = "invented"
-    provider = FakeProvider({IDS[1]: [VideoObservation.model_validate(broken)] * 2})
-    # the source video spends one call, the first searched candidate the second; the cached one costs nothing
-    youtube = FakeYouTube(source=item(IDS[3], "카레라이스 쉽게 만들기"))
-    provider.by_video[IDS[3]] = poor()
-    result = select_reference_video(curry(kind="external_web", url="https://youtu.be/" + IDS[3]), provider, plan=plan(),
-                                    client_factory=youtube, cache=video_cache)
-    assert provider.seen == [IDS[3], IDS[1]] and result["api_counts"]["gemini_calls"] == 2
-    assert result["selected_video"]["video_id"] == IDS[2] and result["analyzed"][-1]["cache_hit"] is True
+    provider = FakeProvider({IDS[1]: poor(), IDS[0]: poor()})
+    result = select_reference_video(curry(), provider, plan=plan(), client_factory=FakeYouTube(), cache=video_cache)
+    assert result["selected_video"]["video_id"] == IDS[2] and IDS[2] not in provider.seen
+    assert next(a for a in result["analyzed"] if a["video_id"] == IDS[2])["cache_hit"] is True
+    assert result["api_counts"]["gemini_calls"] == len(provider.seen)
 
 
 def test_narration_alone_does_not_put_a_cutting_task_on_a_stir_fry_scene():
@@ -277,13 +281,13 @@ def test_source_linked_video_first_no_search_when_fit():
     assert result["api_counts"]["youtube_search_calls"] == 0 and result["api_counts"]["gemini_calls"] == 1
 
 
-def test_source_video_unfit_then_search_with_the_remaining_single_analysis():
+def test_source_video_not_an_a_then_search():
     youtube = FakeYouTube(source=item(IDS[3], "카레라이스 쉽게 만들기"))
-    provider = FakeProvider({IDS[3]: poor(), IDS[1]: poor(), IDS[2]: observation(GOOD)})
+    provider = FakeProvider({IDS[3]: poor(), IDS[1]: poor(), IDS[2]: observation(GOOD), IDS[0]: poor()})
     result = select_reference_video(curry(kind="external_web", url="https://www.youtube.com/watch?v=" + IDS[3]), provider,
                                     plan=plan(), client_factory=youtube)
-    assert provider.seen == [IDS[3], IDS[1]] and result["api_counts"]["gemini_calls"] == 2
-    assert result["api_counts"]["youtube_search_calls"] == 1 and result["status"] == "NO_VIDEO"
+    assert provider.seen[:2] == [IDS[3], IDS[1]] and result["analyzed"][0]["grade"] == "C"
+    assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == IDS[2]
 
 
 def test_unrelated_source_video_is_not_analysed():
@@ -329,7 +333,8 @@ def test_failures_never_raise_and_are_not_cached():
             return httpx.Response(403, json={"error": {"errors": [{"reason": "quotaExceeded"}]}})
     cache = MemoryCache()
     result = select_reference_video(curry(), FakeProvider({}), plan=plan(), client_factory=Down(), selection_cache=cache)
-    assert result["status"] == "NO_VIDEO" and result["errors"] == ["YOUTUBE_QUOTA_EXHAUSTED"] and cache == {}
+    assert result["status"] == "NO_VIDEO" and result["errors"] == ["YOUTUBE_QUOTA_EXHAUSTED"]
+    assert all(k.startswith("lease:") for k in cache)  # only the released lease; no settled record
 
 
 def test_without_plan_each_source_step_is_one_video_task():
@@ -364,15 +369,19 @@ def test_verified_registry_covers_curry_and_karaage_families_and_menu_titles():
     assert for_menu("카레우동") is None
 
 
-def test_verified_video_is_kept_without_search_even_when_below_threshold():
+def test_verified_video_is_kept_at_once_when_a_and_never_forced_when_c():
     youtube = FakeYouTube(source=item(IDS[3], "카레라이스 순서"))
-    provider = FakeProvider({IDS[3]: poor()})
+    provider = FakeProvider({IDS[3]: observation(GOOD)})
     result = select_reference_video(curry(), provider, plan=plan(), verified_url="https://www.youtube.com/watch?v=" + IDS[3],
                                     client_factory=youtube)
-    assert result["selected_video"]["origin"] == "VERIFIED" and result["selected_video"]["video_id"] == IDS[3]
-    assert youtube.queries == [] and result["match"]["fit"] is False
-    # only validated scenes are linked; the rest stay without a segment
-    assert [r["task_id"].split(":")[1] for r in result["task_matches"] if r["video_start_sec"] is not None] == ["t4"]
+    assert result["selected_video"]["origin"] == "VERIFIED" and result["match"]["grade"] == "A" and youtube.queries == []
+    # TASK 2: a stored video ID is no forced recommendation: graded C, it is dropped and the search runs
+    youtube = FakeYouTube(source=item(IDS[3], "카레라이스 순서"))
+    provider = FakeProvider({IDS[3]: poor(), IDS[1]: observation(GOOD)})
+    result = select_reference_video(curry(), provider, plan=plan(), verified_url="https://www.youtube.com/watch?v=" + IDS[3],
+                                    client_factory=youtube)
+    assert result["analyzed"][0]["grade"] == "C" and youtube.queries
+    assert result["selected_video"]["video_id"] == IDS[1]
 
 
 def test_verified_video_analysis_failure_keeps_the_video_without_scenes_and_is_not_cached():
@@ -385,7 +394,7 @@ def test_verified_video_analysis_failure_keeps_the_video_without_scenes_and_is_n
                                     client_factory=youtube, selection_cache=cache)
     assert result["status"] == "SELECTED" and result["selected_video"]["video_id"] == IDS[3]
     assert all(r["video_start_sec"] is None for r in result["task_matches"]) and youtube.queries == []
-    assert cache == {}
+    assert all(k.startswith("lease:") for k in cache)
 
 
 def test_verified_video_is_offered_when_youtube_metadata_is_down():

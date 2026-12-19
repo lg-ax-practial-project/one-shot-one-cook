@@ -231,15 +231,18 @@ def test_searched_video_is_remembered_for_the_next_request(api, monkeypatch, gen
     def select(recipe, provider, *, verified_url, **options):
         calls.append(verified_url)
         origin = "VERIFIED" if verified_url else "SEARCH"
-        return {"analysis": fake_analysis(recipe), "status": "SELECTED",
+        return {"analysis": fake_analysis(recipe), "status": "SELECTED", "match": {"grade": grades.pop(0)},
                 "selected_video": {"origin": origin, "video_id": "abcdefghijk", "url": URL, "title": "t",
                                    "channel": "c", "duration_sec": 300}}
 
     monkeypatch.setattr("agent.reference_video.selection.select_reference_video", select)
-    for _ in range(2):
+    # TASK 2: a variant (B) is not remembered, so the next request still looks for an A; an A is remembered.
+    grades = ["B", "A", "A"]
+    for _ in range(3):
         job_id = post(api, path + "/video-links", {"recipe_id": "unit-source"}).json()["job_id"]
         process.run("user_demo_01", job_id, 0)
-    assert calls == [None, URL]
+    assert calls == [None, None, URL]
+    assert api.get(f"/v1/jobs/{job_id}").json()["result"]["metrics"]["grade"] == "A"
 
 
 def test_new_plan_is_mapped_again_from_the_kept_analysis(api, monkeypatch, generated):
