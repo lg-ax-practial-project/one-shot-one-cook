@@ -879,19 +879,18 @@ function setPhoto(container, src) {
   container.prepend(img);
 }
 
-let pickingIngredientPhoto = false;
+let pickingMenuPhoto = false;
 async function reviewMenuPhoto(file) {
-  if (screenId !== 's03rs' || busy || dialog.open || pickingIngredientPhoto) return;
-  if (photoKind !== 'ingredients_photo') return analyzePhoto(file);
+  if (screenId !== 's03rs' || busy || dialog.open || pickingMenuPhoto) return;
 
   const revision = screenRevision;
   if (nativeHost) {
-    pickingIngredientPhoto = true;
+    pickingMenuPhoto = true;
     try {
-      const result = await callFlutter('pickIngredientPhoto', {source: file.source});
+      const result = await callFlutter('pickMenuPhoto', {source: file.source});
       if (result.cancelled) return;
       if (revision !== screenRevision || dialog.open) {
-        await callFlutter('discardIngredientPhoto');
+        await callFlutter('discardMenuPhoto');
         return;
       }
       file = {...file, preview: result.photo, confirmedNativePhoto: true};
@@ -899,23 +898,30 @@ async function reviewMenuPhoto(file) {
       if (revision === screenRevision) notice(error.message);
       return;
     } finally {
-      pickingIngredientPhoto = false;
+      pickingMenuPhoto = false;
     }
   }
-  const preview = el('div', 'ingredient-photo-review');
-  setPhoto(preview, file.preview);
+  const title = photoKind === 'dish_photo' ? '이 사진으로 메뉴를 찾을까요?' : '이 사진으로 재료를 찾을까요?';
+  confirmSelectedPhoto(file.preview, title, '이 사진으로 분석하기',
+    () => analyzePhoto(file),
+    nativeHost ? () => callFlutter('discardMenuPhoto').catch(() => {}) : null);
+}
+
+function confirmSelectedPhoto(src, title, confirmLabel, onConfirm, onCancel) {
+  const preview = el('div', 'photo-selection-review');
+  setPhoto(preview, src);
   let confirmed = false;
-  openDialog('이 사진으로 재료를 찾을까요?', [
+  openDialog(title, [
     preview,
-    button('이 사진으로 분석하기', 'btn', () => {
+    button(confirmLabel, 'btn', () => {
       confirmed = true;
       dialog.close();
-      void analyzePhoto(file);
+      void onConfirm();
     }),
   ], '다른 사진 고르기');
-  if (nativeHost) {
+  if (onCancel) {
     dialog.addEventListener('close', () => {
-      if (!confirmed) void callFlutter('discardIngredientPhoto').catch(() => {});
+      if (!confirmed) void onCancel();
     }, {once: true});
   }
 }
@@ -3569,10 +3575,13 @@ control($('#completion-previous'), () => {
 });
 on('s11', '홈으로', () => { setPhoto($('#s11 .pic'), null); go('s03'); });
 photoControl(textButton('s11', '완성 사진 남기기'), 'camera', (photo) => {
-  if (photo.preview) { setPhoto($('#s11 .pic'), photo.preview); return; }
+  if (screenId !== 's11' || busy || dialog.open) return;
+  const review = (src) => confirmSelectedPhoto(src, '이 사진을 남길까요?', '이 사진 사용하기',
+    () => setPhoto($('#s11 .pic'), src));
+  if (photo.preview) { review(photo.preview); return; }
   return run(async (current) => {
     const result = await callFlutter('finishPhoto', {source: 'camera'});
-    if (current() && result.photo) setPhoto($('#s11 .pic'), result.photo);
+    if (current() && result.photo) review(result.photo);
   });
 });
 control($('#save-cooking-history'), () => {

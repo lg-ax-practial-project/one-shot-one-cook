@@ -63,8 +63,8 @@ small { display: block; font-size: 13px; margin-top: 3px; }
 .ck svg { width: 16px; height: 16px; }
 .ck.off { background: var(--soft); color: var(--deep); }
 .pic { display: grid; place-items: center; background: var(--sand); overflow: hidden; border-radius: 22px; position: relative; }
-.ingredient-photo-review { height: min(240px, 35vh); overflow: hidden; border-radius: 16px; background: var(--sand); }
-.ingredient-photo-review .actual-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-selection-review { height: min(240px, 35vh); overflow: hidden; border-radius: 16px; background: var(--sand); }
+.photo-selection-review .actual-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pic > svg { width: 70%; max-height: 100%; }
 .pic .illustration { position: absolute; inset: 0; width: 100%; height: 100%; }
 .li { display: flex; align-items: center; gap: 10px; }

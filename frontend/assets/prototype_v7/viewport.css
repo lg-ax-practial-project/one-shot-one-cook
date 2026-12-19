@@ -229,8 +229,25 @@ button:disabled { opacity: .48; cursor: default; }
 .cooking-topbar .screen-back { flex: none; align-self: center; }
 .cooking-topbar .cooking-guide { margin-left: 0; margin-right: -10px; color: var(--ink); }
 .cooking-count { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
-.gesture-preview-slot { flex: 0 1 88px; aspect-ratio: 16/9; }
-.cooking-topbar:has(.gesture-preview-slot:not([hidden])) .cooking-count { text-align: start; }
+.gesture-preview-slot {
+  grid-area: camera;
+  justify-self: center;
+  width: min(100%, 280px);
+  aspect-ratio: 16 / 9;
+}
+.cooking-topbar:has(.gesture-preview-slot:not([hidden])) {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: "back camera help" ". count badge";
+}
+.cooking-topbar:has(.gesture-preview-slot:not([hidden])) .screen-back:first-child { grid-area: back; }
+.cooking-topbar:has(.gesture-preview-slot:not([hidden])) .cooking-guide { grid-area: help; justify-self: end; }
+.cooking-topbar:has(.gesture-preview-slot:not([hidden])) .cooking-count { grid-area: count; }
+.cooking-topbar:has(.gesture-preview-slot:not([hidden])) .review-step-number {
+  grid-area: badge;
+  justify-self: end;
+  white-space: nowrap;
+}
 .btn.cooking-mode svg { width: 24px; height: 24px; }
 .resume-cooking { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .resume-cooking .resume-arrow { margin-left: auto; font-size: 24px; line-height: 1; }

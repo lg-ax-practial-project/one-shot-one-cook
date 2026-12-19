@@ -27,6 +27,8 @@
           baseOptions: {modelAssetPath: modelPath},
           runningMode: 'VIDEO',
           numHands: 2,
+          minHandDetectionConfidence: .40,
+          minHandPresenceConfidence: .45,
         });
       } catch (error) {
         recognizer = undefined;
@@ -40,8 +42,8 @@
       audio: false,
       video: {
         ...(deviceId ? {deviceId: {exact: deviceId}} : {facingMode: {ideal: 'user'}}),
-        width: {ideal: 480},
-        height: {ideal: 360},
+        width: {ideal: 1280},
+        height: {ideal: 720},
       },
     });
   }
@@ -92,13 +94,35 @@
     for (const [gesture] of result.gestures) {
       if (!gesture) continue;
       const action = actions[gesture.categoryName];
-      const threshold = action === 'playVideo' ? .60 : .75;
+      const threshold = action === 'playVideo' ? .60 : action === 'next' ? .65 : .75;
       if (action && gesture.score >= threshold && gesture.score > score) {
         best = action;
         score = gesture.score;
       }
     }
+    if ((!best || best === 'pauseVideo') && result.landmarks.some(isThumbUp)) return 'next';
     return best ?? (result.landmarks.some(isOpenPalm) ? 'playVideo' : null);
+  }
+
+  function isThumbUp(points) {
+    if (!points || points.length < 21) return false;
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
+    const wrist = points[0];
+    const palm = distance(wrist, points[9]);
+    const joint = points[2];
+    const tip = points[4];
+    const rise = joint.y - tip.y;
+    if (palm <= 0 || rise < palm * .28 ||
+        rise < Math.abs(tip.x - joint.x) * .4 ||
+        distance(joint, tip) < palm * .45 ||
+        distance(joint, tip) < (distance(joint, points[3]) + distance(points[3], tip)) * .82) return false;
+
+    // Keep an open hand or an index-pointing gesture from moving to the next step.
+    return [5, 9, 13, 17].every((base) => {
+      const [root, middle, end, fingerTip] = points.slice(base, base + 4);
+      const length = distance(root, middle) + distance(middle, end) + distance(end, fingerTip);
+      return length > 0 && distance(root, fingerTip) <= length * .79;
+    });
   }
 
   function watchFrames(engine, id) {
