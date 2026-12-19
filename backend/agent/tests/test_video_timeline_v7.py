@@ -278,3 +278,12 @@ def test_a_step_without_its_own_food_keeps_to_its_own_scene_when_the_analysis_ma
     rows = match_tasks(analysis(scenes, [("s6", "s5")]), [{**task("t5", "marinate", [], step="s6"), "generic_food": True}],
                        recipe_scope=JEYUK_SCOPE)
     assert (rows[0]["video_start_sec"], rows[0]["match_basis"]) == (60, "SOURCE_STEP_SCENE")
+
+
+def test_a_step_without_its_own_food_leaves_the_clip_of_another_task_of_its_step():
+    # 12/19 replay (크림소스파스타 t8 "더 끓인 뒤 소금과 후춧가루로 간한다"): took t7's cream-and-milk clip
+    clip = [_texted(10, 230, 243, ["boil", "season"], ["생크림", "우유", "소금"], "생크림과 우유를 팬에 붓고 끓이는 모습")]
+    rows = rows_by_id(match_tasks(analysis(clip, [("s3", "s10")]), [
+        task("t7", "boil", ["우유", "생크림", "바질"], step="s3"),
+        {**task("t8", "boil", [], step="s3"), "generic_food": False}], recipe_scope=SCOPE))
+    assert rows["t8"]["video_start_sec"] is None

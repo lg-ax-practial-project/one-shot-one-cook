@@ -296,8 +296,11 @@ def match_tasks(analysis, tasks, scene_texts=None, recipe_scope=None):
             continue
         if rich and t.get('facts_known', True):
             mapped = index.get(chosen.get(t.get('step_key'))) if valid_segment(video, mapping) else None
-            found, rejected = _find_scene(video, scenes, mapped, {**t, 'later_foods': later.get(t['task_id'])}, recipe_scope,
-                                          owners=owners)
+            siblings = set().union(*[set(x.get('targets') or []) for x in tasks
+                                     if x is not t and x.get('step_key') == t.get('step_key')] or [set()])
+            found, rejected = _find_scene(video, scenes, mapped, {**t, 'later_foods': later.get(t['task_id']),
+                                                                  'sibling_targets': sorted(siblings)},
+                                          recipe_scope, owners=owners)
             if found:
                 found['_mapped'] = mapped
             out.append({**row, **found} if found else {**row, 'unmatched_reason': rejected or 'NO_SCENE_WITH_TASK_FOOD_AND_ACTION',
@@ -446,7 +449,8 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
         # v10 (12/19 replay, 김치볶음밥 4): the analysis' own HIGH scene for this step shows its action and food, but
         # with a food or method the recipe lacks. Another scene that merely passes the rules is a guess (it was the
         # next step's sesame-oil clip), so the reason stands.
-        if not _scene_action(task, scenes[i]) or (targets and not _covers(targets, _keys(scenes[i].get('ingredients')))):
+        if not _scene_action(task, scenes[i]) or (targets and not _covers(targets, _keys(scenes[i].get('ingredients')))) or \
+                (not targets and any(_covers({k}, _keys(scenes[i].get('ingredients'))) for k in task.get('sibling_targets') or [])):
             continue
         rejected = None
         segment = usable(i)
@@ -464,6 +468,8 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
             keys |= {t for t in targets if t in text}  # "크림치즈를 바른 바게트에 훈제연어를 올린다": the base is in view
         if targets and _covers(targets, keys):
             return found(i, segment), None
+        if not targets and any(_covers({k}, keys) for k in task.get('sibling_targets') or []):
+            continue  # 12/19 replay (파스타 t8 "더 끓이고 간한다"): the clip of another task of the step (생크림·우유 넣기)
         if not targets and (i == mapped or i in own_high or (not own_high and task.get('generic_food', True) and
                                                              any(_covers({k}, keys) for k in core))):
             # a step with no food of its own and its own HIGH scene elsewhere is not shown by any core-ingredient
