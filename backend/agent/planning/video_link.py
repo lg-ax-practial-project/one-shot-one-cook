@@ -46,13 +46,16 @@ def task_facts(task, detail, plan):
     if task.get('task_type') == 'PASSIVE' or detail.get('action') in {'WAIT', 'SAFETY', 'CHECK'}:
         return {'action': None, 'targets': []}
     action = task_action(task, detail.get('source_instruction')) or video_action(task.get('instruction'))
+    if action == 'dissolve' and re.search(r'뭉치지\s*않', task.get('instruction') or ''):
+        # 12/20 (규동 "고기가 뭉치지 않도록 살살 풀어주세요. 볶듯이 졸여주세요"): loosening meat while it cooks
+        action = video_action(re.sub(r'풀어\s*(?:주|준|놓|넣)\S*', ' ', task.get('instruction') or '')) or action
     if action is None and ASSEMBLE.search(task.get('instruction') or '') and not COOKING_SETUP.search(task.get('instruction') or ''):
         # v8 (12/19 prod, 연어오픈샌드위치): spreading, layering and topping steps had no action, so a sandwich video
         # was judged only by "toast the bread". The video analysis calls these scenes 'plate'.
         action = 'plate'
     short = short_foods(task, plan)
-    optional = optional_foods(task.get('instruction'))
-    found = (set(targets(task, plan, action)) | short) - optional
+    spans = [re.sub(r'\s+', '', m) for m in OPTIONAL.findall(task.get('instruction') or '')]
+    found = {t for t in set(targets(task, plan, action)) | short if not any(t in span for span in spans)}
     return {'action': action, 'targets': sorted(found) if action else [],
             'flip': bool(FLIP.search(task.get('instruction') or '')),
             'alt_actions': other_actions(task.get('instruction'), action) if action else [],
@@ -63,7 +66,7 @@ def task_facts(task, detail, plan):
 # step-picture rules leave out on purpose (no picture for a bacon cut, for adding or pouring). Video matching only.
 VIDEO_EXTRA = [
     ('cut', r'썹니다|썰어\s*줍니다|썰어\s*주세요|썰어\s*줘요|(?:채|편|어슷|송송|깍둑)\s*(?:으로\s*|로\s*)?써(?:세요|요|\s*주세요)'),
-    ('pan_fry', r'토스트'),
+    ('pan_fry', r'토스트(?:한다|하고|해\s*주|합니다|하세요|해요|하여|하면)'),  # not "토스트한 바게트에 바른다"
     ('knead', r'치댑|치대어|치대요'),
     ('plate', r'곁들여|곁들이|담아\s*내'),
     ('wash', r'헹군|헹궈|헹구'),
@@ -494,6 +497,11 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
                 rejected = rejected or 'SCENE_BELONGS_TO_ANOTHER_STEP'
                 return None
             mine = bool(owner)  # the analysis mapped this task's own step here with HIGH confidence
+            past = PAST_FORMS.get(task['action'])
+            if not mine and past and past.search(str(scene.get('visual_evidence') or '')):
+                # 12/20 (파스타 9 "물을 끓인 뒤 파스타를 넣어 삶는다"): "소스에 삶은 스파게티면을 넣는" is after this step
+                rejected = rejected or 'SCENE_SHOWS_DONE_STATE'
+                return None
             said = set() if mine else _scene_text_actions(scene)
             task_actions = {task['action']} | set(task.get('alt_actions') or [])
             if not mine and (task['action'] in CUT_ACTIONS and not said & CUT_ACTIONS and (said or _shows_only(scene))) or (
@@ -680,6 +688,9 @@ def _scene_text_actions(scene):
     return {name for name, pattern in COMPILED if pattern.search(body)}
 
 
+PAST_FORMS = {'boil': re.compile(r'삶은|삶아\s*둔|삶아진|데친'), 'pan_fry': re.compile(r'구운|구워\s*둔|구워진'),
+              'stir_fry': re.compile(r'볶은|볶아\s*둔|볶아진'), 'deep_fry': re.compile(r'튀긴|튀겨\s*둔|튀겨진'),
+              'cut': re.compile(r'썬\s|썰어\s*둔|썰어\s*놓은|썰린'), 'cut_meat': re.compile(r'썬\s|썰어\s*둔|썰린|손질된')}
 DISPLAY = re.compile(r'보여\s*주|보이며|들어\s*보|만지|확인')
 
 

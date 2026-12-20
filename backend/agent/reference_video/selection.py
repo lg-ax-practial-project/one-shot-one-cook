@@ -581,8 +581,14 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         if not graded:
             return False
         rank = {"A": 0, "B": 1}
-        best = min(graded, key=lambda g: (rank[g[1]["grade"]], -g[1]["match_rate"], -g[1]["matched_tasks"],
-                                          -g[1]["main_cooking_matched"]))
+        # v11 (12/20 replay): within a grade, segments on the analysis' own scene for their step weigh over segments
+        # found elsewhere (3rd prod check: every replaced video's doubtful segment was one found elsewhere).
+        def own_minus_found(entry):
+            rows = [r for r in entry.get("task_matches") or [] if r.get("video_start_sec") is not None]
+            own = sum(r.get("match_basis") in {"SOURCE_STEP_SCENE", "CONSECUTIVE_SCENES"} for r in rows)
+            return own - (len(rows) - own)
+        best = min(graded, key=lambda g: (rank[g[1]["grade"]], -own_minus_found(g[1]), -g[1]["match_rate"],
+                                          -g[1]["matched_tasks"], -g[1]["main_cooking_matched"]))
         choose(*best)
         return True
 

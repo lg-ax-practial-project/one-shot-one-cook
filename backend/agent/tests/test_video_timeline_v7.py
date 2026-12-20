@@ -347,3 +347,13 @@ def test_v11_optional_foods_head_nouns_more_verbs_and_core_heat():
     bun = {"match_status": "MATCHED", "action": "pan_fry", "targets": ["햄버거번"], "video_start_sec": 1, "video_end_sec": 9}
     patty = {"match_status": "UNMATCHED", "action": "pan_fry", "targets": [], "video_start_sec": None, "video_end_sec": None}
     assert judge([bun, patty], core={"소고기다짐육"})["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"
+
+
+def test_v11_toast_as_a_modifier_done_state_and_loosening_meat():
+    from agent.planning.video_link import video_action
+    assert video_action("토스트한 바게트 일부에 머스터드를 살짝 바른다") is None  # assembly, not a heat step
+    assert video_action("바게트를 올려 살짝 토스트한다") == "pan_fry"
+    # 12/20 replay (파스타 9 "파스타를 넣어 삶는다"): a clip of boiled pasta going into the sauce is after the step
+    scenes = [_texted(1, 447, 451, ["boil"], ["파스타"], "끓고 있는 소스에 삶은 스파게티면 전량을 넣는 모습")]
+    rows = match_tasks(analysis(scenes), [task("t9", "boil", ["파스타"], step="s9")], recipe_scope=SCOPE)
+    assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"] == "SCENE_SHOWS_DONE_STATE"
