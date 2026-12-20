@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v8'  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
+LINK_VERSION = 'planning-video-link/v9'  # v9: video-only step actions (add, pour, rinse, soak, drain, trim);  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
 
 
 def _digest(value):
@@ -45,7 +45,7 @@ def task_facts(task, detail, plan):
     # own. Its text still names the earlier action, so it was linked to that action's scene (the mixing clip).
     if task.get('task_type') == 'PASSIVE' or detail.get('action') in {'WAIT', 'SAFETY', 'CHECK'}:
         return {'action': None, 'targets': []}
-    action = task_action(task, detail.get('source_instruction'))
+    action = task_action(task, detail.get('source_instruction')) or video_action(task.get('instruction'))
     if action is None and ASSEMBLE.search(task.get('instruction') or '') and not COOKING_SETUP.search(task.get('instruction') or ''):
         # v8 (12/19 prod, 연어오픈샌드위치): spreading, layering and topping steps had no action, so a sandwich video
         # was judged only by "toast the bread". The video analysis calls these scenes 'plate'.
@@ -55,11 +55,40 @@ def task_facts(task, detail, plan):
             'mentions': sorted(mentioned_foods(task, plan)), 'generic_food': bool(GENERIC_FOOD.search(task.get('instruction') or ''))}
 
 
+# v11 (12/20, 3rd prod check: 24 of 129 steps a video can show had no action): actions a video shows that the
+# step-picture rules leave out on purpose (no picture for a bacon cut, for adding or pouring). Video matching only.
+VIDEO_EXTRA = [
+    ('cut', r'썹니다|썰어\s*줍니다|썰어\s*주세요|썰어\s*줘요'),
+    ('wash', r'헹군|헹궈|헹구'),
+    ('add', r'넣(?:고|어|는다|으세요|습니다|어요|으면|으며|은\s*뒤|은\s*후)|붓(?:고|는다|습니다|는)|부어|부으'),
+    ('soak', r'담가|담근|담그|불려|불린다|불리'),
+    ('drain', r'물기를?\s*(?:빼|뺀|털)|체에\s*밭|건져'),
+    ('trim', r'다듬'),
+    ('peel', r'(?:껍질|내장)[^.。]{0,10}?(?:제거|빼|떼)'),
+]
+VIDEO_EXTRA_COMPILED = [(name, re.compile(p)) for name, p in VIDEO_EXTRA]
+# What a scene's own description must say for an action the scene vocabulary has no name for.
+SCENE_WORDS = {'add': re.compile(r'넣|붓|부어|부은|붓는'), 'soak': re.compile(r'담가|담근|담그|불리|불린'),
+               'drain': re.compile(r'물기|체에|건져|건지'), 'trim': re.compile(r'다듬|손질')}
+
+
+def video_action(text):
+    """The step's action for video matching when the picture rules give none: the earliest step-text action
+    without the picture-only exceptions, else the earliest VIDEO_EXTRA action."""
+    from agent.step_images.actions import COMPILED, clean
+    body = clean(text or '')
+    hits = [(m.start(), n, name) for n, (name, pattern) in enumerate(COMPILED) for m in [pattern.search(body)] if m]
+    if hits:
+        return min(hits)[2]
+    extra = [(m.start(), n, name) for n, (name, pattern) in enumerate(VIDEO_EXTRA_COMPILED) for m in [pattern.search(body)] if m]
+    return min(extra)[2] if extra else None
+
+
 # Assembling on a base: "빵 위에 머스터드를 바르고 상추를 깔아 연어를 올려놓는다", "체리알로 장식한다".
 ASSEMBLE = re.compile(r'(?:위|에)[^.。]{0,40}?(?:올려|올리|올린|얹|깔)|(?:바르|발라)(?:고|서|준다|주세요|요|세요|ㄴ다)|바른다|장식')
 ASSEMBLY_ACTION = 'plate'
 # "마늘 위에 새우를 올리고 올리브유를 부어" is setting up a pan, not assembling a dish.
-COOKING_SETUP = re.compile(r'팬|냄비|솥|불을|불에|부어|붓고|붓는|오븐|에어프라이어|찜기')
+COOKING_SETUP = re.compile(r'팬|냄비|솥|불을|불에|부어|부으|붓|오븐|에어프라이어|찜기')
 
 
 # A step that names its food only generically ("양념된 고기를 굽는다", "반죽을 치댄다"); "물을 끓인다" is not one.
@@ -345,6 +374,9 @@ def _covers(targets, keys):
 
 def _scene_action(task, scene):
     actions = scene.get('actions')
+    words = SCENE_WORDS.get(task['action'])
+    if words is not None:  # no scene action name exists: the description of what is seen must say it
+        return bool(words.search(str(scene.get('visual_evidence') or scene.get('action') or '')))
     return _same_action(task['action'], actions) or any(_same_action(a, actions) for a in task.get('alt_actions') or [])
 
 

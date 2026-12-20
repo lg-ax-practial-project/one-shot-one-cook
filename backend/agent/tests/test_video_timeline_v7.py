@@ -287,3 +287,25 @@ def test_a_step_without_its_own_food_leaves_the_clip_of_another_task_of_its_step
         task("t7", "boil", ["우유", "생크림", "바질"], step="s3"),
         {**task("t8", "boil", [], step="s3"), "generic_food": False}], recipe_scope=SCOPE))
     assert rows["t8"]["video_start_sec"] is None
+
+
+# --- v11: steps a video can show that had no action (12/20, 3rd prod check: 24 of 129) -----------------------------
+
+def test_video_only_step_actions():
+    from agent.planning.video_link import video_action
+    cases = {"마늘을 얇게 편 썹니다.": "cut", "베이컨을 먹기 좋은 크기로 썬다": "cut", "체에 밭쳐 물기를 뺀다": "drain",
+             "찬물에 헹군다": "wash", "물에 담근다": "soak", "숙주 꼬리를 다듬는다": "trim", "냄비에 넣는다": "add",
+             "새우 껍질과 내장을 제거하세요": "peel", "도구를 준비하세요": None}
+    assert {t: video_action(t) for t in cases} == cases
+
+
+def test_pouring_oil_over_the_shrimp_is_shown_by_the_shrimp_going_in_not_by_plating():
+    # 12/20 prod (감바스 10 "마늘 위에 밑간한 새우를 올리고 … 올리브유를 부으세요"): was linked to the plating clip
+    from agent.planning.video_link import video_action
+    assert video_action("마늘 위에 밑간한 새우를 올리고 새우가 잠길 정도로 올리브유를 부으세요.") == "add"
+    scenes = [_texted(5, 237, 242, ["pan_fry"], ["새우", "마늘"], "마늘이 볶아지는 팬에 손질한 새우를 넣는 모습"),
+              _texted(12, 348, 356, ["plate"], ["새우", "마늘", "바질"], "완성된 요리를 그릇에 붓고 바질 잎을 올리는 모습")]
+    scope = {"ingredient_keys": ["새우", "마늘", "올리브유", "바질"], "core_keys": ["새우"], "actions": ["pan_fry"]}
+    obs = analysis(scenes, [("s8", "s5")])
+    rows = match_tasks(obs, [task("t9", "add", ["새우", "마늘"], step="s8")], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (237, 242)
