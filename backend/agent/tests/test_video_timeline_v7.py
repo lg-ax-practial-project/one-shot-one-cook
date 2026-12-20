@@ -357,3 +357,24 @@ def test_v11_toast_as_a_modifier_done_state_and_loosening_meat():
     scenes = [_texted(1, 447, 451, ["boil"], ["파스타"], "끓고 있는 소스에 삶은 스파게티면 전량을 넣는 모습")]
     rows = match_tasks(analysis(scenes), [task("t9", "boil", ["파스타"], step="s9")], recipe_scope=SCOPE)
     assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"] == "SCENE_SHOWS_DONE_STATE"
+
+
+# --- link v10: cooking steps keep plan order ---------------------------------------------------------------------------
+
+CURRY_SCOPE = {"ingredient_keys": ["카레", "고형카레", "물"], "core_keys": ["카레"], "actions": ["boil", "add", "dissolve"]}
+CURRY_POT = [{**scene(1, 169, 175, ["boil"], ["카레"]), "visual_evidence": "끓는 냄비에 카레 가루를 넣는다"},
+             {**scene(2, 188, 207, ["dissolve"], ["고형카레", "물"]), "visual_evidence": "고형카레를 물에 녹인다"},
+             {**scene(3, 208, 213, ["boil"], ["고형카레", "카레"]), "visual_evidence": "녹인 고형카레를 냄비에 붓는다"}]
+
+
+def test_a_later_cooking_step_never_takes_a_clip_before_the_earlier_cooking_steps(monkeypatch):
+    # 12/20 prod (카레라이스 9 "국물을 졸인다"): linked to 169-172, before the roux steps at 188 and 208
+    tasks = [task("t5", "dissolve", ["고형카레"], step="s5"), task("t6", "add", ["고형카레"], step="s6"),
+             task("t7", "boil", ["카레"], step="s7")]
+    data = analysis(CURRY_POT, [("s5", "s2"), ("s6", "s3")])
+    rows = rows_by_id(match_tasks(data, tasks, recipe_scope=CURRY_SCOPE))
+    assert rows["t5"]["video_start_sec"] == 188 and rows["t6"]["video_start_sec"] == 208
+    assert rows["t7"]["video_start_sec"] is None and rows["t7"]["unmatched_reason"] == "SCENE_BEFORE_EARLIER_STEP"
+    from agent.planning import video_link
+    monkeypatch.setattr(video_link, "_keep_pot_order", lambda *a, **k: None)
+    assert rows_by_id(match_tasks(data, tasks, recipe_scope=CURRY_SCOPE))["t7"]["video_start_sec"] == 169
