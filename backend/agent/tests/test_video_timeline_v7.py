@@ -105,7 +105,8 @@ def test_a_scene_already_showing_a_later_steps_food_is_not_this_step():
     scope = {"ingredient_keys": ["양파", "쇠고기", "간장"], "core_keys": ["쇠고기"], "actions": ["stir_fry"]}
     onion = {**task("onion", "stir_fry", ["양파"], step="s4"), "mentions": ["양파"]}
     beef = {**task("beef", "stir_fry", ["쇠고기"], step="s5"), "mentions": ["쇠고기"]}
-    rows = rows_by_id(match_tasks(analysis(gyu, [("s4", "s1")]), [onion, beef], recipe_scope=scope))
+    # not the analysis' own scene for step 4 (as on prod): the analysis' own HIGH scene may run on into the next step
+    rows = rows_by_id(match_tasks(analysis(gyu), [onion, beef], recipe_scope=scope))
     assert (rows["onion"]["video_start_sec"], rows["onion"]["video_end_sec"]) == (30, 40)
 
 
@@ -331,3 +332,18 @@ def test_one_syllable_foods_and_food_synonyms():
                             {"ingredient_keys": ["돼지고기", "전분"], "actions": []}) is None
     assert foreign_in_scene({"ingredients": ["대파"], "actions": []}, {"ingredient_keys": ["쪽파"], "actions": []}) is None
     assert foreign_in_scene({"ingredients": ["대파"], "actions": []}, {"ingredient_keys": ["양파"], "actions": []})
+
+
+def test_v11_optional_foods_head_nouns_more_verbs_and_core_heat():
+    from agent.planning.video_link import optional_foods, short_foods, video_action
+    from agent.reference_video.selection import judge
+    assert "월계수잎" in optional_foods("마늘과 페페론치노, 원하면 월계수잎도 넣어 주세요") or \
+        "월계수" in optional_foods("마늘과 페페론치노, 원하면 월계수잎도 넣어 주세요")
+    plan = {"ingredients": [{"name": "칵테일 새우 (냉동 또는 생새우)", "recipe_id": "r"}]}
+    assert "새우" in short_foods({"task_id": "r:t9", "recipe_id": "r", "instruction": "마늘 위에 새우를 올리세요"}, plan)
+    for text, want in {"양파를 채 써세요": "cut", "바게트를 토스트한다": "pan_fry", "반죽을 치댑니다": "knead",
+                       "김치를 곁들여 내세요": "plate", "새우를 손질하세요": "trim"}.items():
+        assert video_action(text) == want, text
+    bun = {"match_status": "MATCHED", "action": "pan_fry", "targets": ["햄버거번"], "video_start_sec": 1, "video_end_sec": 9}
+    patty = {"match_status": "UNMATCHED", "action": "pan_fry", "targets": [], "video_start_sec": None, "video_end_sec": None}
+    assert judge([bun, patty], core={"소고기다짐육"})["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"

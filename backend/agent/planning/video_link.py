@@ -51,7 +51,9 @@ def task_facts(task, detail, plan):
         # was judged only by "toast the bread". The video analysis calls these scenes 'plate'.
         action = 'plate'
     short = short_foods(task, plan)
-    return {'action': action, 'targets': sorted(set(targets(task, plan, action)) | short) if action else [],
+    optional = optional_foods(task.get('instruction'))
+    found = (set(targets(task, plan, action)) | short) - optional
+    return {'action': action, 'targets': sorted(found) if action else [],
             'flip': bool(FLIP.search(task.get('instruction') or '')),
             'alt_actions': other_actions(task.get('instruction'), action) if action else [],
             'mentions': sorted(mentioned_foods(task, plan) | short), 'generic_food': bool(GENERIC_FOOD.search(task.get('instruction') or ''))}
@@ -60,12 +62,15 @@ def task_facts(task, detail, plan):
 # v11 (12/20, 3rd prod check: 24 of 129 steps a video can show had no action): actions a video shows that the
 # step-picture rules leave out on purpose (no picture for a bacon cut, for adding or pouring). Video matching only.
 VIDEO_EXTRA = [
-    ('cut', r'썹니다|썰어\s*줍니다|썰어\s*주세요|썰어\s*줘요'),
+    ('cut', r'썹니다|썰어\s*줍니다|썰어\s*주세요|썰어\s*줘요|(?:채|편|어슷|송송|깍둑)\s*(?:으로\s*|로\s*)?써(?:세요|요|\s*주세요)'),
+    ('pan_fry', r'토스트'),
+    ('knead', r'치댑|치대어|치대요'),
+    ('plate', r'곁들여|곁들이|담아\s*내'),
     ('wash', r'헹군|헹궈|헹구'),
     ('add', r'넣(?:고|어|는다|으세요|습니다|어요|으면|으며|은\s*뒤|은\s*후)|붓(?:고|는다|습니다|는)|부어|부으'),
     ('soak', r'담가|담근|담그|불려|불린다|불리'),
     ('drain', r'물기를?\s*(?:빼|뺀|털)|체에\s*밭|건져'),
-    ('trim', r'다듬'),
+    ('trim', r'다듬|손질(?:하세요|한다|합니다|해\s*주세요|해요)'),
     ('shape', r'(?:패티|반죽|완자|경단|동그랗게|납작하게)[^.。]{0,12}?(?:만들|빚)|빚(?:어|고|는다|으세요|습니다)'),
     ('peel', r'(?:껍질|내장)[^.。]{0,10}?(?:제거|빼|떼)'),
 ]
@@ -89,10 +94,10 @@ def video_action(text):
 
 
 # Assembling on a base: "빵 위에 머스터드를 바르고 상추를 깔아 연어를 올려놓는다", "체리알로 장식한다".
-ASSEMBLE = re.compile(r'(?:위|에)[^.。]{0,40}?(?:올려|올리|올린|얹|깔)|(?:바르|발라)(?:고|서|준다|주세요|요|세요|ㄴ다)|바른다|장식')
+ASSEMBLE = re.compile(r'(?:위|에)[^.。]{0,40}?(?:올려|올리|올린|올립|얹|깔)|(?:바르|발라)(?:고|서|준다|주세요|요|세요|ㄴ다)|바른다|바릅|장식')
 ASSEMBLY_ACTION = 'plate'
 # "마늘 위에 새우를 올리고 올리브유를 부어" is setting up a pan, not assembling a dish.
-COOKING_SETUP = re.compile(r'팬|냄비|솥|불을|불에|부어|부으|붓|오븐|에어프라이어|찜기')
+COOKING_SETUP = re.compile(r'팬|냄비|솥|불을|불에|부어|부으|붓|오븐|에어프라이어|찜기|가열|녹도록|녹을\s*때까지')
 
 
 # A step that names its food only generically ("양념된 고기를 굽는다", "반죽을 치댄다"); "물을 끓인다" is not one.
@@ -110,10 +115,30 @@ def short_foods(task, plan):
     text = clean(re.split(r'사용량\s*\(|사용량\s*:', task.get('instruction') or '')[0])
     out = set()
     for name in set(_recipe_names(plan or {}, recipe_id)):
+        words = re.sub(r'\([^)]*\)', ' ', name or '').split()
+        head = words[-1] if len(words) >= 2 else ''
+        if len(head) >= 2 and not is_seasoning(head) and head in text.replace(' ', ''):
+            out.add(ingredient_key(head) or head)  # 12/20, 감바스: "칵테일 새우 (냉동 또는 생새우)" is written "새우"
         plain = re.sub(r'\s+', '', name or '')
         if len(plain) == 1 and not is_seasoning(plain) and re.search(
                 r'(?<![가-힣])' + re.escape(plain) + r'(?:과|와|을|를|은|는|이|가|도|만|에|,|\s|$)', text):
             out.add(ingredient_key(plain) or plain)
+    return out
+
+
+OPTIONAL = re.compile(r'(?:원하면|원한다면|기호에\s*따라|취향에\s*따라|생략\s*가능|있으면|선택(?:적으로)?)[^.。]{0,25}')
+
+
+def optional_foods(text):
+    """v11 (12/20, 감바스 t8 "마늘과 페페론치노, 원하면 월계수 잎도 넣는다"): a food the step adds only if wanted is
+    not required on screen."""
+    from agent.step_images.match import ingredient_key
+    out = set()
+    for span in OPTIONAL.findall(text or ''):
+        for word in re.findall(r'[가-힣]{2,}', span):
+            key = ingredient_key(re.sub(r'(?:을|를|이|가|은|는|도|과|와|만)$', '', word))
+            if key:
+                out.add(key)
     return out
 
 
@@ -494,8 +519,9 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
         if foreign and not (assembly and foreign.startswith('SCENE_ADDS_FOOD_NOT_IN_RECIPE')):
             rejected = rejected or foreign
             return None
+        own_scene = i == mapped or task.get('step_key') in ((owners or {}).get(i) or ())
         future = [k for k in task.get('later_foods') or [] if _covers({k}, _keys(scene.get('ingredients')))]
-        if future:
+        if future and not own_scene:  # the analysis' own scene for the step may run on (cheese laid on the patty)
             rejected = rejected or 'SCENE_SHOWS_LATER_STEP:' + ','.join(future[:3])
             return None
         return segment

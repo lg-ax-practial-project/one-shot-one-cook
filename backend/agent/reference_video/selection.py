@@ -280,12 +280,15 @@ def task_matches(analysis, tasks, scene_texts=None, recipe_scope=None):
     return match_tasks(analysis, tasks, scene_texts=scene_texts, recipe_scope=recipe_scope)
 
 
-def judge(rows, threshold=MATCH_RATE_THRESHOLD, heat_required=True):
+def judge(rows, threshold=MATCH_RATE_THRESHOLD, heat_required=True, core=None):
     # A step with no action a video can show ("버터 나누기", "물기 빼기") can never match; counting it only lowered every
     # video's rate (prod 12/18: 크림소스파스타 3 of 9 such steps). It is left out, like waits and checks.
     explainable = [r for r in rows if r["match_status"] != "NOT_VIDEO_TASK" and r.get("unmatched_reason") != "NO_VISIBLE_ACTION"]
     matched = [r for r in explainable if r["video_start_sec"] is not None]
-    heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS] if heat_required else []
+    # v11 (12/20, 햄버거): the main cooking is the heat step of a core ingredient (or of a food named only generically,
+    # "패티를 굽는다"), not toasting the bun.
+    heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS and (
+        not core or not r.get("targets") or any(_seen(k, _key_set(r.get("targets"))) for k in core))] if heat_required else []
     heat_ok = not heat or any(r["video_start_sec"] is not None for r in heat)
     rate = round(len(matched) / len(explainable), 3) if explainable else 0.0
     fit = bool(explainable) and rate >= threshold and heat_ok
@@ -346,7 +349,7 @@ def grade_video(analysis, rows, recipe, tasks, core=None):
     matched main cooking task). B: same dish with the same core method, but a main ingredient or the step coverage
     differs (a variant), and at least one task has its own verified scene. Scores never decide C or A alone."""
     observation = (analysis or {}).get("observation") or {}
-    verdict = judge(rows)
+    verdict = judge(rows, core=_key_set(core if core is not None else core_ingredients(recipe)[0]))
     if not observation:
         return None, ["NO_SCENE_ANALYSIS"], verdict
     if not observation.get("media_observed") or not observation.get("menu_matched"):
