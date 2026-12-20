@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v9'  # v9: video-only step actions (add, pour, rinse, soak, drain, trim);  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
+LINK_VERSION = 'planning-video-link/v9'  # v9: video-only step actions (add, pour, rinse, soak, drain, trim, shape), flip runs, one-syllable foods, food synonyms;  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
 
 
 def _digest(value):
@@ -50,9 +50,11 @@ def task_facts(task, detail, plan):
         # v8 (12/19 prod, 연어오픈샌드위치): spreading, layering and topping steps had no action, so a sandwich video
         # was judged only by "toast the bread". The video analysis calls these scenes 'plate'.
         action = 'plate'
-    return {'action': action, 'targets': sorted(targets(task, plan, action)) if action else [],
+    short = short_foods(task, plan)
+    return {'action': action, 'targets': sorted(set(targets(task, plan, action)) | short) if action else [],
+            'flip': bool(FLIP.search(task.get('instruction') or '')),
             'alt_actions': other_actions(task.get('instruction'), action) if action else [],
-            'mentions': sorted(mentioned_foods(task, plan)), 'generic_food': bool(GENERIC_FOOD.search(task.get('instruction') or ''))}
+            'mentions': sorted(mentioned_foods(task, plan) | short), 'generic_food': bool(GENERIC_FOOD.search(task.get('instruction') or ''))}
 
 
 # v11 (12/20, 3rd prod check: 24 of 129 steps a video can show had no action): actions a video shows that the
@@ -64,12 +66,14 @@ VIDEO_EXTRA = [
     ('soak', r'담가|담근|담그|불려|불린다|불리'),
     ('drain', r'물기를?\s*(?:빼|뺀|털)|체에\s*밭|건져'),
     ('trim', r'다듬'),
+    ('shape', r'(?:패티|반죽|완자|경단|동그랗게|납작하게)[^.。]{0,12}?(?:만들|빚)|빚(?:어|고|는다|으세요|습니다)'),
     ('peel', r'(?:껍질|내장)[^.。]{0,10}?(?:제거|빼|떼)'),
 ]
 VIDEO_EXTRA_COMPILED = [(name, re.compile(p)) for name, p in VIDEO_EXTRA]
 # What a scene's own description must say for an action the scene vocabulary has no name for.
 SCENE_WORDS = {'add': re.compile(r'넣|붓|부어|부은|붓는'), 'soak': re.compile(r'담가|담근|담그|불리|불린'),
-               'drain': re.compile(r'물기|체에|건져|건지'), 'trim': re.compile(r'다듬|손질')}
+               'drain': re.compile(r'물기|체에|건져|건지'), 'trim': re.compile(r'다듬|손질'),
+               'shape': re.compile(r'빚|모양|만드|만들|뭉치|shape|form')}
 
 
 def video_action(text):
@@ -93,6 +97,24 @@ COOKING_SETUP = re.compile(r'팬|냄비|솥|불을|불에|부어|부으|붓|오�
 
 # A step that names its food only generically ("양념된 고기를 굽는다", "반죽을 치댄다"); "물을 끓인다" is not one.
 GENERIC_FOOD = re.compile(r'고기|재료|반죽|패티|면을|면이|건더기|속재료')
+
+
+FLIP = re.compile(r'앞뒤|뒤집')
+
+
+def short_foods(task, plan):
+    """v11 (12/20, 김치볶음밥 4 "썰어 둔 햄과 양파를 넣고 볶는다"): one-syllable foods (햄, 무, 파, 밥) are skipped
+    by the step-picture name match. Here they count when written as a word of their own ("햄과", "무를")."""
+    from agent.step_images.match import _recipe_names, clean, ingredient_key, is_seasoning
+    recipe_id = task.get('recipe_id') or (task.get('task_id') or '').split(':', 1)[0]
+    text = clean(re.split(r'사용량\s*\(|사용량\s*:', task.get('instruction') or '')[0])
+    out = set()
+    for name in set(_recipe_names(plan or {}, recipe_id)):
+        plain = re.sub(r'\s+', '', name or '')
+        if len(plain) == 1 and not is_seasoning(plain) and re.search(
+                r'(?<![가-힣])' + re.escape(plain) + r'(?:과|와|을|를|은|는|이|가|도|만|에|,|\s|$)', text):
+            out.add(ingredient_key(plain) or plain)
+    return out
 
 
 def mentioned_foods(task, plan):
@@ -192,7 +214,8 @@ def link_result(job, analysis_result, current):
         rows = {r['task_id']: r for r in match_tasks(analysis_result, [
             {'task_id': task_id, 'step_key': entry['step_key'], 'action': entry.get('action'),
              'targets': entry.get('targets'), 'alt_actions': entry.get('alt_actions'), 'facts_known': 'action' in entry,
-             'mentions': entry.get('mentions'), 'generic_food': entry.get('generic_food'), 'explainable': True}
+             'mentions': entry.get('mentions'), 'generic_food': entry.get('generic_food'), 'flip': entry.get('flip'),
+             'explainable': True}
             for task_id, entry in fresh.items()], scene_texts=analysis_result.get('scene_texts'),
             recipe_scope=recipe.get('scope'))}
         links = []
@@ -248,6 +271,15 @@ def _text_shows(text, action, targets):
 
 
 DISTINCTIVE_METHODS = {'deep_fry', 'bake'}
+# v11 (12/20): names one food goes by in recipes and in video analyses (돈민찌 = 다진 돼지고기, 녹말 = 전분, 대파 / 쪽파).
+SAME_FOOD = [frozenset({'전분', '녹말', '전분물', '녹말물', '감자전분'}),
+             frozenset({'돈민찌', '다진돼지고기', '돼지고기다짐육', '돼지다짐육', '돼지고기'}),
+             frozenset({'소민찌', '다진소고기', '소고기다짐육', '쇠고기다짐육', '다진쇠고기', '쇠고기', '소고기'}),
+             frozenset({'파', '대파', '쪽파', '실파', '송송썬파', '다진파'})]
+
+
+def _same_food(a, b):
+    return any(a in group and b in group for group in SAME_FOOD)
 BASIC_SEASONINGS = ('소금', '후추', '설탕', '기름', '식용유')  # 튀김기름 is frying oil (12/19, 가라아게 t9)
 
 
@@ -268,7 +300,7 @@ def foreign_in_scene(scene, scope):
         if not key or key in {'물', '얼음', '소금', '후추', '설탕', '식용유', '기름'} or is_pantry(key) or \
                 key.endswith(BASIC_SEASONINGS):
             continue  # 꽃소금, 굵은소금, 통후추, 흑설탕 are still salt, pepper, sugar (12/19 prod)
-        if any(key == k or (len(key) >= 2 and len(k) >= 2 and (key in k or k in key)) for k in own):
+        if any(key == k or (len(key) >= 2 and len(k) >= 2 and (key in k or k in key)) or _same_food(key, k) for k in own):
             continue
         extra.append(name)
     if extra:
@@ -477,6 +509,17 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
                 'scene_id': ids[0] if not last else ','.join(ids), 'evidence': '화면 근거: ' + evidence[:200]}
 
     own_high = sorted(i for i, owner in (owners or {}).items() if task.get('step_key') in owner)
+    def _with_flip(i, segment):
+        # v11 (12/20, 햄버거 7 "패티를 올리고 앞뒤로 굽는다"): the placing clip and, within 30 s, the flipping clip.
+        if task.get('flip') and not FLIP.search(str(scenes[i].get('visual_evidence') or '')):
+            for j in range(i + 1, min(len(scenes), i + 3)):
+                nxt = usable(j)
+                if nxt is None or nxt['video_start_sec'] - segment['video_end_sec'] > 30:
+                    break
+                if FLIP.search(str(scenes[j].get('visual_evidence') or '')) or 'flip' in str(scenes[j].get('visual_evidence') or ''):
+                    return found(i, {'video_start_sec': segment['video_start_sec'], 'video_end_sec': nxt['video_end_sec']}, j)
+        return found(i, segment)
+
     for i in own_high:
         # v10 (12/19 replay, 김치볶음밥 4): the analysis' own HIGH scene for this step shows its action and food, but
         # with a food or method the recipe lacks. Another scene that merely passes the rules is a guess (it was the
@@ -487,7 +530,7 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
         rejected = None
         segment = usable(i)
         if segment is not None:
-            return found(i, segment), None
+            return _with_flip(i, segment), None
         if rejected and rejected.startswith(('SCENE_ADDS_FOOD_NOT_IN_RECIPE', 'SCENE_USES_OTHER_METHOD')):
             return None, rejected  # a shape or step-order rejection can still be met by another scene of the step
     for i in order:
@@ -499,14 +542,14 @@ def _find_scene(video, scenes, mapped, task, scope, exclude=(), owners=None):
             text = re.sub(r'\s+', '', ' '.join(str(scenes[i].get(k) or '') for k in ('action', 'visual_evidence')))
             keys |= {t for t in targets if t in text}  # "크림치즈를 바른 바게트에 훈제연어를 올린다": the base is in view
         if targets and _covers(targets, keys):
-            return found(i, segment), None
+            return _with_flip(i, segment), None
         if not targets and any(_covers({k}, keys) for k in task.get('sibling_targets') or []):
             continue  # 12/19 replay (파스타 t8 "더 끓이고 간한다"): the clip of another task of the step (생크림·우유 넣기)
         if not targets and (i == mapped or i in own_high or (not own_high and task.get('generic_food', True) and
                                                              any(_covers({k}, keys) for k in core))):
             # a step with no food of its own and its own HIGH scene elsewhere is not shown by any core-ingredient
             # scene of the same action (12/19, 제육 6: "양념장에 버무린다" on the sugar-only clip)
-            return found(i, segment), None
+            return _with_flip(i, segment), None
     if len(targets) >= 2:
         for i in range(len(scenes)):
             first = usable(i)

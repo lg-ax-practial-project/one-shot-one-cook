@@ -309,3 +309,25 @@ def test_pouring_oil_over_the_shrimp_is_shown_by_the_shrimp_going_in_not_by_plat
     obs = analysis(scenes, [("s8", "s5")])
     rows = match_tasks(obs, [task("t9", "add", ["새우", "마늘"], step="s8")], recipe_scope=scope)
     assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (237, 242)
+
+
+def test_a_place_and_flip_step_gets_the_placing_and_the_flipping_clip():
+    # 12/20 prod (햄버거 7 "팬에 패티를 올리고 앞뒤로 노릇해지도록 굽습니다"): only the placing clip, no flip
+    scenes = [_texted(6, 393, 428, ["pan_fry"], ["소고기 다짐육", "양파"], "달궈진 팬에 패티를 올리고 양파를 올리고 있습니다"),
+              _texted(7, 448, 462, ["pan_fry"], ["소고기 다짐육", "양파"], "뒤집개로 패티를 뒤집고 양파를 누르고 있습니다")]
+    scope = {"ingredient_keys": ["소고기다짐육", "양파", "햄버거번"], "core_keys": ["소고기다짐육"], "actions": ["pan_fry"]}
+    patty = {**task("t5", "pan_fry", [], step="s5"), "generic_food": True, "flip": True}
+    rows = match_tasks(analysis(scenes, [("s5", "s6")]), [patty], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (393, 462)
+
+
+def test_one_syllable_foods_and_food_synonyms():
+    from agent.planning.video_link import foreign_in_scene, short_foods
+    plan = {"ingredients": [{"name": "햄", "recipe_id": "r"}, {"name": "양파", "recipe_id": "r"}, {"name": "대파", "recipe_id": "r"}]}
+    step = {"task_id": "r:t3", "recipe_id": "r", "instruction": "볶던 재료에 썰어 둔 햄과 양파를 넣고 볶는다."}
+    assert "햄" in short_foods(step, plan)
+    assert not short_foods({**step, "instruction": "햄버거 번을 굽는다"}, plan)
+    assert foreign_in_scene({"ingredients": ["돈민찌", "녹말물"], "actions": []},
+                            {"ingredient_keys": ["돼지고기", "전분"], "actions": []}) is None
+    assert foreign_in_scene({"ingredients": ["대파"], "actions": []}, {"ingredient_keys": ["쪽파"], "actions": []}) is None
+    assert foreign_in_scene({"ingredients": ["대파"], "actions": []}, {"ingredient_keys": ["양파"], "actions": []})
