@@ -105,7 +105,8 @@ def test_a_scene_already_showing_a_later_steps_food_is_not_this_step():
     scope = {"ingredient_keys": ["양파", "쇠고기", "간장"], "core_keys": ["쇠고기"], "actions": ["stir_fry"]}
     onion = {**task("onion", "stir_fry", ["양파"], step="s4"), "mentions": ["양파"]}
     beef = {**task("beef", "stir_fry", ["쇠고기"], step="s5"), "mentions": ["쇠고기"]}
-    rows = rows_by_id(match_tasks(analysis(gyu, [("s4", "s1")]), [onion, beef], recipe_scope=scope))
+    # not the analysis' own scene for step 4 (as on prod): the analysis' own HIGH scene may run on into the next step
+    rows = rows_by_id(match_tasks(analysis(gyu), [onion, beef], recipe_scope=scope))
     assert (rows["onion"]["video_start_sec"], rows["onion"]["video_end_sec"]) == (30, 40)
 
 
@@ -287,3 +288,72 @@ def test_a_step_without_its_own_food_leaves_the_clip_of_another_task_of_its_step
         task("t7", "boil", ["우유", "생크림", "바질"], step="s3"),
         {**task("t8", "boil", [], step="s3"), "generic_food": False}], recipe_scope=SCOPE))
     assert rows["t8"]["video_start_sec"] is None
+
+
+# --- v11: steps a video can show that had no action (12/20, 3rd prod check: 24 of 129) -----------------------------
+
+def test_video_only_step_actions():
+    from agent.planning.video_link import video_action
+    cases = {"마늘을 얇게 편 썹니다.": "cut", "베이컨을 먹기 좋은 크기로 썬다": "cut", "체에 밭쳐 물기를 뺀다": "drain",
+             "찬물에 헹군다": "wash", "물에 담근다": "soak", "숙주 꼬리를 다듬는다": "trim", "냄비에 넣는다": "add",
+             "새우 껍질과 내장을 제거하세요": "peel", "도구를 준비하세요": None}
+    assert {t: video_action(t) for t in cases} == cases
+
+
+def test_pouring_oil_over_the_shrimp_is_shown_by_the_shrimp_going_in_not_by_plating():
+    # 12/20 prod (감바스 10 "마늘 위에 밑간한 새우를 올리고 … 올리브유를 부으세요"): was linked to the plating clip
+    from agent.planning.video_link import video_action
+    assert video_action("마늘 위에 밑간한 새우를 올리고 새우가 잠길 정도로 올리브유를 부으세요.") == "add"
+    scenes = [_texted(5, 237, 242, ["pan_fry"], ["새우", "마늘"], "마늘이 볶아지는 팬에 손질한 새우를 넣는 모습"),
+              _texted(12, 348, 356, ["plate"], ["새우", "마늘", "바질"], "완성된 요리를 그릇에 붓고 바질 잎을 올리는 모습")]
+    scope = {"ingredient_keys": ["새우", "마늘", "올리브유", "바질"], "core_keys": ["새우"], "actions": ["pan_fry"]}
+    obs = analysis(scenes, [("s8", "s5")])
+    rows = match_tasks(obs, [task("t9", "add", ["새우", "마늘"], step="s8")], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (237, 242)
+
+
+def test_a_place_and_flip_step_gets_the_placing_and_the_flipping_clip():
+    # 12/20 prod (햄버거 7 "팬에 패티를 올리고 앞뒤로 노릇해지도록 굽습니다"): only the placing clip, no flip
+    scenes = [_texted(6, 393, 428, ["pan_fry"], ["소고기 다짐육", "양파"], "달궈진 팬에 패티를 올리고 양파를 올리고 있습니다"),
+              _texted(7, 448, 462, ["pan_fry"], ["소고기 다짐육", "양파"], "뒤집개로 패티를 뒤집고 양파를 누르고 있습니다")]
+    scope = {"ingredient_keys": ["소고기다짐육", "양파", "햄버거번"], "core_keys": ["소고기다짐육"], "actions": ["pan_fry"]}
+    patty = {**task("t5", "pan_fry", [], step="s5"), "generic_food": True, "flip": True}
+    rows = match_tasks(analysis(scenes, [("s5", "s6")]), [patty], recipe_scope=scope)
+    assert (rows[0]["video_start_sec"], rows[0]["video_end_sec"]) == (393, 462)
+
+
+def test_one_syllable_foods_and_food_synonyms():
+    from agent.planning.video_link import foreign_in_scene, short_foods
+    plan = {"ingredients": [{"name": "햄", "recipe_id": "r"}, {"name": "양파", "recipe_id": "r"}, {"name": "대파", "recipe_id": "r"}]}
+    step = {"task_id": "r:t3", "recipe_id": "r", "instruction": "볶던 재료에 썰어 둔 햄과 양파를 넣고 볶는다."}
+    assert "햄" in short_foods(step, plan)
+    assert not short_foods({**step, "instruction": "햄버거 번을 굽는다"}, plan)
+    assert foreign_in_scene({"ingredients": ["돈민찌", "녹말물"], "actions": []},
+                            {"ingredient_keys": ["돼지고기", "전분"], "actions": []}) is None
+    assert foreign_in_scene({"ingredients": ["대파"], "actions": []}, {"ingredient_keys": ["쪽파"], "actions": []}) is None
+    assert foreign_in_scene({"ingredients": ["대파"], "actions": []}, {"ingredient_keys": ["양파"], "actions": []})
+
+
+def test_v11_optional_foods_head_nouns_more_verbs_and_core_heat():
+    from agent.planning.video_link import optional_foods, short_foods, video_action
+    from agent.reference_video.selection import judge
+    assert "월계수잎" in optional_foods("마늘과 페페론치노, 원하면 월계수잎도 넣어 주세요") or \
+        "월계수" in optional_foods("마늘과 페페론치노, 원하면 월계수잎도 넣어 주세요")
+    plan = {"ingredients": [{"name": "칵테일 새우 (냉동 또는 생새우)", "recipe_id": "r"}]}
+    assert "새우" in short_foods({"task_id": "r:t9", "recipe_id": "r", "instruction": "마늘 위에 새우를 올리세요"}, plan)
+    for text, want in {"양파를 채 써세요": "cut", "바게트를 토스트한다": "pan_fry", "반죽을 치댑니다": "knead",
+                       "김치를 곁들여 내세요": "plate", "새우를 손질하세요": "trim"}.items():
+        assert video_action(text) == want, text
+    bun = {"match_status": "MATCHED", "action": "pan_fry", "targets": ["햄버거번"], "video_start_sec": 1, "video_end_sec": 9}
+    patty = {"match_status": "UNMATCHED", "action": "pan_fry", "targets": [], "video_start_sec": None, "video_end_sec": None}
+    assert judge([bun, patty], core={"소고기다짐육"})["unfit_reason"] == "MAIN_COOKING_SCENE_UNMATCHED"
+
+
+def test_v11_toast_as_a_modifier_done_state_and_loosening_meat():
+    from agent.planning.video_link import video_action
+    assert video_action("토스트한 바게트 일부에 머스터드를 살짝 바른다") is None  # assembly, not a heat step
+    assert video_action("바게트를 올려 살짝 토스트한다") == "pan_fry"
+    # 12/20 replay (파스타 9 "파스타를 넣어 삶는다"): a clip of boiled pasta going into the sauce is after the step
+    scenes = [_texted(1, 447, 451, ["boil"], ["파스타"], "끓고 있는 소스에 삶은 스파게티면 전량을 넣는 모습")]
+    rows = match_tasks(analysis(scenes), [task("t9", "boil", ["파스타"], step="s9")], recipe_scope=SCOPE)
+    assert rows[0]["video_start_sec"] is None and rows[0]["unmatched_reason"] == "SCENE_SHOWS_DONE_STATE"

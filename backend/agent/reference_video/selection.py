@@ -30,7 +30,7 @@ from .search import (SearchConfig, SearchService, VideoCandidate, VideoError, Yo
 # v6 (TASK 1-2, 12/19): six searches in order, up to ten videos watched (three at once), A/B/C grade, failed searches
 # kept only FAILURE_TTL_SEC. Earlier records (failures settled under the old title filter and single match score) are
 # not reused.
-SELECTION_VERSION = "reference-video-selection/v10"  # v10: scene text, food fit; v9: assembled dishes (plate as core method); v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
+SELECTION_VERSION = "reference-video-selection/v11"  # v11: video-only step actions; v10: scene text, food fit; v9: assembled dishes (plate as core method); v8: stricter scenes outside the step; v7: 429 never settles; one segment per step; scene rules
 MATCH_RATE_THRESHOLD = 0.30  # A grade bar (unchanged): valid per-task match rate with the main cooking task matched
 MAX_SEARCHES = 6             # YouTube search.list per request (100 units each)
 MAX_ANALYSES = 10            # videos watched per request, one Gemini call each (no schema retry)
@@ -243,7 +243,8 @@ def explainable_tasks(recipe, plan=None):
         out = []
         for k, s in zip(keys, recipe.get("steps") or []):
             task = {"task_id": k, "recipe_id": recipe.get("recipe_id"), "instruction": s.get("instruction") or "", "ingredients": []}
-            action = classify(task["instruction"])
+            from agent.planning.video_link import video_action
+            action = classify(task["instruction"]) or video_action(task["instruction"])
             from agent.planning.video_link import ASSEMBLE, ASSEMBLY_ACTION, COOKING_SETUP
             if action is None and ASSEMBLE.search(task["instruction"]) and not COOKING_SETUP.search(task["instruction"]):
                 action = ASSEMBLY_ACTION
@@ -279,12 +280,15 @@ def task_matches(analysis, tasks, scene_texts=None, recipe_scope=None):
     return match_tasks(analysis, tasks, scene_texts=scene_texts, recipe_scope=recipe_scope)
 
 
-def judge(rows, threshold=MATCH_RATE_THRESHOLD, heat_required=True):
+def judge(rows, threshold=MATCH_RATE_THRESHOLD, heat_required=True, core=None):
     # A step with no action a video can show ("버터 나누기", "물기 빼기") can never match; counting it only lowered every
     # video's rate (prod 12/18: 크림소스파스타 3 of 9 such steps). It is left out, like waits and checks.
     explainable = [r for r in rows if r["match_status"] != "NOT_VIDEO_TASK" and r.get("unmatched_reason") != "NO_VISIBLE_ACTION"]
     matched = [r for r in explainable if r["video_start_sec"] is not None]
-    heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS] if heat_required else []
+    # v11 (12/20, 햄버거): the main cooking is the heat step of a core ingredient (or of a food named only generically,
+    # "패티를 굽는다"), not toasting the bun.
+    heat = [r for r in explainable if r.get("action") in HEAT_ACTIONS and (
+        not core or not r.get("targets") or any(_seen(k, _key_set(r.get("targets"))) for k in core))] if heat_required else []
     heat_ok = not heat or any(r["video_start_sec"] is not None for r in heat)
     rate = round(len(matched) / len(explainable), 3) if explainable else 0.0
     fit = bool(explainable) and rate >= threshold and heat_ok
@@ -345,7 +349,7 @@ def grade_video(analysis, rows, recipe, tasks, core=None):
     matched main cooking task). B: same dish with the same core method, but a main ingredient or the step coverage
     differs (a variant), and at least one task has its own verified scene. Scores never decide C or A alone."""
     observation = (analysis or {}).get("observation") or {}
-    verdict = judge(rows)
+    verdict = judge(rows, core=_key_set(core if core is not None else core_ingredients(recipe)[0]))
     if not observation:
         return None, ["NO_SCENE_ANALYSIS"], verdict
     if not observation.get("media_observed") or not observation.get("menu_matched"):
@@ -577,8 +581,14 @@ def select_reference_video(recipe, provider, *, plan=None, roles=None, shared_ur
         if not graded:
             return False
         rank = {"A": 0, "B": 1}
-        best = min(graded, key=lambda g: (rank[g[1]["grade"]], -g[1]["match_rate"], -g[1]["matched_tasks"],
-                                          -g[1]["main_cooking_matched"]))
+        # v11 (12/20 replay): within a grade, segments on the analysis' own scene for their step weigh over segments
+        # found elsewhere (3rd prod check: every replaced video's doubtful segment was one found elsewhere).
+        def own_minus_found(entry):
+            rows = [r for r in entry.get("task_matches") or [] if r.get("video_start_sec") is not None]
+            own = sum(r.get("match_basis") in {"SOURCE_STEP_SCENE", "CONSECUTIVE_SCENES"} for r in rows)
+            return own - (len(rows) - own)
+        best = min(graded, key=lambda g: (rank[g[1]["grade"]], -own_minus_found(g[1]), -g[1]["match_rate"],
+                                          -g[1]["matched_tasks"], -g[1]["main_cooking_matched"]))
         choose(*best)
         return True
 
