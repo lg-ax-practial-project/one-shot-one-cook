@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-LINK_VERSION = 'planning-video-link/v9'  # v9: video-only step actions (add, pour, rinse, soak, drain, trim, shape), flip runs, one-syllable foods, food synonyms;  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
+LINK_VERSION = 'planning-video-link/v10'  # v10: cooking steps keep plan order in the video; v9: video-only step actions (add, pour, rinse, soak, drain, trim, shape), flip runs, one-syllable foods, food synonyms;  # v7: scene text action, food fit ranking; v6: assembly steps; v5: scenes owned by another step, main action outside the step; v4: one segment per step, later-step foods, exact julienne/mince shapes
 
 
 def _digest(value):
@@ -411,6 +411,7 @@ def match_tasks(analysis, tasks, scene_texts=None, recipe_scope=None):
                     'evidence': mapping.get('evidence')})
     if rich:
         _one_segment_per_step(out, tasks, video, scenes, index, chosen, by_step, later, recipe_scope, owners)
+        _keep_pot_order(out, tasks, video, scenes, index, chosen, by_step, later, recipe_scope, owners)
     for r in out:
         r.pop('_mapped', None)
     scene_users = {}
@@ -644,6 +645,37 @@ def _one_segment_per_step(out, tasks, video, scenes, index, chosen, by_step, lat
             if found:
                 r.update({**found, 'unmatched_reason': None, '_mapped': mapped})
                 taken.append((found['video_start_sec'], found['video_end_sec']))
+
+
+POT_ACTIONS = {'boil', 'stir_fry', 'pan_fry', 'deep_fry', 'bake', 'add', 'dissolve'}
+OWN_BASES = {'SOURCE_STEP_SCENE', 'SOURCE_STEP_SCENE_TEXT'}
+
+
+def _keep_pot_order(out, tasks, video, scenes, index, chosen, by_step, later, scope, owners=None):
+    """v10 link (12/20 prod, 카레 9 "국물을 졸인다"): a cooking step found outside its own scene took a clip earlier in
+    the video than the clips of earlier cooking steps (curry roux going in, before the steps that come first). Heat
+    and pot steps of one recipe happen in plan order, so such a segment is dropped and the step looks again only after
+    the latest earlier cooking segment; with none there it stays unlinked (no guessed clip)."""
+    by_id = {t['task_id']: t for t in tasks}
+    bound = None
+    for r in out:
+        t = by_id.get(r['task_id'], {})
+        if r['video_start_sec'] is None or t.get('action') not in POT_ACTIONS:
+            continue
+        if bound is not None and r.get('match_basis') not in OWN_BASES and r['video_start_sec'] < bound:
+            taken = [(x['video_start_sec'], x['video_end_sec']) for x in out if x is not r and x['video_start_sec'] is not None]
+            mapping = by_step.get(t.get('step_key'))
+            mapped = index.get(chosen.get(t.get('step_key'))) if valid_segment(video, mapping) else None
+            found, _ = _find_scene(video, scenes, mapped, {**t, 'later_foods': later.get(t['task_id'])}, scope,
+                                   taken + [(0, bound)], owners)
+            r.update({'video_start_sec': None, 'video_end_sec': None, 'match_status': 'UNMATCHED', 'match_basis': None,
+                      'scene_id': None, 'unmatched_reason': 'SCENE_BEFORE_EARLIER_STEP',
+                      'evidence': '앞선 조리 단계의 장면보다 먼저 나오는 장면이라 제외'})
+            if found and found['video_start_sec'] >= bound:
+                r.update({**found, 'unmatched_reason': None})
+            else:
+                continue
+        bound = max(bound or 0, r['video_start_sec'])
 
 
 CUT_ACTIONS = SHAPES | {'cut', 'cut_meat', 'chop'}  # v8: only cutting shares a clip (규동 4·6 shared a simmer)
