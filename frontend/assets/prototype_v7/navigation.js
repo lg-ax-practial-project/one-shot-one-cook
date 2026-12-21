@@ -2865,6 +2865,13 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
     wakeEnabled = false;
     hideVoiceOverlay('wake');
     renderWakeStatus(detail.text);
+    if ($('#profile-wake').checked && detail.text) {
+      for (const status of $$('.wake-status')) {
+        status.append(' ', button('호출어 다시 켜기', 'btn t', () => {
+          if (!busy && !wakeEnabled && isCookingScreen(screenId)) void startWakeListening();
+        }));
+      }
+    }
   } else if (detail.type === 'transcript') {
     if (busy || !detail.text) return;
     const safetyStatus = dialog.open ? $('.safety-voice-status', dialog) : null;
