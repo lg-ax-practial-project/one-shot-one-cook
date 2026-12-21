@@ -8,6 +8,9 @@
   let interimTimeout;
   let audio;
   let emit;
+  let captureRetries = 0;
+  let checkingMic = false;
+  let singleUtterance = false;
   const wakePrefix = /^(?:원샷\s*)?원\s*쿡(?:아)?(?:[\s.,!?…。，！？]+|(?=다음|확인|이전|다시|(?:참고|유튜브|동)?영상)|$)/u;
   const alternateWakePrefix = /^원\s*[국쿠][\s.,!?…。，！？]+(?=다음|확인|이전|다시)/u;
   const wakeOnly = /^(?:(?:원샷\s*)?원\s*쿡(?:아)?|원\s*[국쿠])[\s.!?,…]*$/u;
@@ -73,12 +76,13 @@
 
   async function resume() {
     if (closing) await closing;
-    if (!enabled || recognition || document.hidden) return;
+    if (!enabled || checkingMic || recognition || document.hidden) return;
     clearTimeout(restart);
     const active = new SpeechRecognition();
     recognition = active;
     active.lang = 'ko-KR';
-    active.continuous = true;
+    // Retry with one utterance per session if continuous capture fails.
+    active.continuous = !singleUtterance;
     active.interimResults = true;
     active.maxAlternatives = 3;
     let tentativeWake = false;
@@ -88,6 +92,7 @@
       else emit('waiting', '“원쿡!”이라고 말해 주세요.');
     };
     active.onresult = async (event) => {
+      captureRetries = 0;
       for (let index = event.resultIndex; index < event.results.length; index++) {
         if (recognition !== active) return;
         const result = event.results[index];
@@ -127,6 +132,21 @@
     };
     active.onerror = (event) => {
       if (recognition !== active || event.error === 'no-speech') return;
+      if (event.error === 'audio-capture' && captureRetries < 2) {
+        singleUtterance = true;
+        const delay = ++captureRetries * 700;
+        emit('waiting', '마이크를 다시 연결하고 있어요.');
+        void pause().then(() => {
+          if (enabled && !document.hidden) {
+            restart = setTimeout(() => { void resume(); }, delay);
+          }
+        });
+        return;
+      }
+      if (event.error === 'audio-capture') {
+        void stop('마이크 입력을 시작하지 못했어요. 마이크를 쓰는 다른 앱이나 탭을 닫고 다시 시도해 주세요.');
+        return;
+      }
       void stop(`호출어 모드를 계속 사용할 수 없어요 (${event.error}). 화면의 이전·다음 버튼을 이용해 주세요.`);
     };
     active.onend = () => {
@@ -147,6 +167,26 @@
           return;
         }
         enabled = true;
+        captureRetries = 0;
+        singleUtterance = false;
+        checkingMic = true;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+          // Release the test stream before SpeechRecognition opens its own mic.
+          stream.getTracks().forEach((track) => track.stop());
+        } catch (error) {
+          if (!enabled) return;
+          const message = error.name === 'NotAllowedError'
+            ? '마이크 권한이 필요해요. 사이트 설정에서 마이크를 허용한 뒤 다시 켜 주세요.'
+            : error.name === 'NotFoundError'
+              ? '기기에서 사용할 수 있는 마이크를 찾지 못했어요.'
+              : '마이크를 열지 못했어요. 마이크를 쓰는 다른 앱이나 탭을 닫고 다시 켜 주세요.';
+          await stop(message);
+          return;
+        } finally {
+          checkingMic = false;
+        }
+        if (!enabled) return;
         const AudioContext = window.AudioContext ?? window.webkitAudioContext;
         if (AudioContext && !audio) {
           try {
