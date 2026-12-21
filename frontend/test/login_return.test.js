@@ -11,13 +11,13 @@ const startup = [
   nav.slice(nav.lastIndexOf("show('s00');")),
 ].join('\n');
 
-function launch(t, returning) {
+function launch(t) {
   t.mock.timers.enable({apis: ['setTimeout']});
   const splash = {style: {}};
   const history = [];
   const response = Promise.withResolvers();
   const ui = {
-    location: {search: returning ? '?resumeLogin=1' : ''}, URLSearchParams, setTimeout,
+    setTimeout, clearTimeout,
     busy: false, screenRevision: 0, loading: false, history, response,
     show: id => { ui.screenId = id; history.push(id); },
     go: id => ui.show(id),
@@ -36,7 +36,7 @@ function launch(t, returning) {
 
 for (const consented of [true, false]) {
   test('slow redirect goes directly to ' + (consented ? 'home' : 'consent'), async t => {
-    const ui = launch(t, true);
+    const ui = launch(t);
     t.mock.timers.tick(5000);
     ui.tap();
     assert.equal(ui.loading, true);
@@ -49,7 +49,7 @@ for (const consented of [true, false]) {
 }
 
 test('failed return permits another login and keeps the error visible', async t => {
-  const ui = launch(t, true);
+  const ui = launch(t);
   ui.response.reject(new Error('다시 시도해 주세요.'));
   await new Promise(setImmediate);
   assert.equal(ui.loading, false);
@@ -58,8 +58,10 @@ test('failed return permits another login and keeps the error visible', async t 
   assert.equal(ui.error, '다시 시도해 주세요.');
 });
 
-test('ordinary launch keeps the splash timer', t => {
-  const ui = launch(t, false);
+test('ordinary launch keeps the splash timer', async t => {
+  const ui = launch(t);
+  ui.response.resolve({loggedIn: false});
+  await new Promise(setImmediate);
   assert.equal(ui.loading, false);
   t.mock.timers.tick(2100);
   assert.deepEqual(ui.history, ['s00', 'login']);
