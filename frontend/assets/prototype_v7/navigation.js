@@ -219,7 +219,7 @@ async function run(operation, { loading, failed, onError, showSpinner = !loading
 function handleSafetyVoice(words) {
   if (busy || !wakeEnabled || !dialog.open) return;
   const status = $('.safety-voice-status', dialog);
-  if (!status) return;
+  if (!status) { resumeWakeListening(); return; }
   delete status.dataset.listening;
   const command = words.normalize('NFKC').replace(/\s+/g, '').replace(/[.!。！]+$/g, '');
   if (/^(?:(?:네|응),?)?(?:직접)?확인(?:했어|했어요|했습니다|완료)?$/.test(command)) {
@@ -541,6 +541,7 @@ window.oneCookReceiveShare = (video) => {
 };
 dialog.addEventListener('close', () => {
   if (voiceOverlay) raiseVoiceOverlay();
+  resumeWakeListening();
   activateCookingModes();
   openSharedVideo();
 });
@@ -695,6 +696,12 @@ window.oneCookApplySettings = (settings) => {
     $('#' + id).checked = settings[index] === '1';
   });
   clearDisabledNarration();
+  if (isCookingScreen(screenId)) {
+    if (!$('#profile-wake').checked && wakeEnabled) {
+      triedWake = false;
+      void stopWakeListening();
+    } else activateCookingModes();
+  }
 };
 for (const [id, key] of cookingModeSettings) {
   const input = $('#' + id);
@@ -716,12 +723,12 @@ window.oneCookApplySettings(new URLSearchParams(location.search).get('cookingSet
 function activateCookingModes() {
   if (!cookingModesSupported || !isCookingScreen(screenId) ||
       !session?.active || (session.hold && session.hold !== 'none') ||
-      busy || dialog.open || document.hidden) return;
-  if ($('#profile-gesture').checked && !gestureEnabled && !triedGesture) {
+      busy || document.hidden) return;
+  if (!dialog.open && $('#profile-gesture').checked && !gestureEnabled && !triedGesture) {
     triedGesture = true;
     void startGestureMode();
   }
-  if ($('#profile-wake').checked && !wakeEnabled && !triedWake && !voicePlaying) {
+  if (wakeDialogAllowed() && $('#profile-wake').checked && !wakeEnabled && !triedWake && !voicePlaying) {
     triedWake = true;
     void startWakeListening();
   }
@@ -2626,8 +2633,17 @@ function showVoiceStatus(screen, message = '') {
   status.textContent = message;
 }
 
+function wakeDialogAllowed() {
+  return !dialog.open || dialog.dataset.voiceConfirm === 'next' || !!$('.safety-voice-status', dialog);
+}
+
 function showAppDialog() {
   dialog.showModal();
+  if (!nativeHost && wakeEnabled && !wakeDialogAllowed()) {
+    hideVoiceOverlay('wake');
+    renderWakeStatus('창을 닫으면 호출어를 다시 사용할 수 있어요.');
+    void controlWake('pause').catch(() => {});
+  }
   updateGesturePreviewPosition();
   if (voiceOverlay) raiseVoiceOverlay();
 }
@@ -2681,9 +2697,9 @@ async function stopVoice(force = false) {
   await callFlutter('stopVoice');
 }
 
-document.addEventListener('visibilitychange', () => {
+function syncCookingVisibility(hidden) {
   if (!isCookingScreen(screenId)) return;
-  if (document.hidden) {
+  if (hidden) {
     void stopVoice(true).catch(() => {});
     if (wakeEnabled) void stopWakeListening();
     if (gestureEnabled) void stopGestureMode();
@@ -2692,7 +2708,10 @@ document.addEventListener('visibilitychange', () => {
   } else {
     activateCookingModes();
   }
-});
+}
+document.addEventListener('visibilitychange', () => syncCookingVisibility(document.hidden));
+window.addEventListener('pagehide', () => syncCookingVisibility(true));
+window.addEventListener('pageshow', () => syncCookingVisibility(document.hidden));
 
 function speakSafetyNotice() {
   if (!narrationSetting.checked || !isCookingScreen(screenId) || document.hidden) return;
@@ -2712,7 +2731,11 @@ async function speak(safety = false) {
   voicePlaying = true;
   showVoiceStatus(screen, voicePlayingMessage);
   try {
-    if (wakeEnabled) await controlWake('pause');
+    if (wakeEnabled) {
+      hideVoiceOverlay('wake');
+      renderWakeStatus('음성 안내가 끝나면 호출어를 다시 사용할 수 있어요.');
+      await controlWake('pause');
+    }
     if (voiceRun !== runId) return;
     const task = session?.local && session.tasks.find((item) => item.id === session.shown);
     if (session?.local && !task) { showVoiceStatus(screen); return; }
@@ -2854,13 +2877,15 @@ async function startWakeListening() {
 }
 
 function resumeWakeListening() {
-  if (wakeEnabled && !busy && !voicePlaying && isCookingScreen(screenId)) {
+  if (wakeEnabled && !busy && !voicePlaying && !document.hidden &&
+      isCookingScreen(screenId) && wakeDialogAllowed()) {
     void controlWake('resume').catch((error) => stopWakeListening(error.message));
   }
 }
 
 document.addEventListener('oneCookWakeEvent', ({detail}) => {
   if (!wakeEnabled || !isCookingScreen(screenId)) return;
+  if (detail.type !== 'off' && (document.hidden || voicePlaying || !wakeDialogAllowed())) return;
   if (detail.type === 'off') {
     wakeEnabled = false;
     hideVoiceOverlay('wake');
@@ -2909,6 +2934,7 @@ document.addEventListener('oneCookWakeEvent', ({detail}) => {
 // Asked only when the server guessed "next" from free words; nothing moves without a yes.
 function askNextStep(words) {
   const status = el('p', 'mu', wakeEnabled ? '“원쿡! 응”이라고 말하거나 버튼을 눌러 주세요.' : '');
+  dialog.dataset.voiceConfirm = 'next';
   openDialog('다음 단계로 넘어갈까요?', [
     el('p', 'mu', `“${words}”(이)라고 들었어요.`),
     status,
@@ -2917,7 +2943,6 @@ function askNextStep(words) {
       sessionAction('next');
     }),
   ]);
-  dialog.dataset.voiceConfirm = 'next';
   dialog.addEventListener('close', () => delete dialog.dataset.voiceConfirm, {once: true});
 }
 

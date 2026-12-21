@@ -5,7 +5,10 @@
   let closing;
   let restart;
   let commandTimeout;
-  let interimTimeout;
+  let watchdog;
+  let tentativeWake = false;
+  let paused = false;
+  let generation = 0;
   let audio;
   let emit;
   let captureRetries = 0;
@@ -18,12 +21,19 @@
   function clearTimers() {
     clearTimeout(restart);
     clearTimeout(commandTimeout);
-    clearTimeout(interimTimeout);
+    clearTimeout(watchdog);
+    restart = undefined;
+    tentativeWake = false;
     commandTimeout = undefined;
   }
 
   function pause() {
+    paused = true;
     clearTimers();
+    return release();
+  }
+
+  function release() {
     if (closing) return closing;
     if (!recognition) return Promise.resolve();
     const active = recognition;
@@ -43,6 +53,8 @@
   }
 
   async function stop(message) {
+    generation++;
+    checkingMic = false;
     enabled = false;
     const currentAudio = audio;
     audio = undefined;
@@ -64,98 +76,146 @@
     oscillator.stop(now + .12);
   }
 
-  function listenForCommand() {
+  function listenForCommand(tentative = false) {
     clearTimeout(commandTimeout);
+    tentativeWake = tentative;
     commandTimeout = setTimeout(() => {
+      tentativeWake = false;
       commandTimeout = undefined;
-      emit('waiting', '“원쿡!”이라고 다시 말해 주세요.');
+      if (recognition) emit('waiting', '“원쿡!”이라고 다시 말해 주세요.');
     }, 7000);
-    cue();
+    if (!tentative) cue();
     emit('listening', '듣고 있어요. 명령을 말해 주세요.');
   }
 
+  // Secondary and provisional matches must never authorize safety confirmation.
+  const simpleCommand = /^(?:다음(?:으로)?(?:넘어가(?:자|줘)?)?|이전(?:으로)?|다시(?:듣기|읽어줘)|뭐라고|(?:참고|유튜브|동)?영상(?:닫아|꺼|켜|보여)(?:줘)?)$/u;
+  const compact = (text) => text.replace(/[\s.,!?…。，！？]/gu, '');
+
+  function parseResult(result) {
+    const words = result[0].transcript.trim();
+    const prefix = words.match(wakePrefix) ?? words.match(alternateWakePrefix);
+    if (prefix) return {wake: true, command: words.slice(prefix[0].length).trim()};
+    if (wakeOnly.test(words)) return {wake: true, command: ''};
+    if (!commandTimeout) {
+      for (const choice of Array.from(result).slice(1, 3)) {
+        const alt = choice.transcript.trim();
+        if (wakeOnly.test(alt)) return {wake: true, command: '', secondary: true};
+        const match = alt.match(wakePrefix);
+        if (!match) continue;
+        const command = alt.slice(match[0].length).trim();
+        const key = compact(command);
+        if (simpleCommand.test(key) && compact(words).endsWith(key)) return {wake: true, command};
+      }
+    }
+    return {wake: false, command: words};
+  }
+
+  function canListen() {
+    return enabled && !paused && !checkingMic && !document.hidden;
+  }
+
+  function reconnect(failed) {
+    clearTimeout(watchdog);
+    if (!canListen() || restart) return;
+    if (failed && ++captureRetries > 2) {
+      void stop('호출어 연결이 끊겼어요. 마이크와 네트워크를 확인한 뒤 다시 시도해 주세요.');
+      return;
+    }
+    emit('waiting', '마이크를 다시 연결하고 있어요.');
+    void release();
+    restart = setTimeout(() => {
+      restart = undefined;
+      void resume();
+    }, failed ? captureRetries * 700 : 350);
+  }
+
   async function resume() {
+    const id = generation;
     if (closing) await closing;
-    if (!enabled || checkingMic || recognition || document.hidden) return;
-    clearTimeout(restart);
-    const active = new SpeechRecognition();
+    if (id !== generation || !canListen() || recognition || restart) return;
+    let active;
+    try { active = new SpeechRecognition(); }
+    catch { reconnect(true); return; }
     recognition = active;
     active.lang = 'ko-KR';
-    // Retry with one utterance per session if continuous capture fails.
     active.continuous = !singleUtterance;
     active.interimResults = true;
     active.maxAlternatives = 3;
-    let tentativeWake = false;
-    active.onstart = () => {
-      if (recognition !== active) return;
+    let startedAt;
+    // Watch missing start/end events without interrupting normal silence.
+    const guard = (ms) => {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        if (recognition === active) reconnect(true);
+      }, ms);
+    };
+    guard(8000);
+    const markReady = () => {
+      if (recognition !== active || startedAt !== undefined) return;
+      startedAt = Date.now();
+      clearTimeout(watchdog);
       if (commandTimeout) emit('listening', '듣고 있어요. 명령을 말해 주세요.');
       else emit('waiting', '“원쿡!”이라고 말해 주세요.');
     };
+    // Some implementations expose only start, others signal audio capture separately.
+    if ('onaudiostart' in active) active.onaudiostart = markReady;
+    if (!('onaudiostart' in active) || captureRetries > 0) active.onstart = markReady;
+    active.onaudioend = () => {
+      if (recognition !== active) return;
+      if (!commandTimeout) emit('waiting', '음성 인식 결과를 기다리고 있어요.');
+      guard(2500);
+    };
     active.onresult = async (event) => {
+      if (recognition !== active) return;
+      markReady();
       captureRetries = 0;
       for (let index = event.resultIndex; index < event.results.length; index++) {
-        if (recognition !== active) return;
         const result = event.results[index];
-        const words = result[0].transcript.trim();
-        const prefix = words.match(wakePrefix) ?? words.match(alternateWakePrefix);
-        const wake = prefix || wakeOnly.test(words) || (!commandTimeout &&
-          Array.from(result).some((alternative) => wakeOnly.test(alternative.transcript.trim())));
-        const command = prefix ? words.slice(prefix[0].length).trim() : wake ? '' : words;
+        if (!result.length) continue;
+        const {wake, command, secondary} = parseResult(result);
         if (!result.isFinal) {
-          if (prefix && !command && !commandTimeout && !tentativeWake) {
-            tentativeWake = true;
-            emit('listening', '듣고 있어요. 명령을 말해 주세요.');
-            interimTimeout = setTimeout(() => {
-              tentativeWake = false;
-              if (recognition === active) emit('waiting', '“원쿡!”이라고 다시 말해 주세요.');
-            }, 7000);
+          if (wake && !commandTimeout && wakePrefix.test(result[0].transcript.trim())) {
+            listenForCommand(true);
           }
-          if (command && (prefix || commandTimeout || tentativeWake)) emit('transcript', command);
+          if (command && (wake || commandTimeout)) emit('transcript', command);
           continue;
         }
-        const wasTentative = tentativeWake;
-        tentativeWake = false;
-        clearTimeout(interimTimeout);
         if (wake && !command) {
-          listenForCommand();
+          listenForCommand(secondary);
           continue;
         }
-        if (!command || (!wake && !commandTimeout)) {
-          if (wasTentative) emit('waiting', '호출어를 인식하지 못했어요. “원쿡!”이라고 다시 말해 주세요.');
-          continue;
-        }
-        if (prefix && !commandTimeout) cue();
+        if (!command || (!wake && !commandTimeout)) continue;
+        if (!wake && tentativeWake && !simpleCommand.test(compact(command))) continue;
+        if (wake && (!commandTimeout || tentativeWake)) cue();
         await pause();
-        if (enabled) emit('command', command);
+        if (enabled && generation === id && !document.hidden) emit('command', command);
         return;
       }
     };
     active.onerror = (event) => {
-      if (recognition !== active || event.error === 'no-speech') return;
-      if (event.error === 'audio-capture' && captureRetries < 2) {
-        singleUtterance = true;
-        const delay = ++captureRetries * 700;
-        emit('waiting', '마이크를 다시 연결하고 있어요.');
-        void pause().then(() => {
-          if (enabled && !document.hidden) {
-            restart = setTimeout(() => { void resume(); }, delay);
-          }
-        });
+      if (recognition !== active) return;
+      if (event.error === 'no-speech') {
+        guard(1500);
         return;
       }
-      if (event.error === 'audio-capture') {
-        void stop('마이크 입력을 시작하지 못했어요. 마이크를 쓰는 다른 앱이나 탭을 닫고 다시 시도해 주세요.');
+      if (['audio-capture', 'network', 'aborted'].includes(event.error)) {
+        if (event.error === 'audio-capture') singleUtterance = true;
+        reconnect(true);
         return;
       }
-      void stop(`호출어 모드를 계속 사용할 수 없어요 (${event.error}). 화면의 이전·다음 버튼을 이용해 주세요.`);
+      void stop('호출어를 사용할 수 없어요 (' + event.error + '). 마이크 권한을 확인해 주세요.');
     };
     active.onend = () => {
       if (recognition !== active) return;
       recognition = undefined;
-      if (enabled && !document.hidden) restart = setTimeout(() => { void resume(); }, 350);
+      reconnect(startedAt === undefined || Date.now() - startedAt < 500);
     };
     try { active.start(); }
-    catch { void stop('호출어 모드를 시작할 수 없어요. 마이크 권한을 확인해 주세요.'); }
+    catch (error) {
+      if (error.name === 'NotAllowedError') void stop('마이크 권한을 확인해 주세요.');
+      else reconnect(true);
+    }
   }
 
   window.oneCookWakeControl = async (action, callback) => {
@@ -166,7 +226,9 @@
           emit('off', '이 브라우저에서는 호출어를 사용할 수 없어요. 화면의 이전·다음 버튼을 이용해 주세요.');
           return;
         }
+        const id = ++generation;
         enabled = true;
+        paused = false;
         captureRetries = 0;
         singleUtterance = false;
         checkingMic = true;
@@ -175,7 +237,7 @@
           // Release the test stream before SpeechRecognition opens its own mic.
           stream.getTracks().forEach((track) => track.stop());
         } catch (error) {
-          if (!enabled) return;
+          if (!enabled || id !== generation) return;
           const message = error.name === 'NotAllowedError'
             ? '마이크 권한이 필요해요. 사이트 설정에서 마이크를 허용한 뒤 다시 켜 주세요.'
             : error.name === 'NotFoundError'
@@ -184,9 +246,9 @@
           await stop(message);
           return;
         } finally {
-          checkingMic = false;
+          if (id === generation) checkingMic = false;
         }
-        if (!enabled) return;
+        if (!enabled || id !== generation) return;
         const AudioContext = window.AudioContext ?? window.webkitAudioContext;
         if (AudioContext && !audio) {
           try {
@@ -198,7 +260,7 @@
         break;
       }
       case 'pause': await pause(); break;
-      case 'resume': await resume(); break;
+      case 'resume': paused = false; await resume(); break;
       case 'stop': await stop(); break;
     }
   };
