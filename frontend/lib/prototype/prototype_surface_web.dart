@@ -333,17 +333,10 @@ class _PrototypeSurfaceState extends State<PrototypeSurface> {
     try {
       settings = web.window.localStorage.getItem('onecook.cookingSettings');
     } catch (_) {}
-    // Only signal that a login is pending. Its one-time code stays in the host.
-    var returningFromLogin = false;
-    try {
-      returningFromLogin =
-          web.window.sessionStorage.getItem(_loginHandoffKey) != null;
-    } catch (_) {}
     final source = asset.replace(
       queryParameters: {
         'origin': web.window.location.origin,
         'cookingSettings': ?settings,
-        if (returningFromLogin) 'resumeLogin': '1',
         if (_showCookingTutorial) 'cookingTutorial': '1',
         if (shared != null) 'shared': '$shared',
       },

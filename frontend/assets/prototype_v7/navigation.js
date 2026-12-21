@@ -3750,20 +3750,30 @@ for (const [id, target] of Object.entries(backTargets)) {
 }
 
 show('s00');
+let checkingLogin = true;
+let splashElapsed = false;
 function enterApp() {
-  if (screenId === 's00' && !busy) go('login', true);
+  splashElapsed = true;
+  if (screenId === 's00' && !checkingLogin) go('login', true);
 }
+
 const splash = $('.splash');
 control(splash, enterApp);
-if (new URLSearchParams(location.search).get('resumeLogin') === '1') {
-  // A redirect is already a login attempt. Never run the normal splash timer here.
+setTimeout(enterApp, 2100);
+// Let the host check for a pending login on every launch. A cached app shell
+// may not pass a hint, even when the provider has already returned a result.
+let loginOverlay;
+const loginLoadingTimer = setTimeout(() => {
   splash.style.visibility = 'hidden';
-  void run(async (current) => {
-    const result = await callFlutter('resumeLogin');
-    if (!current()) return;
-    if (result?.loggedIn) finishLogin(result, true);
-    else go('login', true);
-  }, {failed: 'login'}).finally(() => { splash.style.visibility = ''; });
-} else {
-  setTimeout(enterApp, 2100);
-}
+  loginOverlay = showRequestLoading();
+}, 150);
+void run(async (current) => {
+  const result = await callFlutter('resumeLogin');
+  if (current() && result?.loggedIn) finishLogin(result, true);
+}, {failed: 'login', showSpinner: false}).finally(() => {
+  clearTimeout(loginLoadingTimer);
+  loginOverlay?.remove();
+  splash.style.visibility = '';
+  checkingLogin = false;
+  if (splashElapsed) enterApp();
+});
